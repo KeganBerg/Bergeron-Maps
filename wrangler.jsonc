@@ -25,7 +25,9 @@
   // fix a typo and send again. Everyone together: 10 a minute.
   "ratelimits": [
     { "name": "FORM_LIMIT_PER_VISITOR", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
-    { "name": "FORM_LIMIT_ALL", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "FORM_LIMIT_ALL", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    // Per-visitor limit on /api/access and /api/checkout (worker/limits.js): 10 tries a minute per route.
+    { "name": "API_LIMIT_PER_VISITOR", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
   ],
   // Every day at 15:00 UTC (10 AM Eastern in winter, 11 AM in summer): grace-period reminder
   // emails (worker/grace.js). Cron triggers are free on the Workers free plan.

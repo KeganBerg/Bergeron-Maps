@@ -168,7 +168,7 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
                           <li key={m.map_id}>
                             <button className="loc-map" onClick={() => navigate(`/view/${m.map_id}`)} data-testid={`view-${m.name}`}>
                               <strong>{m.name}</strong>
-                              <span className="muted small">{m.floors} {m.floors === 1 ? 'level' : 'levels'}</span>
+                              <span className="muted small">{m.floors} {m.floors === 1 ? 'floor' : 'floors'}</span>
                             </button>
                           </li>
                         ))}
@@ -199,9 +199,10 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
           <h3>{locations?.length ? 'Add another site' : 'Join a site'}</h3>
           <label className="stack">
             Site code
-            <span className="muted small">The 6-character code your manager gave you for that site.</span>
+            <span className="muted small">The 6-character code your manager gave you for that site, such as K7M2QX.</span>
+            {/* No placeholder: a gray sample code in the box looked like a code already typed in. */}
             <input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} autoCapitalize="characters" autoComplete="off"
-              placeholder="K7M2QX" className="code-input" data-testid="join-code" />
+              className="code-input" data-testid="join-code" />
           </label>
           <label className="check">
             <input type="checkbox" checked={askManager} onChange={(e) => setAskManager(e.target.checked)} data-testid="join-ask-manager" />

@@ -48,6 +48,15 @@ describe('POST /api/checkout', () => {
     // The terms box only once the terms page exists.
     expect(form.has('consent_collection[terms_of_service]')).toBe(false);
   });
+  it('stops a visitor who starts too many Checkout pages at once, without calling Stripe', async () => {
+    const send = stripeOk();
+    const limited = { ...env, API_LIMIT_PER_VISITOR: { limit: async () => ({ success: false }) } };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await checkout(post(buyer), limited, send)).status).toBe(429);
+    expect(send).not.toHaveBeenCalled();
+    const open = { ...env, API_LIMIT_PER_VISITOR: { limit: async () => ({ success: true }) } };
+    expect((await checkout(post(buyer), open, stripeOk())).status).toBe(200);
+  });
   it('ignores stray line breaks in pasted values and explains a product ID by mistake', async () => {
     const send = stripeOk();
     await checkout(post(buyer), { ...env, STRIPE_SETUP_PRICE: 'price_setup\n', STRIPE_SECRET_KEY: ' rk_test_abc ' }, send);

@@ -60,13 +60,13 @@ test('saving a change uploads the map but does not download it again', async ({ 
 });
 
 for (const missing of [false, true]) {
-  test(`My locations counts levels without downloading the maps${missing ? ' (older database)' : ''}`, async ({ page }) => {
+  test(`My locations counts floors without downloading the maps${missing ? ' (older database)' : ''}`, async ({ page }) => {
     const sb = withGarage(page);
     sb.countsMissing = missing;
     sb.published.set(ID, { isPublic: false });
     await sb.install(USERS.employee);
     await page.goto('/');
-    await expect(page.getByText('2 levels')).toBeVisible();
+    await expect(page.getByText('2 floors')).toBeVisible();
     if (!missing) for (const r of lists(sb, 'published_maps')) expect(decodeURIComponent(r)).not.toContain('doc');
   });
 }

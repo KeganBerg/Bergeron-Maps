@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { accountChange, applyAccountChange, signInLink } from '../../worker/accounts.js';
+import { accountChange, applyAccountChange, readPauseResult, signInLink } from '../../worker/accounts.js';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { graceDaysLeft, reminderFor, sendGraceReminders } from '../../worker/grace.js';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
@@ -110,6 +110,29 @@ describe('opening and pausing', () => {
     expect(mail.to).toEqual(['billing@example.com']);
     expect(mail.html).toContain('https://invoice.stripe.com/i/1');
     expect(mail.html).toMatch(/halted/);
+  });
+  it('a pause Stripe reports again (unpaid, then canceled) emails the customer only the first time', async () => {
+    const answers = { 'customers/cus_1': { email: 'billing@example.com' }, 'invoices?customer=cus_1': { data: [] } };
+    const first = fakeServices({ set_account_paused: [{ company_id: 'co_1', changed: true }], ...answers });
+    expect(await applyAccountChange(env, first, { pause: 'cus_1' })).toMatch(/^Paused/);
+    expect(emails(first)).toHaveLength(1);
+    const again = fakeServices({ set_account_paused: [{ company_id: 'co_1', changed: false }], ...answers });
+    expect(await applyAccountChange(env, again, { pause: 'cus_1' })).toBe('Already paused');
+    expect(emails(again)).toEqual([]);
+  });
+  it('reads the pause answer from before and after the 2026-11-30 SQL step', () => {
+    expect(readPauseResult('co_1')).toEqual({ company: 'co_1', changed: true });
+    expect(readPauseResult(null)).toEqual({ company: null, changed: false });
+    expect(readPauseResult([])).toEqual({ company: null, changed: false });
+    expect(readPauseResult([{ company_id: 'co_1', changed: false }])).toEqual({ company: 'co_1', changed: false });
+  });
+  it('a welcome email that fails is called out in the order email, so someone sends the link by hand', async () => {
+    const send = vi.fn(async (url: string) => {
+      if (url.includes('resend')) return new Response('{}', { status: 500 });
+      return new Response(JSON.stringify(url.includes('provision') ? [{ company_id: 'co_1', created: true }] : { hashed_token: 'abc' }), { status: 200 });
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await applyAccountChange(env, send, accountChange(order))).toMatch(/welcome email FAILED/);
   });
   it('without the key it changes nothing and says to do it by hand', async () => {
     const send = vi.fn();
