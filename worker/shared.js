@@ -55,3 +55,59 @@ export async function sendEmail(env, send, message) {
   if (!res.ok) console.error('Customer email failed', res.status);
   return res.ok;
 }
+
+/** Headers that call Supabase as the service role (Cloudflare secret SUPABASE_SERVICE_ROLE_KEY). */
+export function serviceHeaders(env) {
+  const key = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const headers = { apikey: key, 'content-type': 'application/json' };
+  // Older keys are JWTs and also go in Authorization; the newer sb_secret_ keys go in apikey only.
+  if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
+  return headers;
+}
+
+/** Emails each public form may send in a day (UTC), all visitors together. */
+export const FORM_DAILY_LIMIT = { contact: 30 };
+
+/**
+ * Bot protection for the public forms, which anyone can post without signing in. Every email
+ * they send uses the same Resend allowance as the order, welcome and sign-in emails (about 100 a
+ * day on the free plan), so a script posting a form over and over could stop those for a day.
+ * Answers true when this request must not send its email. The checks, cheapest first:
+ *   - two Cloudflare rate limits (wrangler.jsonc "ratelimits", free): per visitor (by IP
+ *     address) and for all visitors together, each per minute. Cloudflare counts roughly and per
+ *     data center, which is enough to slow a script down;
+ *   - the daily ceiling FORM_DAILY_LIMIT, counted in the database (take_form_send in
+ *     supabase/migrations/20261130000000_form_daily_limit.sql), so even a slow script can't use
+ *     up the day's allowance.
+ * When a check can't run (local development, the tests, the database not answering) the request
+ * is let through: a lost lead costs more than an occasional extra email.
+ */
+export async function overFormLimit(env, request, form, send = fetch) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const checks = [
+    env.FORM_LIMIT_PER_VISITOR?.limit({ key: `${form}:${ip}` }),
+    env.FORM_LIMIT_ALL?.limit({ key: form }),
+  ].filter(Boolean);
+  const minute = await Promise.all(checks);
+  if (minute.some((r) => !r.success)) {
+    console.warn(`Form limit reached (per minute): ${form}`);
+    return true;
+  }
+  if (!(env.SUPABASE_SERVICE_ROLE_KEY || '').trim() || !env.SUPABASE_URL) return false;
+  try {
+    const res = await send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/take_form_send`, {
+      method: 'POST', headers: serviceHeaders(env), body: JSON.stringify({ p_form: form, p_daily_limit: FORM_DAILY_LIMIT[form] }),
+    });
+    if (!res.ok) {
+      console.error('Daily form limit check failed', res.status);
+      return false;
+    }
+    if ((await res.json()) === false) {
+      console.warn(`Form limit reached (daily): ${form}`);
+      return true;
+    }
+  } catch (e) {
+    console.error('Daily form limit check failed', e.message);
+  }
+  return false;
+}

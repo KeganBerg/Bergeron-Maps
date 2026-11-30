@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppHeader } from '../home/HomePage';
-import { migrateDocument } from '../model/migrate';
-import type { MapDocument } from '../model/types';
 import { navigate } from '../router';
-import type { MapRepository } from '../storage/repository';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { supabase } from './client';
+import { publicSiteRepository, type PublicMap, type PublicMapStamp } from './publicSiteRepository';
 import { useLanguageInfo, useT } from '../i18n/useLanguage';
 import { LanguagePicker } from '../ui/LanguagePicker';
-
-interface PublicMap { site_name: string; map_id: string; name: string; doc: MapDocument; published_at: string }
 
 /** Public site link: …/#/view/<site-link>. Anyone can open it; no sign-in. */
 export const publicSiteLink = (slug: string) => `${window.location.origin}${window.location.pathname}#/view/${slug}`;
@@ -39,27 +35,24 @@ export function PublicSitePage({ slug, mapId }: { slug: string; mapId?: string }
     return () => { alive = false; };
   }, [slug, attempt]);
 
-  // The viewer reads through a repository; this one only knows the public maps. It asks the
-  // server again each time, so the viewer's Refresh button brings the latest published version.
-  const repo = useMemo(() => {
-    let first = true;
-    return {
-      getPublishedMap: async (id: string) => {
-        let list = maps ?? [];
-        if (!first) {
-          const r = await fetchSite();
-          if (r.error) throw r.error;
-          list = r.list;
-        }
-        first = false;
-        const m = list.find((x) => x.map_id === id);
-        return m ? { ...migrateDocument({ ...m.doc, id: m.map_id, name: m.name, updatedAt: m.published_at }), publishedAt: m.published_at } : null;
-      },
-      getMap: async () => null,
-    } as unknown as MapRepository;
+  const fetchStamps = async () => {
+    const { data, error } = await supabase!.rpc('get_public_site', { p_slug: slug }).select('map_id, published_at');
+    if (error) throw error;
+    return (data ?? []) as PublicMapStamp[];
+  };
+
+  // The viewer reads through a repository that only knows this site's public maps. It checks for
+  // a newer version cheaply and downloads the maps again only when one was published.
+  const repo = useMemo(
+    () => publicSiteRepository(maps ?? [], async () => {
+      const r = await fetchSite();
+      if (r.error) throw r.error;
+      return r.list;
+    }, fetchStamps),
     // Made once per site: the list it starts from is the one this page just loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maps === null, slug]);
+    [maps === null, slug],
+  );
 
   if (maps === null) return <div className="page-message" lang={lang.htmlLang}><p>{t.loading}</p></div>;
   const only = maps.length === 1 ? maps[0] : undefined;
