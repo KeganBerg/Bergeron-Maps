@@ -4,7 +4,7 @@
 // Anyone can ask for a quote to any address, so the customer's email is built only from numbers we
 // check here and never repeats text from the request. The name and company they typed go to our copy only.
 
-import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button, sendEmail } from './shared.js';
+import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button, sendEmail, overFormLimit } from './shared.js';
 
 /** List prices (Kegan, 2026-11-23). Stripe charges the prices stored in Stripe; these are for the quote. */
 export const SETUP = 2500;
@@ -75,6 +75,7 @@ export async function quote(request, env, send = fetch) {
   const q = readQuote(data);
   if (!q) return reply(400, { success: false, error: 'Enter an email address, like name@company.com' });
   if (!env.RESEND_API_KEY) return reply(503, { success: false, error: 'Not set up' });
+  if (await overFormLimit(env, request, 'quote', send)) return reply(429, { success: false, error: 'Too many requests' });
 
   const link = `${origin}/get-your-map/?n=${q.n}&term=${q.term}&site=${q.site}`;
   const text = quoteLines(q).map(([k, v]) => `${k}: ${v}`).join('\n');

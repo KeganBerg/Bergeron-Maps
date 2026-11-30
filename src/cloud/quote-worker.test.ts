@@ -51,4 +51,14 @@ describe('POST /api/quote', () => {
     const send = vi.fn(async () => new Response('{}', { status: 500 }));
     expect((await quote(post(order), env, send)).status).toBe(502);
   });
+  it('stops a script from sending quotes over and over', async () => {
+    const limiter = (success: boolean) => ({ limit: vi.fn(async () => ({ success })) });
+    const send = ok();
+    const res = await quote(post(order), { ...env, FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) }, send);
+    expect(res.status).toBe(429);
+    expect(send).not.toHaveBeenCalled();
+    const perVisitor = limiter(true);
+    await quote(post(order), { ...env, FORM_LIMIT_PER_VISITOR: perVisitor }, ok());
+    expect(perVisitor.limit).toHaveBeenCalledWith({ key: 'quote:unknown' });
+  });
 });

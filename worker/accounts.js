@@ -4,7 +4,7 @@
 // work (supabase/migrations/20261124030000_paid_accounts.sql); this file decides when, and calls
 // it with the Supabase service role key (Cloudflare secret SUPABASE_SERVICE_ROLE_KEY).
 
-import { esc, shell, button, sendEmail, para } from './shared.js';
+import { esc, shell, button, sendEmail, para, serviceHeaders } from './shared.js';
 import { stripeCall } from './stripe-api.js';
 
 export const APP_URL = 'https://bergeronmaps.com/app/';
@@ -44,15 +44,6 @@ export function accountChange(event) {
     default:
       return null;
   }
-}
-
-/** Headers that call Supabase as the service role. */
-function serviceHeaders(env) {
-  const key = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const headers = { apikey: key, 'content-type': 'application/json' };
-  // Older keys are JWTs and also go in Authorization; the newer sb_secret_ keys go in apikey only.
-  if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
-  return headers;
 }
 
 /** Calls a database function as the service role. Throws with the database's message on failure. */
