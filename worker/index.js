@@ -9,7 +9,7 @@
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
 // RESEND_API_KEY); see docs/EMAIL.md.
 
-import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
+import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
 import { overVisitorLimit } from './limits.js';
@@ -43,6 +43,7 @@ export async function contact(request, env, send = fetch) {
   if (!data || typeof data !== 'object') return reply(400, { success: false, error: 'Bad request' });
   // The hidden field only bots fill in: pretend it worked.
   if (data._honey) return reply(200, { success: true });
+  if (await overFormLimit(env, request, 'contact', send)) return reply(429, { success: false, error: 'Too many requests' });
   // Pages cached from before the form sent blanks still send these words for an empty answer.
   const BLANK = ['Not given', '(nothing)'];
   const field = (k) => { const v = String(data[k] ?? '').trim().slice(0, 2000); return BLANK.includes(v) ? '' : v; };

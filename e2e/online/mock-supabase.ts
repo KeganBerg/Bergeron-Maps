@@ -57,7 +57,7 @@ export class MockSupabase {
   /** Manager requests (Request Manager Status). */
   requests: { id: string; company_id: string; facility_id: string; user_id: string; email: string; note: string | null; status: string; created_at: string }[] = [];
   /** Published copies: map id → whether a manager made it public. */
-  published = new Map<string, { isPublic: boolean; revision?: number; doc?: Record<string, unknown> }>();
+  published = new Map<string, { isPublic: boolean; revision?: number; doc?: Record<string, unknown>; publishedAt?: string }>();
   /** Set to act like a database from before the floor/space counting columns (lighter map lists). */
   countsMissing = false;
   /** Users whose sessions were ended (removed from a company). */
@@ -160,7 +160,10 @@ export class MockSupabase {
     if (path === '/rest/v1/rpc/get_public_site') {
       const site = this.sites.find((s) => s.slug === String((req.postDataJSON() ?? {}).p_slug));
       const list = site ? this.maps.filter((m) => m.facility_id === site.id && this.published.get(m.id)?.isPublic) : [];
-      return json(list.map((m) => ({ site_name: site!.name, map_id: m.id, name: m.name, doc: m.draft, published_at: '2026-11-12T00:00:00Z' })));
+      const rows = list.map((m) => ({ site_name: site!.name, map_id: m.id, name: m.name, doc: m.draft, published_at: this.published.get(m.id)?.publishedAt ?? '2026-11-12T00:00:00Z' }));
+      // Like PostgREST, ?select= trims the function's rows to the columns asked for.
+      const cols = url.searchParams.get('select')?.split(',').map((c) => c.trim());
+      return json(cols ? rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => cols.includes(k)))) : rows);
     }
 
     // ---- data: every request needs a signed-in, unexpired token

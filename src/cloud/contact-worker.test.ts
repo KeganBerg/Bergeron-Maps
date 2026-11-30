@@ -140,4 +140,65 @@ describe('POST /api/access', () => {
     expect((await access(req({ company, email: 'p@e.co' }), { ...aEnv, RESEND_API_KEY: '' }, fn)).status).toBe(503);
     expect(calls).toEqual([]);
   });
+
+  describe('bot protection', () => {
+    const limiter = (allow: boolean) => ({ limit: vi.fn(async () => ({ success: allow })) });
+    const withIp = (ip: string) => {
+      const r = post(form);
+      r.headers.set('cf-connecting-ip', ip);
+      return r;
+    };
+    const daily = (answer: unknown, status = 200) => vi.fn(async (url: string) =>
+      url.includes('take_form_send') ? new Response(JSON.stringify(answer), { status }) : new Response('{}', { status: 200 }));
+    const dbEnv = { ...env, SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+
+    it('counts each visitor by address and all visitors together, per minute', async () => {
+      const perVisitor = limiter(true), all = limiter(true);
+      expect((await contact(withIp('203.0.113.9'), { ...env, FORM_LIMIT_PER_VISITOR: perVisitor, FORM_LIMIT_ALL: all }, ok())).status).toBe(200);
+      expect(perVisitor.limit).toHaveBeenCalledWith({ key: 'contact:203.0.113.9' });
+      expect(all.limit).toHaveBeenCalledWith({ key: 'contact' });
+    });
+
+    it('sends nothing when a visitor or everyone together is over the per-minute limit', async () => {
+      for (const limits of [{ FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) }, { FORM_LIMIT_PER_VISITOR: limiter(true), FORM_LIMIT_ALL: limiter(false) }]) {
+        const send = ok();
+        const res = await contact(withIp('203.0.113.9'), { ...env, ...limits }, send);
+        expect(res.status).toBe(429);
+        expect(await res.json()).toMatchObject({ success: false });
+        expect(send).not.toHaveBeenCalled();
+      }
+    });
+
+    it('counts the send in the database as the Worker and sends nothing once the day is used up', async () => {
+      const send = daily(false);
+      expect((await contact(post(form), dbEnv, send)).status).toBe(429);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [url, init] = send.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('https://db.example/rest/v1/rpc/take_form_send');
+      expect((init.headers as Record<string, string>).apikey).toBe('sb_secret_x');
+      expect(JSON.parse(String(init.body))).toEqual({ p_form: 'contact', p_daily_limit: 30 });
+    });
+
+    it('sends while the day still has room', async () => {
+      const send = daily(true);
+      expect((await contact(post(form), dbEnv, send)).status).toBe(200);
+      expect(send.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(['https://db.example/rest/v1/rpc/take_form_send', 'https://api.resend.com/emails']);
+    });
+
+    it('lets the lead through when the daily count cannot be checked', async () => {
+      // Before the database step is run the function is missing (404); a lost lead costs more than one extra email.
+      expect((await contact(post(form), dbEnv, daily({ message: 'not found' }, 404))).status).toBe(200);
+      const broken = vi.fn(async (url: string) => {
+        if (url.includes('take_form_send')) throw new Error('network');
+        return new Response('{}', { status: 200 });
+      });
+      expect((await contact(post(form), dbEnv, broken)).status).toBe(200);
+    });
+
+    it('does not count bots caught by the hidden field', async () => {
+      const perVisitor = limiter(true);
+      await contact(post({ ...form, _honey: 'x' }), { ...env, FORM_LIMIT_PER_VISITOR: perVisitor }, ok());
+      expect(perVisitor.limit).not.toHaveBeenCalled();
+    });
+  });
 });
