@@ -3,7 +3,8 @@
 How a buyer pays online, what the code does, and the steps in the Stripe and Cloudflare dashboards.
 Code: `worker/stripe.js`, `worker/accounts.js` (opening and pausing accounts), `worker/grace.js` (daily reminders),
 tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.ts`, database part in
-`supabase/migrations/20261124030000_paid_accounts.sql`.
+`supabase/migrations/20261124030000_paid_accounts.sql` and `20261130010000_paused_accounts_locked.sql`.
+`/api/checkout` allows each visitor 10 tries a minute (`worker/limits.js`, a free Cloudflare rate limit).
 
 ## What happens
 
@@ -54,11 +55,15 @@ white-label ($5,000).
   is a one-time sign-in link (Supabase's admin `generate_link`, carried on the app's own
   `?token_hash=…&auto=1` address), so it signs them straight in; it lasts as long as Supabase's email
   link setting, 1 hour by default, and after that they sign in with their email as usual. A repeated
-  webhook never opens a second company: the Stripe customer ID is the key.
+  webhook never opens a second company: the Stripe customer ID is the key. If the welcome email
+  fails to send, the order email says so plainly ("welcome email FAILED"), so someone sends the
+  buyer the sign-in page by hand; it isn't retried.
 - **Pausing.** A failed bank payment, the end of the grace period (subscription unpaid) or a canceled
   subscription pauses the whole company: nobody in it can open its maps, everyone is signed out, and
   its public map links stop working. Nothing is deleted. The billing contact gets "Your service is
-  paused" with a link to pay, and people who sign in see why their maps are gone.
+  paused" with a link to pay, once (Stripe often reports the same pause twice, such as unpaid and
+  then canceled), and people who sign in see why their maps are gone. Site codes stop working too,
+  so nobody can join a paused company with one (`supabase/migrations/20261130010000_paused_accounts_locked.sql`).
 - **Resuming.** Once the payment goes through (subscription active again), everyone gets their access
   back exactly as it was.
 - The order email says what happened under "Bergeron Maps account". Until the

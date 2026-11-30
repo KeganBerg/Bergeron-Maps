@@ -864,6 +864,16 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 /* The smallest phones (320px): the editor's first toolbar group wraps so Save and Publish stay on screen. */
 .topbar .group { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .topbar .map-name { max-width: 100%; min-width: 0; }
+/* Phones: the drawing tools sit in one row that swipes sideways instead of wrapping onto three rows,
+   so the map keeps most of the screen. The padding keeps focus rings from being cut off. */
+@media (max-width: 600px) {
+  .topbar .tools { flex-wrap: nowrap; width: 100%; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+  .topbar .tools > * { flex: none; }
+  .topbar [data-testid='publish'] { min-width: 0; }
+}
+/* The smallest phones: the save check mark stays (its words are in its tooltip and read out), so
+   Save fits beside the map name. */
+@media (max-width: 360px) { .topbar .save-status { width: auto; } .topbar .save-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
 /* White-label roles: My Locations, manager requests, contract setup, deleting */
 .nav-count { margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: var(--fs-xs); line-height: 18px; text-align: center; }

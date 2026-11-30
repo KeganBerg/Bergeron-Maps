@@ -18,6 +18,7 @@ import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
 import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
 import { accountChange, applyAccountChange } from './accounts.js';
+import { overVisitorLimit } from './limits.js';
 
 const STRIPE_API = 'https://api.stripe.com/v1';
 export { STRIPE_VERSION };
@@ -54,6 +55,7 @@ export async function checkout(request, env, send = fetch) {
     return reply(503, { success: false, error: 'Not set up: STRIPE_SETUP_PRICE and STRIPE_MONTHLY_PRICE must be price IDs (price_...), not product IDs' });
   // Live keys sell for real, so they only work once Kegan turns sales on (CHECKOUT_LIVE=true).
   if (isLiveKey(key) && env.CHECKOUT_LIVE !== 'true') return reply(503, { success: false, error: 'Not open yet' });
+  if (await overVisitorLimit(env, request, 'checkout')) return reply(429, { success: false, error: 'Too many tries at once. Wait a minute and try again.' });
 
   const text = await request.text();
   if (text.length > 4000) return reply(413, { success: false, error: 'Too long' });

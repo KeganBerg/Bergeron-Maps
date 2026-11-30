@@ -84,14 +84,31 @@ export async function applyAccountChange(env, send, change) {
       p_email: o.email, p_locations: o.locations, p_term: o.term,
     });
     const created = Boolean(rows?.[0]?.created);
-    if (created) await welcomeEmail(env, send, o);
-    return created ? `Opened, ${o.email} is the owner and got a welcome email` : 'Already open';
+    if (!created) return 'Already open';
+    // A failed welcome email isn't retried (the account is already open, so a Stripe retry answers
+    // "Already open"), so the order email must say so: the buyer has no sign-in link yet.
+    const welcomed = await welcomeEmail(env, send, o);
+    return welcomed
+      ? `Opened, ${o.email} is the owner and got a welcome email`
+      : `Opened, ${o.email} is the owner, but the welcome email FAILED. Email them the sign-in page (${APP_URL}) by hand`;
   }
   const paused = Boolean(change.pause);
-  const company = await rpc(env, send, 'set_account_paused', { p_customer: target, p_paused: paused });
+  const { company, changed } = readPauseResult(await rpc(env, send, 'set_account_paused', { p_customer: target, p_paused: paused }));
   if (!company) return 'No Bergeron Maps account belongs to this customer';
+  // Stripe can report the same pause more than once (unpaid, then canceled, or a retried event).
+  // The customer hears about it only the first time.
+  if (!changed) return paused ? 'Already paused' : 'Already open';
   if (paused) await pausedEmail(env, send, target);
   return paused ? 'Paused: nobody can open its maps and its public links are off until it pays' : 'Resumed: everyone has their access back';
+}
+
+/**
+ * set_account_paused answers [{company_id, changed}] (migration 20261130010000). Before that SQL
+ * step ran it answered the bare company id, which counts as changed, as it always did.
+ */
+export function readPauseResult(body) {
+  if (Array.isArray(body)) return { company: body[0]?.company_id || null, changed: Boolean(body[0]?.changed) };
+  return { company: body || null, changed: Boolean(body) };
 }
 
 /**

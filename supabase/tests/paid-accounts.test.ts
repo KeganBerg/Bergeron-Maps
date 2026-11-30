@@ -62,7 +62,7 @@ const provision = (customer: string, email: string, locations = 2, term: number 
   as<{ company_id: string; created: boolean }>('worker',
     `select * from public.provision_paid_account($1, 'sub_1', 'Company', $2, $3, $4)`, [customer, email, locations, term]);
 const pause = (customer: string, paused: boolean) =>
-  as<{ set_account_paused: string | null }>('worker', 'select public.set_account_paused($1, $2)', [customer, paused]);
+  as<{ company_id: string; changed: boolean }>('worker', 'select * from public.set_account_paused($1, $2)', [customer, paused]);
 
 let seq = 0;
 let customer: string;
@@ -115,7 +115,7 @@ describe('pausing until paid', () => {
     await db.query('insert into auth.sessions (user_id) values ($1)', [owner]);
     expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toHaveLength(1);
 
-    expect((await pause(customer, true))[0].set_account_paused).toBe(c);
+    expect(await pause(customer, true)).toEqual([{ company_id: c, changed: true }]);
     expect(await as(owner, 'select id from maps where company_id = $1', [c])).toEqual([]);
     expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toEqual([]);
     expect(await as(null, 'select name from public.get_public_map($1)', [map])).toEqual([]);
@@ -123,11 +123,12 @@ describe('pausing until paid', () => {
     expect((await db.query('select count(*)::int n from invitations where company_id = $1', [c])).rows[0].n).toBe(0);
     expect(await as(owner, 'select company_name from public.my_paused_accounts()')).toEqual([{ company_name: 'Company' }]);
 
-    // Pausing twice changes nothing.
-    await pause(customer, true);
+    // Pausing twice changes nothing, and says so, so the Worker emails the customer only once.
+    expect(await pause(customer, true)).toEqual([{ company_id: c, changed: false }]);
     expect((await db.query('select count(*)::int n from paused_memberships where company_id = $1', [c])).rows[0].n).toBe(1);
 
-    await pause(customer, false);
+    expect(await pause(customer, false)).toEqual([{ company_id: c, changed: true }]);
+    expect(await pause(customer, false)).toEqual([{ company_id: c, changed: false }]);
     expect(await as(owner, 'select id from maps where company_id = $1', [c])).toEqual([{ id: map }]);
     expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toHaveLength(1);
     expect((await db.query('select email from invitations where company_id = $1', [c])).rows).toEqual([{ email: `mgr${seq}@company.test` }]);
@@ -145,8 +146,23 @@ describe('pausing until paid', () => {
     expect(await as(later, 'select company_name from public.my_paused_accounts()')).toEqual([{ company_name: 'Company' }]);
   });
 
-  it('answers null for a customer with no account', async () => {
-    expect((await pause('cus_nobody', true))[0].set_account_paused).toBeNull();
+  it('answers nothing for a customer with no account', async () => {
+    expect(await pause('cus_nobody', true)).toEqual([]);
+  });
+
+  it('a site code lets nobody into a paused company, and works again once it pays', async () => {
+    const [{ company_id: c }] = await provision(customer, ownerEmail);
+    const [{ id: site, join_code: code }] = (await db.query('select id, join_code from facilities where company_id = $1', [c])).rows;
+    await as(owner, `insert into maps (facility_id, name, draft) values ($1, 'Staff map', '{}'::jsonb)`, [site]);
+    await pause(customer, true);
+    const former = await user(`former${seq}@company.test`);
+    await expect(as(former, 'select public.join_site($1)', [code])).rejects.toThrow(/paused/);
+    expect((await db.query('select count(*)::int n from memberships where company_id = $1', [c])).rows[0].n).toBe(0);
+    expect(await as(former, 'select id from facilities where company_id = $1', [c])).toEqual([]);
+    // A real code on a paused site isn't a wrong guess, so it doesn't count toward the hourly limit.
+    expect((await db.query('select count(*)::int n from join_attempts where user_id = $1', [former])).rows[0].n).toBe(0);
+    await pause(customer, false);
+    expect(await as(former, 'select public.join_site($1) as id', [code])).toEqual([{ id: site }]);
   });
 });
 

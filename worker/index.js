@@ -12,6 +12,7 @@
 import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
+import { overVisitorLimit } from './limits.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
 
@@ -85,6 +86,7 @@ export async function access(request, env, send = fetch) {
   if (!ORIGIN.test(origin)) return reply(403, { success: false, error: 'Not allowed' });
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return reply(401, { success: false, error: 'Sign in first' });
+  if (await overVisitorLimit(env, request, 'access')) return reply(429, { success: false, error: 'Too many emails at once. Wait a minute and try again.' });
   let body;
   try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return reply(400, { success: false, error: 'Bad request' }); }
   const company = String(body?.company || '');

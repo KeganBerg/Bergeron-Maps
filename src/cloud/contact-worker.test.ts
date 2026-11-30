@@ -122,6 +122,15 @@ describe('POST /api/access', () => {
       expect(calls.some((c) => c.url.includes('resend'))).toBe(false);
     }
   });
+  it('stops a visitor who sends too many access emails at once, before any email goes out', async () => {
+    const { fn, calls } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: [site.id] }]);
+    const seen: string[] = [];
+    const limited = { ...aEnv, API_LIMIT_PER_VISITOR: { limit: async ({ key }: { key: string }) => { seen.push(key); return { success: false }; } } };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await access(req({ company, email: 'pat@example.com' }), limited, fn)).status).toBe(429);
+    expect(seen[0]).toMatch(/^access:/);
+    expect(calls).toEqual([]);
+  });
   it('refuses without a sign-in, from other sites, with bad input or when not set up', async () => {
     const { fn, calls } = fake([]);
     expect((await access(req({ company, email: 'p@e.co' }, {}), aEnv, fn)).status).toBe(401);
