@@ -1,0 +1,111 @@
+// Billing for an account lead (the app's Billing page, src/cloud/BillingPage.tsx): what the
+// company pays, and a button to Stripe's own customer page, where they change the card, download
+// invoices or cancel. Nothing about payment is stored or shown by the app itself: it all comes
+// from Stripe when the page opens.
+//
+// Hidden until live payments are on (CHECKOUT_LIVE, docs/STRIPE.md), so the app never shows a
+// page that doesn't work yet. With a test key it works too, so a test purchase can try it. A
+// company that was not opened by an order (no Stripe customer) never sees it either.
+import { ORIGIN, reply, serviceHeaders } from './shared.js';
+import { overVisitorLimit } from './limits.js';
+import { stripeCall } from './stripe-api.js';
+
+const isTestKey = (key) => /^(sk|rk)_test_/.test(key);
+
+/** True when the Billing page may show: a Stripe key, and live payments switched on (or a test key). */
+export function billingOn(env) {
+  const key = (env.STRIPE_SECRET_KEY || '').trim();
+  if (!key || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !(env.SUPABASE_SERVICE_ROLE_KEY || '').trim()) return false;
+  return isTestKey(key) || env.CHECKOUT_LIVE === 'true';
+}
+
+/**
+ * Checks the request comes from the app, from a signed-in account lead of the company it names.
+ * Answers { company, origin, customer, subscription } or a Response to send back. Only the
+ * account lead (role owner) may see what the company pays; managers may not.
+ */
+async function leadOf(request, env, send, route) {
+  if (request.method !== 'POST') return reply(405, { success: false, error: 'POST only' });
+  const origin = request.headers.get('origin') || '';
+  if (!ORIGIN.test(origin)) return reply(403, { success: false, error: 'Not allowed' });
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return reply(401, { success: false, error: 'Sign in first' });
+  if (await overVisitorLimit(env, request, route)) return reply(429, { success: false, error: 'Too many tries at once. Wait a minute and try again.' });
+  let body;
+  try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return reply(400, { success: false, error: 'Bad request' }); }
+  const company = String(body?.company || '');
+  if (!/^[0-9a-f-]{36}$/i.test(company)) return reply(400, { success: false, error: 'Bad request' });
+  if (!billingOn(env)) return { off: true };
+
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  // Who is asking: Supabase checks the sign-in token and names the person.
+  const who = await send(`${base}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` } });
+  const user = who.ok ? await who.json().catch(() => null) : null;
+  if (!user?.id) return reply(401, { success: false, error: 'Sign in first' });
+  const headers = serviceHeaders(env);
+  const [lead, co] = await Promise.all([
+    send(`${base}/rest/v1/memberships?company_id=eq.${company}&user_id=eq.${user.id}&role=eq.owner&select=user_id`, { headers }),
+    send(`${base}/rest/v1/companies?id=eq.${company}&select=stripe_customer_id,stripe_subscription_id`, { headers }),
+  ]);
+  if (!lead.ok || !co.ok) return reply(502, { success: false, error: 'Billing could not be loaded. Try again.' });
+  if (!((await lead.json()) || []).length) return reply(403, { success: false, error: 'Only the account lead can see billing.' });
+  const row = ((await co.json()) || [])[0];
+  if (!row?.stripe_customer_id) return { off: true };
+  return { company, origin, customer: row.stripe_customer_id, subscription: row.stripe_subscription_id };
+}
+
+/**
+ * The plain facts the page shows, from a Stripe subscription. Amounts are in cents. `next` is the
+ * date of the next monthly payment (the end of the free first month while it lasts), and `ends`
+ * is set when the subscription is cancelled and stops on that date.
+ */
+export function readSubscription(sub) {
+  const items = (sub?.items?.data || []).filter((i) => i.price?.recurring);
+  const monthly = items.reduce((n, i) => n + (i.price.unit_amount || 0) * (i.quantity || 1), 0);
+  const locations = items.reduce((n, i) => Math.max(n, i.quantity || 1), 0);
+  const periodEnd = Math.min(...items.map((i) => i.current_period_end || Infinity));
+  const ends = sub?.cancel_at || (sub?.cancel_at_period_end ? periodEnd : null);
+  const stopped = sub?.status === 'canceled' || sub?.status === 'incomplete_expired';
+  return {
+    status: sub?.status || 'unknown',
+    locations,
+    eachMonthly: items[0]?.price?.unit_amount ?? null,
+    monthly,
+    currency: items[0]?.price?.currency || 'usd',
+    trialEnds: sub?.status === 'trialing' ? sub.trial_end || null : null,
+    next: stopped || ends ? null : Number.isFinite(periodEnd) ? periodEnd : null,
+    ends: stopped ? sub?.ended_at || null : ends || null,
+  };
+}
+
+/** POST /api/billing {company}. Answers {success, on: false} or {success, on: true, billing}. */
+export async function billing(request, env, send = fetch) {
+  const lead = await leadOf(request, env, send, 'billing');
+  if (lead instanceof Response) return lead;
+  if (lead.off) return reply(200, { success: true, on: false });
+  if (!lead.subscription) return reply(200, { success: true, on: true, billing: null });
+  try {
+    const sub = await stripeCall(env, send, 'GET', `/subscriptions/${encodeURIComponent(lead.subscription)}`);
+    return reply(200, { success: true, on: true, billing: readSubscription(sub) });
+  } catch (e) {
+    console.error('Billing: Stripe subscription failed', e.message);
+    return reply(502, { success: false, error: 'Billing could not be loaded. Try again.' });
+  }
+}
+
+/** POST /api/billing-portal {company}. Answers {success, url} for Stripe's customer page. */
+export async function billingPortal(request, env, send = fetch) {
+  const lead = await leadOf(request, env, send, 'billing-portal');
+  if (lead instanceof Response) return lead;
+  if (lead.off) return reply(404, { success: false, error: 'Billing is not open yet.' });
+  try {
+    const session = await stripeCall(env, send, 'POST', '/billing_portal/sessions', {
+      customer: lead.customer,
+      return_url: `${lead.origin}/app/#/billing`,
+    });
+    return reply(200, { success: true, url: session.url });
+  } catch (e) {
+    console.error('Billing: customer portal failed', e.message);
+    return reply(502, { success: false, error: 'Stripe’s billing page could not be opened. Try again, or call us.' });
+  }
+}

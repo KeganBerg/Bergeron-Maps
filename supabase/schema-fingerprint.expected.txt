@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-217 objects, fingerprint c108e7946757
+217 objects, fingerprint 248ddcb7d4e5
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -14,7 +14,7 @@ constraint facilities.facilities_join_code_check 342d5842
 constraint facilities.facilities_join_code_key fc0bf15b 
 constraint facilities.facilities_name_check f42578d1 
 constraint facilities.facilities_pkey 4c6419b3 
-constraint facilities.facilities_slug_check 7eac2435 
+constraint facilities.facilities_slug_check a9cab04d 
 constraint facilities.facilities_slug_key 68739727 
 constraint form_sends.form_sends_form_check 21d44f33 
 constraint form_sends.form_sends_pkey e436ee5e 
@@ -140,7 +140,7 @@ function slugify(p text) bd8e2aba authenticated
 function space_count(m maps) 511d47c5 authenticated
 function space_count(p published_maps) 58e8ae71 authenticated
 function take_form_send(p_form text, p_daily_limit integer) 5a66b30e 
-function unique_slug(p_name text, p_except uuid) 5f0dc198 
+function unique_slug(p_name text, p_except uuid) c59f1155 
 function unpublish_map(p_map uuid) 028034b2 authenticated
 index audit_log_company_id_created_at_idx 1efb4b6d 
 index audit_log_pkey 699c2e83 

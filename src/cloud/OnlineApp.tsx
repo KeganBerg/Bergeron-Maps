@@ -7,6 +7,8 @@ import { sectionOf, workspaceSections } from '../model/workspace';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu } from './AccountMenu';
+import { useBilling } from './billing';
+import { BillingPage } from './BillingPage';
 import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
 import { canEdit, canManageCompany, useSession } from './session';
@@ -14,7 +16,7 @@ import { SignInPage, takeReturnRoute } from './SignInPage';
 import { SupabaseRepository } from './supabaseRepository';
 
 const COMPANY_KEY = 'bm.company';
-const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations']);
+const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations', 'billing']);
 const readCompany = () => { try { return localStorage.getItem(COMPANY_KEY); } catch { return null; } };
 
 /**
@@ -86,6 +88,9 @@ export function OnlineApp() {
   const [setupTick, setSetupTick] = useState(0);
   const setupDue = useNeedsSetup(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam, setupTick);
 
+  // Billing shows for the account lead of a company opened by an order, once live payments are on.
+  const billing = useBilling(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam);
+
   // Fetch the code for the tabs this person can open while they look at the current one.
   const mayEdit = !!membership && canEdit(membership);
   useEffect(() => {
@@ -113,7 +118,7 @@ export function OnlineApp() {
   };
   const accountMenu = <AccountMenu email={s.email ?? ''} memberships={s.memberships} current={membership} onSwitch={switchCompany} />;
   const editor = !!membership && canEdit(membership);
-  const sections = workspaceSections({ editor, setupDue: !!setupDue, isAdmin: s.isAdmin });
+  const sections = workspaceSections({ editor, setupDue: !!setupDue, billing: billing.kind === 'on' || billing.kind === 'failed', isAdmin: s.isAdmin });
   const nav = sections.length ? <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} /> : undefined;
 
   // Every site this person joined, in any company, and the place to join another with a code.
@@ -127,6 +132,8 @@ export function OnlineApp() {
     return <ViewerPage key={parts[1]} mapId={parts[1]} repo={repo} preview={editor && query.get('preview') === '1'} />;
   if (parts[0] === 'edit' && parts[1] && editor) return <EditorPage key={parts[1]} mapId={parts[1]} repo={repo} sections={sections} />;
   if (parts[0] === 'team' && editor) return <TeamPage membership={membership} email={s.email ?? ''} nav={nav} account={accountMenu} onRequestsChanged={() => setRequestsTick((t) => t + 1)} onRenamed={s.refresh} />;
+  if (parts[0] === 'billing' && membership.role === 'owner' && billing.kind !== 'off')
+    return <BillingPage companyId={membership.companyId} companyName={membership.companyName} state={billing} nav={nav} account={accountMenu} />;
 
   if (linkKey && !siteParam && site?.failed)
     return (
