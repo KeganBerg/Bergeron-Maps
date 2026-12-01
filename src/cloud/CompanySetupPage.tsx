@@ -57,7 +57,8 @@ export function CompanySetupPage({ companyId, nav, account, onDone }: {
     }
     setBusy(false);
     onDone();
-    navigate('/');
+    // Straight on to the first map: New map asks how to build it.
+    navigate('/?start=map');
   };
 
   return (

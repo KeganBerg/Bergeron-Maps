@@ -10,45 +10,11 @@
 // sentences, everyday words, the button names exactly as the app shows them.
 import { readFileSync } from 'node:fs';
 
-/** The getting-started series, in the order to watch it. */
-export const COURSE = [
-  {
-    slug: 'sign-in-and-find-your-site',
-    title: 'Sign in and find your site',
-    summary: 'Sign in with your work email and open the Maps page.',
-    learn: ['Sign in with a link or a code from your email. There is no password.', 'Find your site on the Maps page.', 'Stay signed in on your own device.'],
-  },
-  {
-    slug: 'build-a-lot-in-four-answers',
-    title: 'Build a lot in four answers',
-    summary: 'Answer four questions and the builder draws your rows, lanes and ramps.',
-    learn: ['Start a map with Build it for me.', 'Set the floors, rows, spaces per row and accessible spaces.', 'Change a row or a single space so the map matches your site.'],
-  },
-  {
-    slug: 'trace-your-sketch-or-site-plan',
-    title: 'Trace your sketch or site plan',
-    summary: 'Put a photo of your sketch under the map and draw over it.',
-    learn: ['Upload a photo of a paper sketch, a site plan or an aerial photo.', 'Draw rows of spaces over it, straight or at an angle.', 'Fit a curved lane to your sketch.'],
-  },
-  {
-    slug: 'publish-and-preview',
-    title: 'Publish and preview',
-    summary: 'See the map the way your team will, then publish it.',
-    learn: ['Use Preview to see what your employees will see.', 'Publish, so your team can use the map.', 'Publish changes later. Your team keeps the old version until you do.'],
-  },
-  {
-    slug: 'get-your-team-on-the-map',
-    title: 'Get your team on the map',
-    summary: 'Give employees the site code and give managers access by email address.',
-    learn: ['Share the six-character site code with employees.', 'Give a manager access with their work email.', 'Remove someone who leaves.'],
-  },
-  {
-    slug: 'find-any-object-with-search',
-    title: 'Find any object with search',
-    summary: 'Use the search box in the editor to find an object and add it to your map.',
-    learn: ['Search by name, or by another word for the same thing.', 'Click an object to add it, then drag it into place.', 'Star the objects you use most.'],
-  },
-];
+/**
+ * The getting-started series, in the order to watch it. The list lives in src/model/lessons.json so the
+ * app's "Watch how" links and Help menus (src/model/lessons.ts) and these pages always name the same videos.
+ */
+export const COURSE = JSON.parse(readFileSync('src/model/lessons.json', 'utf8'));
 
 /** Common questions, in groups. Every answer must be true in the app today (docs/SITE_CLAIMS.md). */
 export const FAQ = [
@@ -61,7 +27,7 @@ export const FAQ = [
     ['What is the fastest way to start a map?', 'Choose Build it for me when you add a map. Answer four questions: floors, rows per floor, spaces per row and accessible spaces. Then change anything that is different at your site.'],
     ['Can I use my paper drawing?', 'Yes. Take a photo of it with your phone. In the editor, open the Layers tab and choose Upload site plan or aerial photo. Then draw over it.'],
     ['Do I need to save?', 'No. The map saves as you work. You see Saved at the top of the editor.'],
-    ['I made a mistake. Can I go back?', 'Yes. Use Undo for a recent change. Saved versions of the map let you go back to an earlier point.'],
+    ['I made a mistake. Can I go back?', 'Yes. Use Undo for a recent change. Version history in the editor lets you go back to an earlier saved point.'],
   ]],
   ['Publishing', [
     ['Why can my team not see my changes?', 'Your changes stay in draft until you choose Publish changes. Your team keeps seeing the last published map until then.'],
@@ -70,8 +36,8 @@ export const FAQ = [
   ['Your team', [
     ['How do employees get on the map?', 'Give them your site code. It has six characters. They sign in, type the code under Join a site, and choose Join site. Employees can look at the map but cannot change it.'],
     ['How do I add a manager?', 'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site, and choose Give access. The app emails them where to go and how to sign in. If that email cannot be sent, the app shows a message for you to copy and send yourself.'],
-    ['Someone left the company. What do I do?', 'Open Sites & people, find them under People, and choose Remove. They lose access at once.'],
-    ['Our site code was shared too widely.', 'Open Sites & people and choose New code. The old code stops working. People who already joined keep their access.'],
+    ['Someone left the company. What do I do?', 'Open Sites & people and find them in the People list. Open the More menu next to their name and choose Remove access. They lose access at once.'],
+    ['Our site code was shared too widely.', 'Open Sites & people. Open the More menu next to the site and choose New join code, then Make new code. The old code stops working. People who already joined keep their access.'],
   ]],
 ];
 
@@ -98,7 +64,8 @@ export function transcript(vtt) {
   const text = vtt.split(/\r?\n\r?\n/).slice(1)
     .map((cue) => cue.split(/\r?\n/).filter((l) => l && !l.includes('-->') && !/^\d+$/.test(l)).join(' '))
     .join(' ').replace(/\s+/g, ' ').trim();
-  const sentences = text.match(/[^.!?]+[.!?]+["”’]?/g) ?? [text];
+  // A sentence ends at . ! or ? followed by a space or the end, so "bergeronmaps.com" stays whole.
+  const sentences = text.match(/\S.*?(?:[.!?]+["”’]?(?=\s|$)|$)/g) ?? [text];
   const paras = [];
   for (let i = 0; i < sentences.length; i += 3) paras.push(sentences.slice(i, i + 3).join(' ').trim());
   return paras;
