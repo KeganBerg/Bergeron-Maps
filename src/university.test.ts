@@ -41,4 +41,13 @@ describe('Bergeron Maps University', () => {
     expect(buy).toContain('href="/university/"');
     expect(hub).toContain('href="tel:+18025783856"');
   });
+
+  it('the transcripts keep web addresses whole', () => {
+    // Splitting at every full stop once cut "bergeronmaps.com" across two paragraphs.
+    for (const slug of lessons) {
+      const page = readFileSync(join(DIR, slug, 'index.html'), 'utf8');
+      expect(page, slug).not.toMatch(/<p>[a-z]/);
+      expect(page, slug).not.toMatch(/<p>[^<]* {2}/);
+    }
+  });
 });
