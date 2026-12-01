@@ -4,7 +4,7 @@ export const video: Video = {
   id: 'v5-team',
   number: 5,
   title: 'Get your team on the map',
-  end: 'Your map is built, published, and your team is on it.',
+  next: 'Find any object with search',
   // The map from the earlier videos, published.
   setup: (server) => addGarage(server, true),
   beats: [
@@ -36,11 +36,15 @@ export const video: Video = {
       },
     },
     {
-      cue: 'The pointer moves to New code.',
-      say: 'If too many people have the code, choose New code. The old code stops working. People who already joined keep their access.',
+      cue: 'The pointer opens the menu with three dots next to Sample Garage, and moves to New join code.',
+      say: 'If too many people have the code, open the menu with three dots next to the site, and choose New join code. The old code stops working. People who already joined keep their access.',
       do: async (s) => {
-        await s.pause(1500);
-        await s.moveTo(s.page.getByRole('button', { name: 'New code' }).first(), 900);
+        await s.pause(1200);
+        await s.click(s.page.getByTestId('more-site-Sample Garage'), 900);
+        await s.pause(500);
+        await s.moveTo(s.page.getByTestId('new-code-Sample Garage'), 800);
+        await s.pause(2200);
+        await s.page.keyboard.press('Escape');
       },
     },
     {
@@ -66,26 +70,32 @@ export const video: Video = {
         await s.moveTo(s.page.getByRole('combobox').nth(1), 800);
         await s.page.getByRole('combobox').nth(1).selectOption({ label: 'Sample Garage' });
         await s.pause(700);
+        // The site's Worker sends the access email; the stand-in answers as if it went out.
+        await s.page.route('**/api/access', (r) => r.fulfill({ json: { success: true } }));
         await s.click(s.page.getByRole('button', { name: 'Give access' }), 800);
       },
     },
     {
       cue: 'The green note shows. The pointer clicks Copy invite message.',
-      say: 'The app does not send them an email. Choose Copy invite message and send it to them yourself. It has the link and the sign-in steps.',
+      say: 'We email them where to go and how to sign in. You can also choose Copy invite message, and send it to them yourself.',
       do: async (s) => {
         await s.pause(1000);
         await s.click(s.page.getByTestId('copy-invite'), 900);
       },
     },
     {
-      cue: 'The pointer moves down to People, then to Remove.',
-      say: 'Everyone with access is listed under People. If someone leaves, choose Remove. They lose access right away.',
+      cue: 'The pointer moves down to People, opens the menu next to manager@company.com, and moves to Remove access.',
+      say: 'Everyone with access is listed under People. If someone leaves, open the menu next to their name, and choose Remove access. They lose access right away.',
       do: async (s) => {
         const people = s.page.getByRole('heading', { name: 'People', exact: true });
         await people.scrollIntoViewIfNeeded();
         await s.moveTo(people, 900);
-        await s.pause(1800);
-        await s.moveTo(s.page.getByRole('button', { name: 'Remove' }).first(), 900);
+        await s.pause(1500);
+        await s.click(s.page.getByTestId('more-manager@company.com'), 900);
+        await s.pause(500);
+        await s.moveTo(s.page.getByTestId('remove-manager@company.com'), 800);
+        await s.pause(2000);
+        await s.page.keyboard.press('Escape');
       },
     },
     {
