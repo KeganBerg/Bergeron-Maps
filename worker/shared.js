@@ -66,7 +66,8 @@ export function serviceHeaders(env) {
 }
 
 /** Emails each public form may send in a day (UTC), all visitors together. */
-export const FORM_DAILY_LIMIT = { contact: 30 };
+// A quote sends two emails (the customer's and our copy), so it gets a smaller count.
+export const FORM_DAILY_LIMIT = { contact: 30, quote: 20 };
 
 /**
  * Bot protection for the public forms, which anyone can post without signing in. Every email
