@@ -31,9 +31,8 @@ Everything made goes in `out/`, which git ignores.
    ```
 
 2. Write the narration lines: `npx vite-node scripts/tutorials/narration.ts`.
-3. Make the voice for each line and save it as `out/<id>/voice/00.wav`, `01.wav`, and so on. The launch set
-   used Higgsfield's `seed_audio` model with the "Holden" preset voice (about 36 credits for all five videos).
-   Any text-to-speech that gives a WAV per line works.
+3. Make the voice for each line and save it as `out/<id>/voice/00.wav`, `01.wav`, and so on. Use a person's
+   recorded voice (see "Recording the voice yourself"), or `--silent` below for captions only.
 4. Measure each line: `npx vite-node scripts/tutorials/build.ts --durations <id>`. Without this step a
    recording guesses about 2.6 words a second, which is fine for checking a flow.
 5. Record: `npx playwright test -c scripts/tutorials -g "<id>" --trace off` (two to four minutes each).
@@ -42,6 +41,13 @@ Everything made goes in `out/`, which git ignores.
 
 Changing what the narrator says means making that line's voice again and repeating steps 4 to 6. Changing
 only what happens on screen needs steps 5 and 6.
+
+## Videos with no voice yet
+
+The team records the voice itself (no generated voices). Until a video's voice exists,
+`npx vite-node scripts/tutorials/build.ts --silent <id>` gives each line silence long enough to read its
+caption (about 2.4 words a second) and writes `durations.json`, so steps 5 and 6 make a captioned video
+with no voice. `cue-sheet.ts` then writes the `-silent.mp4` copies that go on the site.
 
 ## When the app changes
 
