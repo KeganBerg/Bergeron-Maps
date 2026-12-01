@@ -35,7 +35,7 @@ export const FAQ = [
   ]],
   ['Your team', [
     ['How do employees get on the map?', 'Give them your site code. It has six characters. They sign in, type the code under Join a site, and choose Join site. Employees can look at the map but cannot change it.'],
-    ['How do I add a manager?', 'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site. The app does not send them an email, so copy the message it gives you and send it yourself.'],
+    ['How do I add a manager?', 'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site, and choose Give access. The app emails them where to go and how to sign in. If that email cannot be sent, the app shows a message for you to copy and send yourself.'],
     ['Someone left the company. What do I do?', 'Open Sites & people, find them under People, and choose Remove. They lose access at once.'],
     ['Our site code was shared too widely.', 'Open Sites & people and choose New code. The old code stops working. People who already joined keep their access.'],
   ]],
