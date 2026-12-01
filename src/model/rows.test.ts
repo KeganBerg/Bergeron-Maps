@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createFloor } from './factory';
-import { angledSpecFrom, buildRowSpaces, DEFAULT_ROW, normalizeRows, regenerateRow, rowGeometry, rowSpaces } from './rows';
+import {
+  angledSpecFrom,
+  buildRowSpaces,
+  DEFAULT_ROW,
+  normalizeRows,
+  regenerateRow,
+  rowGeometry,
+  rowSpaces,
+} from './rows';
 import type { Floor, RowSpec } from './types';
 
 const spec = (over: Partial<RowSpec> = {}): RowSpec => ({ ...DEFAULT_ROW, id: 'row_1', ...over });

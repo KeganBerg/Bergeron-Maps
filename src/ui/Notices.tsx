@@ -11,11 +11,20 @@ export function Notices() {
         <div key={n.id} className={`notice ${n.tone}`} data-testid="notice">
           <span>{n.message}</span>
           {n.action && (
-            <button className="btn small" onClick={() => { n.action!.run(); dismiss(n.id); }} data-testid="notice-action">
+            <button
+              className="btn small"
+              onClick={() => {
+                n.action!.run();
+                dismiss(n.id);
+              }}
+              data-testid="notice-action"
+            >
               {n.action.label}
             </button>
           )}
-          <button className="icon-btn tiny" aria-label="Dismiss" onClick={() => dismiss(n.id)}><Icon name="close" size={14} /></button>
+          <button className="icon-btn tiny" aria-label="Dismiss" onClick={() => dismiss(n.id)}>
+            <Icon name="close" size={14} />
+          </button>
         </div>
       ))}
     </div>

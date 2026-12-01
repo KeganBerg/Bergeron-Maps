@@ -28,9 +28,10 @@ export interface End {
   /**
    * Where a stair, elevator or ramp comes out on a floor that has none drawn
    * (a floor not mapped yet, say): its kind and name. Landings of the same
-   * kind at the same spot are one shaft, ridden straight past.
+   * kind at the same spot are one shaft, ridden straight past. `of` is the
+   * connector on the floor it came from, to name it in the reader's language.
    */
-  landing?: { kind: PortalKind; name: string };
+  landing?: { kind: PortalKind; name: string; of?: MapObject };
 }
 
 /** The cells of a place, opened up so a route can reach it even inside a row of spaces. */
@@ -75,9 +76,19 @@ export function approachOf(g: Grid, o: MapObject): Approach | null {
   if (byObj.has(o)) return byObj.get(o)!;
   const variant = o.variant ?? (o.accessible ? 'accessible' : 'standard');
   const ring = spaceOutline(variant, o.width, o.height, variant === 'angled' ? spaceSkew(o) : 0);
-  const mid = (e: number) => toWorld(o, (ring[2 * e] + ring[(2 * e + 2) % 8]) / 2, (ring[2 * e + 1] + ring[(2 * e + 3) % 8]) / 2);
+  const mid = (e: number) =>
+    toWorld(o, (ring[2 * e] + ring[(2 * e + 2) % 8]) / 2, (ring[2 * e + 1] + ring[(2 * e + 3) % 8]) / 2);
   // Edges 0..3: top, right, bottom, left. Cars come in at the ends of a stall, or the long side of a parallel one.
-  const pairs: [number, number][] = variant === 'parallel' ? [[1, 3], [3, 1]] : [[0, 2], [2, 0]];
+  const pairs: [number, number][] =
+    variant === 'parallel'
+      ? [
+          [1, 3],
+          [3, 1],
+        ]
+      : [
+          [0, 2],
+          [2, 0],
+        ];
   const inside = (x: number, y: number) => {
     const [lx, ly] = toLocal(o, x, y);
     return lx > -0.5 && ly > -0.5 && lx < o.width + 0.5 && ly < o.height + 0.5;
@@ -88,15 +99,18 @@ export function approachOf(g: Grid, o: MapObject): Approach | null {
     const [mx, my] = mid(e);
     const [ox, oy] = mid(opp);
     const L = Math.hypot(mx - ox, my - oy) || 1;
-    const ux = (mx - ox) / L, uy = (my - oy) / L;
+    const ux = (mx - ox) / L,
+      uy = (my - oy) / L;
     const step = g.cell / 2;
     const across = variant === 'parallel' ? o.height : o.width;
-    const reach = across * 0.6, narrow = across * 0.3;
+    const reach = across * 0.6,
+      narrow = across * 0.3;
     // The cheapest point out in front: the lane's center line, or the middle of the open space.
     const probe: { d: number; i: number; score: number }[] = [];
     let started = false;
     for (let d = step; d < 170; d += step) {
-      const x = mx + ux * d, y = my + uy * d;
+      const x = mx + ux * d,
+        y = my + uy * d;
       const i = cellAt(g, x, y);
       if (i < 0) break;
       if (!started && inside(x, y)) continue;
@@ -109,27 +123,33 @@ export function approachOf(g: Grid, o: MapObject): Approach | null {
     }
     let k = -1;
     for (let j = 0; j < probe.length; j++) if (k < 0 || probe[j].score < probe[k].score - 1e-6) k = j;
-    let best = -1, bx = 0, by = 0;
+    let best = -1,
+      bx = 0,
+      by = 0;
     if (k >= 0) {
       // The middle of the run of equally good points, so the stalls on both sides of an
       // aisle share one line down its middle instead of two side by side.
-      let a0 = k, a1 = k;
+      let a0 = k,
+        a1 = k;
       while (a0 > 0 && probe[a0 - 1].score <= probe[k].score + 0.05) a0--;
       while (a1 < probe.length - 1 && probe[a1 + 1].score <= probe[k].score + 0.05) a1++;
       const d = (probe[a0].d + probe[a1].d) / 2;
-      bx = mx + ux * d; by = my + uy * d;
+      bx = mx + ux * d;
+      by = my + uy * d;
       best = cellAt(g, bx, by);
       if (best < 0 || g.cost[best] === 0) best = probe[k].i;
       // A wide aisle with no lane drawn has a band of equally good points: the route turns
       // in from wherever it runs down that band, with no jog over to its middle.
       if (g.base[best] === COST.lot) {
         const ok = (j: number) => g.base[probe[j].i] === COST.lot && g.cost[probe[j].i] <= g.cost[best] + 3;
-        let b0 = k, b1 = k;
+        let b0 = k,
+          b1 = k;
         while (b0 > 0 && ok(b0 - 1)) b0--;
         while (b1 < probe.length - 1 && ok(b1 + 1)) b1++;
         for (let j = b0; j <= b1; j++) {
           const q = probe[j];
-          if (q.i !== best) found.push({ i: q.i, at: [mx + ux * q.d, my + uy * q.d, mx, my, o.x, o.y], c: g.cost[q.i] });
+          if (q.i !== best)
+            found.push({ i: q.i, at: [mx + ux * q.d, my + uy * q.d, mx, my, o.x, o.y], c: g.cost[q.i] });
         }
       }
     }
@@ -151,12 +171,17 @@ function nearestOpen(g: Grid, cost: Uint8Array, from: number): number {
   for (let h = 0; h < q.length && h < 40000; h++) {
     const i = q[h];
     if (cost[i] !== 0) return i;
-    const c = i % g.cols, r = (i - c) / g.cols;
+    const c = i % g.cols,
+      r = (i - c) / g.cols;
     for (const [dx, dy] of DIRS) {
-      const nc = c + dx, nr = r + dy;
+      const nc = c + dx,
+        nr = r + dy;
       if (nc < 0 || nr < 0 || nc >= g.cols || nr >= g.rows) continue;
       const j = nr * g.cols + nc;
-      if (!seen[j]) { seen[j] = 1; q.push(j); }
+      if (!seen[j]) {
+        seen[j] = 1;
+        q.push(j);
+      }
     }
   }
   return -1;

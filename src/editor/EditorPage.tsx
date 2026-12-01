@@ -15,9 +15,20 @@ import { SignDialog } from './SignDialog';
 import { useEditor } from './store';
 import { useAutosave } from './useAutosave';
 import { clearBackup, readBackup, sameMapContent, type UnsavedBackup } from '../storage/unsavedBackup';
+import { setImageUploader } from './imageStore';
 import { useKeyboard } from './useKeyboard';
+import { hasStartPhoto, takeStartPhoto } from './startPhoto';
+import { loadBackgroundFile } from './LayersPanel';
+import { fitFloor } from './view';
+import type { Section } from '../model/workspace';
+import { HelpHost } from '../ui/Help';
+import { WorkspaceRail } from '../ui/Workspace';
 
-export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository }) {
+/**
+ * The map editor. Online, `sections` puts it inside the customer workspace: the side bar, narrowed
+ * to icons, stays beside the canvas (ui/Workspace.tsx). Browser-only mode has no workspace.
+ */
+export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: MapRepository; sections?: Section[] }) {
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -43,6 +54,11 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
   const [publishing, setPublishing] = useState(false);
   const revision = useEditor((s) => s.revision);
   const dirty = useEditor((s) => s.editSeq !== s.savedSeq);
+  // Online, pictures added while editing go straight to file storage.
+  useEffect(() => {
+    setImageUploader(repo.storeImage ? (src) => repo.storeImage!(src) : null);
+    return () => setImageUploader(null);
+  }, [repo]);
   useEffect(() => {
     repo.getPublishInfo(mapId).then(setPublished, () => setPublished(null));
   }, [mapId, repo]);
@@ -75,6 +91,25 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     };
   }, [mapId, repo]);
 
+  // A new map started from a sketch photo: the photo goes under the map once the canvas has measured
+  // itself, so it lands in the middle of the screen, and the view fits it.
+  const loaded = !!doc;
+  useEffect(() => {
+    if (!loaded || !hasStartPhoto()) return;
+    const apply = () => {
+      const photo = takeStartPhoto();
+      if (photo) loadBackgroundFile(photo, fitFloor);
+    };
+    if (useEditor.getState().viewSize.width > 0) return apply();
+    const stop = useEditor.subscribe((s) => {
+      if (s.viewSize.width > 0) {
+        stop();
+        apply();
+      }
+    });
+    return stop;
+  }, [loaded]);
+
   const recover = async () => {
     const b = backup;
     const s = useEditor.getState();
@@ -84,7 +119,11 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     } catch {
       // Without that copy, someone else's newer save would be overwritten for good.
       if (b.savedSince) {
-        s.notify({ tone: 'error', message: 'Couldn’t reach the server to keep the newer saved version first, so nothing was recovered yet. Check your connection and try again.' });
+        s.notify({
+          tone: 'error',
+          message:
+            'Couldn’t reach the server to keep the newer saved version first, so nothing was recovered yet. Check your connection and try again.',
+        });
         return;
       }
     }
@@ -98,7 +137,11 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     if (!b) return;
     try {
       const when = new Date(b.savedAt).toLocaleString();
-      await repo.saveVersion({ ...b.doc, revision: b.baseRevision ?? useEditor.getState().revision }, 'manual', `Unsaved changes from ${when} (not recovered)`);
+      await repo.saveVersion(
+        { ...b.doc, revision: b.baseRevision ?? useEditor.getState().revision },
+        'manual',
+        `Unsaved changes from ${when} (not recovered)`,
+      );
       clearBackup(mapId);
     } catch {
       /* Still kept in this browser until the next save. */
@@ -116,13 +159,18 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     try {
       await saveNow();
       const s = useEditor.getState();
-      if (s.editSeq !== s.savedSeq) throw new Error('Your latest changes couldn’t be saved, so nothing was published. Try again.');
+      if (s.editSeq !== s.savedSeq)
+        throw new Error('Your latest changes couldn’t be saved, so nothing was published. Try again.');
       const info = await repo.publishMap(mapId);
       setPublished(info);
       // Publishing sends what's stored. If someone else saved in the moment between our save and the
       // publish, their newer version is what went live: say so rather than imply it was ours.
       if (info.publishedRevision !== useEditor.getState().revision) {
-        s.notify({ tone: 'warning', message: 'Published. Someone else saved this map moments before, so employees see the latest saved version, which includes their changes.' });
+        s.notify({
+          tone: 'warning',
+          message:
+            'Published. Someone else saved this map moments before, so employees see the latest saved version, which includes their changes.',
+        });
         return;
       }
       const link = `${window.location.origin}${window.location.pathname}#/view/${mapId}`;
@@ -145,7 +193,9 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     const after = useEditor.getState();
     if (
       after.editSeq !== after.savedSeq &&
-      !window.confirm('Some changes aren’t saved yet. A copy is kept in this browser, and opening this map here again offers to recover it. Leave anyway?')
+      !window.confirm(
+        'Some changes aren’t saved yet. A copy is kept in this browser, and opening this map here again offers to recover it. Leave anyway?',
+      )
     )
       return;
     navigate(to);
@@ -155,12 +205,19 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
     return (
       <div className="page-message">
         <p>{error}</p>
-        <button className="btn" onClick={() => navigate('/')}>Back to maps</button>
+        <button className="btn" onClick={() => navigate('/')}>
+          Back to maps
+        </button>
       </div>
     );
-  if (!doc) return <div className="page-message"><p>Opening map…</p></div>;
+  if (!doc)
+    return (
+      <div className="page-message">
+        <p>Opening map…</p>
+      </div>
+    );
 
-  return (
+  const editor = (
     <div className="editor">
       <TopBar
         onSave={manualSave}
@@ -189,41 +246,63 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
         />
       )}
       {conflict && (
-        <Dialog title="This map was changed somewhere else" onClose={() => undefined}
+        <Dialog
+          title="This map was changed somewhere else"
+          onClose={() => undefined}
           footer={
             <>
-              <button className="btn" onClick={useTheirs} data-testid="conflict-theirs">Use the other version</button>
-              <button className="btn primary" onClick={keepMine} data-testid="conflict-mine">Keep my version</button>
+              <button className="btn" onClick={useTheirs} data-testid="conflict-theirs">
+                Use the other version
+              </button>
+              <button className="btn primary" onClick={keepMine} data-testid="conflict-mine">
+                Keep my version
+              </button>
             </>
-          }>
+          }
+        >
           <p>
-            While you were editing, another window or person saved a different version of “{conflict.name}”. Autosave is paused so nothing is
-            overwritten.
+            While you were editing, another window or person saved a different version of “{conflict.name}”. Autosave is
+            paused so nothing is overwritten.
           </p>
           <p>Whichever you choose, the other version is kept in Version history so it can be recovered.</p>
         </Dialog>
       )}
       {backup && (
-        <Dialog title="Recover unsaved changes?" onClose={keepBackupInHistory}
+        <Dialog
+          title="Recover unsaved changes?"
+          onClose={keepBackupInHistory}
           footer={
             <>
-              <button className="btn" onClick={keepBackupInHistory} data-testid="recover-later">Not now</button>
-              <button className="btn primary" onClick={recover} data-testid="recover-changes">Recover changes</button>
+              <button className="btn" onClick={keepBackupInHistory} data-testid="recover-later">
+                Not now
+              </button>
+              <button className="btn primary" onClick={recover} data-testid="recover-changes">
+                Recover changes
+              </button>
             </>
-          }>
+          }
+        >
           <p>
-            This browser kept a copy of changes from {new Date(backup.savedAt).toLocaleString()} that weren’t saved. Recover them? (You can undo
-            this.)
+            This browser kept a copy of changes from {new Date(backup.savedAt).toLocaleString()} that weren’t saved.
+            Recover them? (You can undo this.)
           </p>
           {backup.savedSince && (
             <p data-testid="recover-saved-since">
-              This map was also saved after that, maybe in another window or by another manager. If you recover, the version saved now is kept in
-              Version history.
+              This map was also saved after that, maybe in another window or by another manager. If you recover, the
+              version saved now is kept in Version history.
             </p>
           )}
           <p className="muted">If you choose Not now, the copy is added to Version history so it isn’t lost.</p>
         </Dialog>
       )}
+      <HelpHost onShortcuts={() => setShowShortcuts(true)} />
+    </div>
+  );
+  if (!sections?.length) return editor;
+  return (
+    <div className="editor-frame">
+      <WorkspaceRail sections={sections} onGo={(to) => void leave(to)} />
+      {editor}
     </div>
   );
 }

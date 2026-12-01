@@ -3,10 +3,27 @@ import { formatIdentifier, parseIdentifier, renumberSequential, rowLabels } from
 
 describe('identifier numbering', () => {
   it('formats plain, prefixed and zero-padded identifiers', () => {
-    expect(rowLabels({ start: 1, prefix: '', suffix: '', digits: 1, count: 4, reverse: false })).toEqual(['1', '2', '3', '4']);
-    expect(rowLabels({ start: 1, prefix: 'A', suffix: '', digits: 1, count: 3, reverse: false })).toEqual(['A1', 'A2', 'A3']);
-    expect(rowLabels({ start: 1, prefix: 'B', suffix: '', digits: 2, count: 3, reverse: false })).toEqual(['B01', 'B02', 'B03']);
-    expect(rowLabels({ start: 9, prefix: 'L2-', suffix: 'V', digits: 2, count: 3, reverse: false })).toEqual(['L2-09V', 'L2-10V', 'L2-11V']);
+    expect(rowLabels({ start: 1, prefix: '', suffix: '', digits: 1, count: 4, reverse: false })).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
+    expect(rowLabels({ start: 1, prefix: 'A', suffix: '', digits: 1, count: 3, reverse: false })).toEqual([
+      'A1',
+      'A2',
+      'A3',
+    ]);
+    expect(rowLabels({ start: 1, prefix: 'B', suffix: '', digits: 2, count: 3, reverse: false })).toEqual([
+      'B01',
+      'B02',
+      'B03',
+    ]);
+    expect(rowLabels({ start: 9, prefix: 'L2-', suffix: 'V', digits: 2, count: 3, reverse: false })).toEqual([
+      'L2-09V',
+      'L2-10V',
+      'L2-11V',
+    ]);
   });
 
   it('generates 20 spaces numbered 1-20', () => {
@@ -17,7 +34,11 @@ describe('identifier numbering', () => {
   });
 
   it('reverses numbering direction', () => {
-    expect(rowLabels({ start: 1, prefix: 'A', suffix: '', digits: 1, count: 3, reverse: true })).toEqual(['A3', 'A2', 'A1']);
+    expect(rowLabels({ start: 1, prefix: 'A', suffix: '', digits: 1, count: 3, reverse: true })).toEqual([
+      'A3',
+      'A2',
+      'A1',
+    ]);
   });
 
   it('does not truncate numbers longer than the padding', () => {

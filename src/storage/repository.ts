@@ -48,7 +48,9 @@ export class ConflictError extends Error {
 
 /** Thrown when saving a map that was deleted (for example in another tab) or that this account can no longer reach. */
 export class MapGoneError extends Error {
-  constructor(message = 'This map was deleted, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.') {
+  constructor(
+    message = 'This map was deleted, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+  ) {
     super(message);
     this.name = 'MapGoneError';
   }
@@ -57,13 +59,16 @@ export class MapGoneError extends Error {
 export const TRASH_RETENTION_DAYS = 30;
 /** Each site has this many numbered map slots. A map in the trash frees its slot. */
 export const SITE_MAP_SLOTS = 5;
-/** At most this many maps per site can be live (published) at once. */
-export const SITE_LIVE_MAPS = 2;
+/**
+ * At most this many maps per site can be live (published) at once. A site is one paid location, so
+ * one live map; the other slots hold spare layouts. The database enforces the same limit.
+ */
+export const SITE_LIVE_MAPS = 1;
 
 export const slotsFullMessage = (site: string) =>
   `All ${SITE_MAP_SLOTS} map slots at “${site}” are in use. Delete one of its maps to free a slot.`;
 export const liveFullMessage = (site: string) =>
-  `“${site}” already has ${SITE_LIVE_MAPS} live maps, the most a site can have. Take one offline from the Sites page, then publish this one.`;
+  `“${site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.`;
 
 /** Lowest slot number not in `used`, or null when every slot is taken. */
 export function firstFreeSlot(used: Iterable<number | undefined>, wanted?: number): number | null {
@@ -119,6 +124,12 @@ export interface MapRepository {
   saveVersion(doc: MapDocument, reason: VersionReason, label?: string): Promise<VersionMeta>;
   listVersions(mapId: string): Promise<VersionMeta[]>;
   getVersion(versionId: string): Promise<MapDocument | null>;
+  /**
+   * Online only: puts a picture (a data URL) in file storage and gives back
+   * its address, so the map carries a short link instead of the picture.
+   * Without it, pictures stay inside the map (this browser's storage).
+   */
+  storeImage?(src: string): Promise<string>;
 }
 
 /** Floors that aren't the inside of a building. */
@@ -140,7 +151,7 @@ export function summaryOf(
   extra: SummaryExtra = {},
 ): MapSummary {
   return {
-    slot: deletedAt ? undefined : extra.slot ?? undefined,
+    slot: deletedAt ? undefined : (extra.slot ?? undefined),
     site: extra.site?.trim() || m.name,
     revision: m.revision,
     publishedAt: extra.publish?.publishedAt,

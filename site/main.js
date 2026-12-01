@@ -1,6 +1,6 @@
 /* bergeronmaps.com home page: a few purposeful animations (GSAP), nothing else. The header menus are in nav.js. */
 (function () {
-  // Contact form → POST /api/contact (worker/index.js), which emails it to bergeronmaps@gmail.com through Resend.
+  // Contact form → POST /api/contact (worker/index.js), which emails it to the company inbox through Resend.
   var LEADS = '/api/contact';
   var form = document.getElementById('contact-form');
   var err = document.getElementById('form-error');
@@ -25,9 +25,9 @@
   function failSend() {
     err.innerHTML = '';
     var a = document.createElement('a');
-    a.href = 'mailto:bergeronmaps@gmail.com';
+    a.href = 'mailto:sales@bergeronmaps.com';
     a.className = 'underline underline-offset-4';
-    a.textContent = 'bergeronmaps@gmail.com';
+    a.textContent = 'sales@bergeronmaps.com';
     err.append("Your request didn't go through. Please try again in a minute, or email us at ", a, '.');
     err.classList.remove('hidden');
   }
@@ -56,11 +56,11 @@
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         Name: name,
-        Company: company || 'Not given',
+        Company: company,
         'Work email': email,
         Industry: industry,
         'Number of sites': val('sites'),
-        'Anything else': val('message') || '(nothing)',
+        'Anything else': val('message'),
         Page: location.href
       })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && String(j.success) === 'true'; }); })
@@ -342,8 +342,7 @@
       [ring, pring].forEach(function (r) { r.setAttribute('x', x - w / 2 - 7); r.setAttribute('y', y - h / 2 - 7); r.setAttribute('width', w + 14); r.setAttribute('height', h + 14); });
       it.textContent = el.getAttribute('data-find');
       var kind = el.getAttribute('data-kind');
-      idt.textContent = 'Floor 1';
-      if (kind && kind !== el.getAttribute('data-find')) { var sep = document.createElement('i'); sep.className = 'sep'; sep.textContent = '\u00b7'; idt.appendChild(sep); idt.appendChild(document.createTextNode(kind)); }
+      idt.textContent = kind && kind !== el.getAttribute('data-find') ? 'Floor 1, ' + kind : 'Floor 1';
       route.setAttribute('d', el === entry ? 'M0 0' : pathTo(el));
       var vw = 260, vh = 340;
       setView([x - vw / 2, y - vh / 2, vw, vh], true);

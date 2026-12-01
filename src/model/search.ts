@@ -1,6 +1,7 @@
 import { ASSET_BY_KEY } from '../assets/library';
 import { floorTitle } from './interiors';
 import type { MapDocument, MapObject } from './types';
+import { ENGLISH, type MapWords } from './words';
 
 export interface SearchHit {
   floorId: string;
@@ -30,35 +31,50 @@ const numberOnly = (label: string, q: string) => {
  * start with the query) and landmarks by name or label, across every floor.
  * Hidden layers are skipped so viewers never land on something they can't see.
  */
-export function searchMap(doc: MapDocument, query: string): SearchHit[] {
+export function searchMap(doc: MapDocument, query: string, words: MapWords = ENGLISH): SearchHit[] {
   const q = normalizeQuery(query);
   if (!q) return [];
-  const words = query.toLowerCase().trim().split(/\s+/);
+  const terms = query.toLowerCase().trim().split(/\s+/);
   const exact: SearchHit[] = [];
   const byNumber: SearchHit[] = [];
   const partial: SearchHit[] = [];
   for (const f of doc.floors) {
-    const floorName = floorTitle(doc, f);
+    const floorName = floorTitle(doc, f, words);
     const hidden = new Set(f.layers.filter((l) => !l.visible).map((l) => l.id));
     for (const o of f.objects) {
       if (o.hidden || hidden.has(o.layerId)) continue;
       if (o.kind === 'space') {
         const id = normalizeQuery(o.label);
         if (!id) continue;
-        const hit = { floorId: f.id, floorName, object: o, title: `Space ${o.label}` };
+        const hit = { floorId: f.id, floorName, object: o, title: words.space(o.label) };
         // Garages often number spaces per floor, like "F6 37": searching just "37"
         // should still find them (one hit per floor), right after full matches.
-        const tail = normalizeQuery(o.label.split(/[\s\-_.]+/).filter(Boolean).pop() ?? '');
+        const tail = normalizeQuery(
+          o.label
+            .split(/[\s\-_.]+/)
+            .filter(Boolean)
+            .pop() ?? '',
+        );
         if (id === q) exact.push({ ...hit, exact: true });
         // Quick lots put the floor number in front ("1B1" is floor 1, row B, space 1).
-        else if ((tail !== id && tail === q) || numberOnly(o.label, q) || (id.length > q.length && id.endsWith(q) && /^\d+$/.test(id.slice(0, -q.length)) && /^[A-Z]/.test(q)))
+        else if (
+          (tail !== id && tail === q) ||
+          numberOnly(o.label, q) ||
+          (id.length > q.length && id.endsWith(q) && /^\d+$/.test(id.slice(0, -q.length)) && /^[A-Z]/.test(q))
+        )
           byNumber.push({ ...hit, exact: true });
         else if (id.startsWith(q) || (tail !== id && tail.startsWith(q))) partial.push({ ...hit, exact: false });
       } else {
-        const name = o.kind === 'text' ? o.text : [o.name, o.label, ASSET_BY_KEY[o.assetKey]?.name].filter(Boolean).join(' ');
+        // A symbol is found by its English name and by its name in the reader's language.
+        const local = o.kind === 'asset' ? words.symbol(o.assetKey) : undefined;
+        const name =
+          o.kind === 'text'
+            ? o.text
+            : [o.name, o.label, ASSET_BY_KEY[o.assetKey]?.name, local].filter(Boolean).join(' ');
         const hay = name.toLowerCase();
-        if (words.every((w) => hay.includes(w))) {
-          const title = o.kind === 'text' ? o.text : o.name || o.label || ASSET_BY_KEY[o.assetKey]?.name || 'Object';
+        if (terms.every((w) => hay.includes(w))) {
+          const title =
+            o.kind === 'text' ? o.text : o.name || o.label || local || ASSET_BY_KEY[o.assetKey]?.name || words.place;
           const isExact = title.toLowerCase() === query.toLowerCase().trim();
           (isExact ? exact : partial).push({ floorId: f.id, floorName, object: o, title, exact: isExact });
         }

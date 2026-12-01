@@ -1,8 +1,21 @@
 import { Icon } from '../ui/icons';
 import { ago } from './viewerHelpers';
+import { useLanguageInfo, useT } from '../i18n/useLanguage';
+import { LanguagePicker } from '../ui/LanguagePicker';
+import { navigate } from '../router';
+import type { Ref } from 'react';
 
 /** The viewer's top bar: back, the map's name and floor, the list of places, and refresh. */
-export function ViewerHeader({ mapName, floorName, updatedAt, preview, listOpen, onBack, onToggleList, onRefresh }: {
+export function ViewerHeader({
+  mapName,
+  floorName,
+  updatedAt,
+  preview,
+  listOpen,
+  onBack,
+  onToggleList,
+  onRefresh,
+}: {
   mapName: string;
   floorName: string;
   /** When the map was published (or saved, for a draft preview). */
@@ -15,25 +28,58 @@ export function ViewerHeader({ mapName, floorName, updatedAt, preview, listOpen,
   onToggleList: () => void;
   onRefresh: () => void;
 }) {
+  const t = useT();
+  const { locale } = useLanguageInfo();
   return (
     <header className="viewer-header">
       {onBack && (
-        <button className="icon-btn" aria-label={preview ? 'Back to editor' : 'All maps'} onClick={onBack}>
+        <button className="icon-btn" aria-label={preview ? t.backToEditor : t.allMaps} onClick={onBack}>
           <Icon name="back" />
         </button>
       )}
       <div className="titles">
         <h1 data-testid="viewer-facility">{mapName}</h1>
         <span className="muted small">
-          {floorName} · {preview ? 'Draft' : 'Updated'} {ago(updatedAt)}
+          {(preview ? t.draftWhen : t.updatedWhen)(floorName, ago(updatedAt, locale))}
         </span>
       </div>
-      <button className={`icon-btn${listOpen ? ' on' : ''}`} aria-label="List of spaces and places" title="List of spaces and places on this floor"
-        aria-expanded={listOpen} data-testid="list-toggle"
-        onClick={onToggleList}>
+      <button
+        className={`icon-btn${listOpen ? ' on' : ''}`}
+        aria-label={t.listButton}
+        title={t.listButtonTitle}
+        aria-expanded={listOpen}
+        data-testid="list-toggle"
+        onClick={onToggleList}
+      >
         <Icon name="rows" />
       </button>
-      <button className="icon-btn" aria-label="Refresh map" title="Get the latest version" onClick={onRefresh}><Icon name="restore" /></button>
+      <button className="icon-btn" aria-label={t.refresh} title={t.refreshTitle} onClick={onRefresh}>
+        <Icon name="restore" />
+      </button>
+      <LanguagePicker compact />
     </header>
+  );
+}
+
+/** Shown over the editor's preview of the draft, with the way back to editing. */
+export function PreviewBanner({ mapId }: { mapId: string }) {
+  const t = useT();
+  return (
+    <div className="preview-banner">
+      {t.previewBanner}{' '}
+      <button className="link" onClick={() => navigate(`/edit/${mapId}`)}>
+        {t.backToEditing}
+      </button>
+    </div>
+  );
+}
+
+/** The heading only a printed page shows (useFloorPrint fills in its style). */
+export function PrintTitle({ printRef, title }: { printRef: Ref<HTMLDivElement>; title: string }) {
+  return (
+    <div className="print-only viewer-print" ref={printRef} aria-hidden="true">
+      <style />
+      <h1>{title}</h1>
+    </div>
   );
 }

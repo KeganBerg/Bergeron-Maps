@@ -1,11 +1,25 @@
 import { ASSET_BY_KEY } from '../assets/library';
 import { objectBox } from './geometry';
-import { floorGroup } from './interiors';
+import { buildingOf, buildingTitle, floorGroup } from './interiors';
 import type { Box, Floor, MapDocument, MapObject } from './types';
 import { COST, type Grid, cellAt, cellX, cellY, clampedCell, floorGrid } from './route/grid';
-import { BEND, DIRS, dedupe, KEEP_CLEAR, polyLength, roomAt, roundCorners, search, searchTurns, simplify, square, trace } from './route/search';
+import {
+  BEND,
+  DIRS,
+  dedupe,
+  KEEP_CLEAR,
+  polyLength,
+  roomAt,
+  roundCorners,
+  search,
+  searchTurns,
+  simplify,
+  square,
+  trace,
+} from './route/search';
 import { type End, type Place, approachOf, placeCells } from './route/places';
 import { type Portal, type PortalKind, nameOf, portals } from './route/portals';
+import { ENGLISH, type MapWords, type Way } from './words';
 export { type Grid, cellAt, floorGrid } from './route/grid';
 export { type Place } from './route/places';
 export { type PortalKind, connectorKind, isConnector, reaches } from './route/portals';
@@ -40,7 +54,10 @@ export interface RouteLeg {
 export interface RouteStep {
   floorId: string;
   kind: 'walk' | PortalKind;
+  /** What to do, in the language of RouteOptions.words. */
   text: string;
+  /** For floor changes: the short tag drawn on the map ("Up to Floor 3", "Elevator 1"). */
+  tag?: string;
   /** For walking steps: the leg drawn on the map. */
   leg?: number;
   /** For floor changes: the floor you come out on. */
@@ -63,6 +80,8 @@ export interface Route {
 export interface RouteOptions {
   /** Step-free: skip stairs and escalators. */
   avoidStairs?: boolean;
+  /** The language the steps are written in (English by default). */
+  words?: MapWords;
 }
 
 export type RouteResult = { ok: true; route: Route } | { ok: false; reason: 'same' | 'none' };
@@ -76,10 +95,12 @@ function endOf(doc: MapDocument, p: Place): End | null {
 
 /** Two ends that are one spot: the same object, or landings of one shaft on a floor with none drawn. */
 const oneSpot = (a: End, b: End) =>
-  a.floor === b.floor && ((!!a.obj && a.obj === b.obj) ||
+  a.floor === b.floor &&
+  ((!!a.obj && a.obj === b.obj) ||
     (!!a.landing && !!b.landing && a.landing.kind === b.landing.kind && Math.hypot(a.x - b.x, a.y - b.y) < 40));
 
-const sameEnd = (a: End, b: End) => a.floor === b.floor && (a.obj && b.obj ? a.obj === b.obj : Math.hypot(a.x - b.x, a.y - b.y) < 1);
+const sameEnd = (a: End, b: End) =>
+  a.floor === b.floor && (a.obj && b.obj ? a.obj === b.obj : Math.hypot(a.x - b.x, a.y - b.y) < 1);
 
 /** Floor cost grid for one search: a copy, so opening up the start and end doesn't leak into the next search. */
 function costFor(g: Grid, squeeze: boolean): Uint8Array {
@@ -88,7 +109,10 @@ function costFor(g: Grid, squeeze: boolean): Uint8Array {
   return c;
 }
 
-interface LegResult { points: number[]; cost: number }
+interface LegResult {
+  points: number[];
+  cost: number;
+}
 
 /** One walk on one floor between two places. */
 export function walk(from: End, to: End, squeeze: boolean): LegResult | null {
@@ -137,7 +161,8 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
 function curveFits(g: Grid) {
   return (c: number[], [bx, by]: [number, number]) => {
     const n = c.length;
-    const need = Math.min(KEEP_CLEAR, roomAt(g, c[0], c[1]), roomAt(g, c[n - 2], c[n - 1]), roomAt(g, bx, by)) - g.cell * 0.5;
+    const need =
+      Math.min(KEEP_CLEAR, roomAt(g, c[0], c[1]), roomAt(g, c[n - 2], c[n - 1]), roomAt(g, bx, by)) - g.cell * 0.5;
     if (need <= 0) return true;
     for (let i = 2; i < n - 2; i += 2) if (roomAt(g, c[i], c[i + 1]) < need) return false;
     return true;
@@ -148,16 +173,22 @@ function curveFits(g: Grid) {
 function approachBox(g: Grid, o: MapObject): Box | null {
   const ap = approachOf(g, o);
   if (!ap) return null;
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
   for (const [i] of ap) {
-    x1 = Math.min(x1, cellX(g, i)); y1 = Math.min(y1, cellY(g, i));
-    x2 = Math.max(x2, cellX(g, i)); y2 = Math.max(y2, cellY(g, i));
+    x1 = Math.min(x1, cellX(g, i));
+    y1 = Math.min(y1, cellY(g, i));
+    x2 = Math.max(x2, cellX(g, i));
+    y2 = Math.max(y2, cellY(g, i));
   }
   return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
 }
 
 /** Buildings and big areas are reached at their edge, not walked into. */
-export const isBig = (o: MapObject) => o.kind === 'asset' && (!!ASSET_BY_KEY[o.assetKey]?.enterable || Math.min(o.width, o.height) > 140);
+export const isBig = (o: MapObject) =>
+  o.kind === 'asset' && (!!ASSET_BY_KEY[o.assetKey]?.enterable || Math.min(o.width, o.height) > 140);
 
 /**
  * From one place to another, over as many floors and buildings as it takes.
@@ -172,8 +203,15 @@ export function findRoute(doc: MapDocument, fromPlace: Place, toPlace: Place, op
   if (sameEnd(from, to)) return { ok: false, reason: 'same' };
   // A spot tapped outside the building's walls (or in a closed-off corner, behind a row):
   // if there's no way from there, start from the nearest place joined to the rest of the floor.
-  const a = from.obj ? from : snapToMain(from), b = to.obj ? to : snapToMain(to);
-  const tries: [End, End][] = a !== from || b !== to ? [[from, to], [a, b]] : [[from, to]];
+  const a = from.obj ? from : snapToMain(from),
+    b = to.obj ? to : snapToMain(to);
+  const tries: [End, End][] =
+    a !== from || b !== to
+      ? [
+          [from, to],
+          [a, b],
+        ]
+      : [[from, to]];
   for (const squeeze of [false, true]) {
     for (const [x, y] of tries) {
       const r = routeOnce(doc, x, y, squeeze, opts);
@@ -190,24 +228,36 @@ function mainPart(g: Grid): Uint8Array {
   if (hit) return hit;
   const n = g.cols * g.rows;
   const part = new Int32Array(n).fill(-1);
-  let bestPart = -1, bestScore = -1;
+  let bestPart = -1,
+    bestScore = -1;
   const q = new Int32Array(n);
   for (let s = 0, id = 0; s < n; s++) {
     if (g.cost[s] === 0 || part[s] >= 0) continue;
-    let h = 0, t = 0, score = 0;
-    q[t++] = s; part[s] = id;
+    let h = 0,
+      t = 0,
+      score = 0;
+    q[t++] = s;
+    part[s] = id;
     while (h < t) {
       const i = q[h++];
       score += g.cost[i] < COST.bare ? 1000 : 1;
-      const c = i % g.cols, r = (i - c) / g.cols;
+      const c = i % g.cols,
+        r = (i - c) / g.cols;
       for (const [dx, dy] of DIRS) {
-        const nc = c + dx, nr = r + dy;
+        const nc = c + dx,
+          nr = r + dy;
         if (nc < 0 || nr < 0 || nc >= g.cols || nr >= g.rows) continue;
         const j = nr * g.cols + nc;
-        if (g.cost[j] !== 0 && part[j] < 0) { part[j] = id; q[t++] = j; }
+        if (g.cost[j] !== 0 && part[j] < 0) {
+          part[j] = id;
+          q[t++] = j;
+        }
       }
     }
-    if (score > bestScore) { bestScore = score; bestPart = id; }
+    if (score > bestScore) {
+      bestScore = score;
+      bestPart = id;
+    }
     id++;
   }
   const out = new Uint8Array(n);
@@ -221,22 +271,35 @@ function snapToMain(e: End): End {
   const main = mainPart(g);
   const at = clampedCell(g, e.x, e.y);
   if (main[at]) return e;
-  let best = -1, bd = Infinity;
+  let best = -1,
+    bd = Infinity;
   for (let i = 0; i < main.length; i++) {
     if (!main[i]) continue;
     const d = Math.hypot(cellX(g, i) - e.x, cellY(g, i) - e.y);
-    if (d < bd) { bd = d; best = i; }
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
   }
   return best < 0 ? e : { floor: e.floor, x: cellX(g, best), y: cellY(g, best) };
 }
 
-interface Hop { portal: Portal; forward: boolean }
+interface Hop {
+  portal: Portal;
+  forward: boolean;
+}
 type Seg = { kind: 'leg'; a: End; b: End; res: LegResult } | { kind: 'hop'; hop: Hop };
 
-function routeOnce(doc: MapDocument, from: End, to: End, squeeze: boolean, opts: RouteOptions): Omit<Route, 'squeezed'> | null {
+function routeOnce(
+  doc: MapDocument,
+  from: End,
+  to: End,
+  squeeze: boolean,
+  opts: RouteOptions,
+): Omit<Route, 'squeezed'> | null {
   if (from.floor === to.floor) {
     const leg = walk(from, to, squeeze);
-    if (leg) return build(doc, [{ kind: 'leg', a: from, b: to, res: leg }]);
+    if (leg) return build(doc, [{ kind: 'leg', a: from, b: to, res: leg }], opts.words ?? ENGLISH);
   }
   const all = portals(doc).filter((p) => !(opts.avoidStairs && (p.kind === 'stairs' || p.kind === 'escalator')));
   // Graph nodes: 0 = start, 1 = destination, then both ends of every portal.
@@ -269,8 +332,11 @@ function routeOnce(doc: MapDocument, from: End, to: End, squeeze: boolean, opts:
       exact.set(key(i), {
         cost: r.dist[end],
         // Drawn with turns counted (see searchTurns); the plain search's path if that finds none.
-        leg: () => (reversed ? walk(ends[i], src, squeeze) : walk(src, ends[i], squeeze))
-          ?? (reversed ? finish(g, cost, trace(r.prev, end).reverse(), r.dist[end], ends[i], src) : finish(g, cost, trace(r.prev, end), r.dist[end], src, ends[i])),
+        leg: () =>
+          (reversed ? walk(ends[i], src, squeeze) : walk(src, ends[i], squeeze)) ??
+          (reversed
+            ? finish(g, cost, trace(r.prev, end).reverse(), r.dist[end], ends[i], src)
+            : finish(g, cost, trace(r.prev, end), r.dist[end], src, ends[i])),
       });
     });
   };
@@ -292,7 +358,11 @@ function routeOnce(doc: MapDocument, from: End, to: End, squeeze: boolean, opts:
       done[u] = true;
       const relax = (v: number, w: number, hop: Hop | null) => {
         if (w === Infinity || done[v] || blocked.has(`${u}>${v}`)) return;
-        if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; via[v] = hop; }
+        if (dist[u] + w < dist[v]) {
+          dist[v] = dist[u] + w;
+          prev[v] = u;
+          via[v] = hop;
+        }
       };
       const fl = ends[u].floor;
       if (u === 0) {
@@ -317,18 +387,26 @@ function routeOnce(doc: MapDocument, from: End, to: End, squeeze: boolean, opts:
     const segs: Seg[] = [];
     let failed = false;
     for (let k = 1; k < chain.length; k++) {
-      const u = chain[k - 1], v = chain[k];
+      const u = chain[k - 1],
+        v = chain[k];
       const hop = via[v];
-      if (hop) { segs.push({ kind: 'hop', hop }); continue; }
+      if (hop) {
+        segs.push({ kind: 'hop', hop });
+        continue;
+      }
       let leg: LegResult | null;
       if (u === 0) leg = exact.get(`0>${v}`)!.leg();
       else if (v === 1) leg = exact.get(`${u}>1`)!.leg();
       else if (oneSpot(ends[u], ends[v])) leg = { points: [ends[u].x, ends[u].y], cost: 0 };
       else leg = walk(ends[u], ends[v], squeeze);
-      if (!leg) { blocked.add(`${u}>${v}`); failed = true; break; }
+      if (!leg) {
+        blocked.add(`${u}>${v}`);
+        failed = true;
+        break;
+      }
       segs.push({ kind: 'leg', a: ends[u], b: ends[v], res: leg });
     }
-    if (!failed) return build(doc, joinWalks(segs, squeeze));
+    if (!failed) return build(doc, joinWalks(segs, squeeze), opts.words ?? ENGLISH);
   }
   return null;
 }
@@ -344,7 +422,10 @@ function joinWalks(segs: Seg[], squeeze: boolean): Seg[] {
     const last = out[out.length - 1];
     if (s.kind === 'leg' && last?.kind === 'leg' && last.a.floor === s.a.floor) {
       const res = walk(last.a, s.b, squeeze);
-      if (res) { out[out.length - 1] = { kind: 'leg', a: last.a, b: s.b, res }; continue; }
+      if (res) {
+        out[out.length - 1] = { kind: 'leg', a: last.a, b: s.b, res };
+        continue;
+      }
     }
     out.push(s);
   }
@@ -356,14 +437,14 @@ const FT = 5;
 export const feet = (px: number) => Math.max(10, Math.round(px / FT / 10) * 10);
 
 /** "Space B4", "Elevator 1", "the spot you picked". */
-export function placeLabel(o: MapObject | undefined): string {
-  if (!o) return 'the spot you picked';
-  if (o.kind === 'space') return `Space ${o.label || '(no number)'}`;
+export function placeLabel(o: MapObject | undefined, words: MapWords = ENGLISH): string {
+  if (!o) return words.spot;
+  if (o.kind === 'space') return words.space(o.label || words.noNumber);
   if (o.kind === 'text') return o.text;
-  return nameOf(o, 'there');
+  return nameOf(o, words.place, words);
 }
 
-function build(doc: MapDocument, segs: Seg[]): Omit<Route, 'squeezed'> {
+function build(doc: MapDocument, segs: Seg[], words: MapWords): Omit<Route, 'squeezed'> {
   const legs: RouteLeg[] = [];
   const steps: RouteStep[] = [];
   let changes = 0;
@@ -374,7 +455,16 @@ function build(doc: MapDocument, segs: Seg[]): Omit<Route, 'squeezed'> {
       const length = polyLength(s.res.points);
       if (length < 1) continue;
       legs.push({ floorId: s.a.floor.id, points: s.res.points, length });
-      steps.push({ floorId: s.a.floor.id, kind: 'walk', text: `Walk to ${s.b.landing && !s.b.obj ? s.b.landing.name : placeLabel(s.b.obj)}`, leg: legs.length - 1, x: s.b.x, y: s.b.y });
+      const l = s.b.landing;
+      const to = l && !s.b.obj ? (l.of ? nameOf(l.of, l.name, words) : l.name) : placeLabel(s.b.obj, words);
+      steps.push({
+        floorId: s.a.floor.id,
+        kind: 'walk',
+        text: words.walkTo(to),
+        leg: legs.length - 1,
+        x: s.b.x,
+        y: s.b.y,
+      });
       lastHop = -1;
       continue;
     }
@@ -384,11 +474,12 @@ function build(doc: MapDocument, segs: Seg[]): Omit<Route, 'squeezed'> {
     // Riding the same elevator past a floor is one step, not two.
     if (prev && prev.kind === s.hop.portal.kind && prev.kind !== 'inside' && prev.kind !== 'outside') {
       // Named for the one you got on.
-      steps[lastHop] = changeStep(doc, s.hop, prev.floorId, out, prev.x, prev.y, lastName);
+      steps[lastHop] = changeStep(doc, s.hop, prev.floorId, out, prev.x, prev.y, words, lastName);
     } else {
       // Named for the one you walked to (each floor's stair or ramp can have its own name).
-      lastName = inn.obj ? nameOf(inn.obj, s.hop.portal.name) : s.hop.portal.name;
-      steps.push(changeStep(doc, s.hop, inn.floor.id, out, inn.x, inn.y, lastName));
+      const fallback = s.hop.portal.a.obj ? nameOf(s.hop.portal.a.obj, s.hop.portal.name, words) : s.hop.portal.name;
+      lastName = inn.obj ? nameOf(inn.obj, fallback, words) : fallback;
+      steps.push(changeStep(doc, s.hop, inn.floor.id, out, inn.x, inn.y, words, lastName));
       lastHop = steps.length - 1;
     }
   }
@@ -400,20 +491,40 @@ function hopEnds(h: Hop): [End, End] {
   return h.forward ? [h.portal.a, h.portal.b] : [h.portal.b, h.portal.a];
 }
 
-function changeStep(doc: MapDocument, hop: Hop, floorId: string, out: End, x: number, y: number, name = hop.portal.name): RouteStep {
+function changeStep(
+  doc: MapDocument,
+  hop: Hop,
+  floorId: string,
+  out: End,
+  x: number,
+  y: number,
+  words: MapWords,
+  name = hop.portal.name,
+): RouteStep {
   const p = hop.portal;
   if (p.kind === 'inside') {
-    return hop.forward
-      ? { floorId, kind: 'inside', text: `Go inside ${p.name}`, toFloorId: out.floor.id, x, y }
-      : { floorId, kind: 'outside', text: `Leave ${p.name}`, toFloorId: out.floor.id, x, y };
+    const b = buildingOf(doc, p.b.floor)?.building;
+    const building = b ? buildingTitle(b, words) : p.name;
+    const text = hop.forward ? words.goInside(building) : words.leave(building);
+    return { floorId, kind: hop.forward ? 'inside' : 'outside', text, tag: text, toFloorId: out.floor.id, x, y };
   }
   const fromFloor = doc.floors.find((f) => f.id === floorId)!;
   const group = floorGroup(doc, fromFloor);
   const up = group.indexOf(out.floor) > group.indexOf(fromFloor);
-  const dir = p.kind === 'walkway' ? 'across' : up ? 'up' : 'down';
+  const dir: Way = p.kind === 'walkway' ? 'across' : up ? 'up' : 'down';
   // "Up ramp to F3" already says where it goes.
   const says = new RegExp(`(^|\\s)${out.floor.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i').test(name);
-  return { floorId, kind: p.kind, text: says ? `Take ${name}` : `Take ${name} ${dir} to ${out.floor.name}`, toFloorId: out.floor.id, x, y };
+  return says
+    ? { floorId, kind: p.kind, text: words.take(name), tag: name, toFloorId: out.floor.id, x, y }
+    : {
+        floorId,
+        kind: p.kind,
+        text: words.takeTo(name, dir, out.floor.name),
+        tag: words.wayTo(dir, out.floor.name),
+        toFloorId: out.floor.id,
+        x,
+        y,
+      };
 }
 /** Rough walking time: about 250 ft a minute, plus time for each floor change. */
 export function minutes(route: Route): number {
@@ -421,7 +532,10 @@ export function minutes(route: Route): number {
 }
 
 /** Places people commonly start from: entrances, elevators, stairs, pickup points. */
-export function startPlaces(doc: MapDocument): { floor: Floor; obj: MapObject; name: string }[] {
+export function startPlaces(
+  doc: MapDocument,
+  words: MapWords = ENGLISH,
+): { floor: Floor; obj: MapObject; name: string }[] {
   const out: { floor: Floor; obj: MapObject; name: string }[] = [];
   for (const f of doc.floors) {
     for (const o of f.objects) {
@@ -429,9 +543,16 @@ export function startPlaces(doc: MapDocument): { floor: Floor; obj: MapObject; n
       const def = ASSET_BY_KEY[o.assetKey];
       if (!def) continue;
       const k = o.assetKey;
-      const useful = def.connector || def.walk === 'opener' && !['door', 'double-door', 'crosswalk', 'pedestrian-crossing', 'barrier-arm'].includes(k)
-        || k.startsWith('pin-') || k.startsWith('valet-') || k === 'pay-station' || k === 'info-desk' || k === 'reception-desk';
-      if (useful) out.push({ floor: f, obj: o, name: nameOf(o, def.name) });
+      const useful =
+        def.connector ||
+        (def.walk === 'opener' &&
+          !['door', 'double-door', 'crosswalk', 'pedestrian-crossing', 'barrier-arm'].includes(k)) ||
+        k.startsWith('pin-') ||
+        k.startsWith('valet-') ||
+        k === 'pay-station' ||
+        k === 'info-desk' ||
+        k === 'reception-desk';
+      if (useful) out.push({ floor: f, obj: o, name: nameOf(o, def.name, words) });
     }
   }
   return out;

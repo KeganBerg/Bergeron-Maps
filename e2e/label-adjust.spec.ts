@@ -6,7 +6,10 @@ function zoneState(page: Page) {
   return page.evaluate(async () => {
     const { useEditor, currentFloor } = await import('/src/editor/store.ts');
     const s = useEditor.getState();
-    const o = currentFloor(s)!.objects.find((x) => x.id === s.selection[0]) as { labelHidden?: boolean; labelLayout?: Record<string, unknown> };
+    const o = currentFloor(s)!.objects.find((x) => x.id === s.selection[0]) as {
+      labelHidden?: boolean;
+      labelLayout?: Record<string, unknown>;
+    };
     return { labelHidden: !!o.labelHidden, labelLayout: o.labelLayout ?? null, canUndo: s.past.length };
   });
 }

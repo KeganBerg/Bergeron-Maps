@@ -10,7 +10,17 @@ describe('browser map storage', () => {
   it('saves and reloads a map with all of its data', async () => {
     const repo = fresh();
     const doc = createMap('Hotel Lot');
-    doc.floors[0].objects.push({ id: 'a', kind: 'asset', assetKey: 'tree', layerId: doc.floors[0].layers[3].id, x: 1, y: 2, width: 3, height: 4, rotation: 5 });
+    doc.floors[0].objects.push({
+      id: 'a',
+      kind: 'asset',
+      assetKey: 'tree',
+      layerId: doc.floors[0].layers[3].id,
+      x: 1,
+      y: 2,
+      width: 3,
+      height: 4,
+      rotation: 5,
+    });
     const created = await repo.createMap(doc);
     expect(created.revision).toBe(1);
     const loaded = await repo.getMap(doc.id);
@@ -75,7 +85,15 @@ describe('publishing', () => {
     // A version saved by an older copy of the app (plain random id).
     const db = await (repo as unknown as { db(): Promise<IDBDatabase> }).db();
     const tx = db.transaction('versions', 'readwrite');
-    tx.objectStore('versions').put({ id: 'ver_oldstyle', mapId: doc.id, createdAt: '2020-01-01T00:00:00.000Z', reason: 'auto', label: 'Automatic save point', revision: 1, doc });
+    tx.objectStore('versions').put({
+      id: 'ver_oldstyle',
+      mapId: doc.id,
+      createdAt: '2020-01-01T00:00:00.000Z',
+      reason: 'auto',
+      label: 'Automatic save point',
+      revision: 1,
+      doc,
+    });
     await new Promise((r) => (tx.oncomplete = r));
     const named = await repo.saveVersion(doc, 'manual', 'Before the big change');
     const get = vi.spyOn(IDBObjectStore.prototype, 'get');
@@ -91,12 +109,16 @@ describe('publishing', () => {
     expect(list[0]).toMatchObject({ reason: 'auto', label: 'Automatic save point', revision: doc.revision });
     expect([...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt))).toEqual(list);
     // A fresh page (nothing remembered) lists the same versions.
-    expect(await new IndexedDbRepository((repo as unknown as { dbName: string }).dbName).listVersions(doc.id)).toEqual(list);
+    expect(await new IndexedDbRepository((repo as unknown as { dbName: string }).dbName).listVersions(doc.id)).toEqual(
+      list,
+    );
   });
 
   it('reads the time and reason from a version id', () => {
     expect(versionIdMeta(`ver_${(1_700_000_000_000).toString(36)}_before-restore_abc`)).toEqual({
-      id: `ver_${(1_700_000_000_000).toString(36)}_before-restore_abc`, reason: 'before-restore', createdAt: new Date(1_700_000_000_000).toISOString(),
+      id: `ver_${(1_700_000_000_000).toString(36)}_before-restore_abc`,
+      reason: 'before-restore',
+      createdAt: new Date(1_700_000_000_000).toISOString(),
     });
     expect(versionIdMeta('ver_k3j2h1g0f9')).toBeUndefined();
     expect(versionIdMeta('ver_abc_nonsense_x')).toBeUndefined();
@@ -135,7 +157,9 @@ describe('publishing', () => {
     const made = [];
     for (let i = 1; i <= 5; i++) made.push(await repo.createMap(createMap(`Map ${i}`), 'Garage'));
     expect((await repo.listMaps()).map((m) => m.slot).sort()).toEqual([1, 2, 3, 4, 5]);
-    await expect(repo.createMap(createMap('Sixth'), 'Garage')).rejects.toThrow(/All 5 map slots at “Garage” are in use/);
+    await expect(repo.createMap(createMap('Sixth'), 'Garage')).rejects.toThrow(
+      /All 5 map slots at “Garage” are in use/,
+    );
 
     await repo.trashMap(made[1].id);
     expect((await repo.listTrash())[0].slot).toBeUndefined();
@@ -157,23 +181,22 @@ describe('publishing', () => {
     expect([slots[m.id], slots[taken.id]]).toEqual([4, 1]);
   });
 
-  it('allows 2 published maps per site; unpublishing frees a place', async () => {
+  it('allows 1 published map per site; unpublishing frees the place', async () => {
     const repo = fresh();
-    const [a, b, c] = [await repo.createMap(createMap('A'), 'Garage'), await repo.createMap(createMap('B'), 'Garage'), await repo.createMap(createMap('C'), 'Garage')];
+    const [a, c] = [await repo.createMap(createMap('A'), 'Garage'), await repo.createMap(createMap('C'), 'Garage')];
     await repo.publishMap(a.id);
-    await repo.publishMap(b.id);
-    await repo.publishMap(b.id); // publishing changes to a live map is always fine
-    await expect(repo.publishMap(c.id)).rejects.toThrow(/already has 2 live maps/);
+    await repo.publishMap(a.id); // publishing changes to a live map is always fine
+    await expect(repo.publishMap(c.id)).rejects.toThrow(/already has 1 live map/);
 
     await repo.unpublishMap(a.id);
     expect(await repo.getPublishedMap(a.id)).toBeNull();
     expect(await repo.getMap(a.id)).not.toBeNull();
     await repo.publishMap(c.id);
 
-    // A deleted live map doesn't count, but can't come back while 2 others are live.
+    // A deleted live map doesn't count, but can't come back while another is live.
     await repo.trashMap(c.id);
     await repo.publishMap(a.id);
-    await expect(repo.restoreMap(c.id)).rejects.toThrow(/already has 2 live maps/);
+    await expect(repo.restoreMap(c.id)).rejects.toThrow(/already has 1 live map/);
   });
 
   it('refuses to keep saving a map that was deleted in another tab', async () => {

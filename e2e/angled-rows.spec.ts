@@ -7,7 +7,10 @@ const shots = process.env.SHOTS_DIR;
 function spaceLabels(page: import('@playwright/test').Page) {
   return page.evaluate(() => {
     type T = { text: () => string; fontSize: () => number };
-    type N = { getClientRect: () => { x: number; y: number; width: number; height: number }; findOne: (s: string) => T | undefined };
+    type N = {
+      getClientRect: () => { x: number; y: number; width: number; height: number };
+      findOne: (s: string) => T | undefined;
+    };
     const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[] }[] } }).Konva.stages[0];
     return st.find('.obj').flatMap((g) => {
       const t = g.findOne('Text');
@@ -25,21 +28,23 @@ test('a row of angled spaces, picked by angle, with bigger numbers that show in 
   await expect(page.getByTestId('row-lean')).toBeVisible();
   if (shots) await page.screenshot({ path: `${shots}/dialog.png` });
   await page.getByTestId('create-row').click();
-  await expect(page.getByTestId('selected-name')).toHaveText('Row B1–B8');
+  await expect(page.getByTestId('selected-name')).toHaveText('Row B1 to B8');
 
   const spaces = await page.evaluate(async () => {
     const { useEditor, currentFloor } = await import('/src/editor/store.ts');
     return currentFloor(useEditor.getState())!.objects.filter((o) => o.kind === 'space');
   });
   expect(spaces).toHaveLength(8);
-  expect(spaces.every((s) => s.kind === 'space' && s.variant === 'angled' && Math.abs((s.skew ?? 0) - 90) < 0.5)).toBe(true);
+  expect(spaces.every((s) => s.kind === 'space' && s.variant === 'angled' && Math.abs((s.skew ?? 0) - 90) < 0.5)).toBe(
+    true,
+  );
   // Neighbours touch: their centres are one stall apart along the row (45 / sin 45°).
   expect(spaces[1].x - spaces[0].x).toBeCloseTo(45 / Math.SQRT1_2, 0);
 
   // The row's settings show the angle and can switch the lean.
   await expect(page.getByTestId('row-angle')).toHaveValue('45');
   await page.getByTestId('row-lean').selectOption('left');
-  await expect(page.getByTestId('selected-name')).toHaveText('Row B1–B8');
+  await expect(page.getByTestId('selected-name')).toHaveText('Row B1 to B8');
 
   // Bigger numbers for the whole row, then reset.
   const before = (await spaceLabels(page)).find((l) => l.label === 'B3')!.size;
@@ -87,8 +92,14 @@ test('clicking an angled stall selects that stall, not its overlapping neighbour
   await page.keyboard.press('Escape');
   // Click the middle of space 3's own number.
   const at = await page.evaluate(() => {
-    type N = { getClientRect: () => { x: number; y: number; width: number; height: number }; text: () => string; getParent: () => unknown };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }).Konva.stages[0];
+    type N = {
+      getClientRect: () => { x: number; y: number; width: number; height: number };
+      text: () => string;
+      getParent: () => unknown;
+    };
+    const st = (
+      window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }
+    ).Konva.stages[0];
     const t = st.find('Text').find((n) => n.text() === '3')!;
     const r = t.getClientRect();
     const b = st.container().getBoundingClientRect();

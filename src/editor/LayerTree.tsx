@@ -22,7 +22,11 @@ const OVERSCAN = 6;
 const spaceDefs = new Map<string, AssetDef | undefined>();
 function spaceDef(o: SpaceObject) {
   const v = spaceVariant(o);
-  if (!spaceDefs.has(v)) spaceDefs.set(v, ASSETS.find((a) => a.creates === 'space' && (a.variant ?? 'standard') === v));
+  if (!spaceDefs.has(v))
+    spaceDefs.set(
+      v,
+      ASSETS.find((a) => a.creates === 'space' && (a.variant ?? 'standard') === v),
+    );
   return spaceDefs.get(v);
 }
 
@@ -56,7 +60,12 @@ function revealOnCanvas(floor: Floor, ids: string[]) {
   const box = unionBoxes(floor.objects.filter((o) => set.has(o.id)).map(objectBox));
   if (!box) return;
   const v = s.viewport;
-  const view = { x: -v.x / v.scale, y: -v.y / v.scale, width: s.viewSize.width / v.scale, height: s.viewSize.height / v.scale };
+  const view = {
+    x: -v.x / v.scale,
+    y: -v.y / v.scale,
+    width: s.viewSize.width / v.scale,
+    height: s.viewSize.height / v.scale,
+  };
   if (boxesIntersect(box, view)) return;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
@@ -116,7 +125,12 @@ export function ObjectList(props: ListProps) {
   }, [revealKey]);
 
   const testId = `objects-${props.floor.layers.find((l) => l.id === props.layerId)?.name}`;
-  if (!items.length) return <div className="obj-empty" data-testid={testId}>Nothing on this layer yet.</div>;
+  if (!items.length)
+    return (
+      <div className="obj-empty" data-testid={testId}>
+        Nothing on this layer yet.
+      </div>
+    );
 
   const start = Math.max(0, Math.floor(top / ROW_H) - OVERSCAN);
   const end = Math.min(items.length, Math.ceil((top + height) / ROW_H) + OVERSCAN);
@@ -147,7 +161,15 @@ export function ObjectList(props: ListProps) {
   );
 }
 
-function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CSSProperties; renaming: boolean; setRenaming(k: string | null): void }) {
+function ObjectRow(
+  props: ListProps & {
+    item: TreeItem;
+    index: number;
+    style: CSSProperties;
+    renaming: boolean;
+    setRenaming(k: string | null): void;
+  },
+) {
   const { floor, layerId, item: it, index, items, selection, drop, renaming } = props;
   const st = useEditor.getState;
   const ids = itemIds(it);
@@ -242,7 +264,9 @@ function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CS
     isSel ? 'selected' : picked ? 'partial' : '',
     allHidden || props.layerOff ? 'is-hidden' : '',
     it.depth ? 'child' : '',
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -263,7 +287,9 @@ function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CS
         } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           e.stopPropagation();
-          const next = (e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling) as HTMLElement | null;
+          const next = (
+            e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling
+          ) as HTMLElement | null;
           next?.focus();
           next?.scrollIntoView({ block: 'nearest' });
         }
@@ -273,16 +299,27 @@ function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CS
       onDragOver={onDragOver}
       onDragLeave={() => drop?.key === it.key && props.setDrop(null)}
       onDrop={onDrop}
-      onDragEnd={() => { props.drag.current = null; props.setDrop(null); }}
+      onDragEnd={() => {
+        props.drag.current = null;
+        props.setDrop(null);
+      }}
       data-testid={`obj-${name}`}
     >
       {it.kind === 'row' ? (
         <button
           className="icon-btn tiny twisty"
           title={props.openRows.has(it.rowId) ? 'Hide the spaces in this row' : 'Show the spaces in this row'}
-          onClick={(e) => { e.stopPropagation(); props.toggleRow(it.rowId); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            props.toggleRow(it.rowId);
+          }}
         >
-          <Icon name="chevronRight" size={14} strokeWidth={2.2} className={`lib-chevron${props.openRows.has(it.rowId) ? ' open' : ''}`} />
+          <Icon
+            name="chevronRight"
+            size={14}
+            strokeWidth={2.2}
+            className={`lib-chevron${props.openRows.has(it.rowId) ? ' open' : ''}`}
+          />
         </button>
       ) : (
         <span className="twisty-gap" />
@@ -303,7 +340,12 @@ function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CS
         <span
           className="obj-name"
           title={it.kind === 'obj' ? `${name}. Double-click to rename` : name}
-          onDoubleClick={(e) => { if (it.kind === 'obj') { e.stopPropagation(); props.setRenaming(it.key); } }}
+          onDoubleClick={(e) => {
+            if (it.kind === 'obj') {
+              e.stopPropagation();
+              props.setRenaming(it.key);
+            }
+          }}
         >
           {name}
         </span>
@@ -311,14 +353,31 @@ function ObjectRow(props: ListProps & { item: TreeItem; index: number; style: CS
       {it.kind === 'row' && <span className="count">{ids.length}</span>}
       <span className="obj-actions">
         {it.kind === 'obj' && (
-          <button className="icon-btn tiny" title="Rename" onClick={(e) => { e.stopPropagation(); props.setRenaming(it.key); }}>
+          <button
+            className="icon-btn tiny"
+            title="Rename"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.setRenaming(it.key);
+            }}
+          >
             <Icon name="text" size={12} />
           </button>
         )}
-        <button className={`icon-btn tiny${allHidden ? ' on' : ''}`} title={allHidden ? 'Show' : 'Hide'} aria-pressed={allHidden} onClick={toggle('hidden', allHidden)}>
+        <button
+          className={`icon-btn tiny${allHidden ? ' on' : ''}`}
+          title={allHidden ? 'Show' : 'Hide'}
+          aria-pressed={allHidden}
+          onClick={toggle('hidden', allHidden)}
+        >
           <Icon name={allHidden ? 'eyeOff' : 'eye'} size={13} />
         </button>
-        <button className={`icon-btn tiny${allLocked ? ' on' : ''}`} title={allLocked ? 'Unlock' : 'Lock'} aria-pressed={allLocked} onClick={toggle('locked', allLocked)}>
+        <button
+          className={`icon-btn tiny${allLocked ? ' on' : ''}`}
+          title={allLocked ? 'Unlock' : 'Lock'}
+          aria-pressed={allLocked}
+          onClick={toggle('locked', allLocked)}
+        >
           <Icon name={allLocked ? 'lock' : 'unlock'} size={13} />
         </button>
         <button className="icon-btn tiny" title="Delete" onClick={remove}>

@@ -36,9 +36,16 @@ const active = (all: MapRecord[], site: string, except?: string) =>
 /** Checks that `r` may arrive at `site` (new, moved or restored) and gives it a free slot there. */
 function placeAt(all: MapRecord[], r: MapRecord, site: string, wanted?: number): MapRecord {
   const others = active(all, site, r.id);
-  const slot = others.length < SITE_MAP_SLOTS ? firstFreeSlot(others.map((o) => o.slot), wanted) : null;
+  const slot =
+    others.length < SITE_MAP_SLOTS
+      ? firstFreeSlot(
+          others.map((o) => o.slot),
+          wanted,
+        )
+      : null;
   if (!slot) throw new Error(slotsFullMessage(site));
-  if (r.publish && others.filter((o) => o.publish).length >= SITE_LIVE_MAPS) throw new Error(`“${site}” already has ${SITE_LIVE_MAPS} live maps, the most a site can have. Take one offline first.`);
+  if (r.publish && others.filter((o) => o.publish).length >= SITE_LIVE_MAPS)
+    throw new Error(`“${site}” already has 1 live map, the most a site can have. Take that one offline first.`);
   return { ...r, site, slot, deletedAt: undefined };
 }
 
@@ -294,11 +301,16 @@ export class IndexedDbRepository implements MapRepository {
   private metas = new Map<string, VersionMeta>();
 
   /** Versions of a map, newest first; `full` also fills in labels and revisions. */
-  private async versionMetas(store: IDBObjectStore, mapId: string, full: boolean): Promise<Pick<VersionMeta, 'id' | 'reason' | 'createdAt'>[]> {
+  private async versionMetas(
+    store: IDBObjectStore,
+    mapId: string,
+    full: boolean,
+  ): Promise<Pick<VersionMeta, 'id' | 'reason' | 'createdAt'>[]> {
     const ids = (await req(store.index('mapId').getAllKeys(mapId))) as string[];
     const out: Pick<VersionMeta, 'id' | 'reason' | 'createdAt'>[] = [];
     for (const id of ids) {
-      let m: Pick<VersionMeta, 'id' | 'reason' | 'createdAt'> | undefined = this.metas.get(id) ?? (full ? undefined : versionIdMeta(id));
+      let m: Pick<VersionMeta, 'id' | 'reason' | 'createdAt'> | undefined =
+        this.metas.get(id) ?? (full ? undefined : versionIdMeta(id));
       if (!m) {
         // One at a time, so only one old drawing is in memory at once.
         const r = (await req(store.get(id))) as VersionRecord | undefined;
@@ -345,14 +357,22 @@ export class IndexedDbRepository implements MapRepository {
 
   async getVersion(versionId: string): Promise<MapDocument | null> {
     const db = await this.db();
-    const r = (await req(db.transaction('versions').objectStore('versions').get(versionId))) as VersionRecord | undefined;
+    const r = (await req(db.transaction('versions').objectStore('versions').get(versionId))) as
+      | VersionRecord
+      | undefined;
     return r ? migrateDocument(r.doc) : null;
   }
 }
 
 /** ver_<time>_<reason>_<random>: the time and reason can be read from the id alone. */
 const versionId = (ms: number, reason: VersionReason) => `ver_${ms.toString(36)}_${reason}_${newId('').slice(1)}`;
-const REASONS: readonly string[] = ['auto', 'manual', 'before-restore', 'conflict', 'publish'] satisfies VersionReason[];
+const REASONS: readonly string[] = [
+  'auto',
+  'manual',
+  'before-restore',
+  'conflict',
+  'publish',
+] satisfies VersionReason[];
 
 export function versionIdMeta(id: string): Pick<VersionMeta, 'id' | 'reason' | 'createdAt'> | undefined {
   const m = /^ver_([0-9a-z]+)_([a-z-]+)_/.exec(id);
@@ -363,11 +383,16 @@ export function versionIdMeta(id: string): Pick<VersionMeta, 'id' | 'reason' | '
 
 function defaultLabel(reason: VersionReason): string {
   switch (reason) {
-    case 'auto': return 'Automatic save point';
-    case 'manual': return 'Saved version';
-    case 'before-restore': return 'Before restoring an older version';
-    case 'conflict': return 'Your changes (kept during a conflict)';
-    case 'publish': return 'Published to employees';
+    case 'auto':
+      return 'Automatic save point';
+    case 'manual':
+      return 'Saved version';
+    case 'before-restore':
+      return 'Before restoring an older version';
+    case 'conflict':
+      return 'Your changes (kept during a conflict)';
+    case 'publish':
+      return 'Published to employees';
   }
 }
 

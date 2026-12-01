@@ -20,7 +20,8 @@ const KAPPA = 0.5523;
  * end round to the middle of its bottom end.
  */
 export function defaultCurvePx(w: number, h: number, t: number): CurvePoints {
-  const rx = w - t / 2, ry = h - t / 2;
+  const rx = w - t / 2,
+    ry = h - t / 2;
   return [0, h - ry, KAPPA * rx, h - ry, rx, h - KAPPA * ry, rx, h];
 }
 
@@ -32,7 +33,10 @@ export function curvePx(o: { width: number; height: number; curve?: number[] }, 
 
 export function bezierAt(p: CurvePoints, t: number): [number, number] {
   const u = 1 - t;
-  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  const a = u * u * u,
+    b = 3 * u * u * t,
+    c = 3 * u * t * t,
+    d = t * t * t;
   return [a * p[0] + b * p[2] + c * p[4] + d * p[6], a * p[1] + b * p[3] + c * p[5] + d * p[7]];
 }
 
@@ -43,7 +47,8 @@ export function bezierDir(p: CurvePoints, t: number): [number, number] {
   let dy = 3 * u * u * (p[3] - p[1]) + 6 * u * t * (p[5] - p[3]) + 3 * t * t * (p[7] - p[5]);
   // A handle dragged onto its end point has no direction there: look a little further along.
   if (Math.hypot(dx, dy) < 1e-6) {
-    const a = bezierAt(p, Math.max(0, t - 0.01)), b = bezierAt(p, Math.min(1, t + 0.01));
+    const a = bezierAt(p, Math.max(0, t - 0.01)),
+      b = bezierAt(p, Math.min(1, t + 0.01));
     dx = b[0] - a[0];
     dy = b[1] - a[1];
   }
@@ -94,25 +99,39 @@ export function curveEnds(p: CurvePoints, t: number): number[][] {
  * box), the box that fits the band again: its new size, how far its top-left
  * moved (in the piece's own, unrotated px), and the curve as fractions of it.
  */
-export function refitCurve(p: CurvePoints, t: number): { dx: number; dy: number; width: number; height: number; curve: number[] } {
+export function refitCurve(
+  p: CurvePoints,
+  t: number,
+): { dx: number; dy: number; width: number; height: number; curve: number[] } {
   const band = curveBand(p, t);
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
   for (let i = 0; i < band.length; i += 2) {
     x1 = Math.min(x1, band[i]);
     x2 = Math.max(x2, band[i]);
     y1 = Math.min(y1, band[i + 1]);
     y2 = Math.max(y2, band[i + 1]);
   }
-  const width = Math.max(4, x2 - x1), height = Math.max(4, y2 - y1);
+  const width = Math.max(4, x2 - x1),
+    height = Math.max(4, y2 - y1);
   const curve = p.map((v, i) => Math.round(((i % 2 ? v - y1 : v - x1) / (i % 2 ? height : width)) * 10000) / 10000);
   return { dx: x1, dy: y1, width, height, curve };
 }
 
-interface Placed { x: number; y: number; width: number; height: number; rotation: number }
+interface Placed {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
 
 const toWorldOf = (o: Placed, x: number, y: number): [number, number] => {
   const a = (o.rotation * Math.PI) / 180;
-  const lx = x - o.width / 2, ly = y - o.height / 2;
+  const lx = x - o.width / 2,
+    ly = y - o.height / 2;
   return [o.x + lx * Math.cos(a) - ly * Math.sin(a), o.y + lx * Math.sin(a) + ly * Math.cos(a)];
 };
 
@@ -122,7 +141,11 @@ const toWorldOf = (o: Placed, x: number, y: number): [number, number] => {
  * its band width. The box is fitted round the band again; the piece keeps its
  * turn, so it only moves and resizes.
  */
-export function reshapedFields(o: Placed, p: CurvePoints, t: number): { x: number; y: number; width: number; height: number; curve: number[] } {
+export function reshapedFields(
+  o: Placed,
+  p: CurvePoints,
+  t: number,
+): { x: number; y: number; width: number; height: number; curve: number[] } {
   const fit = refitCurve(p, t);
   const [x, y] = toWorldOf(o, fit.dx + fit.width / 2, fit.dy + fit.height / 2);
   return { x, y, width: fit.width, height: fit.height, curve: fit.curve };

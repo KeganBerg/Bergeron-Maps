@@ -5,7 +5,10 @@
   uppercase letter-spaced labels; labels are sentence case. Themes change colour, never type.
   `src/typography.test.ts` enforces it.
 - **Look:** no "AI-made" styling (glows, shimmer, bento grids, pinned scroll, pill buttons,
-  mono eyebrows). It should read like an established enterprise SaaS product.
+  mono eyebrows). It should read like an established enterprise SaaS product. No middle-dot
+  separators ("·"): use commas in text, " | " in page titles, spacing between links. No em dashes, en dashes or arrows in
+  text people read (code comments are fine); write "to", a comma or a colon instead.
+  `src/separators.test.ts` enforces it.
 - **Names:** never put client names in the app, site, repo or copy. Use "Company" or "Site Name".
 - **Logo:** never draw "BM" or the wordmark in a font; use the traced SVGs in `src/assets/brand/`.
 - **Site claims:** nothing on the marketing site (`site/`) may claim or show something the app
@@ -18,7 +21,7 @@
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): app files under 600 lines (`src/codeSize.test.ts`), split by job
   when they get close; logic in `src/model/` with unit tests, not in components; facts about a symbol on the
   symbol, not in lists elsewhere; plain names; comments say why. No `any` or `@ts-ignore` (ESLint). Run
-  `npm run lint` and `npm run typecheck` before pushing.
+  `npm run format:fix`, `npm run lint` and `npm run typecheck` before pushing (CI checks all three).
 - **Docs move with the code:** update README.md, docs/ARCHITECTURE.md and docs/REQUIREMENTS.md in the same pull
   request when a change makes them wrong.
 - **Database:** every schema change is a new file in `supabase/migrations/` with tests in `supabase/tests/`;

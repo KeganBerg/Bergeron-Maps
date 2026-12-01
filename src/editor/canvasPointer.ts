@@ -92,9 +92,37 @@ export interface PointerContext {
  * render of CanvasStage, like handlers written inside it.
  */
 export function canvasPointerHandlers(ctx: PointerContext) {
-  const { stageRef, objLayerRef, gesture, pendingEdit, presses, touch, boxArmed, moveRef, endGesture, cancelGesture, viewport, gridSize, spaceHeld, bgEditable, bgSelected, setBgSelected, marquee, setMarquee, rowDraft, setRowDraft, setCutDraft, setEditing, setGuides, setPanning } = ctx;
+  const {
+    stageRef,
+    objLayerRef,
+    gesture,
+    pendingEdit,
+    presses,
+    touch,
+    boxArmed,
+    moveRef,
+    endGesture,
+    cancelGesture,
+    viewport,
+    gridSize,
+    spaceHeld,
+    bgEditable,
+    bgSelected,
+    setBgSelected,
+    marquee,
+    setMarquee,
+    rowDraft,
+    setRowDraft,
+    setCutDraft,
+    setEditing,
+    setGuides,
+    setPanning,
+  } = ctx;
 
-  const toWorld = (p: { x: number; y: number }) => ({ x: (p.x - viewport.x) / viewport.scale, y: (p.y - viewport.y) / viewport.scale });
+  const toWorld = (p: { x: number; y: number }) => ({
+    x: (p.x - viewport.x) / viewport.scale,
+    y: (p.y - viewport.y) / viewport.scale,
+  });
   const pointer = () => stageRef.current!.getPointerPosition() ?? { x: 0, y: 0 };
 
   const objFromTarget = (t: Konva.Node): string | null => {
@@ -157,7 +185,14 @@ export function canvasPointerHandlers(ctx: PointerContext) {
     let target: Konva.Node = e.target;
     const pressedId = objFromTarget(e.target);
     // picked: it was already the one thing selected when this press began.
-    presses.current = [...presses.current.slice(-1), { id: pressedId, moved: false, picked: !!pressedId && st.selection.length === 1 && st.selection[0] === pressedId }];
+    presses.current = [
+      ...presses.current.slice(-1),
+      {
+        id: pressedId,
+        moved: false,
+        picked: !!pressedId && st.selection.length === 1 && st.selection[0] === pressedId,
+      },
+    ];
     const tr = e.target.findAncestor('Transformer') as Konva.Transformer | null;
     if (tr) {
       // A resize handle sits half over the neighbor (often right on its number).
@@ -232,7 +267,8 @@ export function canvasPointerHandlers(ctx: PointerContext) {
       // tapping them first, then dragging. A tap selects as usual.
       touch.current.startPan(evt.pointerId, v);
       if (id) gesture.current = { type: 'touch-tap', id, additive };
-      else if (target.hasName('background') && bgEditable) gesture.current = { type: 'touch-tap', id: '__background', additive };
+      else if (target.hasName('background') && bgEditable)
+        gesture.current = { type: 'touch-tap', id: '__background', additive };
       else gesture.current = { type: 'touch-tap', id: '', additive };
       return;
     }
@@ -244,7 +280,9 @@ export function canvasPointerHandlers(ctx: PointerContext) {
       const f = currentFloor(st)!;
       const usable = new Set(f.layers.filter((l) => l.visible && !l.locked).map((l) => l.id));
       const selSet = new Set(st.selection);
-      const under = f.objects.some((o) => selSet.has(o.id) && !o.locked && !o.hidden && usable.has(o.layerId) && insideBox(o, w));
+      const under = f.objects.some(
+        (o) => selSet.has(o.id) && !o.locked && !o.hidden && usable.has(o.layerId) && insideBox(o, w),
+      );
       if (under) {
         const moving = f.objects.filter((o) => selSet.has(o.id) && !o.locked);
         gesture.current = {
@@ -347,7 +385,8 @@ export function canvasPointerHandlers(ctx: PointerContext) {
         st.beginGesture();
         if (g.startPos.size > LIVE_DRAG_LIMIT && stageRef.current) {
           g.nodes = new Map();
-          for (const n of stageRef.current.find('.obj')) if (g.startPos.has(n.id()) && !g.nodes.has(n.id())) g.nodes.set(n.id(), n);
+          for (const n of stageRef.current.find('.obj'))
+            if (g.startPos.has(n.id()) && !g.nodes.has(n.id())) g.nodes.set(n.id(), n);
         }
       }
       const snap = snapMove(st.snapMode, g.box, rawDx, rawDy, g.others, {
@@ -412,7 +451,9 @@ export function canvasPointerHandlers(ctx: PointerContext) {
       const ring = g.mode === 'free' ? simplifyStroke(g.points, 2 / viewport.scale) : g.points;
       const xs = ring.filter((_, i) => i % 2 === 0);
       const ys = ring.filter((_, i) => i % 2 === 1);
-      const big = (Math.max(...xs) - Math.min(...xs)) * viewport.scale > 4 && (Math.max(...ys) - Math.min(...ys)) * viewport.scale > 4;
+      const big =
+        (Math.max(...xs) - Math.min(...xs)) * viewport.scale > 4 &&
+        (Math.max(...ys) - Math.min(...ys)) * viewport.scale > 4;
       if (ring.length >= 6 && big) st.cutWith(ring);
     } else if (g.type === 'marquee') {
       if (marquee && marquee.width * viewport.scale > 2) st.selectInBox(marquee, g.additive);
@@ -444,7 +485,11 @@ export function canvasPointerHandlers(ctx: PointerContext) {
       const len = Math.hypot(dx, dy);
       const pitch = DEFAULT_ROW.spaceWidth + DEFAULT_ROW.gap;
       if (len * viewport.scale < 10) {
-        st.openRowDialog({ x: draft.a.x + DEFAULT_ROW.spaceWidth / 2, y: draft.a.y + DEFAULT_ROW.spaceDepth / 2, rotation: 0 });
+        st.openRowDialog({
+          x: draft.a.x + DEFAULT_ROW.spaceWidth / 2,
+          y: draft.a.y + DEFAULT_ROW.spaceDepth / 2,
+          rotation: 0,
+        });
         return;
       }
       let rot = (Math.atan2(dy, dx) * 180) / Math.PI;

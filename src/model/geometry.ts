@@ -19,7 +19,10 @@ export function objectBox(o: Pick<MapObject, 'x' | 'y' | 'width' | 'height' | 'r
 
 export function unionBoxes(boxes: Box[]): Box | null {
   if (boxes.length === 0) return null;
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
   for (const b of boxes) {
     x1 = Math.min(x1, b.x);
     y1 = Math.min(y1, b.y);

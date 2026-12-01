@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Toast } from '../ui/Toast';
 import { useMotion } from '../ui/motion';
 import { AppHeader } from '../home/HomePage';
 import { navigate } from '../router';
@@ -8,13 +9,30 @@ import type { Role } from './session';
 import { withCounts } from './supabaseRepository';
 
 interface Location {
-  company_id: string; company_name: string; site_id: string; site_name: string; slug: string; address: string | null;
-  role: Role; live_maps: number; request_status: 'pending' | 'approved' | 'denied' | null;
+  company_id: string;
+  company_name: string;
+  site_id: string;
+  site_name: string;
+  slug: string;
+  address: string | null;
+  role: Role;
+  live_maps: number;
+  request_status: 'pending' | 'approved' | 'denied' | null;
 }
-interface LiveMap { map_id: string; name: string; facility_id: string; published_at: string; floors: number }
+interface LiveMap {
+  map_id: string;
+  name: string;
+  facility_id: string;
+  published_at: string;
+  floors: number;
+}
 
 /** Codes are 6 letters and digits; people often type them with a space or dash (K7M-2QX). */
-const cleanCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const cleanCode = (v: string) =>
+  v
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6);
 
 const NO_MATCH = 'That code didn’t match a site. Check it with your manager and try again.';
 
@@ -24,8 +42,16 @@ const NO_MATCH = 'That code didn’t match a site. Check it with your manager an
  * way to pick a role here: someone who should be a manager asks for it, and an
  * owner or regional manager approves it.
  */
-export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged }: {
-  email: string; account: ReactNode; nav?: ReactNode;
+export function MyLocationsPage({
+  email,
+  account,
+  nav,
+  accessKey = '',
+  onChanged,
+}: {
+  email: string;
+  account: ReactNode;
+  nav?: ReactNode;
   /** Changes when this person's access changes (joined, removed, moved), so the list reloads. */
   accessKey?: string;
   onChanged: () => void;
@@ -41,14 +67,22 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
   const [requesting, setRequesting] = useState<Location | null>(null);
   const [requestNote, setRequestNote] = useState('');
   const [leaving, setLeaving] = useState<Location | null>(null);
+  const [paused, setPaused] = useState<string[]>([]);
 
   const load = async () => {
     const db = supabase!;
     const [l, p] = await Promise.all([
       db.rpc('my_locations'),
       // The database counts the levels (level_count), so the maps themselves aren't downloaded.
-      withCounts((light) => db.from('published_maps').select(`map_id, name, facility_id, published_at, ${light ? 'level_count' : 'doc->floors'}`).order('name'))
-        .then((data) => ({ data }), () => ({ data: null })),
+      withCounts((light) =>
+        db
+          .from('published_maps')
+          .select(`map_id, name, facility_id, published_at, ${light ? 'level_count' : 'doc->floors'}`)
+          .order('name'),
+      ).then(
+        (data) => ({ data }),
+        () => ({ data: null }),
+      ),
     ]);
     if (l.error) {
       setError(friendly(l.error));
@@ -56,10 +90,31 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
       return;
     }
     setLocations(l.data as Location[]);
-    const rows = (p.data ?? []) as unknown as { map_id: string; name: string; facility_id: string; published_at: string; level_count?: number; floors?: unknown[] | null }[];
-    setMaps(rows.map(({ level_count, ...r }) => ({ ...r, floors: level_count ?? (Array.isArray(r.floors) ? r.floors.length : 1) })));
+    const rows = (p.data ?? []) as unknown as {
+      map_id: string;
+      name: string;
+      facility_id: string;
+      published_at: string;
+      level_count?: number;
+      floors?: unknown[] | null;
+    }[];
+    setMaps(
+      rows.map(({ level_count, ...r }) => ({
+        ...r,
+        floors: level_count ?? (Array.isArray(r.floors) ? r.floors.length : 1),
+      })),
+    );
   };
-  useEffect(() => { void load(); }, [accessKey]);
+  useEffect(() => {
+    void load();
+  }, [accessKey]);
+  // Companies paused for an unpaid bill: their sites drop out of the list above, so say why.
+  // Before the paid-accounts database step runs this call fails, and nothing is shown.
+  useEffect(() => {
+    void supabase!
+      .rpc('my_paused_accounts')
+      .then((r) => setPaused(r.error ? [] : ((r.data ?? []) as { company_name: string }[]).map((c) => c.company_name)));
+  }, [accessKey]);
 
   const run = async (fn: () => Promise<string | null>) => {
     setBusy(true);
@@ -75,37 +130,45 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
     await load();
   };
 
-  const join = () => run(async () => {
-    const r = await supabase!.rpc('join_site', { p_code: code });
-    if (r.error) throw r.error;
-    // No match comes back as null, so the database can count wrong tries.
-    if (!r.data) throw new Error(NO_MATCH);
-    setCode('');
-    let msg = 'Site added. Its published maps are below.';
-    if (askManager) {
-      const q = await supabase!.rpc('request_manager_access', { p_facility: r.data, p_note: null });
-      msg = q.error ? `Site added, but the manager request didn’t go through: ${friendly(q.error)}` : 'Site added. Your manager request was sent for approval.';
-      setAskManager(false);
-    }
-    onChanged();
-    return msg;
-  });
+  const join = () =>
+    run(async () => {
+      const r = await supabase!.rpc('join_site', { p_code: code });
+      if (r.error) throw r.error;
+      // No match comes back as null, so the database can count wrong tries.
+      if (!r.data) throw new Error(NO_MATCH);
+      setCode('');
+      let msg = 'Site added. Its published maps are below.';
+      if (askManager) {
+        const q = await supabase!.rpc('request_manager_access', { p_facility: r.data, p_note: null });
+        msg = q.error
+          ? `Site added, but the manager request didn’t go through: ${friendly(q.error)}`
+          : 'Site added. Your manager request was sent for approval.';
+        setAskManager(false);
+      }
+      onChanged();
+      return msg;
+    });
 
-  const request = (l: Location) => run(async () => {
-    setRequesting(null);
-    const r = await supabase!.rpc('request_manager_access', { p_facility: l.site_id, p_note: requestNote.trim() || null });
-    if (r.error) throw r.error;
-    setRequestNote('');
-    return `Request sent. You’ll get manager access to ${l.site_name} as soon as it’s approved.`;
-  });
+  const request = (l: Location) =>
+    run(async () => {
+      setRequesting(null);
+      const r = await supabase!.rpc('request_manager_access', {
+        p_facility: l.site_id,
+        p_note: requestNote.trim() || null,
+      });
+      if (r.error) throw r.error;
+      setRequestNote('');
+      return `Request sent. You’ll get manager access to ${l.site_name} as soon as it’s approved.`;
+    });
 
-  const leave = (l: Location) => run(async () => {
-    setLeaving(null);
-    const r = await supabase!.rpc('leave_site', { p_facility: l.site_id });
-    if (r.error) throw r.error;
-    onChanged();
-    return `You left ${l.site_name}.`;
-  });
+  const leave = (l: Location) =>
+    run(async () => {
+      setLeaving(null);
+      const r = await supabase!.rpc('leave_site', { p_facility: l.site_id });
+      if (r.error) throw r.error;
+      onChanged();
+      return `You left ${l.site_name}.`;
+    });
 
   const companies = [...new Set((locations ?? []).map((l) => l.company_id))];
 
@@ -116,102 +179,182 @@ export function MyLocationsPage({ email, account, nav, accessKey = '', onChanged
         <div className="page-head loc-page-head">
           <h2>My Locations</h2>
           <p className="muted small" data-testid="locations-intro">
-            Every <strong>site</strong> you belong to, grouped by the <strong>company</strong> that owns it. Open a published map, or join another site with its code.
+            Every <strong>site</strong> you belong to, grouped by the <strong>company</strong> that owns it. Open a
+            published map, or join another site with its code.
           </p>
         </div>
-        {error && <p className="error-text" role="alert">{error}</p>}
-        {note && <p className="ok-text" role="status">{note}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
+        <Toast note={note} onClose={() => setNote(null)} />
+        {paused.map((name) => (
+          <p key={name} className="error-text" role="status" data-testid="paused-account">
+            {name}’s Bergeron Maps service is paused because a payment didn’t go through. Its maps come back as soon as
+            it’s paid. Questions? Email <a href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>.
+          </p>
+        ))}
 
-        {locations === null ? <p className="muted">Loading…</p> : locations.length === 0 ? (
+        {locations === null ? (
+          <p className="muted">Loading…</p>
+        ) : locations.length === 0 ? (
           <div className="empty-state" data-testid="no-locations">
             <p>You haven’t joined a site yet. Enter the 6-character site code from your manager below.</p>
-            <p className="muted small">Signed in as <strong>{email}</strong>. If you’re a manager, ask your admin to add this email to your site.</p>
+            <p className="muted small">
+              Signed in as <strong>{email}</strong>. If you’re a manager, ask your admin to add this email to your site.
+            </p>
           </div>
-        ) : companies.map((cid) => {
-          const list = locations.filter((l) => l.company_id === cid);
-          return (
-            <section key={cid} className="loc-company">
-              <h3 className="loc-company-name" data-testid={`company-${list[0].company_name}`}>
-                <span className="kind-tag">Company</span> {list[0].company_name}
-              </h3>
-              {list.map((l) => {
-                const siteMaps = maps.filter((m) => m.facility_id === l.site_id);
-                return (
-                  <article key={l.site_id} className="panel-card loc-site" data-testid={`location-${l.site_name}`}>
-                    <header className="loc-head">
-                      <span>
-                        <span className="kind-tag">Site</span>
-                        <strong className="loc-name">{l.site_name}</strong>
-                        {l.address && <span className="muted small loc-address">{l.address}</span>}
-                      </span>
-                      {l.role !== 'employee' && <span className="muted small">Your role: {l.role === 'owner' ? 'Account lead' : 'Manager'}</span>}
-                    </header>
-                    {siteMaps.length === 0 ? (
-                      <p className="muted small">No maps are published here yet.</p>
-                    ) : (
-                      <ul className="loc-maps" aria-label={`Published maps at ${l.site_name}`}>
-                        {siteMaps.map((m) => (
-                          <li key={m.map_id}>
-                            <button className="loc-map" onClick={() => navigate(`/view/${m.map_id}`)} data-testid={`view-${m.name}`}>
-                              <strong>{m.name}</strong>
-                              <span className="muted small">{m.floors} {m.floors === 1 ? 'level' : 'levels'}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {l.role === 'employee' && (
-                      <footer className="loc-foot">
-                        {l.request_status === 'pending' ? (
-                          <span className="muted small" data-testid={`request-pending-${l.site_name}`}>Manager request sent. Waiting for approval.</span>
-                        ) : (
+        ) : (
+          companies.map((cid) => {
+            const list = locations.filter((l) => l.company_id === cid);
+            return (
+              <section key={cid} className="loc-company">
+                <h3 className="loc-company-name" data-testid={`company-${list[0].company_name}`}>
+                  <span className="kind-tag">Company</span> {list[0].company_name}
+                </h3>
+                {list.map((l) => {
+                  const siteMaps = maps.filter((m) => m.facility_id === l.site_id);
+                  return (
+                    <article key={l.site_id} className="panel-card loc-site" data-testid={`location-${l.site_name}`}>
+                      <header className="loc-head">
+                        <span>
+                          <span className="kind-tag">Site</span>
+                          <strong className="loc-name">{l.site_name}</strong>
+                          {l.address && <span className="muted small loc-address">{l.address}</span>}
+                        </span>
+                        {l.role !== 'employee' && (
                           <span className="muted small">
-                            Need Site Manager access for this location?{' '}
-                            <button className="link" onClick={() => setRequesting(l)} data-testid={`request-manager-${l.site_name}`}>Request Manager Status</button>
-                            {l.request_status === 'denied' && ' Your last request wasn’t approved.'}
+                            Your role: {l.role === 'owner' ? 'Account lead' : 'Manager'}
                           </span>
                         )}
-                        <button className="link small muted-link" onClick={() => setLeaving(l)}>Leave this site</button>
-                      </footer>
-                    )}
-                  </article>
-                );
-              })}
-            </section>
-          );
-        })}
+                      </header>
+                      {siteMaps.length === 0 ? (
+                        <p className="muted small">No maps are published here yet.</p>
+                      ) : (
+                        <ul className="loc-maps" aria-label={`Published maps at ${l.site_name}`}>
+                          {siteMaps.map((m) => (
+                            <li key={m.map_id}>
+                              <button
+                                className="loc-map"
+                                onClick={() => navigate(`/view/${m.map_id}`)}
+                                data-testid={`view-${m.name}`}
+                              >
+                                <strong>{m.name}</strong>
+                                <span className="muted small">
+                                  {m.floors} {m.floors === 1 ? 'floor' : 'floors'}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {l.role === 'employee' && (
+                        <footer className="loc-foot">
+                          {l.request_status === 'pending' ? (
+                            <span className="muted small" data-testid={`request-pending-${l.site_name}`}>
+                              Manager request sent. Waiting for approval.
+                            </span>
+                          ) : (
+                            <span className="muted small">
+                              Need Site Manager access for this location?{' '}
+                              <button
+                                className="link"
+                                onClick={() => setRequesting(l)}
+                                data-testid={`request-manager-${l.site_name}`}
+                              >
+                                Request Manager Status
+                              </button>
+                              {l.request_status === 'denied' && ' Your last request wasn’t approved.'}
+                            </span>
+                          )}
+                          <button className="link small muted-link" onClick={() => setLeaving(l)}>
+                            Leave this site
+                          </button>
+                        </footer>
+                      )}
+                    </article>
+                  );
+                })}
+              </section>
+            );
+          })
+        )}
 
-        <form className="panel-card loc-join" onSubmit={(e) => { e.preventDefault(); void join(); }}>
+        <form
+          className="panel-card loc-join"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void join();
+          }}
+        >
           <h3>{locations?.length ? 'Add another site' : 'Join a site'}</h3>
           <label className="stack">
             Site code
-            <span className="muted small">The 6-character code your manager gave you for that site.</span>
-            <input value={code} onChange={(e) => setCode(cleanCode(e.target.value))} autoCapitalize="characters" autoComplete="off"
-              placeholder="K7M2QX" className="code-input" data-testid="join-code" />
+            <span className="muted small">
+              The 6-character code your manager gave you for that site, such as K7M2QX.
+            </span>
+            {/* No placeholder: a gray sample code in the box looked like a code already typed in. */}
+            <input
+              value={code}
+              onChange={(e) => setCode(cleanCode(e.target.value))}
+              autoCapitalize="characters"
+              autoComplete="off"
+              className="code-input"
+              data-testid="join-code"
+            />
           </label>
           <label className="check">
-            <input type="checkbox" checked={askManager} onChange={(e) => setAskManager(e.target.checked)} data-testid="join-ask-manager" />
+            <input
+              type="checkbox"
+              checked={askManager}
+              onChange={(e) => setAskManager(e.target.checked)}
+              data-testid="join-ask-manager"
+            />
             <span>I’m the site manager here. Ask for manager access too.</span>
           </label>
-          <button className="btn primary" disabled={busy || code.trim().length < 6}>Join site</button>
+          <button className="btn primary" disabled={busy || code.trim().length < 6}>
+            Join site
+          </button>
         </form>
       </main>
 
       {requesting && (
-        <Dialog title={`Request manager access to ${requesting.site_name}?`} onClose={() => setRequesting(null)}
-          footer={<>
-            <button className="btn" onClick={() => setRequesting(null)}>Cancel</button>
-            <button className="btn primary" onClick={() => void request(requesting)} data-testid="send-request">Send request</button>
-          </>}>
+        <Dialog
+          title={`Request manager access to ${requesting.site_name}?`}
+          onClose={() => setRequesting(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setRequesting(null)}>
+                Cancel
+              </button>
+              <button className="btn primary" onClick={() => void request(requesting)} data-testid="send-request">
+                Send request
+              </button>
+            </>
+          }
+        >
           <p>Your regional manager or Bergeron Maps will approve or deny it. Until then you keep view-only access.</p>
-          <label className="stack">Note (optional)
-            <input value={requestNote} onChange={(e) => setRequestNote(e.target.value)} maxLength={300} placeholder="e.g. I started as site manager this week" />
+          <label className="stack">
+            Note (optional)
+            <input
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+              maxLength={300}
+              placeholder="e.g. I started as site manager this week"
+            />
           </label>
         </Dialog>
       )}
       {leaving && (
-        <ConfirmDialog title={`Leave ${leaving.site_name}?`} confirmLabel="Leave site" danger onCancel={() => setLeaving(null)} onConfirm={() => void leave(leaving)}
-          message={<p>Its maps disappear from My Locations. You can join again with the site code.</p>} />
+        <ConfirmDialog
+          title={`Leave ${leaving.site_name}?`}
+          confirmLabel="Leave site"
+          danger
+          onCancel={() => setLeaving(null)}
+          onConfirm={() => void leave(leaving)}
+          message={<p>Its maps disappear from My Locations. You can join again with the site code.</p>}
+        />
       )}
     </div>
   );

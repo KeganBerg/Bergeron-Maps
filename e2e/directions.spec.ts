@@ -16,7 +16,7 @@ test('directions from the entrance to a space two floors up, step by step', asyn
   await expect(steps.nth(0)).toContainText(/Walk to (Elevator|Stairway) 1/);
   await expect(steps.nth(1)).toContainText(/Take (Elevator|Stairway) 1 up to Floor 3/);
   await expect(steps.nth(2)).toContainText('Walk to Space 3C9');
-  await expect(page.getByTestId('dir-summary')).toContainText(/\d+ ft · about \d+ min · from Entrance/);
+  await expect(page.getByTestId('dir-summary')).toContainText(/\d+ ft, about \d+ min from Entrance/);
   // It opens on the floor you start on, with the line drawn, and every floor on the way is marked.
   await expect(page.getByTestId('viewer-floor-Floor 1')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => routeLines(page)).toBe(1);
@@ -51,8 +51,13 @@ test('start by tapping the map: a spot in the aisle, with a real mouse click', a
   await expect(page.getByTestId('dir-tap-banner')).toContainText('Tap where you are now');
   // Click the drive lane under row A on screen.
   const pt = await page.evaluate(async () => {
-    type N = { findOne: (s: string) => { text: () => string } | undefined; getClientRect: () => { x: number; y: number; width: number; height: number } };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }).Konva.stages[0];
+    type N = {
+      findOne: (s: string) => { text: () => string } | undefined;
+      getClientRect: () => { x: number; y: number; width: number; height: number };
+    };
+    const st = (
+      window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }
+    ).Konva.stages[0];
     const g = st.find('.obj').find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === '1A12')!;
     const r = g.getClientRect();
     const b = st.container().getBoundingClientRect();

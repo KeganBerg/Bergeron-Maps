@@ -9,6 +9,10 @@ import { useCallback, useRef } from 'react';
  * - children that shift because something above them changed slide to their new place;
  * - the container's own height eases to its new size, so whatever sits below it glides too.
  *
+ * What is already there when a page opens doesn't move: the page as a whole fades in once
+ * (`.home-main` in styles.css), so switching pages in the side bar is one calm step instead of
+ * every card and row rising in on its own.
+ *
  * It only uses opacity, transform and a short height change, eased out, the way established SaaS
  * products move. Nothing plays for people who ask their device for less motion, nor where the
  * browser has no Web Animations (tests in jsdom). A container inside another one handles its own
@@ -34,9 +38,17 @@ export function prefersReducedMotion(): boolean {
 }
 
 const canAnimate = () =>
-  typeof window !== 'undefined' && typeof MutationObserver !== 'undefined' && typeof Element.prototype.animate === 'function' && !prefersReducedMotion();
+  typeof window !== 'undefined' &&
+  typeof MutationObserver !== 'undefined' &&
+  typeof Element.prototype.animate === 'function' &&
+  !prefersReducedMotion();
 
-interface Box { top: number; left: number; width: number; height: number }
+interface Box {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
 
 /** Where an element sits in the page's layout, ignoring any transform an animation is applying. */
 function layoutOffset(el: HTMLElement): { top: number; left: number } {
@@ -52,12 +64,12 @@ function layoutOffset(el: HTMLElement): { top: number; left: number } {
 const MARK = 'motion';
 
 export interface MotionOptions {
-  /** Also bring in the children that are there when the container first shows. Default true. */
+  /** Also bring in the children that are there when the container first shows. Default false (see the top of this file). */
   appear?: boolean;
 }
 
 /** Turns on layout motion for one container. See the top of this file. */
-export function attachMotion(container: HTMLElement, { appear = true }: MotionOptions = {}): () => void {
+export function attachMotion(container: HTMLElement, { appear = false }: MotionOptions = {}): () => void {
   if (typeof MutationObserver === 'undefined') return () => {};
   container.dataset[MARK] = '';
   // Leaving children are drawn in place with absolute positioning, so the container holds them.
@@ -71,7 +83,10 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
   let height = container.offsetHeight;
   const heightAnim: { current: Animation | null } = { current: null };
 
-  const kids = () => Array.from(container.children).filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hasAttribute('data-motion-exit'));
+  const kids = () =>
+    Array.from(container.children).filter(
+      (c): c is HTMLElement => c instanceof HTMLElement && !c.hasAttribute('data-motion-exit'),
+    );
   const remember = () => {
     const base = layoutOffset(container);
     boxes.clear();
@@ -84,8 +99,16 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
 
   const enter = (el: HTMLElement, i: number, rise = true) => {
     el.animate(
-      [{ opacity: 0, transform: rise ? `translateY(${MOTION.rise}px)` : 'none' }, { opacity: 1, transform: 'none' }],
-      { duration: MOTION.duration, easing: MOTION.easing, delay: Math.min(i, MOTION.maxStagger) * MOTION.stagger, fill: 'backwards' },
+      [
+        { opacity: 0, transform: rise ? `translateY(${MOTION.rise}px)` : 'none' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: MOTION.duration,
+        easing: MOTION.easing,
+        delay: Math.min(i, MOTION.maxStagger) * MOTION.stagger,
+        fill: 'backwards',
+      },
     );
   };
 
@@ -99,11 +122,22 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
     ghost.setAttribute('data-motion-exit', '');
     ghost.inert = true;
     Object.assign(ghost.style, {
-      position: 'absolute', top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px`,
-      margin: '0', pointerEvents: 'none', boxSizing: 'border-box', zIndex: '-1',
+      position: 'absolute',
+      top: `${box.top}px`,
+      left: `${box.left}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+      margin: '0',
+      pointerEvents: 'none',
+      boxSizing: 'border-box',
+      zIndex: '-1',
     });
     container.appendChild(ghost);
-    const a = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MOTION.exit, easing: MOTION.easing, fill: 'forwards' });
+    const a = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: MOTION.exit,
+      easing: MOTION.easing,
+      fill: 'forwards',
+    });
     const done = () => ghost.remove();
     a.onfinish = done;
     a.oncancel = done;
@@ -145,7 +179,10 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
     remember();
     let i = 0;
     for (const k of kids()) {
-      if (added.has(k)) { enter(k, i++); continue; }
+      if (added.has(k)) {
+        enter(k, i++);
+        continue;
+      }
       const was = before.get(k);
       const now = boxes.get(k);
       if (!was || !now) continue;
@@ -153,7 +190,10 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
       const dy = was.top - now.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
       k.getAnimations().forEach((a) => a.cancel());
-      k.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: MOTION.duration, easing: MOTION.easing });
+      k.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+        duration: MOTION.duration,
+        easing: MOTION.easing,
+      });
     }
     // Something new deeper down (a form opening in a row, a line of text) only fades, so text never jumps sideways.
     let j = 0;
@@ -162,17 +202,32 @@ export function attachMotion(container: HTMLElement, { appear = true }: MotionOp
     const toHeight = container.offsetHeight;
     height = toHeight;
     if (Math.abs(toHeight - fromHeight) >= 1) {
-      const a = container.animate([{ height: `${fromHeight}px`, overflow: 'hidden' }, { height: `${toHeight}px`, overflow: 'hidden' }],
-        { duration: MOTION.duration, easing: MOTION.easing });
+      const a = container.animate(
+        [
+          { height: `${fromHeight}px`, overflow: 'hidden' },
+          { height: `${toHeight}px`, overflow: 'hidden' },
+        ],
+        { duration: MOTION.duration, easing: MOTION.easing },
+      );
       heightAnim.current = a;
-      a.onfinish = () => { if (heightAnim.current === a) { heightAnim.current = null; remember(); } };
+      a.onfinish = () => {
+        if (heightAnim.current === a) {
+          heightAnim.current = null;
+          remember();
+        }
+      };
     }
   };
 
   const mo = new MutationObserver(onChange);
   mo.observe(container, { childList: true, subtree: true, characterData: true });
   // Keep the remembered places current when the window or fonts change the layout.
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (!heightAnim.current) remember(); }) : null;
+  const ro =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          if (!heightAnim.current) remember();
+        })
+      : null;
   ro?.observe(container);
   remember();
   if (appear && canAnimate()) kids().forEach((k, i) => enter(k, i));

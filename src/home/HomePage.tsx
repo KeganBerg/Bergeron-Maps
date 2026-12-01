@@ -3,15 +3,33 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMotion, useMotionGroup } from '../ui/motion';
 import { newId } from '../model/ids';
 import { MAP_FILE_EXTENSION, MAX_MAP_FILE_BYTES, parseMapFile } from '../storage/mapFile';
-import { SITE_LIVE_MAPS, SITE_MAP_SLOTS, TRASH_RETENTION_DAYS, type MapRepository, type MapSummary } from '../storage/repository';
+import {
+  SITE_LIVE_MAPS,
+  SITE_MAP_SLOTS,
+  TRASH_RETENTION_DAYS,
+  type MapRepository,
+  type MapSummary,
+} from '../storage/repository';
 import { preloadEditor } from '../lazyPages';
 import { navigate } from '../router';
 import { friendly } from '../errors/friendly';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { NewMapDialog } from './NewMapDialog';
+import { MapThumb } from './MapThumb';
+import { HelpHost } from '../ui/Help';
 import { Icon } from '../ui/icons';
+import { GettingStarted } from './GettingStarted';
+import { Welcome } from './Welcome';
+import { FIRST_SITE_NAME } from '../model/gettingStarted';
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 function groupBySite(maps: MapSummary[], sites: string[] = []): [string, MapSummary[]][] {
   const by = new Map<string, MapSummary[]>(sites.map((s) => [s, []]));
@@ -44,37 +62,72 @@ function publishStatus(m: MapSummary): { text: string; tone: string } {
   return { text: 'Published', tone: 'live' };
 }
 
-/** Top bar: section links on the left, logo in the middle, account on the right. */
+/**
+ * The app's frame: a top bar across the whole window (logo on the left,
+ * account on the right) and, when there are sections, the section links.
+ * Wide screens show them as a side bar beside the page, like the map editor's
+ * panels; narrow screens as tabs under the top bar (styles.css, "App frame").
+ */
 export function AppHeader({ nav, children }: { nav?: ReactNode; children?: ReactNode }) {
   return (
-    <header className={`home-header${nav ? ' has-nav' : ''}`}>
-      {nav && <nav className="header-nav" aria-label="Sections">{nav}</nav>}
-      <button className="brand" onClick={() => navigate('/')} aria-label="Bergeron Maps home">
-        <BrandMark size={36} />
-        <BrandWordmark height={15} />
-        <h1 className="sr-only">Bergeron Maps</h1>
-      </button>
-      <div className="header-actions">{children}</div>
-    </header>
+    <>
+      <header className="home-header">
+        <button className="brand" onClick={() => navigate('/')} aria-label="Bergeron Maps home">
+          <BrandMark size={36} />
+          <BrandWordmark height={15} />
+          <h1 className="sr-only">Bergeron Maps</h1>
+        </button>
+        <div className="header-actions">{children}</div>
+      </header>
+      {nav && (
+        <nav className="app-nav" aria-label="Sections">
+          {nav}
+        </nav>
+      )}
+      {/* The side bar's Help and support opens here, on whichever page is showing. */}
+      <HelpHost />
+    </>
   );
 }
 
 const LOCAL_BANNER = 'Browser-only mode: maps are saved in this browser and nobody else can see them.';
+
+/** What the page last showed for each company's maps, so coming back to Maps draws at once while it reloads. */
+const lastSeen = new WeakMap<MapRepository, { maps: MapSummary[]; sites: string[]; trash: MapSummary[] }>();
 
 /**
  * The manager's home: every site they can edit, each with its maps and their
  * publish status. `banner` and `headerExtra` let online mode add the company
  * name, team link and account menu.
  */
-export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title = 'Your sites', canAddSite = true }: {
-  repo: MapRepository; banner?: ReactNode; headerExtra?: ReactNode; nav?: ReactNode; title?: string; canAddSite?: boolean;
+export function HomePage({
+  repo,
+  banner = LOCAL_BANNER,
+  headerExtra,
+  nav,
+  title = 'Your sites',
+  canAddSite = true,
+  gettingStarted = false,
+  startNewMap = false,
+}: {
+  repo: MapRepository;
+  banner?: ReactNode;
+  headerExtra?: ReactNode;
+  nav?: ReactNode;
+  title?: string;
+  canAddSite?: boolean;
+  /** The account lead's first-steps checklist (online, owners only). */
+  gettingStarted?: boolean;
+  /** Just finished Company setup: open New map for the first site straight away (how to build it is the next question). */
+  startNewMap?: boolean;
 }) {
-  const [sites, setSites] = useState<string[]>([]);
-  const [maps, setMaps] = useState<MapSummary[] | null>(null);
+  const [seen] = useState(() => lastSeen.get(repo));
+  const [sites, setSites] = useState<string[]>(seen?.sites ?? []);
+  const [maps, setMaps] = useState<MapSummary[] | null>(seen?.maps ?? null);
   const motion = useMotion();
   const sitesMotion = useMotion();
   const grids = useMotionGroup();
-  const [trash, setTrash] = useState<MapSummary[]>([]);
+  const [trash, setTrash] = useState<MapSummary[]>(seen?.trash ?? []);
   const [creating, setCreating] = useState<false | { site?: string; slot?: number }>(false);
   const [trashing, setTrashing] = useState<MapSummary | null>(null);
   const [unpublishing, setUnpublishing] = useState<MapSummary | null>(null);
@@ -103,6 +156,7 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
       setMaps(maps);
       if (sites) setSites(sites);
       setTrash(trash);
+      lastSeen.set(repo, { maps, sites: sites ?? [], trash });
     } catch (e) {
       setError(`Your maps couldn’t be loaded. ${friendly(e, '')}`.trim());
       setMaps([]);
@@ -115,6 +169,14 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
     else setTimeout(preloadEditor, 1500);
     // refresh only on mount
   }, []);
+
+  // The link keeps asking (?start=map) until the dialog is closed, so the page reloading its data
+  // right after setup can't lose it. The list remembered from before setup still says
+  // FIRST_SITE_NAME, so wait for the fresh one and open New map on the name just saved.
+  const firstSite = sites.includes(FIRST_SITE_NAME) ? undefined : sites[0];
+  useEffect(() => {
+    if (startNewMap && maps?.length === 0 && firstSite) setCreating((c) => c || { site: firstSite });
+  }, [startNewMap, maps?.length, firstSite]);
 
   const copying = useRef(false);
   const copyMap = async (m: MapSummary) => {
@@ -135,7 +197,14 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
       return;
     }
     const now = new Date().toISOString();
-    const copy = { ...structuredClone(src), id: newId('map'), name: `${src.name} (copy)`, createdAt: now, updatedAt: now, revision: 0 };
+    const copy = {
+      ...structuredClone(src),
+      id: newId('map'),
+      name: `${src.name} (copy)`,
+      createdAt: now,
+      updatedAt: now,
+      revision: 0,
+    };
     try {
       await repo.createMap(copy, m.site);
     } catch (e) {
@@ -173,63 +242,120 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
           <h2>{title}</h2>
           {canAddSite && (
             <div className="page-actions">
-              <button className="btn" onClick={() => fileInput.current?.click()} title="Open a map file downloaded from Bergeron Maps" data-testid="import-map">
+              <button
+                className="btn"
+                onClick={() => fileInput.current?.click()}
+                title="Open a map file downloaded from Bergeron Maps"
+                data-testid="import-map"
+              >
                 Import map file
               </button>
-              <input ref={fileInput} type="file" accept={`${MAP_FILE_EXTENSION},.json,application/json`} hidden
-                onChange={(e) => void importFile(e.target.files?.[0])} data-testid="import-map-input" />
+              <input
+                ref={fileInput}
+                type="file"
+                accept={`${MAP_FILE_EXTENSION},.json,application/json`}
+                hidden
+                onChange={(e) => void importFile(e.target.files?.[0])}
+                data-testid="import-map-input"
+              />
               <button className="btn primary" onClick={() => setCreating({})} data-testid="new-map">
                 <Icon name="plus" size={16} /> New site
               </button>
             </div>
           )}
         </div>
+        {gettingStarted && maps !== null && (
+          <Welcome hasMaps={maps.length > 0} onBuild={() => setCreating({ site: sites[0] })} />
+        )}
+        {gettingStarted && maps !== null && (
+          <GettingStarted sites={sites} maps={maps} onBuild={() => setCreating({ site: sites[0] })} />
+        )}
         {maps === null ? (
           <p className="muted">Loading…</p>
         ) : maps.length === 0 && sites.length === 0 ? (
           <div className="empty-state">
             <p>No maps yet. Create your first site map to get started. It takes about a minute.</p>
-            <button className="btn primary" onClick={() => setCreating({})}>Create a map</button>
+            <button className="btn primary" onClick={() => setCreating({})}>
+              Create a map
+            </button>
           </div>
         ) : (
           <div className="sites" data-testid="map-list" ref={sitesMotion}>
             {groupBySite(maps, sites).map(([site, list]) => {
               const { slots, extra } = slotLayout(list);
               const full = list.length >= SITE_MAP_SLOTS;
+              const freeSlot = full ? 0 : slots.findIndex((m) => !m) + 1;
               const live = list.filter((m) => m.publishedAt).length;
               const spaces = list.reduce((n, m) => n + m.spaceCount, 0);
               const card = (m: MapSummary, label: string) => {
                 const st = publishStatus(m);
                 return (
                   <li key={m.id} className="map-card map-card-filled" data-testid={`slot-${site}-${m.slot ?? 'extra'}`}>
-                    <button className="map-open" onClick={() => navigate(`/edit/${m.id}`)} data-testid={`open-${m.name}`}>
+                    <button
+                      className="map-open"
+                      onClick={() => navigate(`/edit/${m.id}`)}
+                      data-testid={`open-${m.name}`}
+                    >
+                      <MapThumb repo={repo} id={m.id} revision={m.revision} />
                       <span className="card-top">
                         <span className="slot-num">{label}</span>
                         <span className={`pub-pill ${st.tone}`}>{st.text}</span>
                       </span>
                       <strong>{m.name}</strong>
                       <span className="map-meta">
-                        {plural(m.floorCount, 'floor')} · {plural(m.spaceCount, 'space')}
+                        {plural(m.floorCount, 'floor')}, {plural(m.spaceCount, 'space')}
                       </span>
                       <span className="map-edited">Edited {when(m.updatedAt)}</span>
                     </button>
                     <div className="card-actions">
-                      <button className="btn small" onClick={() => navigate(m.publishedAt ? `/view/${m.id}` : `/view/${m.id}?preview=1`)}>
+                      <button
+                        className="btn small"
+                        onClick={() => navigate(m.publishedAt ? `/view/${m.id}` : `/view/${m.id}?preview=1`)}
+                      >
                         {m.publishedAt ? 'Employee view' : 'Preview'}
                       </button>
-                      <button className="btn small" onClick={() => copyMap(m)} disabled={full}
-                        title={full ? SLOTS_FULL : 'Use as a starting point for another map at this site'}>Copy</button>
+                      <button
+                        className="btn small"
+                        onClick={() => copyMap(m)}
+                        disabled={full}
+                        title={full ? SLOTS_FULL : 'Use as a starting point for another map at this site'}
+                      >
+                        Copy
+                      </button>
                       {m.publishedAt && repo.setMapPublic && m.siteSlug && (
-                        <button className={`btn small${m.isPublic ? ' is-public' : ''}`} onClick={() => { setCopied(false); setSharing(m); }} data-testid={`public-${m.name}`}
-                          title={m.isPublic ? 'Anyone with the site’s public link can see this map' : 'Let anyone see this map without signing in'}>
+                        <button
+                          className={`btn small${m.isPublic ? ' is-public' : ''}`}
+                          onClick={() => {
+                            setCopied(false);
+                            setSharing(m);
+                          }}
+                          data-testid={`public-${m.name}`}
+                          title={
+                            m.isPublic
+                              ? 'Anyone with the site’s public link can see this map'
+                              : 'Let anyone see this map without signing in'
+                          }
+                        >
                           {m.isPublic ? 'Public link' : 'Make public'}
                         </button>
                       )}
                       {m.publishedAt && (
-                        <button className="btn small" onClick={() => setUnpublishing(m)} data-testid={`unpublish-${m.name}`}
-                          title="Stop showing this map to employees. The map itself is kept.">Unpublish</button>
+                        <button
+                          className="btn small"
+                          onClick={() => setUnpublishing(m)}
+                          data-testid={`unpublish-${m.name}`}
+                          title="Stop showing this map to employees. The map itself is kept."
+                        >
+                          Unpublish
+                        </button>
                       )}
-                      <button className="btn small card-delete" onClick={() => setTrashing(m)} data-testid={`delete-${m.name}`}>Delete</button>
+                      <button
+                        className="btn small card-delete"
+                        onClick={() => setTrashing(m)}
+                        data-testid={`delete-${m.name}`}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </li>
                 );
@@ -240,29 +366,40 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
                     <span className="kind-tag">Site</span>
                     <h3>{site}</h3>
                     <span className="site-meta" data-testid={`site-meta-${site}`}>
-                      {list.length} of {SITE_MAP_SLOTS} slots used · {live} of {SITE_LIVE_MAPS} published · {plural(spaces, 'space')}
+                      {list.length} of {SITE_MAP_SLOTS} slots used, {live} of {SITE_LIVE_MAPS} published,{' '}
+                      {plural(spaces, 'space')}
                     </span>
-                    <button className="btn small" onClick={() => setCreating({ site })} disabled={full} title={full ? SLOTS_FULL : undefined}
-                      data-testid={`add-map-${site}`}>
+                    <button
+                      className="btn small"
+                      onClick={() => setCreating({ site })}
+                      disabled={full}
+                      title={full ? SLOTS_FULL : undefined}
+                      data-testid={`add-map-${site}`}
+                    >
                       <Icon name="plus" size={14} /> Add map
                     </button>
                   </header>
-                  {full && <p className="site-note" data-testid={`slots-full-${site}`}>{SLOTS_FULL}</p>}
+                  {full && (
+                    <p className="site-note" data-testid={`slots-full-${site}`}>
+                      {SLOTS_FULL}
+                    </p>
+                  )}
                   <ul className="map-grid slot-grid" ref={grids(site)}>
-                    {slots.map((m, i) =>
-                      m ? card(m, `Slot ${i + 1}`) : (
-                        <li key={`empty-${i}`} className="map-card map-card-empty" data-testid={`slot-${site}-${i + 1}`}>
-                          <button className="map-add" onClick={() => setCreating({ site, slot: i + 1 })} disabled={full}>
-                            <span className="slot-num">Slot {i + 1}</span>
-                            {list.length === 0 && i === 0 ? (
-                              <><Icon name="plus" size={18} /><strong>Add the first map</strong><span>Build one from a few numbers in about a minute.</span></>
-                            ) : (
-                              <><strong>Empty</strong><span>Add a map here</span></>
-                            )}
-                            <span className="sr-only"> ({site})</span>
-                          </button>
-                        </li>
-                      ),
+                    {slots.map((m, i) => m && card(m, `Slot ${i + 1}`))}
+                    {/* One tile for adding, in the first free slot, instead of a dashed box for every empty slot. */}
+                    {freeSlot > 0 && (
+                      <li className="map-card map-card-empty" data-testid={`slot-${site}-${freeSlot}`}>
+                        <button className="map-add" onClick={() => setCreating({ site, slot: freeSlot })}>
+                          <Icon name="plus" size={18} />
+                          <strong>{list.length === 0 ? 'Add the first map' : 'Add a map'}</strong>
+                          <span>
+                            {list.length === 0
+                              ? 'Build one from a few numbers in about a minute.'
+                              : `${plural(SITE_MAP_SLOTS - list.length, 'slot')} free`}
+                          </span>
+                          <span className="sr-only"> ({site})</span>
+                        </button>
+                      </li>
                     )}
                     {extra.map((m) => card(m, 'No slot'))}
                   </ul>
@@ -275,7 +412,9 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
         {trash.length > 0 && (
           <section className="trash">
             <h2>Recently deleted</h2>
-            <p className="muted">Deleted maps can be restored for {TRASH_RETENTION_DAYS} days, then they are removed permanently.</p>
+            <p className="muted">
+              Deleted maps can be restored for {TRASH_RETENTION_DAYS} days, then they are removed permanently.
+            </p>
             <ul className="trash-list" data-testid="trash-list">
               {trash.map((m) => (
                 <li key={m.id}>
@@ -283,10 +422,16 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
                     <strong>{m.name}</strong> <span className="muted small">deleted {when(m.deletedAt!)}</span>
                   </span>
                   <span className="btn-row">
-                    <button className="btn small" onClick={() => void act(() => repo.restoreMap(m.id))} data-testid={`restore-${m.name}`}>
+                    <button
+                      className="btn small"
+                      onClick={() => void act(() => repo.restoreMap(m.id))}
+                      data-testid={`restore-${m.name}`}
+                    >
                       <Icon name="restore" size={14} /> Restore
                     </button>
-                    <button className="btn small danger-text" onClick={() => setPurging(m)}>Delete forever</button>
+                    <button className="btn small danger-text" onClick={() => setPurging(m)}>
+                      Delete forever
+                    </button>
                   </span>
                 </li>
               ))}
@@ -298,7 +443,10 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
       {creating && (
         <NewMapDialog
           site={creating.site}
-          onClose={() => setCreating(false)}
+          onClose={() => {
+            setCreating(false);
+            if (startNewMap) navigate('/');
+          }}
           onCreate={async (doc, site) => {
             try {
               const stored = await repo.createMap(doc, site, creating.slot);
@@ -316,7 +464,10 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
           confirmLabel="Move to Recently deleted"
           danger
           onCancel={() => setTrashing(null)}
-          onConfirm={async () => { setTrashing(null); await act(() => repo.trashMap(trashing.id)); }}
+          onConfirm={async () => {
+            setTrashing(null);
+            await act(() => repo.trashMap(trashing.id));
+          }}
           message={<p>You can restore it from “Recently deleted” for {TRASH_RETENTION_DAYS} days.</p>}
         />
       )}
@@ -325,57 +476,103 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
           title={`Unpublish “${unpublishing.name}”?`}
           confirmLabel="Unpublish"
           onCancel={() => setUnpublishing(null)}
-          onConfirm={async () => { setUnpublishing(null); await act(() => repo.unpublishMap(unpublishing.id)); }}
-          message={<p>Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each site can have {SITE_LIVE_MAPS} published maps at once.</p>}
+          onConfirm={async () => {
+            setUnpublishing(null);
+            await act(() => repo.unpublishMap(unpublishing.id));
+          }}
+          message={
+            <p>
+              Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each
+              site can have one published map at once.
+            </p>
+          }
         />
       )}
-      {sharing && (() => {
-        const link = `${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}`;
-        const setPublic = async (on: boolean) => {
-          const m = sharing;
-          try {
-            await repo.setMapPublic!(m.id, on);
-            setSharing(on ? { ...m, isPublic: true } : null);
-          } catch (e) {
-            setSharing(null);
-            setError(friendly(e, 'That didn’t go through. Try again.'));
-          }
-          await refresh();
-        };
-        return (
-          <Dialog title={sharing.isPublic ? `“${sharing.name}” is public` : `Make “${sharing.name}” public?`} onClose={() => setSharing(null)}
-            footer={sharing.isPublic ? (
-              <>
-                <button className="btn danger-text" onClick={() => void setPublic(false)} data-testid="make-private">Make private</button>
-                <button className="btn primary" onClick={() => setSharing(null)}>Done</button>
-              </>
-            ) : (
-              <>
-                <button className="btn" onClick={() => setSharing(null)}>Cancel</button>
-                <button className="btn primary" onClick={() => void setPublic(true)} data-testid="make-public">Make public</button>
-              </>
-            )}>
-            {sharing.isPublic ? (
-              <>
-                <p>Anyone with this link sees the published version of the public maps at {sharing.site}, without signing in.</p>
-                <div className="share-link">
-                  <input readOnly value={link} aria-label="Public link" onFocus={(e) => e.currentTarget.select()} data-testid="public-link" />
-                  <button className="btn" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy'}</button>
-                </div>
-              </>
-            ) : (
-              <p>Anyone with the site’s public link will see the published version of this map, without signing in. Drafts and unpublished changes stay private.</p>
-            )}
-          </Dialog>
-        );
-      })()}
+      {sharing &&
+        (() => {
+          const link = `${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}`;
+          const setPublic = async (on: boolean) => {
+            const m = sharing;
+            try {
+              await repo.setMapPublic!(m.id, on);
+              setSharing(on ? { ...m, isPublic: true } : null);
+            } catch (e) {
+              setSharing(null);
+              setError(friendly(e, 'That didn’t go through. Try again.'));
+            }
+            await refresh();
+          };
+          return (
+            <Dialog
+              title={sharing.isPublic ? `“${sharing.name}” is public` : `Make “${sharing.name}” public?`}
+              onClose={() => setSharing(null)}
+              footer={
+                sharing.isPublic ? (
+                  <>
+                    <button
+                      className="btn danger-text"
+                      onClick={() => void setPublic(false)}
+                      data-testid="make-private"
+                    >
+                      Make private
+                    </button>
+                    <button className="btn primary" onClick={() => setSharing(null)}>
+                      Done
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn" onClick={() => setSharing(null)}>
+                      Cancel
+                    </button>
+                    <button className="btn primary" onClick={() => void setPublic(true)} data-testid="make-public">
+                      Make public
+                    </button>
+                  </>
+                )
+              }
+            >
+              {sharing.isPublic ? (
+                <>
+                  <p>
+                    Anyone with this link sees the published version of the public maps at {sharing.site}, without
+                    signing in.
+                  </p>
+                  <div className="share-link">
+                    <input
+                      readOnly
+                      value={link}
+                      aria-label="Public link"
+                      onFocus={(e) => e.currentTarget.select()}
+                      data-testid="public-link"
+                    />
+                    <button
+                      className="btn"
+                      onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+                    >
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p>
+                  Anyone with the site’s public link will see the published version of this map, without signing in.
+                  Drafts and unpublished changes stay private.
+                </p>
+              )}
+            </Dialog>
+          );
+        })()}
       {purging && (
         <ConfirmDialog
           title={`Permanently delete “${purging.name}”?`}
           confirmLabel="Delete forever"
           danger
           onCancel={() => setPurging(null)}
-          onConfirm={async () => { setPurging(null); await act(() => repo.purgeMap(purging.id)); }}
+          onConfirm={async () => {
+            setPurging(null);
+            await act(() => repo.purgeMap(purging.id));
+          }}
           message={<p>This removes the map and all of its versions. It can’t be undone.</p>}
         />
       )}

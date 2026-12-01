@@ -14,6 +14,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `src/model/` | Pure map logic with no UI: data types, rows and numbering, snapping, floors, search, walking directions. Most bugs and features start here. |
 | `src/editor/` | The desktop map editor: state and undo (`store.ts`), canvas, panels, autosave, keyboard. |
 | `src/viewer/` | The phone-first, read-only map employees and the public see. |
+| `src/i18n/` | The viewer, public links and sign-in in English, Spanish, Chinese, Tagalog and Vietnamese. See [docs/LANGUAGES.md](docs/LANGUAGES.md). |
 | `src/cloud/` | Online mode: Supabase sign-in, saving, accounts and admin pages. |
 | `src/storage/` | The `MapRepository` interface and the browser-only (IndexedDB) version of it. |
 | `src/assets/` | The built-in symbol library (all original artwork, drawn in code). |
@@ -21,8 +22,8 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `supabase/migrations/` | The database: tables, row-level security and functions, in order. The source of truth for the schema. |
 | `supabase/tests/` | Database tests (permissions, concurrency, backups) run against a real Postgres. |
 | `e2e/` | Playwright browser tests (Chrome, Safari, Firefox; desktop and phone). `e2e/online/` runs the online app against a mock Supabase. |
-| `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`. |
-| `scripts/` | Build, deploy, screenshot, load-test and uptime scripts. |
+| `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`. Includes Bergeron Maps University (`site/university/`), the training hub with the tutorial videos, common questions and how to get help. |
+| `scripts/` | Build, deploy, screenshot, load-test and uptime scripts, and the tutorial videos (`scripts/tutorials/`). |
 | `docs/` | Architecture, runbooks and rules (see below). |
 
 ## Run it
@@ -66,7 +67,7 @@ the live Supabase project. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#datab
 - [Requirements matrix](docs/REQUIREMENTS.md): every product requirement, where it lives and how it's tested
 - [Hosting](docs/HOSTING.md), [domain](docs/DOMAIN.md), [monitoring](docs/MONITORING.md), [recovery runbook](docs/RECOVERY.md), [emails](docs/EMAIL.md)
 - [Typography](docs/TYPOGRAPHY.md), [asset style](docs/ASSET_STYLE.md), [asset licenses](docs/ASSET_LICENSES.md), [accessibility](docs/ACCESSIBILITY.md)
-- [Site claims checklist](docs/SITE_CLAIMS.md), [load test](docs/LOAD_TEST.md)
+- [Site claims checklist](docs/SITE_CLAIMS.md), [load test](docs/LOAD_TEST.md), [languages](docs/LANGUAGES.md)
 
 ## Using the editor
 

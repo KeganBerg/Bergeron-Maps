@@ -56,8 +56,10 @@ function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Rol
   if (def.enterable || k === 'custom-building') return interior ? 'room' : 'block';
   if (def.layer === 'labels' || def.layer === 'background') return 'ignore';
   switch (def.category) {
-    case 'Roads and traffic': return 'road';
-    case 'Pedestrian areas': return 'walk';
+    case 'Roads and traffic':
+      return 'road';
+    case 'Pedestrian areas':
+      return 'walk';
     case 'Zones and boundaries':
     case 'Text and labels':
     case 'Location markers':
@@ -66,10 +68,14 @@ function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Rol
     case 'Custom and reusable':
     case 'Signs and safety':
       return def.layer === 'landmarks' ? 'thing' : 'ignore';
-    case 'Vehicles': return 'thing';
-    case 'Offices and interiors': return def.layer === 'structure' ? 'room' : 'thing';
-    case 'Outdoor environment': return def.layer === 'landmarks' ? 'thing' : 'area';
-    default: return def.layer === 'landmarks' ? 'thing' : 'area';
+    case 'Vehicles':
+      return 'thing';
+    case 'Offices and interiors':
+      return def.layer === 'structure' ? 'room' : 'thing';
+    case 'Outdoor environment':
+      return def.layer === 'landmarks' ? 'thing' : 'area';
+    default:
+      return def.layer === 'landmarks' ? 'thing' : 'area';
   }
 }
 
@@ -112,7 +118,11 @@ export function floorGrid(floor: Floor): Grid {
   return g;
 }
 
-interface Painted { o: MapObject; def?: AssetDef; role: Role }
+interface Painted {
+  o: MapObject;
+  def?: AssetDef;
+  role: Role;
+}
 
 function visibleObjects(floor: Floor): Painted[] {
   const out: Painted[] = [];
@@ -131,24 +141,50 @@ function visibleObjects(floor: Floor): Painted[] {
 function buildGrid(floor: Floor): Grid {
   const visible = visibleObjects(floor);
   const items = visible.filter((p) => p.role !== 'ignore');
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
   for (const { o } of visible) {
     const b = objectBox(o);
-    x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
-    x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height);
+    x1 = Math.min(x1, b.x);
+    y1 = Math.min(y1, b.y);
+    x2 = Math.max(x2, b.x + b.width);
+    y2 = Math.max(y2, b.y + b.height);
   }
-  if (!Number.isFinite(x1)) { x1 = 0; y1 = 0; x2 = 100; y2 = 100; }
-  x1 -= MARGIN; y1 -= MARGIN; x2 += MARGIN; y2 += MARGIN;
+  if (!Number.isFinite(x1)) {
+    x1 = 0;
+    y1 = 0;
+    x2 = 100;
+    y2 = 100;
+  }
+  x1 -= MARGIN;
+  y1 -= MARGIN;
+  x2 += MARGIN;
+  y2 += MARGIN;
   const cell = Math.max(MIN_CELL, Math.ceil(Math.sqrt(((x2 - x1) * (y2 - y1)) / MAX_CELLS)));
   const cols = Math.ceil((x2 - x1) / cell);
   const rows = Math.ceil((y2 - y1) / cell);
-  const g: Grid = { x0: x1, y0: y1, cell, cols, rows, cost: new Uint8Array(cols * rows), spaceOnly: new Uint8Array(cols * rows), room: new Float32Array(cols * rows), base: new Uint8Array(0), axis: interiorFloor(floor) ? null : layoutAxis(items) };
+  const g: Grid = {
+    x0: x1,
+    y0: y1,
+    cell,
+    cols,
+    rows,
+    cost: new Uint8Array(cols * rows),
+    spaceOnly: new Uint8Array(cols * rows),
+    room: new Float32Array(cols * rows),
+    base: new Uint8Array(0),
+    axis: interiorFloor(floor) ? null : layoutAxis(items),
+  };
 
   const shells = items.filter((p) => p.role === 'shell');
   // Inside a building's floor plan, the space outside its outer walls isn't walkable.
   // Where roads or walkways are drawn, bare ground (and any picture under it) is only a last resort.
   // Parking spaces count: the ground between their rows is the way (see paintLots).
-  const drawnWays = items.some((p) => p.role === 'road' || p.role === 'walk' || (p.role === 'space' && !interiorFloor(floor)));
+  const drawnWays = items.some(
+    (p) => p.role === 'road' || p.role === 'walk' || (p.role === 'space' && !interiorFloor(floor)),
+  );
   const ground = shells.length ? 0 : drawnWays ? COST.bare : COST.open;
   g.cost.fill(ground);
   for (const { o } of shells) paint(g, o, undefined, 0, () => COST.open);
@@ -162,16 +198,28 @@ function buildGrid(floor: Floor): Grid {
   for (const p of items) {
     const { o, def, role } = p;
     switch (role) {
-      case 'walk': paint(g, o, def, 0, set(COST.walk)); break;
-      case 'road': paintRoad(g, o, def, roadMask); break;
-      case 'area': paint(g, o, def, 0, set(COST.area)); break;
-      case 'land': paint(g, o, def, 0, (c) => (c === 0 ? 0 : COST.land)); break;
-      case 'thing': paint(g, o, def, 0, (c) => (c === 0 ? 0 : Math.max(c, COST.thing))); break;
+      case 'walk':
+        paint(g, o, def, 0, set(COST.walk));
+        break;
+      case 'road':
+        paintRoad(g, o, def, roadMask);
+        break;
+      case 'area':
+        paint(g, o, def, 0, set(COST.area));
+        break;
+      case 'land':
+        paint(g, o, def, 0, (c) => (c === 0 ? 0 : COST.land));
+        break;
+      case 'thing':
+        paint(g, o, def, 0, (c) => (c === 0 ? 0 : Math.max(c, COST.thing)));
+        break;
       case 'room':
         paint(g, o, def, 0, set(COST.open));
         paintFrame(g, o, Math.max(4, o.strokeWidth ?? 2), COST.edge);
         break;
-      case 'block': paint(g, o, def, g.cell * 0.5, set(0), undefined, true); break;
+      case 'block':
+        paint(g, o, def, g.cell * 0.5, set(0), undefined, true);
+        break;
       case 'space':
         paint(g, o, def, 0, set(0), g.spaceOnly);
         break;
@@ -213,12 +261,23 @@ function layoutAxis(items: Painted[]): number | null {
   const votes = new Map<number, number>();
   for (const { o, role } of items) {
     if (role !== 'space' && role !== 'road') continue;
-    if (role === 'road' && o.kind === 'asset' && ASSET_BY_KEY[o.assetKey]?.outline && ASSET_BY_KEY[o.assetKey]?.outline !== 'rect') continue;
-    const a = Math.round((((o.rotation % 90) + 90) % 90)) % 90;
+    if (
+      role === 'road' &&
+      o.kind === 'asset' &&
+      ASSET_BY_KEY[o.assetKey]?.outline &&
+      ASSET_BY_KEY[o.assetKey]?.outline !== 'rect'
+    )
+      continue;
+    const a = Math.round(((o.rotation % 90) + 90) % 90) % 90;
     votes.set(a, (votes.get(a) ?? 0) + Math.max(o.width, o.height));
   }
-  let best: number | null = null, n = 0;
-  for (const [a, v] of votes) if (v > n) { n = v; best = a; }
+  let best: number | null = null,
+    n = 0;
+  for (const [a, v] of votes)
+    if (v > n) {
+      n = v;
+      best = a;
+    }
   return best;
 }
 
@@ -239,7 +298,8 @@ function paintLots(g: Grid, bare: number, items: Painted[]): Uint8Array | null {
   for (const { o } of stalls) {
     // Along: the way a car drives into the stall (across it, for a parallel one).
     const par = o.kind === 'space' && o.variant === 'parallel';
-    const A = par ? o.width : o.height, B = par ? o.height : o.width;
+    const A = par ? o.width : o.height,
+      B = par ? o.height : o.width;
     const at = (a: number, b: number) => {
       const [x, y] = par ? toWorld(o, a, b) : toWorld(o, b, a);
       return cellAt(g, x, y);
@@ -250,7 +310,10 @@ function paintLots(g: Grid, bare: number, items: Painted[]): Uint8Array | null {
       for (let d = g.cell * 0.5; d <= R; d += g.cell * 0.5) {
         const i = at(end ? A + d : -d, B / 2);
         if (i < 0) break;
-        if (drawn(i)) { front[end] = true; break; }
+        if (drawn(i)) {
+          front[end] = true;
+          break;
+        }
         if (g.cost[i] === 0) break;
       }
     }
@@ -261,7 +324,10 @@ function paintLots(g: Grid, bare: number, items: Painted[]): Uint8Array | null {
       const a = par ? lx : ly;
       const beside = a >= 0 && a <= A;
       const ahead = (open[0] && a < 0) || (open[1] && a > A);
-      if (beside || ahead) { g.cost[i] = COST.lot; out[i] = 1; }
+      if (beside || ahead) {
+        g.cost[i] = COST.lot;
+        out[i] = 1;
+      }
     });
   }
   return out;
@@ -275,7 +341,9 @@ function distanceToBlocked(g: Grid) {
 /** Map px from every square to the nearest one where `at` holds (a two-pass chamfer distance). */
 function chamfer(g: Grid, room: Float32Array, at: (i: number) => boolean) {
   const { cols, rows, cell } = g;
-  const BIG = 1e6, D1 = cell, D2 = cell * Math.SQRT2;
+  const BIG = 1e6,
+    D1 = cell,
+    D2 = cell * Math.SQRT2;
   for (let i = 0; i < room.length; i++) room[i] = at(i) ? 0 : BIG;
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
@@ -311,7 +379,7 @@ function chamfer(g: Grid, room: Float32Array, at: (i: number) => boolean) {
  * curved ones are painted flat. Where lanes overlap, the cheaper square wins.
  */
 function paintRoad(g: Grid, o: MapObject, def: AssetDef | undefined, mask: Uint8Array) {
-  const straight = !!def && def.merge === 'road' && (!def.outline || def.outline === 'rect') && !(o.cuts?.length);
+  const straight = !!def && def.merge === 'road' && (!def.outline || def.outline === 'rect') && !o.cuts?.length;
   const sq = Math.abs(o.width - o.height) < 0.2 * Math.max(o.width, o.height);
   eachCell(g, o, def, 0, (i, lx, ly) => {
     let v: number = COST.road;
@@ -328,7 +396,13 @@ function paintRoad(g: Grid, o: MapObject, def: AssetDef | undefined, mask: Uint8
 }
 
 /** Calls `f` with each cell whose center is inside the object (grown by `grow` px). */
-export function eachCell(g: Grid, o: MapObject, def: AssetDef | undefined, growBy: number | [number, number], f: (i: number, lx: number, ly: number) => void) {
+export function eachCell(
+  g: Grid,
+  o: MapObject,
+  def: AssetDef | undefined,
+  growBy: number | [number, number],
+  f: (i: number, lx: number, ly: number) => void,
+) {
   const [gx, gy] = typeof growBy === 'number' ? [growBy, growBy] : growBy;
   const grow = Math.max(gx, gy);
   const b = objectBox(o);
@@ -337,9 +411,17 @@ export function eachCell(g: Grid, o: MapObject, def: AssetDef | undefined, growB
   const r0 = Math.max(0, Math.floor((b.y - grow - g.y0) / g.cell));
   const r1 = Math.min(g.rows - 1, Math.floor((b.y + b.height + grow - g.y0) / g.cell));
   const outline = def?.outline && def.outline !== 'rect' ? def.outline : undefined;
-  const rings = outline || (o.cuts?.length ?? 0) > 0
-    ? localOutline({ width: o.width, height: o.height, outline, band: (o as AssetObject).band ?? def?.band, cuts: o.cuts, curve: outline === 'arc' ? (o as AssetObject).curve : undefined })
-    : null;
+  const rings =
+    outline || (o.cuts?.length ?? 0) > 0
+      ? localOutline({
+          width: o.width,
+          height: o.height,
+          outline,
+          band: (o as AssetObject).band ?? def?.band,
+          cuts: o.cuts,
+          curve: outline === 'arc' ? (o as AssetObject).curve : undefined,
+        })
+      : null;
   let any = false;
   for (let r = r0; r <= r1; r++) {
     const wy = g.y0 + (r + 0.5) * g.cell;
@@ -360,11 +442,22 @@ export function eachCell(g: Grid, o: MapObject, def: AssetDef | undefined, growB
 }
 
 /** `clearMark`: whatever was under it is gone (a wall over a space can't be squeezed past). */
-function paint(g: Grid, o: MapObject, def: AssetDef | undefined, grow: number | [number, number], value: (cur: number) => number, mark?: Uint8Array, clearMark = false) {
+function paint(
+  g: Grid,
+  o: MapObject,
+  def: AssetDef | undefined,
+  grow: number | [number, number],
+  value: (cur: number) => number,
+  mark?: Uint8Array,
+  clearMark = false,
+) {
   eachCell(g, o, def, grow, (i) => {
     if (mark) {
       // A parking space can be squeezed past; a wall under it can't.
-      if (g.cost[i] !== 0 || mark[i]) { g.cost[i] = 0; mark[i] = 1; }
+      if (g.cost[i] !== 0 || mark[i]) {
+        g.cost[i] = 0;
+        mark[i] = 1;
+      }
       return;
     }
     g.cost[i] = value(g.cost[i]);

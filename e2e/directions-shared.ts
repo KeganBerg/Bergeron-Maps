@@ -14,7 +14,12 @@ export async function seedGarage(page: Page, name = 'Route Garage') {
   }, name);
 }
 
-type St = { find: (s: string) => { points?: () => number[]; getClientRect: () => { x: number; y: number; width: number; height: number } }[]; container: () => HTMLElement };
+type St = {
+  find: (
+    s: string,
+  ) => { points?: () => number[]; getClientRect: () => { x: number; y: number; width: number; height: number } }[];
+  container: () => HTMLElement;
+};
 
 /** Number of route lines drawn on the floor on screen. */
 export const routeLines = (page: Page) =>

@@ -14,6 +14,10 @@ for launch stays in an HTML comment.
 `src/siteClaims.test.ts` fails the build on the most common slips. It doesn't replace
 reading the copy.
 
+The purchase page (`site/get-your-map/`) really takes payment through Stripe, so prices and
+payment are allowed there and nowhere else. Until sales go live it stays unlinked, `noindex` and
+out of the sitemap, and the test checks that too.
+
 ## Checklist for any change to the site or the app
 
 Before merging a PR that touches `site/`, `scripts/site-pages.mjs`, `scripts/site-demo.ts`,
@@ -24,7 +28,7 @@ Before merging a PR that touches `site/`, `scripts/site-pages.mjs`, `scripts/sit
 - [ ] Numbers are real: library size comes from `ASSETS.length`, site-code length from the
       database, quick-lot questions from `QUICK_LOT_LIMITS`. No invented statistics; the
       calculators use the visitor's own numbers.
-- [ ] Screenshots come from the running app (`scripts/industry-shots/shoot.mjs`,
+- [ ] Screenshots and clips come from the running app (`scripts/industry-shots/clips.mjs` and `tablet.mjs`,
       `scripts/og-shots.mjs`), and drawings are generated from app code
       (`scripts/site-demo.ts`). A hand-made picture must say it is an illustration.
 - [ ] The editor demo on the home page still matches the app's top bar and Add panel. It is
@@ -62,3 +66,4 @@ Where each claim is backed in the app. Update this when the site or the app chan
 | Reserved and accessible spaces are marked | Reserved, accessible and other space variants |
 | List view, keyboard use, contrast, 44 px targets (accessibility page) | Viewer list of spaces and places, docs/ACCESSIBILITY.md |
 | "We'll build the first map with you" | A service the team provides, not an app feature |
+| Bergeron Maps University: videos, common questions, help by phone or email (purchase page and `site/university/`) | The pages themselves; each answer names the app's own buttons. Help is a person answering bergeronmaps@gmail.com or the support line (802) 578-3856. Re-check the answers in `scripts/site-university.mjs` when a button they name changes |

@@ -10,8 +10,16 @@ import { useEditor } from './store';
  * The floor's drawn objects. Kept apart from the canvas so zooming, panning and
  * selecting don't re-check thousands of objects that haven't changed.
  */
-export const FloorObjects = memo(function FloorObjects({ floor, duplicates, bgEditable, bgSelected }: {
-  floor: Floor; duplicates: Set<string>; bgEditable: boolean; bgSelected: boolean;
+export const FloorObjects = memo(function FloorObjects({
+  floor,
+  duplicates,
+  bgEditable,
+  bgSelected,
+}: {
+  floor: Floor;
+  duplicates: Set<string>;
+  bgEditable: boolean;
+  bgSelected: boolean;
 }) {
   const objProps = useCallback((o: MapObject) => ({ duplicate: duplicates.has(o.id) }), [duplicates]);
   const byLayer = useMemo(() => {
@@ -39,7 +47,12 @@ export const FloorObjects = memo(function FloorObjects({ floor, duplicates, bgEd
                 onMoved={(x, y) => useEditor.getState().updateBackground({ x, y })}
               />
             )}
-            <LayerObjects honorLocks objects={byLayer.get(layer.id) ?? NO_OBJECTS} curbs={floor.objects} objProps={objProps} />
+            <LayerObjects
+              honorLocks
+              objects={byLayer.get(layer.id) ?? NO_OBJECTS}
+              curbs={floor.objects}
+              objProps={objProps}
+            />
           </Group>
         );
       })}
@@ -48,8 +61,15 @@ export const FloorObjects = memo(function FloorObjects({ floor, duplicates, bgEd
 });
 const NO_OBJECTS: MapObject[] = [];
 
-
-export function GridLines({ viewport, size, grid }: { viewport: { x: number; y: number; scale: number }; size: { width: number; height: number }; grid: number }) {
+export function GridLines({
+  viewport,
+  size,
+  grid,
+}: {
+  viewport: { x: number; y: number; scale: number };
+  size: { width: number; height: number };
+  grid: number;
+}) {
   let step = grid;
   while (step * viewport.scale < 8) step *= 5;
   return (

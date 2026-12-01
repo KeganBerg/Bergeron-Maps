@@ -1,13 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { jointEnds, jointShapes, roadCenterLines, roadExtensions, roadJoints, roadJunctions, type RoadPiece } from './roads';
+import {
+  jointEnds,
+  jointShapes,
+  roadCenterLines,
+  roadExtensions,
+  roadJoints,
+  roadJunctions,
+  type RoadPiece,
+} from './roads';
 import { mergeOutlines, unionRings } from './shape';
 
 /** An axis-aligned straight road from (x1, y1) to (x2, y2), with its ends on the short sides of travel. */
 function road(x1: number, y1: number, x2: number, y2: number, dir: 'h' | 'v'): RoadPiece {
   const body = [[x1, y1, x2, y1, x2, y2, x1, y2]];
   if (dir === 'h')
-    return { body, width: y2 - y1, axis: [1, 0], ends: [{ seg: [x1, y1, x1, y2], out: [-1, 0] }, { seg: [x2, y1, x2, y2], out: [1, 0] }] };
-  return { body, width: x2 - x1, axis: [0, 1], ends: [{ seg: [x1, y1, x2, y1], out: [0, -1] }, { seg: [x1, y2, x2, y2], out: [0, 1] }] };
+    return {
+      body,
+      width: y2 - y1,
+      axis: [1, 0],
+      ends: [
+        { seg: [x1, y1, x1, y2], out: [-1, 0] },
+        { seg: [x2, y1, x2, y2], out: [1, 0] },
+      ],
+    };
+  return {
+    body,
+    width: x2 - x1,
+    axis: [0, 1],
+    ends: [
+      { seg: [x1, y1, x2, y1], out: [0, -1] },
+      { seg: [x1, y2, x2, y2], out: [0, 1] },
+    ],
+  };
 }
 const merged = (ps: RoadPiece[]) => unionRings(ps.flatMap((p) => p.body));
 
@@ -55,7 +79,9 @@ describe('road junctions', () => {
     const ext = roadExtensions(ps);
     expect(ext[0]).toEqual([]);
     expect(ext[1].length).toBe(1);
-    const joined = mergeOutlines(ps.map((p, i) => ({ x: 0, y: 0, rotation: 0, width: 0, height: 0, extra: [...p.body, ...ext[i]], blend: 0 })));
+    const joined = mergeOutlines(
+      ps.map((p, i) => ({ x: 0, y: 0, rotation: 0, width: 0, height: 0, extra: [...p.body, ...ext[i]], blend: 0 })),
+    );
     expect(joined.length).toBe(1);
   });
 
@@ -67,14 +93,19 @@ describe('road junctions', () => {
 
 /** A straight two-lane road from (x, y) heading `deg` degrees for `len` px, with its centre line. */
 function seg(x: number, y: number, deg: number, len: number, w = 120): RoadPiece {
-  const a = (deg * Math.PI) / 180, d: [number, number] = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]];
+  const a = (deg * Math.PI) / 180,
+    d: [number, number] = [Math.cos(a), Math.sin(a)],
+    n = [-d[1], d[0]];
   const p = (s: number, t: number) => [x + d[0] * s + n[0] * t, y + d[1] * s + n[1] * t];
   return {
     body: [[...p(0, -w / 2), ...p(len, -w / 2), ...p(len, w / 2), ...p(0, w / 2)]],
     width: w,
     axis: d,
     center: [...p(0, 0), ...p(len, 0)],
-    ends: [{ seg: [...p(0, -w / 2), ...p(0, w / 2)], out: [-d[0], -d[1]] }, { seg: [...p(len, -w / 2), ...p(len, w / 2)], out: d }],
+    ends: [
+      { seg: [...p(0, -w / 2), ...p(0, w / 2)], out: [-d[0], -d[1]] },
+      { seg: [...p(len, -w / 2), ...p(len, w / 2)], out: d },
+    ],
   };
 }
 
@@ -121,7 +152,7 @@ describe('road bends and joins', () => {
     expect(junctions.stops.length).toBe(1);
     const [x1, y1, x2, y2] = junctions.stops[0];
     // Square to the joining road (heading up-right at 45 degrees): the bar runs down-right.
-    expect(Math.abs((x2 - x1) - (y2 - y1))).toBeLessThan(2);
+    expect(Math.abs(x2 - x1 - (y2 - y1))).toBeLessThan(2);
     expect(centers.some((l) => l[0] < 1200 && l[l.length - 2] > 1700)).toBe(true);
   });
 

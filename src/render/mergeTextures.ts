@@ -13,9 +13,17 @@ const dot = (c: CanvasRenderingContext2D, x: number, y: number, r: number, fill:
     c.stroke();
   }
 };
-const dots = (color: string, r: number): Painter => (c, n) => {
-  for (const [x, y] of [[0.25, 0.3], [0.75, 0.2], [0.3, 0.8], [0.8, 0.7]]) dot(c, x * n, y * n, r, color);
-};
+const dots =
+  (color: string, r: number): Painter =>
+  (c, n) => {
+    for (const [x, y] of [
+      [0.25, 0.3],
+      [0.75, 0.2],
+      [0.3, 0.8],
+      [0.8, 0.7],
+    ])
+      dot(c, x * n, y * n, r, color);
+  };
 
 /**
  * World-anchored textures for merged surfaces, matching each asset's own
@@ -53,7 +61,12 @@ export const MERGE_TEXTURE: Record<string, { tile: number; paint: Painter }> = {
     tile: 24,
     paint: (c) => {
       const colors = ['#e86a8a', '#f2c230', '#f4f4f4', '#b05cc8'];
-      [[6, 6], [18, 6], [10, 18], [22, 18]].forEach(([x, y], i) => dot(c, x, y, 3, colors[i], P.foliageDark, 0.6));
+      [
+        [6, 6],
+        [18, 6],
+        [10, 18],
+        [22, 18],
+      ].forEach(([x, y], i) => dot(c, x, y, 3, colors[i], P.foliageDark, 0.6));
     },
   },
 };

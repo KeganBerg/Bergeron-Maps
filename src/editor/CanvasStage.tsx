@@ -22,12 +22,22 @@ import { FloorObjects, GridLines } from './CanvasLayers';
 import { chipForMany, rowPreview, syncRowSpecs } from './canvasHelpers';
 import Konva from 'konva';
 import '../render/konvaSetup';
+import { useEscapeCancelsGesture, useSpaceHeld } from './canvasKeys';
+import { useSelectionTransformer } from './useSelectionTransformer';
 
-const ALL_ANCHORS = ['top-left', 'top-center', 'top-right', 'middle-right', 'middle-left', 'bottom-left', 'bottom-center', 'bottom-right'];
+const ALL_ANCHORS = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-right',
+  'middle-left',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+];
 const COARSE = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 /** A finger held this long without moving opens the map menu (phones and tablets have no right-click). */
 export const LONG_PRESS_MS = 500;
-
 
 export function objectDisplayName(o: MapObject): string {
   if (o.kind === 'space') return `Space ${o.label || '(no number)'}`;
@@ -47,7 +57,6 @@ export function CanvasStage() {
   const [cutDraft, setCutDraft] = useState<number[] | null>(null);
   const [rowDraft, setRowDraft] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
-  const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
   const [bgSelected, setBgSelected] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null; touch?: boolean } | null>(null);
@@ -82,7 +91,10 @@ export function CanvasStage() {
   const duplicates = useMemo(() => (floor ? duplicateSpaceIds(floor) : new Set<string>()), [floor]);
   const selectedSet = useMemo(() => new Set(selection), [selection]);
   const gridSize = doc?.settings.gridSize ?? 10;
-  const interiorIds = useMemo(() => new Set((doc?.floors ?? []).map((f) => f.interiorOf).filter((x): x is string => !!x)), [doc]);
+  const interiorIds = useMemo(
+    () => new Set((doc?.floors ?? []).map((f) => f.interiorOf).filter((x): x is string => !!x)),
+    [doc],
+  );
 
   // Track container size. Measured before the first paint (layout effect), and the map
   // stays undrawn until then, so a big floor isn't drawn at the default size first.
@@ -90,7 +102,9 @@ export function CanvasStage() {
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => useEditor.getState().setViewSize({ width: el.clientWidth, height: el.clientHeight }));
+    const ro = new ResizeObserver(() =>
+      useEditor.getState().setViewSize({ width: el.clientWidth, height: el.clientHeight }),
+    );
     ro.observe(el);
     const s = useEditor.getState();
     const size = { width: el.clientWidth, height: el.clientHeight };
@@ -103,37 +117,8 @@ export function CanvasStage() {
     return () => ro.disconnect();
   }, []);
 
-  // Escape in the middle of a drag, selection box, row or cut puts things back as
-  // they were. It runs before the editor's own Escape (which would also drop the
-  // selection), and only while a gesture is going.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !gesture.current || gesture.current.type === 'pan') return;
-      cancelGesture.current();
-      e.stopImmediatePropagation();
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
-
-  // Space bar held = temporary hand tool (common in drawing apps).
-  useEffect(() => {
-    const isTyping = (e: KeyboardEvent) => (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable]');
-    const down = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isTyping(e)) {
-        e.preventDefault();
-        setSpaceHeld(true);
-      }
-    };
-    const up = (e: KeyboardEvent) => e.code === 'Space' && setSpaceHeld(false);
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
-  }, []);
+  useEscapeCancelsGesture(gesture, cancelGesture);
+  const spaceHeld = useSpaceHeld();
 
   // Fingers: pinch zooms (and pans with the midpoint) from anywhere, a drag on
   // empty map pans. Listens in the capture phase on the box so it sees every
@@ -240,51 +225,35 @@ export function CanvasStage() {
     return () => window.removeEventListener('pointermove', move);
   }, []);
 
-  // Konva re-measures the whole selection every time any one selected object
-  // changes, so moving 2,000 selected spaces did 2,000 x 2,000 measurements
-  // (over a minute on a big lot). Outside a resize or rotate, gather those
-  // into one re-measure after the change has been applied.
-  useEffect(() => {
-    const tr = trRef.current as (Konva.Transformer & { _transforming?: boolean }) | null;
-    if (!tr) return;
-    const update = tr.update.bind(tr);
-    let queued = false;
-    tr.update = () => {
-      if (tr._transforming) return update();
-      if (queued) return;
-      queued = true;
-      queueMicrotask(() => {
-        queued = false;
-        if (!tr.getStage()) return;
-        update();
-        tr.getLayer()?.batchDraw();
-      });
-    };
-    return () => {
-      tr.update = update;
-    };
-  }, [doc !== null]);
-
-  // Attach the transformer to the selected nodes.
-  useEffect(() => {
-    const stage = stageRef.current;
-    const tr = trRef.current;
-    if (!stage || !tr) return;
-    // One pass over the drawn objects: looking each selected id up separately
-    // took seconds on big lots (select all on 2,000 spaces).
-    const byId = new Map<string, Konva.Node>();
-    if (!bgSelected && selection.length) for (const n of stage.find('.obj')) if (!byId.has(n.id())) byId.set(n.id(), n);
-    const nodes = bgSelected
-      ? [stage.findOne('#__background')].filter(Boolean)
-      : (selection.map((id) => byId.get(id)).filter(Boolean) as Konva.Node[]);
-    tr.nodes(nodes as Konva.Node[]);
-    tr.getLayer()?.batchDraw();
-  }, [selection, doc, floorId, bgSelected]);
+  useSelectionTransformer(trRef, stageRef, { selection, hasDoc: doc !== null, doc, floorId, bgSelected });
 
   if (!doc || !floor) return <div ref={containerRef} className="canvas" />;
 
   const { toWorld, objFromTarget, onPointerDown, onPointerMove, onPointerUp } = canvasPointerHandlers({
-    stageRef, objLayerRef, gesture, pendingEdit, presses, touch, boxArmed, moveRef, endGesture, cancelGesture, viewport, gridSize, spaceHeld, bgEditable, bgSelected, setBgSelected, marquee, setMarquee, rowDraft, setRowDraft, setCutDraft, setEditing, setGuides, setPanning,
+    stageRef,
+    objLayerRef,
+    gesture,
+    pendingEdit,
+    presses,
+    touch,
+    boxArmed,
+    moveRef,
+    endGesture,
+    cancelGesture,
+    viewport,
+    gridSize,
+    spaceHeld,
+    bgEditable,
+    bgSelected,
+    setBgSelected,
+    marquee,
+    setMarquee,
+    rowDraft,
+    setRowDraft,
+    setCutDraft,
+    setEditing,
+    setGuides,
+    setPanning,
   });
 
   const onDblClick = (e: Konva.KonvaEventObject<Event>) => {
@@ -305,12 +274,15 @@ export function CanvasStage() {
     // Type straight onto the map: a space's number, a label's words, an object's name.
     // With a finger the box would cover the neighbouring spaces, so a double tap uses the side panel instead.
     const [first, second] = presses.current;
-    const realDouble = !!first && !!second && first.id === o?.id && second.id === o?.id && !first.moved && !second.moved;
-    if (o && realDouble && e.type !== 'dbltap' && st.selection.length === 1 && st.selection[0] === o.id) setEditing(o.id);
+    const realDouble =
+      !!first && !!second && first.id === o?.id && second.id === o?.id && !first.moved && !second.moved;
+    if (o && realDouble && e.type !== 'dbltap' && st.selection.length === 1 && st.selection[0] === o.id)
+      setEditing(o.id);
     // A finger goes to the panel field only when the double tap began on what was already picked
     // alone: on a phone that opens the side panel, and quick taps that pick a row and then a
     // space in it (tap, double tap) also count as a second double tap.
-    else if (e.type !== 'dbltap' || (realDouble && first.picked)) window.dispatchEvent(new CustomEvent('bm:edit-label'));
+    else if (e.type !== 'dbltap' || (realDouble && first.picked))
+      window.dispatchEvent(new CustomEvent('bm:edit-label'));
   };
 
   /** Picks what is under the pointer (unless it is already selected) and opens the map menu there. */
@@ -320,7 +292,12 @@ export function CanvasStage() {
     if (id && !st.selection.includes(id)) st.clickObject(id, { additive: false });
     else if (!id) st.clearSelection();
     boxArmed.current = false;
-    setMenu({ x: clientX, y: clientY, id: id && useEditor.getState().selection.includes(id) ? id : null, touch: byTouch });
+    setMenu({
+      x: clientX,
+      y: clientY,
+      id: id && useEditor.getState().selection.includes(id) ? id : null,
+      touch: byTouch,
+    });
   };
 
   /** Right-click (and, on Android, a long press). */
@@ -360,7 +337,10 @@ export function CanvasStage() {
       n.scale({ x: 1, y: 1 });
       return;
     }
-    const updates = new Map<string, { x: number; y: number; width: number; height: number; rotation: number; skew?: number }>();
+    const updates = new Map<
+      string,
+      { x: number; y: number; width: number; height: number; rotation: number; skew?: number }
+    >();
     for (const n of tr.nodes()) {
       const o = floor.objects.find((x) => x.id === n.id());
       if (!o) continue;
@@ -413,7 +393,8 @@ export function CanvasStage() {
   const selected = floor.objects.filter((o) => selectedSet.has(o.id));
   const editingObj = editing && selection.length === 1 && selection[0] === editing ? selected[0] : undefined;
   const selBox = unionBoxes(selected.map(objectBox));
-  const chip = selected.length === 1 ? objectDisplayName(selected[0]) : selected.length > 1 ? chipForMany(floor, selected) : null;
+  const chip =
+    selected.length === 1 ? objectDisplayName(selected[0]) : selected.length > 1 ? chipForMany(floor, selected) : null;
   const invScale = 1 / viewport.scale;
   const draftInfo = rowDraft && rowPreview(rowDraft);
 
@@ -449,8 +430,15 @@ export function CanvasStage() {
         onDblTap={onDblClick}
         onContextMenu={onContextMenu}
       >
-        <Layer ref={(l) => { objLayerRef.current = l; registerMapLayer(l); }}>
-          {(snapMode === 'grid' || (tool.type === 'cut' && tool.mode === 'grid')) && <GridLines viewport={viewport} size={viewSize} grid={gridSize} />}
+        <Layer
+          ref={(l) => {
+            objLayerRef.current = l;
+            registerMapLayer(l);
+          }}
+        >
+          {(snapMode === 'grid' || (tool.type === 'cut' && tool.mode === 'grid')) && (
+            <GridLines viewport={viewport} size={viewSize} grid={gridSize} />
+          )}
           <FloorObjects floor={floor} duplicates={duplicates} bgEditable={bgEditable} bgSelected={bgSelected} />
           {!floor.interiorOf && <InteriorMarkers objects={floor.objects} ids={interiorIds} scale={viewport.scale} />}
         </Layer>
@@ -474,7 +462,9 @@ export function CanvasStage() {
             borderStroke={MAP_PALETTE.selection}
             borderStrokeWidth={2.5}
             anchorStroke={MAP_PALETTE.selection}
-            boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 4 || Math.abs(newBox.height) < 4 ? oldBox : newBox)}
+            boundBoxFunc={(oldBox, newBox) =>
+              Math.abs(newBox.width) < 4 || Math.abs(newBox.height) < 4 ? oldBox : newBox
+            }
             anchorDragBoundFunc={
               snapMode === 'grid'
                 ? (_old, next) => {
@@ -501,15 +491,33 @@ export function CanvasStage() {
             />
           ))}
           {cutDraft && cutDraft.length >= 4 && (
-            <Line points={cutDraft} closed fill="rgba(220,38,38,0.12)" stroke="#dc2626" strokeWidth={1.5 * invScale}
-              dash={[5 * invScale, 4 * invScale]} listening={false} />
+            <Line
+              points={cutDraft}
+              closed
+              fill="rgba(220,38,38,0.12)"
+              stroke="#dc2626"
+              strokeWidth={1.5 * invScale}
+              dash={[5 * invScale, 4 * invScale]}
+              listening={false}
+            />
           )}
           {marquee && (
-            <Rect {...marquee} fill="rgba(37,99,235,0.08)" stroke="#2563eb" strokeWidth={invScale} dash={[4 * invScale, 3 * invScale]} listening={false} />
+            <Rect
+              {...marquee}
+              fill="rgba(37,99,235,0.08)"
+              stroke="#2563eb"
+              strokeWidth={invScale}
+              dash={[4 * invScale, 3 * invScale]}
+              listening={false}
+            />
           )}
           {draftInfo && (
             <Group listening={false}>
-              <Line points={[rowDraft!.a.x, rowDraft!.a.y, rowDraft!.b.x, rowDraft!.b.y]} stroke="#2563eb" strokeWidth={2 * invScale} />
+              <Line
+                points={[rowDraft!.a.x, rowDraft!.a.y, rowDraft!.b.x, rowDraft!.b.y]}
+                stroke="#2563eb"
+                strokeWidth={2 * invScale}
+              />
               <Label x={rowDraft!.b.x} y={rowDraft!.b.y} offsetY={-12 * invScale} scaleX={invScale} scaleY={invScale}>
                 <Tag fill="#1e3a8a" cornerRadius={4} />
                 <Text text={`${draftInfo.count} spaces`} padding={6} fill="#fff" fontSize={13} />
@@ -518,8 +526,22 @@ export function CanvasStage() {
           )}
           {chip && selBox && !gesture.current && (
             // Name chip sits below the selection so it never covers the top handle or rotation knob.
-            <Label x={selBox.x + selBox.width / 2} y={selBox.y + selBox.height} offsetY={-16} scaleX={invScale} scaleY={invScale} listening={false}>
-              <Tag fill="#111827" cornerRadius={4} pointerDirection="up" pointerWidth={10} pointerHeight={6} opacity={0.9} />
+            <Label
+              x={selBox.x + selBox.width / 2}
+              y={selBox.y + selBox.height}
+              offsetY={-16}
+              scaleX={invScale}
+              scaleY={invScale}
+              listening={false}
+            >
+              <Tag
+                fill="#111827"
+                cornerRadius={4}
+                pointerDirection="up"
+                pointerWidth={10}
+                pointerHeight={6}
+                opacity={0.9}
+              />
               <Text text={chip} padding={6} fill="#fff" fontSize={12} />
             </Label>
           )}

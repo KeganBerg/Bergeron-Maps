@@ -3,8 +3,16 @@ import type { MapDocument } from '../model/types';
 import type { MapRepository } from '../storage/repository';
 
 /** Moved out of ViewerPage.tsx to keep that file from growing (src/codeSize.test.ts). */
-export function useLatestPublished({ mapId, repo, preview, docRef, load }: {
-  mapId: string; repo: MapRepository; preview: boolean;
+export function useLatestPublished({
+  mapId,
+  repo,
+  preview,
+  docRef,
+  load,
+}: {
+  mapId: string;
+  repo: MapRepository;
+  preview: boolean;
   docRef: MutableRefObject<(MapDocument & { publishedAt?: string }) | null>;
   /** Downloads the map again and shows it. */
   load: () => void;
@@ -15,8 +23,8 @@ export function useLatestPublished({ mapId, repo, preview, docRef, load }: {
   // A newly published version shows up by itself: checked every minute while the page is
   // on screen, and as soon as someone comes back to it (unlocks the phone, switches tabs).
   // The check only asks when the map was last published; the map itself is downloaded
-  // again only when that changed. The public link has no such check, so it reloads when
-  // someone comes back after a few minutes away.
+  // again only when that changed. The public link does the same (src/cloud/publicSiteRepository.ts);
+  // a repository without the check downloads the map again at most every 5 minutes.
   useEffect(() => {
     if (preview) return;
     let busy = false;
@@ -39,7 +47,9 @@ export function useLatestPublished({ mapId, repo, preview, docRef, load }: {
       }
     };
     const timer = window.setInterval(check, 60_000);
-    const onShow = () => { if (document.visibilityState === 'visible') void check(); };
+    const onShow = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('focus', onShow);
     return () => {

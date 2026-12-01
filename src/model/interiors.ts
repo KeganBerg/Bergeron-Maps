@@ -1,6 +1,7 @@
 import { createFloor } from './factory';
 import { newId } from './ids';
 import type { AssetObject, Floor, MapDocument } from './types';
+import { ENGLISH, symbolName, type MapWords } from './words';
 
 /**
  * Building interiors. A building or room on the site map can have its own
@@ -17,9 +18,11 @@ import type { AssetObject, Floor, MapDocument } from './types';
 export const siteFloors = (doc: MapDocument): Floor[] => doc.floors.filter((f) => !f.interiorOf);
 
 /** The floors inside one building, in order. */
-export const interiorFloors = (doc: MapDocument, buildingId: string): Floor[] => doc.floors.filter((f) => f.interiorOf === buildingId);
+export const interiorFloors = (doc: MapDocument, buildingId: string): Floor[] =>
+  doc.floors.filter((f) => f.interiorOf === buildingId);
 
-export const hasInterior = (doc: MapDocument, buildingId: string) => doc.floors.some((f) => f.interiorOf === buildingId);
+export const hasInterior = (doc: MapDocument, buildingId: string) =>
+  doc.floors.some((f) => f.interiorOf === buildingId);
 
 /** The floors shown side by side with `floor`: its building's floors, or the site floors. */
 export const floorGroup = (doc: MapDocument, floor: Floor): Floor[] =>
@@ -39,12 +42,17 @@ export function buildingOf(doc: MapDocument, floor: Floor): { building: AssetObj
 /** The name people know a building by. */
 export const buildingName = (b: AssetObject, fallback = 'Building') => b.name?.trim() || b.label?.trim() || fallback;
 
-/** "Service department · Floor 1" for interior floors, just the floor name otherwise. */
-export function floorTitle(doc: MapDocument, floor: Floor): string {
+/** A building's name for people reading the map: an unnamed one is called by its kind, in their language. */
+export const buildingTitle = (b: AssetObject, words: MapWords = ENGLISH) =>
+  buildingName(b, symbolName(b.assetKey, words) ?? words.place);
+
+/** "Service department, Floor 1" for interior floors, just the floor name otherwise. */
+export function floorTitle(doc: MapDocument, floor: Floor, words: MapWords = ENGLISH): string {
   const b = buildingOf(doc, floor);
   if (!b) return floor.name;
   const n = interiorFloors(doc, b.building.id).length;
-  return n > 1 ? `${buildingName(b.building)} · ${floor.name}` : buildingName(b.building);
+  const name = buildingTitle(b.building, words);
+  return n > 1 ? words.parts([name, floor.name]) : name;
 }
 
 /** Next free "Floor N" inside one building. */
@@ -63,7 +71,11 @@ const MIN_SHELL = 500;
  * A new interior floor for `building`, with outer walls in the building's
  * shape already placed so people start inside the right outline.
  */
-export function createInteriorFloor(doc: MapDocument, building: AssetObject, name = nextInteriorFloorName(doc, building.id)): Floor {
+export function createInteriorFloor(
+  doc: MapDocument,
+  building: AssetObject,
+  name = nextInteriorFloorName(doc, building.id),
+): Floor {
   const floor = createFloor(name);
   floor.interiorOf = building.id;
   const k = Math.max(1, MIN_SHELL / Math.max(1, Math.min(building.width, building.height)));
@@ -113,7 +125,11 @@ export const interiorsOfObjects = (doc: MapDocument, ids: Iterable<string>): str
  * Copies every interior of the buildings in `idMap` (old object id -> new
  * object id) so duplicated buildings bring their floor plans with them.
  */
-export function copyInteriors(doc: MapDocument, idMap: Map<string, string>, duplicate: (f: Floor, name: string) => Floor): Floor[] {
+export function copyInteriors(
+  doc: MapDocument,
+  idMap: Map<string, string>,
+  duplicate: (f: Floor, name: string) => Floor,
+): Floor[] {
   const out: Floor[] = [];
   for (const f of doc.floors) {
     const to = f.interiorOf && idMap.get(f.interiorOf);

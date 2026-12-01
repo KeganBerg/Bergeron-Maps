@@ -12,15 +12,25 @@ import { describe, expect, it } from 'vitest';
 const NOT_LIVE: [RegExp, string][] = [
   [/\bstripe\b|checkout|credit card|pay online|subscribe now|free trial/i, 'online payment is not live'],
   [/\$\s?[1-9]/, 'prices are not published on the site yet'],
-  [/white[- ]label|your own (domain|subdomain)|maps\.[a-z]+\.com|custom domain/i, 'white-label branding and subdomains are not live'],
+  [
+    /white[- ]label|your own (domain|subdomain)|maps\.[a-z]+\.com|custom domain/i,
+    'white-label branding and subdomains are not live',
+  ],
   [/sign up (now|today|free)|create (an|your) account|self[- ]serve/i, 'self-serve sign-up is not live'],
-  [/\bgps\b|real[- ]time|live (tracking|location|occupancy)|occupancy (sensor|detection)|(?<!(don't|doesn't|not|never) )track(s|ing)? (vehicles|cars|people)/i, 'the product does not track anything'],
+  [
+    /\bgps\b|real[- ]time|live (tracking|location|occupancy)|occupancy (sensor|detection)|(?<!(don't|doesn't|not|never) )track(s|ing)? (vehicles|cars|people)/i,
+    'the product does not track anything',
+  ],
   [/use my location|current location/i, '"Use my location" is not built'],
   [/\bapi\b|integrates? with|integration/i, 'there is no public API or integration'],
   [/offline/i, 'the viewer needs a connection'],
   [/\bpdf\b(?! reference)/i, 'PDF import is not built'],
   [/\b\d+% (faster|more|less|fewer|of)|\b\d+x faster|thousands of (customers|sites)/i, 'no made-up statistics'],
 ];
+
+/** The Get Your Map Now purchase page, and the NOT_LIVE rules that are true on it. */
+const BUY_PAGE = join('site', 'get-your-map', 'index.html');
+const PURCHASE_TRUTHS = ['online payment is not live', 'prices are not published on the site yet'];
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -38,7 +48,10 @@ export function readable(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
     .replace(/<[^>]+>/g, ' ');
-  return [...meta, ...attrs, body].join('\n').replace(/&amp;/g, '&').replace(/&[a-z]+;|&#\d+;/g, ' ');
+  return [...meta, ...attrs, body]
+    .join('\n')
+    .replace(/&amp;/g, '&')
+    .replace(/&[a-z]+;|&#\d+;/g, ' ');
 }
 
 describe('site claims', () => {
@@ -52,11 +65,24 @@ describe('site claims', () => {
     const found: string[] = [];
     for (const f of pages('site')) {
       const lines = readable(readFileSync(f, 'utf8')).split('\n');
-      for (const line of lines) for (const [re, why] of NOT_LIVE) {
-        const m = line.match(re);
-        if (m) found.push(`${f}: "${m[0]}" (${why})`);
-      }
+      // The purchase page really takes payment (worker/stripe.js), so prices and payment are true
+      // there. Every other claim on it is still checked.
+      const rules = f === BUY_PAGE ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
+      for (const line of lines)
+        for (const [re, why] of rules) {
+          const m = line.match(re);
+          if (m) found.push(`${f}: "${m[0]}" (${why})`);
+        }
     }
     expect(found).toEqual([]);
+  });
+
+  it('nothing links to the purchase page until sales go live', () => {
+    // Live keys refuse to sell until CHECKOUT_LIVE is set (docs/STRIPE.md). When it is, remove this
+    // test in the same PR that links the page and adds it to the sitemap.
+    const linking = pages('site').filter((f) => f !== BUY_PAGE && /get-your-map/.test(readFileSync(f, 'utf8')));
+    expect(linking).toEqual([]);
+    expect(readFileSync('site/sitemap.xml', 'utf8')).not.toMatch(/get-your-map/);
+    expect(readFileSync(BUY_PAGE, 'utf8')).toMatch(/<meta name="robots" content="noindex"/);
   });
 });

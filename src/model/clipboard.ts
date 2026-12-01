@@ -21,7 +21,8 @@ export function copySelection(floor: Floor, ids: Iterable<string>): ClipboardDat
   const objects = floor.objects.filter((o) => set.has(o.id)).map(clone);
   if (objects.length === 0) return null;
   const rows: Record<string, RowSpec> = {};
-  for (const o of objects) if (o.kind === 'space' && o.rowId && floor.rows[o.rowId]) rows[o.rowId] = clone(floor.rows[o.rowId]);
+  for (const o of objects)
+    if (o.kind === 'space' && o.rowId && floor.rows[o.rowId]) rows[o.rowId] = clone(floor.rows[o.rowId]);
   const layerIds = new Set(objects.map((o) => o.layerId));
   return {
     objects,
@@ -72,7 +73,9 @@ export function preparePaste(
     return fallbackLayerId(o);
   };
 
-  const existing = new Set(floor.objects.filter((o) => o.kind === 'space').map((o) => labelKey((o as { label: string }).label)));
+  const existing = new Set(
+    floor.objects.filter((o) => o.kind === 'space').map((o) => labelKey((o as { label: string }).label)),
+  );
   const duplicateIds: string[] = [];
   const objects = clip.objects.map((src) => {
     const o = clone(src);
@@ -92,13 +95,16 @@ export function preparePaste(
 
 /**
  * Gives the given spaces new sequential identifiers that do not clash with any
- * other space on the floor (e.g. a pasted copy of A1–A10 becomes A11–A20).
+ * other space on the floor (e.g. a pasted copy of A1 to A10 becomes A11 to A20).
  * Spaces in the same row keep row order. Mutates `floor`; also updates the row
  * numbering settings so later row edits continue the new sequence.
  */
 export function renumberSpaces(floor: Floor, ids: string[]): void {
   const set = new Set(ids);
-  const targets = floor.objects.filter((o) => set.has(o.id) && o.kind === 'space') as Extract<MapObject, { kind: 'space' }>[];
+  const targets = floor.objects.filter((o) => set.has(o.id) && o.kind === 'space') as Extract<
+    MapObject,
+    { kind: 'space' }
+  >[];
   const others = floor.objects
     .filter((o) => o.kind === 'space' && !set.has(o.id))
     .map((o) => (o as { label: string }).label.trim());
@@ -113,7 +119,10 @@ export function renumberSpaces(floor: Floor, ids: string[]): void {
     const spec = g[0].rowId ? floor.rows[g[0].rowId] : undefined;
     return [...g].sort((a, b) => ((a.rowIndex ?? 0) - (b.rowIndex ?? 0)) * (spec?.reverse ? -1 : 1));
   });
-  const fresh = renumberSequential(ordered.map((s) => s.label.trim()), others);
+  const fresh = renumberSequential(
+    ordered.map((s) => s.label.trim()),
+    others,
+  );
   ordered.forEach((s, i) => (s.label = fresh[i]));
   // Keep row specs in sync where a whole row was renumbered.
   for (const rowId of new Set(ordered.map((s) => s.rowId).filter(Boolean) as string[])) {

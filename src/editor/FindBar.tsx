@@ -39,23 +39,42 @@ export function FindBar({ onClose }: { onClose: () => void }) {
     <div className="find-bar" data-testid="find-bar" onPointerDown={(e) => e.stopPropagation()}>
       <div className="find-input">
         <Icon name="search" size={16} />
-        <input ref={ref} value={q} placeholder="Find a space, object or label on this map" aria-label="Find on map" data-testid="find-input"
+        <input
+          ref={ref}
+          value={q}
+          placeholder="Find a space, object or label on this map"
+          aria-label="Find on map"
+          data-testid="find-input"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === 'Escape') onClose();
-            else if (e.key === 'ArrowDown') { setActive((a) => Math.min(hits.length - 1, a + 1)); e.preventDefault(); }
-            else if (e.key === 'ArrowUp') { setActive((a) => Math.max(0, a - 1)); e.preventDefault(); }
-            else if (e.key === 'Enter') { pick(hits[active]); e.preventDefault(); }
-          }} />
-        <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={16} /></button>
+            else if (e.key === 'ArrowDown') {
+              setActive((a) => Math.min(hits.length - 1, a + 1));
+              e.preventDefault();
+            } else if (e.key === 'ArrowUp') {
+              setActive((a) => Math.max(0, a - 1));
+              e.preventDefault();
+            } else if (e.key === 'Enter') {
+              pick(hits[active]);
+              e.preventDefault();
+            }
+          }}
+        />
+        <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <Icon name="close" size={16} />
+        </button>
       </div>
       {q.trim() && (
         <ul className="find-results" role="listbox" data-testid="find-results">
           {hits.length === 0 && <li className="none">Nothing on this map is called “{q.trim()}”.</li>}
           {hits.map((h, i) => (
             <li key={`${h.floorId}:${h.object.id}`} role="option" aria-selected={i === active}>
-              <button className={i === active ? 'active' : ''} onMouseEnter={() => setActive(i)} onClick={() => pick(h)}>
+              <button
+                className={i === active ? 'active' : ''}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(h)}
+              >
                 <span>{h.title}</span>
                 <span className="muted">{h.floorName}</span>
               </button>

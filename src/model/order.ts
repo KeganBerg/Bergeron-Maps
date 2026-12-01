@@ -79,8 +79,12 @@ export function reorderObjects(floor: Floor, ids: string[], op: OrderOp): OrderR
     else for (const o of [...moved].reverse()) insertAtLayerEdge(o, o.layerId, false);
   } else {
     const dir = op === 'forward' ? 1 : -1;
-    const edge = dir === 1 ? Math.max(...picked.map((o) => pos.get(o.id)!)) : Math.min(...picked.map((o) => pos.get(o.id)!));
-    const t = dir === 1 ? relevant.find((o) => pos.get(o.id)! > edge) : [...relevant].reverse().find((o) => pos.get(o.id)! < edge);
+    const edge =
+      dir === 1 ? Math.max(...picked.map((o) => pos.get(o.id)!)) : Math.min(...picked.map((o) => pos.get(o.id)!));
+    const t =
+      dir === 1
+        ? relevant.find((o) => pos.get(o.id)! > edge)
+        : [...relevant].reverse().find((o) => pos.get(o.id)! < edge);
     if (!t) return result;
     const moved = picked.map((o) => ({ ...o, layerId: targetLayer(o, t, dir) }));
     const besideT = moved.filter((o) => o.layerId === t.layerId);

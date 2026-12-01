@@ -4,7 +4,9 @@ import { newMap } from './helpers';
 
 /** Keyboard and screen reader checks: what a person who can't use a mouse, or can't see the map, relies on. */
 
-test('viewer: search, results, directions and closing all work from the keyboard, and are read out', async ({ page }) => {
+test('viewer: search, results, directions and closing all work from the keyboard, and are read out', async ({
+  page,
+}) => {
   const { id } = await seedGarage(page, 'Keyboard Garage');
   await page.goto(`/#/view/${id}`);
   const announce = page.getByTestId('viewer-announce');
@@ -32,7 +34,8 @@ test('viewer: search, results, directions and closing all work from the keyboard
 
   // Directions: focus goes into the panel, then to the route, then back to the Directions button on close.
   await page.keyboard.press('Tab');
-  while (!(await page.getByTestId('directions').evaluate((el) => el === document.activeElement))) await page.keyboard.press('Tab');
+  while (!(await page.getByTestId('directions').evaluate((el) => el === document.activeElement)))
+    await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('directions-sheet')).toBeFocused();
   await expect(announce).toHaveText(/Where are you starting from/);
@@ -58,7 +61,11 @@ test('active floor buttons keep readable text on every floor color', async ({ pa
       await btn.click();
       await expect(btn).toHaveAttribute('aria-pressed', 'true');
       const ratio = await btn.evaluate((el) => {
-        const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+        const rgb = (c: string) =>
+          c
+            .match(/\d+(\.\d+)?/g)!
+            .slice(0, 3)
+            .map(Number);
         const lum = (c: number[]) => {
           const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
           return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -111,7 +118,9 @@ test('editor: floors switch from the keyboard, and dialogs keep focus inside and
   await expect(addRow).toBeFocused();
 });
 
-test('viewer: the floor list shows every row and place as text, and picking one shows it on the map', async ({ page }) => {
+test('viewer: the floor list shows every row and place as text, and picking one shows it on the map', async ({
+  page,
+}) => {
   const { id } = await seedGarage(page, 'List Garage');
   await page.goto(`/#/view/${id}`);
   const toggle = page.getByTestId('list-toggle');
@@ -124,7 +133,10 @@ test('viewer: the floor list shows every row and place as text, and picking one 
   await expect(list.getByRole('heading', { name: /^Row: spaces / })).toHaveCount(4);
   const first = list.getByRole('heading', { name: /^Row: spaces / }).first();
   await expect(first).toBeVisible();
-  const item = list.getByTestId('list-item').filter({ hasText: /^Space / }).first();
+  const item = list
+    .getByTestId('list-item')
+    .filter({ hasText: /^Space / })
+    .first();
   const name = (await item.locator('span').first().innerText()).trim();
   await item.focus();
   await page.keyboard.press('Enter');
@@ -181,7 +193,9 @@ test.describe('screen reader pass', () => {
     await expect(page.getByTestId('viewer-floor-announce')).toHaveText('Floor 3 shown.');
   });
 
-  test('search results are read out once typing pauses, even with a card open, and say when the list is cut short', async ({ page }) => {
+  test('search results are read out once typing pauses, even with a card open, and say when the list is cut short', async ({
+    page,
+  }) => {
     const { id } = await seedGarage(page, 'Reader Garage');
     await page.goto(`/#/view/${id}`);
     const announce = page.getByTestId('viewer-announce');

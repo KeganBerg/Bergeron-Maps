@@ -9,9 +9,9 @@
 | Editor state | Zustand + Immer | Small, predictable; whole-document snapshots make undo/redo simple and reliable |
 | Browser-only storage | Browser IndexedDB | Used when there is no account ("Try it without an account") and in most tests |
 | Backend | Supabase: Postgres, Auth, row-level security | Authorization enforced in the database, not the UI; free plan today |
-| Hosting | Cloudflare Workers (static files only) | See `docs/HOSTING.md` |
+| Hosting | Cloudflare Workers (static files, plus `/api/*` routes in `worker/`: contact form, access email, Stripe Checkout and its webhook, which open and pause paid accounts, and a daily cron for grace-period reminders, all in `docs/STRIPE.md`) | See `docs/HOSTING.md` |
 | Tests | Vitest (unit), Playwright (browser, desktop + phone), Vitest against real Postgres (database) | |
-| Code style | TypeScript strict mode, ESLint, Prettier | Run in CI; see "Code size and structure" below |
+| Code style | TypeScript strict mode, ESLint, Prettier | Run in CI; see "Code size and structure" below. Prettier skips `src/assets/catalog/` (see `.prettierignore`) |
 
 ## Layout
 
@@ -27,13 +27,19 @@ src/
   viewer/     Phone-first, read-only view with search and directions
   home/       Maps list, new map, recently deleted (browser-only and online)
   cloud/      Online mode: Supabase client, SupabaseRepository, sign-in, team, admin pages
-  ui/         Shared UI pieces: dialogs, fields, icons, brand, motion (useMotion: admin pages ease in/out)
+              (All accounts: AdminPage holds the companies list, AdminCompanyPane one company, AdminTools setup and backups;
+              its search and pane choice are in model/adminAccounts.ts)
+  ui/         Shared UI pieces: dialogs, fields, icons, brand, motion (useMotion: rows and cards that change ease in/out; a page fades in once),
+              MoreMenu (a row's less-used actions), Toast (result notices that fade out), the language picker
+  i18n/       What the viewer, public links and sign-in say, one file per language (docs/LANGUAGES.md)
   errors/     Friendly error messages and optional error reports
 supabase/
   migrations/ The database schema, in order (source of truth)
   tests/      Database tests against a real Postgres
 e2e/          Playwright tests (e2e/online/: online mode against a mock Supabase)
-site/         Marketing site
+site/         Marketing site, and Bergeron Maps University (site/university/: training videos,
+              common questions, help) written by scripts/site-university.mjs from the lesson
+              list in src/model/lessons.json, which the app's "Watch how" links and Help read too
 docs/         Architecture, runbooks, rules
 ```
 
@@ -64,8 +70,10 @@ Every space has a stable id that survives renumbering, so vehicle-location recor
 - `src/cloud/client.ts` turns on online mode when the build has `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (set in `.github/workflows/cloudflare.yml`; the anon key is public by design). Without them, or after "Try it without an account", the app runs in browser-only mode with `IndexedDbRepository`.
 - Sign-in is an emailed one-time link (PKCE). There is no role picker: access comes only from `memberships`, which admins and managers grant by email (`add_member`; invitations become memberships when the person first signs in).
 - Access model: a Bergeron Maps admin (`platform_admins`, set in the SQL editor) creates each customer company and its sites. Each site has a **site link** (`#/site/<id>`) for its managers. The link narrows the view to that site, but grants nothing by itself. Employees join one site with its 6-character code and only see published maps.
+- Map pictures (background images, imported pictures) live in Supabase Storage: public `map-images` bucket, `<company id>/<sha256>.<type>`, uploads limited by policy to the company's owners and managers. Maps keep only the address; map files and backup files carry the pictures inside. Pictures still inside older published copies and saved versions move out on their own, one copy per request, the first time an admin opens All accounts (`runPictureMoveOnce`). See `src/cloud/mapImages.ts`.
 - `SupabaseRepository` implements `MapRepository` against the tables in `supabase/migrations`. Saves are `update … where revision = base`: zero rows means someone else saved first (`ConflictError`). Row-level security enforces company and site separation on every request, so removed people lose access immediately.
-- Public links: a published map marked public opens with no sign-in at `…/app/#/view/<site-link>` (`get_public_site`, `src/cloud/PublicSitePage.tsx`).
+- Public links: a published map marked public opens with no sign-in at `…/app/#/view/<site-link>` (`get_public_site`, `src/cloud/PublicSitePage.tsx`). While it stays open it checks for a new version every minute by asking only for the publish times (`src/cloud/publicSiteRepository.ts`), and downloads the maps again only after a real publish, so a screen left on all day doesn't use up the Supabase data allowance.
+- Page frame (the customer workspace): `AppHeader` (`src/home/HomePage.tsx`) draws the top bar across the window and the side bar, `WorkspaceNav` (`src/ui/Workspace.tsx`): the sections from `model/workspace.ts` (Maps, Sites & people, All accounts), then Training (Bergeron Maps University, new tab) and Help and support (`ui/Help.tsx`, opened anywhere with `openHelp()`) at its foot. The map editor opens inside the same frame: `EditorPage` takes the sections and shows them as a narrow icon rail (`WorkspaceRail`) from 1024px wide, saving the map before it leaves. From 1024px wide they are a side bar and the page scrolls on its own beside it, like the map editor; narrower, they are tabs under the top bar. Pages with no sections (sign-in, public site, My Locations) keep one centred column. All accounts is a list and detail page: the companies list on the left, the chosen company or admin tool on the right, chosen by the link (`#/admin?company=<id>`, `#/admin?tool=backups`); under 900px it shows one pane at a time. Switching sections keeps the frame in place (a page's code loading shows the frame with an empty page area) and fades the page in once; Maps, Sites & people and All accounts remember what they last showed for this visit, so going back draws at once and refreshes quietly.
 - Not yet built: live push updates (viewers refresh to get a newer publish), and a scheduled trash purge (`purge_expired_trash` exists; it needs a Supabase cron job).
 
 ## Database changes

@@ -68,39 +68,52 @@ export function roadJoints(pieces: RoadPiece[]): RoadJoint[] {
       const q = pieces[j];
       if (Math.abs(p.width - q.width) > 0.2 * Math.max(p.width, q.width)) continue;
       const w = Math.min(p.width, q.width);
-      p.ends.forEach((e, ea) => q.ends.forEach((f, eb) => {
-        const cross = e.out[0] * f.out[1] - e.out[1] * f.out[0];
-        const dot = e.out[0] * f.out[0] + e.out[1] * f.out[1];
-        const [ax, ay] = midOf(e), [bx, by] = midOf(f);
-        // Nearly lined up, placed by eye: a road running on into the next piece a few
-        // degrees or pixels off (a tilted road into a curve, say). Joined as one
-        // road whose centre line eases across, instead of a junction with a stop bar.
-        // Straight pieces exactly in line are handled elsewhere (their lines are lined up).
-        if (dot < -NEAR_LINED_UP && !(Math.abs(cross) < 0.05 && p.axis && q.axis)) {
-          const gap = Math.hypot(bx - ax, by - ay);
-          if (gap > w * 0.4) return;
-          const c: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
-          const sa = (c[0] - ax) * e.out[0] + (c[1] - ay) * e.out[1];
-          const sb = (c[0] - bx) * f.out[0] + (c[1] - by) * f.out[1];
-          found.push({ a: i, ea, b: j, eb, c, sa, sb, near: true, d: gap });
-          return;
-        }
-        // Lined up (one road carrying straight on) is handled elsewhere; side by side or a T is not a bend.
-        if (Math.abs(cross) < 0.05 || dot > -0.17) return;
-        if (Math.hypot(bx - ax, by - ay) > w) return;
-        // a + sa·outA = b + sb·outB
-        const sa = ((bx - ax) * f.out[1] - (by - ay) * f.out[0]) / cross;
-        const sb = ((bx - ax) * e.out[1] - (by - ay) * e.out[0]) / cross;
-        if (Math.abs(sa) > 0.75 * w || Math.abs(sb) > 0.75 * w) return;
-        found.push({ a: i, ea, b: j, eb, c: [ax + e.out[0] * sa, ay + e.out[1] * sa], sa, sb, d: Math.hypot(bx - ax, by - ay) });
-      }));
+      p.ends.forEach((e, ea) =>
+        q.ends.forEach((f, eb) => {
+          const cross = e.out[0] * f.out[1] - e.out[1] * f.out[0];
+          const dot = e.out[0] * f.out[0] + e.out[1] * f.out[1];
+          const [ax, ay] = midOf(e),
+            [bx, by] = midOf(f);
+          // Nearly lined up, placed by eye: a road running on into the next piece a few
+          // degrees or pixels off (a tilted road into a curve, say). Joined as one
+          // road whose centre line eases across, instead of a junction with a stop bar.
+          // Straight pieces exactly in line are handled elsewhere (their lines are lined up).
+          if (dot < -NEAR_LINED_UP && !(Math.abs(cross) < 0.05 && p.axis && q.axis)) {
+            const gap = Math.hypot(bx - ax, by - ay);
+            if (gap > w * 0.4) return;
+            const c: [number, number] = [(ax + bx) / 2, (ay + by) / 2];
+            const sa = (c[0] - ax) * e.out[0] + (c[1] - ay) * e.out[1];
+            const sb = (c[0] - bx) * f.out[0] + (c[1] - by) * f.out[1];
+            found.push({ a: i, ea, b: j, eb, c, sa, sb, near: true, d: gap });
+            return;
+          }
+          // Lined up (one road carrying straight on) is handled elsewhere; side by side or a T is not a bend.
+          if (Math.abs(cross) < 0.05 || dot > -0.17) return;
+          if (Math.hypot(bx - ax, by - ay) > w) return;
+          // a + sa*outA = b + sb*outB
+          const sa = ((bx - ax) * f.out[1] - (by - ay) * f.out[0]) / cross;
+          const sb = ((bx - ax) * e.out[1] - (by - ay) * e.out[0]) / cross;
+          if (Math.abs(sa) > 0.75 * w || Math.abs(sb) > 0.75 * w) return;
+          found.push({
+            a: i,
+            ea,
+            b: j,
+            eb,
+            c: [ax + e.out[0] * sa, ay + e.out[1] * sa],
+            sa,
+            sb,
+            d: Math.hypot(bx - ax, by - ay),
+          });
+        }),
+      );
     }
   });
   found.sort((x, y) => x.d - y.d);
   const used = new Set<string>();
   const out: RoadJoint[] = [];
   for (const { d: _d, ...j } of found) {
-    const ka = endKey(j.a, j.ea), kb = endKey(j.b, j.eb);
+    const ka = endKey(j.a, j.ea),
+      kb = endKey(j.b, j.eb);
     if (used.has(ka) || used.has(kb)) continue;
     used.add(ka);
     used.add(kb);
@@ -113,11 +126,13 @@ export function roadJoints(pieces: RoadPiece[]): RoadJoint[] {
 const NEAR_LINED_UP = 0.978;
 
 /** The ends taking part in a bend, as "piece:end" keys. */
-export const jointEnds = (joints: RoadJoint[]) => new Set(joints.flatMap((j) => [endKey(j.a, j.ea), endKey(j.b, j.eb)]));
+export const jointEnds = (joints: RoadJoint[]) =>
+  new Set(joints.flatMap((j) => [endKey(j.a, j.ea), endKey(j.b, j.eb)]));
 
 function disk(c: [number, number], r: number, steps = 40): Ring {
   const out: Ring = [];
-  for (let i = 0; i < steps; i++) out.push(c[0] + Math.cos((i / steps) * Math.PI * 2) * r, c[1] + Math.sin((i / steps) * Math.PI * 2) * r);
+  for (let i = 0; i < steps; i++)
+    out.push(c[0] + Math.cos((i / steps) * Math.PI * 2) * r, c[1] + Math.sin((i / steps) * Math.PI * 2) * r);
   return out;
 }
 
@@ -128,7 +143,8 @@ function spinePoint(p: RoadPiece, e: RoadEnd, back: number): { p: [number, numbe
     const c = cutLine(line, e, back);
     const n = c.pts.length;
     if (n >= 2) {
-      const a = c.pts[n - 2], b = c.pts[n - 1];
+      const a = c.pts[n - 2],
+        b = c.pts[n - 1];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len > 1e-6) return { p: b, t: [(b[0] - a[0]) / len, (b[1] - a[1]) / len] };
     }
@@ -147,18 +163,24 @@ const SEAM_REACH = 1;
  * width easing from A's to B's.
  */
 export function seam(pieces: RoadPiece[], j: RoadJoint) {
-  const pa = pieces[j.a], pb = pieces[j.b];
-  const ea = pa.ends[j.ea], eb = pb.ends[j.eb];
+  const pa = pieces[j.a],
+    pb = pieces[j.b];
+  const ea = pa.ends[j.ea],
+    eb = pb.ends[j.eb];
   const reach = Math.min(pa.width, pb.width) * SEAM_REACH;
-  const backA = Math.max(1, reach - j.sa), backB = Math.max(1, reach - j.sb);
-  const A = spinePoint(pa, ea, backA), B = spinePoint(pb, eb, backB);
+  const backA = Math.max(1, reach - j.sa),
+    backB = Math.max(1, reach - j.sb);
+  const A = spinePoint(pa, ea, backA),
+    B = spinePoint(pb, eb, backB);
   const k = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1]) / 3;
-  const c1 = [A.p[0] + A.t[0] * k, A.p[1] + A.t[1] * k], c2 = [B.p[0] + B.t[0] * k, B.p[1] + B.t[1] * k];
+  const c1 = [A.p[0] + A.t[0] * k, A.p[1] + A.t[1] * k],
+    c2 = [B.p[0] + B.t[0] * k, B.p[1] + B.t[1] * k];
   const N = 24;
   const line: [number, number][] = [];
   const band: { l: number[]; r: number[] } = { l: [], r: [] };
   for (let i = 0; i <= N; i++) {
-    const t = i / N, u = 1 - t;
+    const t = i / N,
+      u = 1 - t;
     const x = u * u * u * A.p[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * B.p[0];
     const y = u * u * u * A.p[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * B.p[1];
     let dx = 3 * u * u * (c1[0] - A.p[0]) + 6 * u * t * (c2[0] - c1[0]) + 3 * t * t * (B.p[0] - c2[0]);
@@ -189,8 +211,10 @@ export function jointShapes(pieces: RoadPiece[], joints: RoadJoint[]): { fill: R
   const fill: Ring[][] = pieces.map(() => []);
   const trim: Ring[] = [];
   for (const j of joints) {
-    const pa = pieces[j.a], pb = pieces[j.b];
-    const ea = pa.ends[j.ea], eb = pb.ends[j.eb];
+    const pa = pieces[j.a],
+      pb = pieces[j.b];
+    const ea = pa.ends[j.ea],
+      eb = pb.ends[j.eb];
     if (j.near) {
       // A road running on a few degrees or pixels off: both ends are cut back
       // and replaced by one band that eases from one piece into the other, so the
@@ -243,11 +267,27 @@ export function pointOnEnd(e: RoadEnd, t: number): [number, number] {
 export function swath(e: RoadEnd, s0: number, s1: number): Ring {
   const [x1, y1, x2, y2] = e.seg;
   const [nx, ny] = e.out;
-  return [x1 + nx * s0, y1 + ny * s0, x2 + nx * s0, y2 + ny * s0, x2 + nx * s1, y2 + ny * s1, x1 + nx * s1, y1 + ny * s1];
+  return [
+    x1 + nx * s0,
+    y1 + ny * s0,
+    x2 + nx * s0,
+    y2 + ny * s0,
+    x2 + nx * s1,
+    y2 + ny * s1,
+    x1 + nx * s1,
+    y1 + ny * s1,
+  ];
 }
 
 /** Distance along the ray from (x, y) in direction d to the first point inside / outside `bodies`. */
-export function march(bodies: Ring[][], x: number, y: number, d: [number, number], max: number, until: 'in' | 'out'): number | null {
+export function march(
+  bodies: Ring[][],
+  x: number,
+  y: number,
+  d: [number, number],
+  max: number,
+  until: 'in' | 'out',
+): number | null {
   for (let s = 0.5; s <= max; s += ALONG_STEP) {
     const inside = inAny(bodies, x + d[0] * s, y + d[1] * s);
     if ((until === 'in') === inside) return s;
@@ -259,7 +299,8 @@ export function march(bodies: Ring[][], x: number, y: number, d: [number, number
 export function matchedEnd(e: RoadEnd, others: RoadPiece[]): boolean {
   const near = (px: number, py: number, s: number[]) => {
     const [x1, y1, x2, y2] = s;
-    const dx = x2 - x1, dy = y2 - y1;
+    const dx = x2 - x1,
+      dy = y2 - y1;
     const l2 = dx * dx + dy * dy || 1;
     const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) <= END_MATCH;
@@ -268,7 +309,11 @@ export function matchedEnd(e: RoadEnd, others: RoadPiece[]): boolean {
     o.ends.some((f) => {
       const parallel = Math.abs(e.out[0] * f.out[1] - e.out[1] * f.out[0]) < 0.1;
       // One end lies along the other (same width, or a road narrowing into a lane).
-      return parallel && ((near(f.seg[0], f.seg[1], e.seg) && near(f.seg[2], f.seg[3], e.seg)) || (near(e.seg[0], e.seg[1], f.seg) && near(e.seg[2], e.seg[3], f.seg)));
+      return (
+        parallel &&
+        ((near(f.seg[0], f.seg[1], e.seg) && near(f.seg[2], f.seg[3], e.seg)) ||
+          (near(e.seg[0], e.seg[1], f.seg) && near(e.seg[2], e.seg[3], f.seg)))
+      );
     }),
   );
 }
@@ -299,7 +344,8 @@ export function roadExtensions(pieces: RoadPiece[], joined: Set<string> = new Se
       if (close * 2 < hits.length || far <= 1) continue;
       // Each part of the end reaches just as far as the road in front of it, so
       // an end meeting a road at a slant fills the gap without poking out past it.
-      const back: number[] = [], front: number[] = [];
+      const back: number[] = [],
+        front: number[] = [];
       RAYS.forEach((t, r) => {
         const [x, y] = pointOnEnd(e, t);
         back.push(x - e.out[0] * 0.5, y - e.out[1] * 0.5);
@@ -311,7 +357,6 @@ export function roadExtensions(pieces: RoadPiece[], joined: Set<string> = new Se
     return extra;
   });
 }
-
 
 /** Where rays start across an end (fractions of its length), out to its very edges. */
 export const RAYS = [0.01, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99];
@@ -328,16 +373,20 @@ export function rayHits(e: RoadEnd, bodies: Ring[][], reach: number): number[] |
   return out;
 }
 
-
 /** Distance from (x, y) to a polyline's first / last point. */
-const nearStart = (l: number[], x: number, y: number) => Math.hypot(l[0] - x, l[1] - y) <= Math.hypot(l[l.length - 2] - x, l[l.length - 1] - y);
+const nearStart = (l: number[], x: number, y: number) =>
+  Math.hypot(l[0] - x, l[1] - y) <= Math.hypot(l[l.length - 2] - x, l[l.length - 1] - y);
 
 /**
  * Polyline `l` cut `back` px (along the line) before its end nearest end `e`.
  * Returns the points running towards that end, finishing at the cut point `p`,
  * and whether that end is the line's start.
  */
-export function cutLine(l: number[], e: RoadEnd, back: number): { pts: [number, number][]; p: [number, number]; atStart: boolean } {
+export function cutLine(
+  l: number[],
+  e: RoadEnd,
+  back: number,
+): { pts: [number, number][]; p: [number, number]; atStart: boolean } {
   const [mx, my] = midOf(e);
   const atStart = nearStart(l, mx, my);
   const pts: [number, number][] = [];
@@ -345,7 +394,8 @@ export function cutLine(l: number[], e: RoadEnd, back: number): { pts: [number, 
   if (atStart) pts.reverse();
   let left = Math.max(0, back);
   while (pts.length > 1) {
-    const a = pts[pts.length - 1], b = pts[pts.length - 2];
+    const a = pts[pts.length - 1],
+      b = pts[pts.length - 2];
     const seg = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (seg >= left) {
       const t = seg > 1e-9 ? left / seg : 0;

@@ -16,12 +16,31 @@ const layerOf = (f: Floor, role: string) => f.layers.find((l) => l.role === role
 const K = 2.25;
 
 /** An asset from its box (x1, y1)-(x2, y2) in screenshot px. */
-function box(f: Floor, key: string, x1: number, y1: number, x2: number, y2: number, name: string, o: Partial<AssetObject> = {}) {
+function box(
+  f: Floor,
+  key: string,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  name: string,
+  o: Partial<AssetObject> = {},
+) {
   const def = ASSET_BY_KEY[key];
   if (!def) throw new Error('No asset ' + key);
   const a: AssetObject = {
-    id: newId('as'), kind: 'asset', assetKey: key, layerId: layerOf(f, def.layer),
-    x: ((x1 + x2) / 2) * K, y: ((y1 + y2) / 2) * K, width: (x2 - x1) * K, height: (y2 - y1) * K, rotation: 0, name, label: name, ...o,
+    id: newId('as'),
+    kind: 'asset',
+    assetKey: key,
+    layerId: layerOf(f, def.layer),
+    x: ((x1 + x2) / 2) * K,
+    y: ((y1 + y2) / 2) * K,
+    width: (x2 - x1) * K,
+    height: (y2 - y1) * K,
+    rotation: 0,
+    name,
+    label: name,
+    ...o,
   };
   f.objects.push(a);
   return a;

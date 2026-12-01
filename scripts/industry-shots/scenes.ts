@@ -1,7 +1,7 @@
 /**
  * Sample maps for the industry pages on bergeronmaps.com, built from the app's
- * own library and row numbering. scripts/industry-shots/shoot.mjs loads this in
- * the running app, saves each map, and screenshots the real editor and viewer.
+ * own library and row numbering. scripts/industry-shots/clips.mjs loads this in
+ * the running app, saves each map, and records the real editor and viewer.
  * Sample sites only: no client names.
  */
 import { ASSET_BY_KEY } from '../../src/assets/library';
@@ -15,14 +15,49 @@ const layerOf = (f: Floor, role: string) => f.layers.find((l) => l.role === role
 function put(f: Floor, key: string, x: number, y: number, name: string, o: Partial<AssetObject> = {}) {
   const def = ASSET_BY_KEY[key];
   if (!def) throw new Error('No asset ' + key);
-  const a: AssetObject = { id: newId('as'), kind: 'asset', assetKey: key, layerId: layerOf(f, def.layer), x, y, width: def.width, height: def.height, rotation: 0, name, ...o };
+  const a: AssetObject = {
+    id: newId('as'),
+    kind: 'asset',
+    assetKey: key,
+    layerId: layerOf(f, def.layer),
+    x,
+    y,
+    width: def.width,
+    height: def.height,
+    rotation: 0,
+    name,
+    ...o,
+  };
   f.objects.push(a);
   return a;
 }
 
 /** A numbered row: (x, y) is the centre of its first space. */
-function row(f: Floor, prefix: string, count: number, x: number, y: number, o: { start?: number; rotation?: number; variant?: SpaceVariant; depth?: number; width?: number; digits?: number } = {}) {
-  const spec: RowSpec = { ...DEFAULT_ROW, id: newId('row'), count, prefix, start: o.start ?? 1, digits: o.digits ?? 1, spaceDepth: o.depth ?? DEFAULT_ROW.spaceDepth, spaceWidth: o.width ?? DEFAULT_ROW.spaceWidth };
+function row(
+  f: Floor,
+  prefix: string,
+  count: number,
+  x: number,
+  y: number,
+  o: {
+    start?: number;
+    rotation?: number;
+    variant?: SpaceVariant;
+    depth?: number;
+    width?: number;
+    digits?: number;
+  } = {},
+) {
+  const spec: RowSpec = {
+    ...DEFAULT_ROW,
+    id: newId('row'),
+    count,
+    prefix,
+    start: o.start ?? 1,
+    digits: o.digits ?? 1,
+    spaceDepth: o.depth ?? DEFAULT_ROW.spaceDepth,
+    spaceWidth: o.width ?? DEFAULT_ROW.spaceWidth,
+  };
   f.rows[spec.id] = spec;
   const sp = buildRowSpaces(spec, { x, y, rotation: o.rotation ?? 0 }, layerOf(f, 'spaces'));
   if (o.variant) sp.forEach((s) => (s.variant = o.variant));
@@ -40,7 +75,19 @@ const zone = (f: Floor, key: string, x: number, y: number, w: number, h: number,
   put(f, key, x + w / 2, y + h / 2, label, { width: w, height: h, label: shown ? label : '' });
 
 function text(f: Floor, x: number, y: number, t: string, size = 26, color = '#0b2545') {
-  const o: TextObject = { id: newId('tx'), kind: 'text', layerId: layerOf(f, 'labels'), x, y, width: t.length * size * 0.8, height: size * 1.3, rotation: 0, text: t, fontSize: size, color };
+  const o: TextObject = {
+    id: newId('tx'),
+    kind: 'text',
+    layerId: layerOf(f, 'labels'),
+    x,
+    y,
+    width: t.length * size * 0.8,
+    height: size * 1.3,
+    rotation: 0,
+    text: t,
+    fontSize: size,
+    color,
+  };
   f.objects.push(o);
 }
 
@@ -54,7 +101,8 @@ function doc(name: string, floors: string[]): MapDocument {
 export function dealership(): MapDocument {
   const d = doc('Sample Dealership', ['Main lot']);
   const f = d.floors[0];
-  const W = 45, D = 90;
+  const W = 45,
+    D = 90;
   road(f, -200, -70, 1640, -70, 'Frontage road');
   road(f, -60, -70, -60, 900, 'Lot drive');
   road(f, 40, 300, 1000, 300, 'Inventory lane');
@@ -66,13 +114,13 @@ export function dealership(): MapDocument {
   zone(f, 'inventory-section', 20, 370, 670, 210, 'Used inventory', false);
   row(f, 'U', 14, 40 + W / 2, 380 + D / 2);
   row(f, 'U', 14, 40 + W / 2, 380 + D + D / 2, { start: 15 });
-  text(f, 355, 15, 'NEW INVENTORY', 20);
-  text(f, 355, 355, 'USED INVENTORY', 20);
-  text(f, 1300, 316, 'CUSTOMER PARKING', 18);
-  text(f, 1250, 458, 'SERVICE', 18);
-  text(f, 560, 745, 'OVERFLOW', 18);
+  text(f, 355, 15, 'New inventory', 20);
+  text(f, 355, 355, 'Used inventory', 20);
+  text(f, 1300, 316, 'Customer parking', 18);
+  text(f, 1250, 458, 'Service', 18);
+  text(f, 560, 745, 'Overflow', 18);
   put(f, 'new-inventory-sign', 730, 70, 'New inventory sign');
-  put(f, 'used-inventory-sign', 730, 420, 'Used inventory sign');
+  // The used inventory sign (730, 420) is added in the clip (clips.mjs).
   // Showroom, customer parking and the service drive.
   put(f, 'dealership-building', 1290, 150, 'Showroom', { width: 440, height: 250, label: 'Showroom' });
   zone(f, 'customer-service-zone', 1050, 330, 500, 120, 'Customer parking', false);
@@ -114,6 +162,8 @@ export function warehouse(): MapDocument {
   put(f, 'restroom', 960, 830, 'Restrooms');
   put(f, 'fire-extinguisher', 60, 120, 'Fire extinguisher');
   put(f, 'emergency-exit', -50, 500, 'Emergency exit');
+  put(f, 'staff-entrance', -50, 300, 'Entrance');
+  // The first aid station (60, 300) is added in the clip (clips.mjs).
   return d;
 }
 
@@ -121,7 +171,8 @@ export function warehouse(): MapDocument {
 export function school(): MapDocument {
   const d = doc('Sample High School', ['Campus']);
   const f = d.floors[0];
-  const W = 45, D = 90;
+  const W = 45,
+    D = 90;
   road(f, -260, -80, 1700, -80, 'Main street');
   road(f, -120, -80, -120, 980, 'Campus drive');
   road(f, -120, 980, 1100, 980, 'Bus loop', 110);
@@ -145,11 +196,11 @@ export function school(): MapDocument {
   row(f, 'S', 11, 580 + W / 2, 715 + D + D / 2, { start: 12 });
   put(f, 'student-dropoff', 160, 900, 'Student drop-off', { width: 300, height: 90, label: 'Drop-off' });
   put(f, 'bus-loading', 160, 1080, 'Bus loading', { width: 300, height: 90, label: 'Bus loading' });
-  text(f, 50, 25, 'VISITOR', 18);
-  text(f, 50, 345, 'FACULTY', 18);
-  text(f, 820, 685, 'STUDENT PARKING', 18);
+  text(f, 50, 25, 'Visitor', 18);
+  text(f, 50, 345, 'Faculty', 18);
+  text(f, 820, 685, 'Student parking', 18);
   put(f, 'school-bus', 520, 1080, 'Bus 1', { rotation: 90 });
-  put(f, 'aed', 960, 300, 'AED');
+  // The AED (960, 300) is added in the clip (clips.mjs).
   put(f, 'emergency-access-point', 1450, 520, 'Emergency access');
   return d;
 }
@@ -174,7 +225,7 @@ export function valet(): MapDocument {
     if (i === 0) {
       put(f, 'entrance', -55, 740, 'Entrance', { rotation: 180 });
       put(f, 'valet-booth', 120, 770, 'Valet booth', { label: 'Valet booth' });
-      put(f, 'key-box', 260, 770, 'Key box', { label: 'Key box' });
+      // The key box (260, 770) is added in the clip (clips.mjs).
       put(f, 'valet-pickup', 640, 770, 'Guest pickup', { width: 260, height: 90, label: 'Guest pickup' });
     }
   });
@@ -186,7 +237,9 @@ export function office(): MapDocument {
   const d = doc('Sample Office Building', ['Floor 2']);
   const f = d.floors[0];
   put(f, 'outer-walls', 600, 340, 'Building', { width: 1300, height: 760 });
-  ['201', '202', '203', '204'].forEach((n, i) => put(f, 'private-office', 80 + i * 180, 90, 'Office ' + n, { width: 170, height: 170, label: n }));
+  ['201', '202', '203', '204'].forEach((n, i) =>
+    put(f, 'private-office', 80 + i * 180, 90, 'Office ' + n, { width: 170, height: 170, label: n }),
+  );
   put(f, 'conference-room', 860, 100, 'Conference room', { width: 300, height: 190, label: 'Conference room' });
   put(f, 'copy-room', 1130, 100, 'Copy room', { width: 200, height: 190, label: 'Copy room' });
   put(f, 'open-office', 360, 460, 'Sales', { width: 640, height: 300, label: 'Sales' });

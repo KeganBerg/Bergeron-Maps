@@ -6,15 +6,25 @@ import { seedGarage, findSpace } from './directions-shared';
 const garage = (page: Page) => seedGarage(page, 'Viewer Audit Garage');
 
 async function objectId(page: Page, mapId: string, floor: number, test: string) {
-  return page.evaluate(async ([id, f, t]) => {
-    const { repository } = await import('/src/storage/indexedDbRepository.ts');
-    const d = (await repository.getMap(id as string))!;
-    return d.floors[f as number].objects.find((o) => new RegExp(t as string).test(o.kind === 'asset' ? o.assetKey : ''))!.id;
-  }, [mapId, floor, test] as const);
+  return page.evaluate(
+    async ([id, f, t]) => {
+      const { repository } = await import('/src/storage/indexedDbRepository.ts');
+      const d = (await repository.getMap(id as string))!;
+      return d.floors[f as number].objects.find((o) =>
+        new RegExp(t as string).test(o.kind === 'asset' ? o.assetKey : ''),
+      )!.id;
+    },
+    [mapId, floor, test] as const,
+  );
 }
 
 const hereMarkers = (page: Page) =>
-  page.evaluate(() => (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva.stages[0].find('.here-marker').length);
+  page.evaluate(
+    () =>
+      (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva.stages[0].find(
+        '.here-marker',
+      ).length,
+  );
 
 test('a QR link opens on the floor of the sign and says "You are here"', async ({ page }) => {
   const { id } = await garage(page);
@@ -60,17 +70,23 @@ test('Escape backs out of tap mode, directions and the card, one step at a time'
   await expect(page.getByTestId('info-card')).toHaveCount(0);
 });
 
-test('Refresh drops the card of a space the manager removed, and redraws the route on the new map', async ({ page }) => {
+test('Refresh drops the card of a space the manager removed, and redraws the route on the new map', async ({
+  page,
+}) => {
   const { id } = await garage(page);
   await page.goto(`/#/view/${id}`);
   await findSpace(page, '1B5');
-  const removeAndPublish = (label: string) => page.evaluate(async ([mid, l]) => {
-    const { repository } = await import('/src/storage/indexedDbRepository.ts');
-    const d = (await repository.getMap(mid))!;
-    for (const f of d.floors) f.objects = f.objects.filter((o) => !(o.kind === 'space' && o.label === l));
-    await repository.saveMap(d, d.revision);
-    await repository.publishMap(mid);
-  }, [id, label] as const);
+  const removeAndPublish = (label: string) =>
+    page.evaluate(
+      async ([mid, l]) => {
+        const { repository } = await import('/src/storage/indexedDbRepository.ts');
+        const d = (await repository.getMap(mid))!;
+        for (const f of d.floors) f.objects = f.objects.filter((o) => !(o.kind === 'space' && o.label === l));
+        await repository.saveMap(d, d.revision);
+        await repository.publishMap(mid);
+      },
+      [id, label] as const,
+    );
   await removeAndPublish('1B5');
   await page.getByLabel('Refresh map').click();
   await expect(page.getByTestId('info-card')).toHaveCount(0);
@@ -103,7 +119,9 @@ test('a newly published version shows up by itself when someone comes back to th
   await expect(page.getByTestId('info-card')).toContainText('1B5');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByTestId('info-card')).toHaveCount(0);
-  await expect(page.getByTestId('viewer-floor-announce')).toHaveText('The map was updated to the latest published version.');
+  await expect(page.getByTestId('viewer-floor-announce')).toHaveText(
+    'The map was updated to the latest published version.',
+  );
   // Coming back again with nothing new published doesn't reload or announce anything.
   await page.waitForTimeout(2600);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

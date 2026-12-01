@@ -5,15 +5,22 @@ const SHOTS = process.env.SIDE_VIEW_SHOTS;
 
 async function seed(page: Page, floors: number, names?: string[]) {
   await page.goto('/');
-  return page.evaluate(async ({ floors, names }) => {
-    const { createQuickLot } = await import('/src/model/quickLot.ts');
-    const { repository } = await import('/src/storage/indexedDbRepository.ts');
-    const doc = createQuickLot('Side Garage', { floors, rows: 2, spacesPerRow: 8, accessible: 0 });
-    if (names) doc.floors.forEach((f, i) => { f.name = names[i] ?? f.name; });
-    await repository.createMap(doc);
-    await repository.publishMap(doc.id);
-    return doc.id;
-  }, { floors, names });
+  return page.evaluate(
+    async ({ floors, names }) => {
+      const { createQuickLot } = await import('/src/model/quickLot.ts');
+      const { repository } = await import('/src/storage/indexedDbRepository.ts');
+      const doc = createQuickLot('Side Garage', { floors, rows: 2, spacesPerRow: 8, accessible: 0 });
+      if (names)
+        doc.floors.forEach((f, i) => {
+          f.name = names[i] ?? f.name;
+        });
+      // Its own site each time: a site has only one live map.
+      await repository.createMap(doc, `Side Garage ${floors}`);
+      await repository.publishMap(doc.id);
+      return doc.id;
+    },
+    { floors, names },
+  );
 }
 
 test('the side view stacks every floor, marks the space found, and opens a floor when tapped', async ({ page }) => {
@@ -29,7 +36,7 @@ test('the side view stacks every floor, marks the space found, and opens a floor
   const names = await sheet.locator('.sv-floor text').allTextContents();
   expect(names).toEqual(['Floor 1', 'Floor 2', 'Floor 3']);
   await expect(sheet.getByRole('button', { name: /Open Floor 3, shown now/ })).toBeVisible();
-  await expect(page.getByTestId('sv-callout')).toHaveText(/^3C9 · Floor 3/);
+  await expect(page.getByTestId('sv-callout')).toHaveText(/^3C9, Floor 3/);
   await expect(page.getByTestId('side-view-key')).toContainText(/Ramp|Stairs|Elevator/);
   // The space card waits behind the side view.
   await expect(page.getByTestId('info-card')).toHaveCount(0);
@@ -46,7 +53,10 @@ test('the side view stacks every floor, marks the space found, and opens a floor
   await expect(page.getByTestId('side-view')).toHaveCount(0);
   await expect(page.getByTestId('side-view-toggle')).toBeFocused();
   await page.getByTestId('side-view-toggle').click();
-  await page.getByTestId('side-view').getByRole('button', { name: /Open Floor 2/ }).focus();
+  await page
+    .getByTestId('side-view')
+    .getByRole('button', { name: /Open Floor 2/ })
+    .focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('viewer-floor-Floor 2')).toHaveAttribute('aria-pressed', 'true');
 });
@@ -68,7 +78,10 @@ test('the side view draws the route across floors while directions are up', asyn
   await expect(page.getByTestId('route-step')).toHaveCount(3);
   // Opening a floor from the side view keeps the route.
   await page.getByTestId('side-view-toggle').click();
-  await page.getByTestId('side-view').getByRole('button', { name: /Open Floor 3/ }).click();
+  await page
+    .getByTestId('side-view')
+    .getByRole('button', { name: /Open Floor 3/ })
+    .click();
   await expect(page.getByTestId('viewer-floor-Floor 3')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('route-step')).toHaveCount(3);
 });
@@ -79,7 +92,20 @@ test('one floor has no side view; many floors and basements still fit', async ({
   await expect(page.getByTestId('viewer-search')).toBeVisible();
   await expect(page.getByTestId('side-view-toggle')).toHaveCount(0);
 
-  const names = ['Ground', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Level 7', 'Level 8', 'Level 9', 'Roof', 'B1', 'B2'];
+  const names = [
+    'Ground',
+    'Level 2',
+    'Level 3',
+    'Level 4',
+    'Level 5',
+    'Level 6',
+    'Level 7',
+    'Level 8',
+    'Level 9',
+    'Roof',
+    'B1',
+    'B2',
+  ];
   const many = await seed(page, 12, names);
   await page.goto(`/#/view/${many}`);
   await page.getByTestId('side-view-toggle').click();

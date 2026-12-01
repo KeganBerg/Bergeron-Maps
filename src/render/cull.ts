@@ -34,13 +34,26 @@ export function visibleArea(container: Konva.Node, canvas: Canvas, top?: Konva.N
   const el = (canvas as unknown as { _canvas?: HTMLCanvasElement })._canvas;
   if (!ctx || !el || typeof ctx.getTransform !== 'function' || typeof DOMMatrix !== 'function') return null;
   const [a, b, c, d, e, f] = container.getAbsoluteTransform(top).getMatrix();
-  const toLocal = ctx.getTransform().multiply(new DOMMatrix([a, b, c, d, e, f])).inverse();
+  const toLocal = ctx
+    .getTransform()
+    .multiply(new DOMMatrix([a, b, c, d, e, f]))
+    .inverse();
   if (!Number.isFinite(toLocal.a + toLocal.b + toLocal.c + toLocal.d + toLocal.e + toLocal.f)) return null;
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-  for (const [px, py] of [[-PAD, -PAD], [el.width + PAD, -PAD], [-PAD, el.height + PAD], [el.width + PAD, el.height + PAD]]) {
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
+  for (const [px, py] of [
+    [-PAD, -PAD],
+    [el.width + PAD, -PAD],
+    [-PAD, el.height + PAD],
+    [el.width + PAD, el.height + PAD],
+  ]) {
     const p = toLocal.transformPoint(new DOMPoint(px, py));
-    x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y);
-    x2 = Math.max(x2, p.x); y2 = Math.max(y2, p.y);
+    x1 = Math.min(x1, p.x);
+    y1 = Math.min(y1, p.y);
+    x2 = Math.max(x2, p.x);
+    y2 = Math.max(y2, p.y);
   }
   return { x1, y1, x2, y2 };
 }
@@ -57,13 +70,15 @@ function reach(node: Konva.Node, obj: MapObject): number {
   return reaches.get(node)!.r;
 }
 
-const near = (x: number, y: number, r: number, v: Rect) => x + r >= v.x1 && x - r <= v.x2 && y + r >= v.y1 && y - r <= v.y2;
+const near = (x: number, y: number, r: number, v: Rect) =>
+  x + r >= v.x1 && x - r <= v.x2 && y + r >= v.y1 && y - r <= v.y2;
 
 export function onScreen(node: Konva.Node, byId: Map<string, MapObject>, v: Rect): boolean {
   const id = node.attrs.id as string | undefined;
   const obj = id ? byId.get(id) : undefined;
   if (!obj) return true;
-  const x = node.x(), y = node.y();
+  const x = node.x(),
+    y = node.y();
   const s = Math.max(Math.abs(node.scaleX()), Math.abs(node.scaleY()), 1);
   // Quick yes: the object's own box touches the area.
   if (near(x, y, (Math.hypot(obj.width, obj.height) / 2) * s, v)) return true;
