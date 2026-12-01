@@ -50,11 +50,27 @@ export const rowPrefix = (floorIndex: number, row: number, floors: number) =>
 
 const layerFor = (floor: Floor, role: LayerRole) => floor.layers.find((l) => l.role === role)!.id;
 
-function asset(floor: Floor, key: string, x: number, y: number, name: string, extra: Partial<AssetObject> = {}): AssetObject {
+function asset(
+  floor: Floor,
+  key: string,
+  x: number,
+  y: number,
+  name: string,
+  extra: Partial<AssetObject> = {},
+): AssetObject {
   const def = ASSET_BY_KEY[key];
   return {
-    id: newId('as'), kind: 'asset', assetKey: key, layerId: layerFor(floor, def.layer),
-    x, y, width: def.width, height: def.height, rotation: 0, name, ...extra,
+    id: newId('as'),
+    kind: 'asset',
+    assetKey: key,
+    layerId: layerFor(floor, def.layer),
+    x,
+    y,
+    width: def.width,
+    height: def.height,
+    rotation: 0,
+    name,
+    ...extra,
   };
 }
 
@@ -72,7 +88,12 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
   let lane = 0;
   const lanes: AssetObject[] = [];
   for (let r = 0; r < spec.rows; r++) {
-    const row: RowSpec = { ...DEFAULT_ROW, id: newId('row'), count: spec.spacesPerRow, prefix: rowPrefix(index, r, spec.floors) };
+    const row: RowSpec = {
+      ...DEFAULT_ROW,
+      id: newId('row'),
+      count: spec.spacesPerRow,
+      prefix: rowPrefix(index, r, spec.floors),
+    };
     floor.rows[row.id] = row;
     const spaces = buildRowSpaces(row, { x: w / 2, y: y + d / 2, rotation: 0 }, spacesLayer);
     if (index === 0 && r === 0) spaces.slice(0, spec.accessible).forEach((s) => (s.accessible = true));
@@ -80,14 +101,22 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
     y += d;
     // Rows A, C, E… face a lane below them; B, D, F… face the lane above.
     if (r % 2 === 0) {
-      lanes.push(asset(floor, 'road', rowLength / 2, y + LANE / 2, `Drive lane ${++lane}`, { width: rowLength, height: LANE }));
+      lanes.push(
+        asset(floor, 'road', rowLength / 2, y + LANE / 2, `Drive lane ${++lane}`, { width: rowLength, height: LANE }),
+      );
       y += LANE;
     }
   }
   const top = 0;
   const bottom = y;
   const left = -LANE / 2;
-  lanes.unshift(asset(floor, 'road', left, (top + bottom) / 2, 'Main drive lane', { width: bottom - top, height: LANE, rotation: 90 }));
+  lanes.unshift(
+    asset(floor, 'road', left, (top + bottom) / 2, 'Main drive lane', {
+      width: bottom - top,
+      height: LANE,
+      rotation: 90,
+    }),
+  );
   floor.objects.unshift(...lanes);
 
   const firstLaneY = lanes[1]?.y ?? (top + bottom) / 2;
@@ -99,9 +128,12 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
   if (spec.floors > 1) {
     const ramp = ASSET_BY_KEY.ramp;
     // The ramp carries on from the end of the first drive lane at the lane's full width, with no gap.
-    floor.objects.push(asset(floor, 'ramp', rowLength + ramp.width / 2, firstLaneY, `Ramp ${index + 1}`, { height: LANE }));
+    floor.objects.push(
+      asset(floor, 'ramp', rowLength + ramp.width / 2, firstLaneY, `Ramp ${index + 1}`, { height: LANE }),
+    );
     // Stairs above the lane's centre and the elevator below it, side by side with a small gap (they used to overlap).
-    const stairs = ASSET_BY_KEY.stairs, lift = ASSET_BY_KEY.elevator;
+    const stairs = ASSET_BY_KEY.stairs,
+      lift = ASSET_BY_KEY.elevator;
     floor.objects.push(asset(floor, 'stairs', left - LANE / 2 - 40, firstLaneY - stairs.height / 2 - 5, 'Stairway 1'));
     floor.objects.push(asset(floor, 'elevator', left - LANE / 2 - 40, firstLaneY + lift.height / 2 + 5, 'Elevator 1'));
   }

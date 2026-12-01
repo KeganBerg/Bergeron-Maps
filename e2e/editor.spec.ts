@@ -172,7 +172,13 @@ test('a map can be downloaded as a file and imported again as a new map', async 
   await page.getByTestId('row-count').fill('6');
   await page.getByTestId('create-row').click();
   await waitSaved(page);
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-map').click().then(() => page.getByTestId('download-file').click())]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page
+      .getByTestId('download-map')
+      .click()
+      .then(() => page.getByTestId('download-file').click()),
+  ]);
   expect(download.suggestedFilename()).toBe('Riverside-Garage.bmap.json');
   const file = await download.path();
 
@@ -183,7 +189,9 @@ test('a map can be downloaded as a file and imported again as a new map', async 
   await expect(page.getByTestId('map-list').locator('li.map-card-filled')).toHaveCount(2);
   await expect(page.getByTestId('map-list')).toContainText('6 spaces');
 
-  await page.getByTestId('import-map-input').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hi":1}') });
+  await page
+    .getByTestId('import-map-input')
+    .setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hi":1}') });
   await expect(page.getByText('“notes.json” couldn’t be imported.')).toBeVisible();
 });
 

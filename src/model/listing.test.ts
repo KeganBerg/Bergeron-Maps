@@ -20,7 +20,9 @@ describe('floorListing', () => {
     const f = doc.floors[0];
     const spaces = f.objects.filter((o) => o.kind === 'space');
     spaces[0].hidden = true;
-    const count = floorListing(doc, f).filter((g) => g.title !== 'Places').flatMap((g) => g.items).length;
+    const count = floorListing(doc, f)
+      .filter((g) => g.title !== 'Places')
+      .flatMap((g) => g.items).length;
     expect(count).toBe(3);
     for (const l of f.layers) l.visible = false;
     expect(floorListing(doc, f)).toHaveLength(0);

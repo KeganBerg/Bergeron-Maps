@@ -123,7 +123,8 @@ export const vi: Messages = {
   sayPick: (place) => `Chỉ đường đến ${place}. Bạn bắt đầu từ đâu?`,
   sayTap: 'Chạm vào vị trí của bạn trên bản đồ, hoặc chọn Hủy để chọn từ danh sách.',
   sayNoWay: (place, from) => `Không tìm được đường đến ${place} từ ${from}.`,
-  sayRoute: (place, feet, minutes, steps) => `Chỉ đường đến ${place}: ${feet} feet, khoảng ${minutes} phút, ${steps} bước chỉ dẫn.`,
+  sayRoute: (place, feet, minutes, steps) =>
+    `Chỉ đường đến ${place}: ${feet} feet, khoảng ${minutes} phút, ${steps} bước chỉ dẫn.`,
   saySideView: (n) => `Góc nhìn bên của ${n} tầng. Chọn một tầng để mở.`,
   sayList: (floor) => `Danh sách chỗ đậu và địa điểm trên ${floor}.`,
 
@@ -150,17 +151,28 @@ export const vi: Messages = {
   emailExample: 'ten@congty.com',
   signInProblem: (p) => {
     switch (p.kind) {
-      case 'link': return 'Liên kết đăng nhập này không dùng được. Có thể liên kết đã hết hạn hoặc đã được dùng (một số hệ thống email công việc tự mở liên kết để quét). Hãy nhập email để nhận liên kết mới, hoặc nhập mã trong email.';
-      case 'badCode': return 'Mã này không đúng. Hãy đối chiếu với email mới nhất (mỗi email mới sẽ thay thế mã trước đó), hoặc gửi mã mới.';
-      case 'unavailable': return 'Không thể đăng nhập ở đây.';
-      case 'tooMany': return 'Đã gửi quá nhiều email đăng nhập. Hãy đợi một phút rồi thử lại.';
-      case 'wait': return `Email đăng nhập vừa được gửi. Hãy đợi ${p.seconds} giây trước khi yêu cầu email khác.`;
-      case 'sendFailed': return `Hiện chưa gửi được email đăng nhập. Hãy thử lại sau vài phút, hoặc liên hệ ${SUPPORT_EMAIL} nếu lỗi vẫn tiếp diễn.`;
-      case 'noAccount': return 'Email này chưa có tài khoản. Hãy nhờ quản lý hoặc quản trị viên của bạn thêm email này.';
-      case 'offline': return 'Không kết nối được với máy chủ. Hãy kiểm tra kết nối rồi thử lại.';
-      case 'other': return 'Đã xảy ra lỗi. Hãy kiểm tra kết nối rồi thử lại.';
-      case 'enterEmail': return vi.enterEmail;
-      case 'enterCode': return vi.enterCode;
+      case 'link':
+        return 'Liên kết đăng nhập này không dùng được. Có thể liên kết đã hết hạn hoặc đã được dùng (một số hệ thống email công việc tự mở liên kết để quét). Hãy nhập email để nhận liên kết mới, hoặc nhập mã trong email.';
+      case 'badCode':
+        return 'Mã này không đúng. Hãy đối chiếu với email mới nhất (mỗi email mới sẽ thay thế mã trước đó), hoặc gửi mã mới.';
+      case 'unavailable':
+        return 'Không thể đăng nhập ở đây.';
+      case 'tooMany':
+        return 'Đã gửi quá nhiều email đăng nhập. Hãy đợi một phút rồi thử lại.';
+      case 'wait':
+        return `Email đăng nhập vừa được gửi. Hãy đợi ${p.seconds} giây trước khi yêu cầu email khác.`;
+      case 'sendFailed':
+        return `Hiện chưa gửi được email đăng nhập. Hãy thử lại sau vài phút, hoặc liên hệ ${SUPPORT_EMAIL} nếu lỗi vẫn tiếp diễn.`;
+      case 'noAccount':
+        return 'Email này chưa có tài khoản. Hãy nhờ quản lý hoặc quản trị viên của bạn thêm email này.';
+      case 'offline':
+        return 'Không kết nối được với máy chủ. Hãy kiểm tra kết nối rồi thử lại.';
+      case 'other':
+        return 'Đã xảy ra lỗi. Hãy kiểm tra kết nối rồi thử lại.';
+      case 'enterEmail':
+        return vi.enterEmail;
+      case 'enterCode':
+        return vi.enterCode;
     }
   },
 };

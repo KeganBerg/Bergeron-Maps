@@ -24,16 +24,37 @@ export const MAP_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sa
 
 const PALETTES: Record<ThemeName, MapPalette> = {
   classic: {
-    spaceFill: '#ffffff', spaceStroke: '#1f2937', label: '#111827', highlightFill: '#2563eb', highlightLabel: '#ffffff',
-    ring: '#2563eb', ringEdge: '#ffffff', selection: '#2563eb', font: MAP_FONT,
+    spaceFill: '#ffffff',
+    spaceStroke: '#1f2937',
+    label: '#111827',
+    highlightFill: '#2563eb',
+    highlightLabel: '#ffffff',
+    ring: '#2563eb',
+    ringEdge: '#ffffff',
+    selection: '#2563eb',
+    font: MAP_FONT,
   },
   night: {
-    spaceFill: '#383a40', spaceStroke: '#f4f1e8', label: '#ffffff', highlightFill: '#ffc629', highlightLabel: '#17181a',
-    ring: '#ffc629', ringEdge: '#000000', selection: '#ffc629', font: MAP_FONT,
+    spaceFill: '#383a40',
+    spaceStroke: '#f4f1e8',
+    label: '#ffffff',
+    highlightFill: '#ffc629',
+    highlightLabel: '#17181a',
+    ring: '#ffc629',
+    ringEdge: '#000000',
+    selection: '#ffc629',
+    font: MAP_FONT,
   },
   signage: {
-    spaceFill: '#ffffff', spaceStroke: '#0b2545', label: '#0b2545', highlightFill: '#1d6fd8', highlightLabel: '#ffffff',
-    ring: '#1d6fd8', ringEdge: '#ffffff', selection: '#0b2545', font: MAP_FONT,
+    spaceFill: '#ffffff',
+    spaceStroke: '#0b2545',
+    label: '#0b2545',
+    highlightFill: '#1d6fd8',
+    highlightLabel: '#ffffff',
+    ring: '#1d6fd8',
+    ringEdge: '#ffffff',
+    selection: '#0b2545',
+    font: MAP_FONT,
   },
 };
 
@@ -42,16 +63,21 @@ export const FLOOR_COLORS = ['#c8102e', '#d4650f', '#007a33', '#0057b8', '#6a1b9
 export const floorColor = (index: number) => FLOOR_COLORS[index % FLOOR_COLORS.length];
 
 const luminance = (hex: string) => {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const c = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 /** White or near-black, whichever reads better on the floor's color (at least 4.5:1 for every floor color). */
 export const floorTextColor = (index: number) => {
   const l = luminance(floorColor(index));
-  return (1.05 / (l + 0.05)) >= ((l + 0.05) / (luminance('#17181a') + 0.05)) ? '#ffffff' : '#17181a';
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance('#17181a') + 0.05) ? '#ffffff' : '#17181a';
 };
 /** The CSS variables a floor button or tab needs: its color and readable text on it. */
-export const floorVars = (index: number) => ({ ['--floor-color' as string]: floorColor(index), ['--on-floor' as string]: floorTextColor(index) });
+export const floorVars = (index: number) => ({
+  ['--floor-color' as string]: floorColor(index),
+  ['--on-floor' as string]: floorTextColor(index),
+});
 
 function readTheme(): ThemeName {
   try {

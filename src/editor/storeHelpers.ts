@@ -6,7 +6,7 @@ import { objectBox, unionBoxes } from '../model/geometry';
 import type { Box, Floor } from '../model/types';
 import type { EditorState } from './storeTypes';
 
-export const readPref = <T,>(k: string, fallback: T): T => {
+export const readPref = <T>(k: string, fallback: T): T => {
   try {
     const v = localStorage.getItem(k);
     return v ? (JSON.parse(v) as T) : fallback;
@@ -29,7 +29,14 @@ export const currentFloor = (s: Pick<EditorState, 'doc' | 'floorId'>): Floor | u
  * Makes a text box big enough for its words (it never shrinks one a person sized).
  * The box used to stay 120 wide, so "Administration office" was drawn as "Administratio".
  */
-export function growTextBox(o: { text: string; fontSize: number; width: number; height: number; strokeWidth?: number; fill?: string }) {
+export function growTextBox(o: {
+  text: string;
+  fontSize: number;
+  width: number;
+  height: number;
+  strokeWidth?: number;
+  fill?: string;
+}) {
   const charW = o.fontSize * 0.62;
   const pad = o.fill || (o.strokeWidth ?? 0) > 0 ? 8 : 0;
   const lines = o.text.split('\n');
@@ -46,7 +53,9 @@ export function growTextBox(o: { text: string; fontSize: number; width: number; 
 export function editableIds(floor: Floor, ids: Iterable<string>): string[] {
   const blocked = new Set(floor.layers.filter((l) => l.locked || !l.visible).map((l) => l.id));
   const set = new Set(ids);
-  return floor.objects.filter((o) => set.has(o.id) && !o.locked && !o.hidden && !blocked.has(o.layerId)).map((o) => o.id);
+  return floor.objects
+    .filter((o) => set.has(o.id) && !o.locked && !o.hidden && !blocked.has(o.layerId))
+    .map((o) => o.id);
 }
 
 /** Bounding box of the current selection (world units). */

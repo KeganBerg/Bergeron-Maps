@@ -23,15 +23,24 @@ export function MoreMenu({ items, label, testId }: { items: MoreItem[]; label: s
   useEffect(() => {
     if (!open) return;
     wrap.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
 
   if (!items.length) return null;
-  const close = () => { setOpen(false); button.current?.focus(); };
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
     const all = [...(wrap.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
@@ -41,16 +50,33 @@ export function MoreMenu({ items, label, testId }: { items: MoreItem[]; label: s
   const plain = items.filter((i) => !i.danger);
   const danger = items.filter((i) => i.danger);
   const item = (i: MoreItem) => (
-    <button key={i.label} role="menuitem" className={i.danger ? 'danger-text' : undefined} title={i.title} data-testid={i.testId}
-      onClick={() => { setOpen(false); i.onClick(); }}>
+    <button
+      key={i.label}
+      role="menuitem"
+      className={i.danger ? 'danger-text' : undefined}
+      title={i.title}
+      data-testid={i.testId}
+      onClick={() => {
+        setOpen(false);
+        i.onClick();
+      }}
+    >
       {i.label}
     </button>
   );
 
   return (
     <div className="more" ref={wrap} onKeyDown={onKey}>
-      <button ref={button} className="btn small more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}
-        onClick={() => setOpen((o) => !o)} data-testid={testId}>
+      <button
+        ref={button}
+        className="btn small more-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((o) => !o)}
+        data-testid={testId}
+      >
         <Icon name="more" size={18} />
       </button>
       {open && (

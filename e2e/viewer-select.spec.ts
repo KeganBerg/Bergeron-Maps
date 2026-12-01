@@ -13,25 +13,31 @@ test('clicking a space with a mouse opens its card and highlights it', async ({ 
   });
   await page.goto(`/#/view/${id}`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Click Lot');
-  type Node = { getClientRect: () => { x: number; y: number; width: number; height: number }; findOne: (s: string) => { text: () => string } | undefined };
+  type Node = {
+    getClientRect: () => { x: number; y: number; width: number; height: number };
+    findOne: (s: string) => { text: () => string } | undefined;
+  };
   type St = { find: (s: string) => Node[]; container: () => HTMLElement };
   const stage = () => (window as unknown as { Konva: { stages: St[] } }).Konva.stages[0];
   await expect.poll(() => page.evaluate(`(${stage})().find('.obj').length`)).toBeGreaterThan(0);
-  const where = () => page.evaluate(() => {
-    const st = (window as unknown as { Konva: { stages: St[] } }).Konva.stages[0];
-    const g = st.find('.obj').find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === 'B4')!;
-    const r = g.getClientRect();
-    const b = st.container().getBoundingClientRect();
-    return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
-  });
+  const where = () =>
+    page.evaluate(() => {
+      const st = (window as unknown as { Konva: { stages: St[] } }).Konva.stages[0];
+      const g = st.find('.obj').find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === 'B4')!;
+      const r = g.getClientRect();
+      const b = st.container().getBoundingClientRect();
+      return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
+    });
   // Wait for the fit-to-screen to settle before measuring where B4 is.
   let pos = await where();
-  await expect.poll(async () => {
-    const next = await where();
-    const same = next.x === pos.x && next.y === pos.y;
-    pos = next;
-    return same;
-  }).toBe(true);
+  await expect
+    .poll(async () => {
+      const next = await where();
+      const same = next.x === pos.x && next.y === pos.y;
+      pos = next;
+      return same;
+    })
+    .toBe(true);
   // Under a loaded CI runner the first fit can land late, so re-measure and click again if needed.
   await expect(async () => {
     pos = await where();

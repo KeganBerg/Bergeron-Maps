@@ -14,11 +14,20 @@ function withGarage(page: Page) {
   const sb = new MockSupabase(page);
   // 2 floors x 3 rows x 4 spaces, so 24 spaces.
   const doc = createQuickLot('Garage', { floors: 2, rows: 3, spacesPerRow: 4, accessible: 0 });
-  sb.maps.push({ id: ID, company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Garage', draft: { ...doc, id: ID } as never, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: ID,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Garage',
+    draft: { ...doc, id: ID } as never,
+    revision: 1,
+    slot: 1,
+  });
   return sb;
 }
 
-const lists = (sb: MockSupabase, table: string) => sb.log.filter((l) => l.startsWith(`GET /rest/v1/${table}?`) && !/[?&]id=eq\./.test(l));
+const lists = (sb: MockSupabase, table: string) =>
+  sb.log.filter((l) => l.startsWith(`GET /rest/v1/${table}?`) && !/[?&]id=eq\./.test(l));
 
 test('the maps page shows floor and space counts without downloading the maps', async ({ page }) => {
   const sb = withGarage(page);
@@ -51,7 +60,9 @@ test('saving a change uploads the map but does not download it again', async ({ 
   await sb.install(USERS.owner);
   await page.goto(`/#/edit/${ID}`);
   await expect(page.getByTestId('save-status')).toBeVisible();
-  await page.evaluate(async () => (await import('/src/editor/store.ts')).useEditor.getState().renameMap('Garage North'));
+  await page.evaluate(async () =>
+    (await import('/src/editor/store.ts')).useEditor.getState().renameMap('Garage North'),
+  );
   await expect.poll(() => sb.maps[0].name).toBe('Garage North');
   const save = sb.log.find((l) => l.startsWith('PATCH /rest/v1/maps?') && l.includes('revision=eq.1'))!;
   expect(decodeURIComponent(save)).not.toContain('draft');
@@ -60,7 +71,9 @@ test('saving a change uploads the map but does not download it again', async ({ 
 });
 
 for (const missing of [false, true]) {
-  test(`My locations counts floors without downloading the maps${missing ? ' (older database)' : ''}`, async ({ page }) => {
+  test(`My locations counts floors without downloading the maps${missing ? ' (older database)' : ''}`, async ({
+    page,
+  }) => {
     const sb = withGarage(page);
     sb.countsMissing = missing;
     sb.published.set(ID, { isPublic: false });

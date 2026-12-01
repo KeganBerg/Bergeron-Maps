@@ -48,7 +48,11 @@ describe('wheel', () => {
   });
 
   it('Shift + mouse wheel scrolls sideways', () => {
-    expect(wheelView(v0, wheel({ deltaY: 100, wheelDeltaY: -120, shiftKey: true }), center)).toEqual({ x: 0, y: 50, scale: 1 });
+    expect(wheelView(v0, wheel({ deltaY: 100, wheelDeltaY: -120, shiftKey: true }), center)).toEqual({
+      x: 0,
+      y: 50,
+      scale: 1,
+    });
   });
 
   it('stops at the zoom limits without sliding the map', () => {

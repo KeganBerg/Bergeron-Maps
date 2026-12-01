@@ -4,8 +4,35 @@
  * geometry: MapObjects.tsx draws the result.
  */
 import { ASSET_BY_KEY, defaultBlend, mergeKey, shapeSourceFor, type AssetDef } from '../assets/library';
-import { bandWidth, cleanRings, filletInside, growRings, insetLines, insideRings, linesOutside, unionRings, localOutline, partEnds, mergeClusters, subtractRings, toLocal, toWorld, type Ring } from '../model/shape';
-import { jointEnds, jointShapes, roadCenterLines, roadExtensions, roadJoints, roadJunctions, STOP_LINE, STOP_TRIM, type RoadEnd, type RoadPiece } from '../model/roads';
+import {
+  bandWidth,
+  cleanRings,
+  filletInside,
+  growRings,
+  insetLines,
+  insideRings,
+  linesOutside,
+  unionRings,
+  localOutline,
+  partEnds,
+  mergeClusters,
+  subtractRings,
+  toLocal,
+  toWorld,
+  type Ring,
+} from '../model/shape';
+import {
+  jointEnds,
+  jointShapes,
+  roadCenterLines,
+  roadExtensions,
+  roadJoints,
+  roadJunctions,
+  STOP_LINE,
+  STOP_TRIM,
+  type RoadEnd,
+  type RoadPiece,
+} from '../model/roads';
 import { curveEnds, curveLine, curvePx } from '../model/curve';
 import type { AssetObject, MapObject } from '../model/types';
 import { MERGE_DECOR, MERGE_TEXTURE } from './mergeTextures';
@@ -57,19 +84,33 @@ const ringsToLocal = (o: AssetObject, rings: Ring[]) =>
 /** A road piece in world coordinates: outline, open ends (where it continues) and width. */
 function roadPiece(o: AssetObject): RoadPiece {
   const def = ASSET_BY_KEY[o.assetKey];
-  const w = o.width, h = o.height;
+  const w = o.width,
+    h = o.height;
   const arc = def?.outline === 'arc';
   // Intersections, roundabouts and turnarounds: roads join at the ends of their arms, which are `band` wide.
-  const parts = def?.outline && !arc ? partEnds(def.outline, w, h, bandWidth({ width: w, height: h, band: o.band ?? def.band })) : null;
-  const t = arc ? bandWidth({ width: w, height: h, band: o.band ?? def.band, curve: o.curve }) : parts ? bandWidth({ width: w, height: h, band: o.band ?? def!.band }) : h;
+  const parts =
+    def?.outline && !arc
+      ? partEnds(def.outline, w, h, bandWidth({ width: w, height: h, band: o.band ?? def.band }))
+      : null;
+  const t = arc
+    ? bandWidth({ width: w, height: h, band: o.band ?? def.band, curve: o.curve })
+    : parts
+      ? bandWidth({ width: w, height: h, band: o.band ?? def!.band })
+      : h;
   const bent = arc ? curvePx(o, t) : null;
-  const local = bent ? curveEnds(bent, t) : parts ?? [[0, 0, 0, h], [w, 0, w, h]];
+  const local = bent
+    ? curveEnds(bent, t)
+    : (parts ?? [
+        [0, 0, 0, h],
+        [w, 0, w, h],
+      ]);
   const body = worldOutline(o);
   const ends = local.map(([x1, y1, x2, y2]): RoadEnd => {
     const seg = [...toWorld(o, x1, y1), ...toWorld(o, x2, y2)];
     const len = Math.hypot(seg[2] - seg[0], seg[3] - seg[1]) || 1;
     let out: [number, number] = [-(seg[3] - seg[1]) / len, (seg[2] - seg[0]) / len];
-    const mx = (seg[0] + seg[2]) / 2, my = (seg[1] + seg[3]) / 2;
+    const mx = (seg[0] + seg[2]) / 2,
+      my = (seg[1] + seg[3]) / 2;
     if (insideRings(body, mx + out[0], my + out[1])) out = [-out[0], -out[1]];
     return { seg, out };
   });
@@ -96,7 +137,11 @@ const MARK_ALIGN = 6;
  * keep their marks, only the first one paints where they overlap, and a
  * piece placed a few pixels off has its marks moved onto the first one's line.
  */
-function roadMarks(members: AssetObject[], pieces: RoadPiece[], junction: Ring[]): { clips: Map<string, Ring[]>; shifts: Map<string, number> } {
+function roadMarks(
+  members: AssetObject[],
+  pieces: RoadPiece[],
+  junction: Ring[],
+): { clips: Map<string, Ring[]>; shifts: Map<string, number> } {
   const straight = (m: AssetObject) => !ASSET_BY_KEY[m.assetKey]?.outline;
   const inLine = (a: AssetObject, b: AssetObject) => {
     if (!straight(a) || !straight(b)) return false;
@@ -138,9 +183,14 @@ function roadMarks(members: AssetObject[], pieces: RoadPiece[], junction: Ring[]
  * off there instead of running as a second, broken line next to the row.
  */
 function curbRings(curbs: MapObject[]): Ring[] {
-  const rects: Ring[] = curbs.filter((o) => o.kind === 'space').map((o) => [
-    ...toWorld(o, 0, 0), ...toWorld(o, o.width, 0), ...toWorld(o, o.width, o.height), ...toWorld(o, 0, o.height),
-  ]);
+  const rects: Ring[] = curbs
+    .filter((o) => o.kind === 'space')
+    .map((o) => [
+      ...toWorld(o, 0, 0),
+      ...toWorld(o, o.width, 0),
+      ...toWorld(o, o.width, o.height),
+      ...toWorld(o, 0, o.height),
+    ]);
   return rects.length ? growRings(unionRings(rects), CURB_REACH) : [];
 }
 /** How close (map px) road paint may come to a parking row before the row takes over as the edge. */
@@ -151,7 +201,8 @@ function stopsToCurb(stops: Ring[], curb: Ring[]): Ring[] {
   if (!curb.length) return stops;
   return stops.map(([x1, y1, x2, y2]) => {
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-    const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const ux = (x2 - x1) / len,
+      uy = (y2 - y1) / len;
     const reach = STOP_TRIM + 1;
     const a = insideRings(curb, x1, y1) ? [x1 - ux * reach, y1 - uy * reach] : [x1, y1];
     const b = insideRings(curb, x2, y2) ? [x2 + ux * reach, y2 + uy * reach] : [x2, y2];
@@ -159,7 +210,10 @@ function stopsToCurb(stops: Ring[], curb: Ring[]): Ring[] {
   });
 }
 
-export function mergePlan(objects: MapObject[], curbs: MapObject[] = []): {
+export function mergePlan(
+  objects: MapObject[],
+  curbs: MapObject[] = [],
+): {
   leads: Map<string, MergeCluster>;
   modes: Map<string, MergedMode>;
   clips: Map<string, Ring[]>;
@@ -186,11 +240,24 @@ export function mergePlan(objects: MapObject[], curbs: MapObject[] = []): {
     const joined = jointEnds(joints);
     const bends = road ? jointShapes(pieces, joints) : null;
     const extra = road ? roadExtensions(pieces, joined).map((e, i) => [...e, ...bends!.fill[i]]) : [];
-    const clusters = mergeClusters(objs.map((m, i) => {
-      const def = ASSET_BY_KEY[m.assetKey];
-      return { x: m.x, y: m.y, rotation: m.rotation, blend: m.blend ?? defaultBlend(def), extra: extra[i], ...mergeSourceFor(def, m) };
-    }));
-    const mode: MergedMode = road ? 'marks' : MERGE_TEXTURE[key] || MERGE_DECOR[key] || key === 'hedge' ? 'ghost' : 'fill';
+    const clusters = mergeClusters(
+      objs.map((m, i) => {
+        const def = ASSET_BY_KEY[m.assetKey];
+        return {
+          x: m.x,
+          y: m.y,
+          rotation: m.rotation,
+          blend: m.blend ?? defaultBlend(def),
+          extra: extra[i],
+          ...mergeSourceFor(def, m),
+        };
+      }),
+    );
+    const mode: MergedMode = road
+      ? 'marks'
+      : MERGE_TEXTURE[key] || MERGE_DECOR[key] || key === 'hedge'
+        ? 'ghost'
+        : 'fill';
     for (const c of clusters) {
       if (c.members.length < 2) continue;
       const members = c.members.map((i) => objs[i]);
@@ -199,14 +266,31 @@ export function mergePlan(objects: MapObject[], curbs: MapObject[] = []): {
         const ps = c.members.map((i) => pieces[i]);
         // Joints and joined ends, numbered within this cluster.
         const at = new Map(c.members.map((m, k) => [m, k]));
-        const js = joints.filter((j) => at.has(j.a) && at.has(j.b)).map((j) => ({ ...j, a: at.get(j.a)!, b: at.get(j.b)! }));
+        const js = joints
+          .filter((j) => at.has(j.a) && at.has(j.b))
+          .map((j) => ({ ...j, a: at.get(j.a)!, b: at.get(j.b)! }));
         const raw = bends!.trim.length ? subtractRings(c.rings, bends!.trim) : c.rings;
         curb ??= curbRings(curbs);
         const junctions = roadJunctions(ps, raw, jointEnds(js));
-        
+
         // Inside corners of junctions and bends are rounded, like a kerb.
         const minW = Math.min(...ps.map((p) => p.width));
-        const near = growRings([...junctions.areas, ...js.map((j) => [j.c[0] - minW, j.c[1] - minW, j.c[0] + minW, j.c[1] - minW, j.c[0] + minW, j.c[1] + minW, j.c[0] - minW, j.c[1] + minW])], minW);
+        const near = growRings(
+          [
+            ...junctions.areas,
+            ...js.map((j) => [
+              j.c[0] - minW,
+              j.c[1] - minW,
+              j.c[0] + minW,
+              j.c[1] - minW,
+              j.c[0] + minW,
+              j.c[1] + minW,
+              j.c[0] - minW,
+              j.c[1] + minW,
+            ]),
+          ],
+          minW,
+        );
         cluster.rings = filletInside(raw, minW * 0.25, near);
         cluster.rings = cleanRings(cluster.rings);
         const inBend = jointEnds(js);

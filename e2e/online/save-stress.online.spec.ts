@@ -24,7 +24,9 @@ async function rename(page: Page, name: string) {
  */
 async function offlineSwitch(page: Page) {
   let off = false;
-  await page.route('https://mock.supabase.co/**', (route) => (off ? route.abort('internetdisconnected') : route.fallback()));
+  await page.route('https://mock.supabase.co/**', (route) =>
+    off ? route.abort('internetdisconnected') : route.fallback(),
+  );
   return async (on: boolean) => {
     off = on;
     await page.context().setOffline(on);
@@ -39,8 +41,12 @@ async function crash(page: Page) {
   await page.evaluate(() => {
     Storage.prototype.setItem = () => undefined;
     Storage.prototype.removeItem = () => undefined;
-    IDBObjectStore.prototype.put = () => { throw new Error('crashed'); };
-    IDBObjectStore.prototype.delete = () => { throw new Error('crashed'); };
+    IDBObjectStore.prototype.put = () => {
+      throw new Error('crashed');
+    };
+    IDBObjectStore.prototype.delete = () => {
+      throw new Error('crashed');
+    };
   });
   await page.close();
 }
@@ -49,7 +55,15 @@ async function crash(page: Page) {
 function server(page: Page) {
   const sb = new MockSupabase(page);
   const doc = createMap('Level 1 garage');
-  sb.maps.push({ id: doc.id, company_id: COMPANY.id, facility_id: SITE_A.id, name: doc.name, draft: doc as unknown as Record<string, unknown>, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
   return { sb, doc };
 }
 async function join(page: Page, from: MockSupabase, as: User) {
@@ -61,7 +75,9 @@ async function join(page: Page, from: MockSupabase, as: User) {
   return sb;
 }
 
-test('two managers on one map: the idle one sees the other’s save; when both edit, nothing is overwritten unseen', async ({ browser }) => {
+test('two managers on one map: the idle one sees the other’s save; when both edit, nothing is overwritten unseen', async ({
+  browser,
+}) => {
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext();
   const a = await ctxA.newPage();
@@ -102,7 +118,9 @@ test('two managers on one map: the idle one sees the other’s save; when both e
   await ctxB.close();
 });
 
-test('a save whose answer is lost on a dropped connection is not reported as someone else’s change', async ({ page }) => {
+test('a save whose answer is lost on a dropped connection is not reported as someone else’s change', async ({
+  page,
+}) => {
   const { sb, doc } = server(page);
   await sb.install(USERS.siteManager);
   await page.goto(`/#/edit/${doc.id}`);
@@ -135,9 +153,11 @@ test('offline: the editor says so, keeps working, and saves the moment the conne
   await rename(page, 'Edited on the train');
   await expect(status(page)).toHaveText(/Offline/);
   await rename(page, 'Edited on the train, twice');
-  await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`bm.unsaved.${id}`) ?? 'null')?.doc?.name, doc.id)).toBe(
-    'Edited on the train, twice',
-  );
+  await expect
+    .poll(() =>
+      page.evaluate((id) => JSON.parse(localStorage.getItem(`bm.unsaved.${id}`) ?? 'null')?.doc?.name, doc.id),
+    )
+    .toBe('Edited on the train, twice');
   await setOffline(false);
   // Well before the next scheduled retry.
   await expect(status(page)).toHaveText(/Saved/, { timeout: 4000 });
@@ -145,14 +165,19 @@ test('offline: the editor says so, keeps working, and saves the moment the conne
   await expect.poll(() => page.evaluate((id) => localStorage.getItem(`bm.unsaved.${id}`), doc.id)).toBeNull();
 });
 
-test('a tab that crashes while a save is still on its way loses nothing: reopening offers the changes back', async ({ page, context }) => {
+test('a tab that crashes while a save is still on its way loses nothing: reopening offers the changes back', async ({
+  page,
+  context,
+}) => {
   const { sb, doc } = server(page);
   await sb.install(USERS.siteManager);
   await page.goto(`/#/edit/${doc.id}`);
   await expect(status(page)).toHaveText(/Saved/);
 
   // A very slow connection: saves never finish.
-  await page.route(/\/rest\/v1\/maps\?.*revision=/, (route) => (route.request().method() === 'PATCH' ? undefined : route.fallback()));
+  await page.route(/\/rest\/v1\/maps\?.*revision=/, (route) =>
+    route.request().method() === 'PATCH' ? undefined : route.fallback(),
+  );
   await rename(page, 'Changed just before the crash');
   await expect(status(page)).toHaveText(/Saving/);
   // Long enough for the slow-save copy (1.5 s), then the tab crashes.
@@ -170,11 +195,22 @@ test('a tab that crashes while a save is still on its way loses nothing: reopeni
   expect(sb.versions.some((v) => v.label === 'Before recovering unsaved changes')).toBe(true);
 });
 
-test('a map too big for the browser’s small storage (a photo background) is still kept when offline and recovered after a crash', async ({ page, context }) => {
+test('a map too big for the browser’s small storage (a photo background) is still kept when offline and recovered after a crash', async ({
+  page,
+  context,
+}) => {
   const { sb, doc } = server(page);
   // About 6 MB of picture: more than localStorage holds.
   const big = `data:image/png;base64,${'A'.repeat(6_000_000)}`;
-  (sb.maps[0].draft as Record<string, unknown>).background = { src: big, x: 0, y: 0, width: 1000, height: 800, opacity: 0.5, locked: true };
+  (sb.maps[0].draft as Record<string, unknown>).background = {
+    src: big,
+    x: 0,
+    y: 0,
+    width: 1000,
+    height: 800,
+    opacity: 0.5,
+    locked: true,
+  };
   await sb.install(USERS.siteManager);
   const setOffline = await offlineSwitch(page);
   await page.goto(`/#/edit/${doc.id}`);
@@ -200,15 +236,23 @@ test('a map too big for the browser’s small storage (a photo background) is st
 test('“Not now” on recovery keeps the copy in Version history instead of dropping it', async ({ page }) => {
   const { sb, doc } = server(page);
   await sb.install(USERS.siteManager);
-  await page.addInitScript(([id, d]) => {
-    if (sessionStorage.getItem('bm.seededBackup')) return;
-    sessionStorage.setItem('bm.seededBackup', '1');
-    localStorage.setItem(`bm.unsaved.${id}`, JSON.stringify({ savedAt: '2026-11-19T10:00:00Z', baseRevision: 1, doc: { ...d, name: 'Left behind' } }));
-  }, [doc.id, doc] as const);
+  await page.addInitScript(
+    ([id, d]) => {
+      if (sessionStorage.getItem('bm.seededBackup')) return;
+      sessionStorage.setItem('bm.seededBackup', '1');
+      localStorage.setItem(
+        `bm.unsaved.${id}`,
+        JSON.stringify({ savedAt: '2026-11-19T10:00:00Z', baseRevision: 1, doc: { ...d, name: 'Left behind' } }),
+      );
+    },
+    [doc.id, doc] as const,
+  );
   await page.goto(`/#/edit/${doc.id}`);
   await expect(page.getByRole('dialog')).toContainText('Recover unsaved changes?');
   await page.getByTestId('recover-later').click();
-  await expect.poll(() => sb.versions.find((v) => /not recovered/.test(v.label))?.label).toMatch(/Unsaved changes from .* \(not recovered\)/);
+  await expect
+    .poll(() => sb.versions.find((v) => /not recovered/.test(v.label))?.label)
+    .toMatch(/Unsaved changes from .* \(not recovered\)/);
   await expect.poll(() => page.evaluate((id) => localStorage.getItem(`bm.unsaved.${id}`), doc.id)).toBeNull();
   await expect(page.getByTestId('map-name-input-top')).toHaveValue('Level 1 garage');
 });

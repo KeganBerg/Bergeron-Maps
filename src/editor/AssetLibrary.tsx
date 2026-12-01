@@ -1,7 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
 import { spaceMarks, spaceOutline } from '../assets/catalog/spaces';
 import { glyph } from '../assets/glyphs';
-import { ASSET_BY_KEY, ASSET_GROUPS, ASSETS, assetPreviewUrl, assetsIn, searchAssets, type AssetCategory, type AssetDef } from '../assets/library';
+import {
+  ASSET_BY_KEY,
+  ASSET_GROUPS,
+  ASSETS,
+  assetPreviewUrl,
+  assetsIn,
+  searchAssets,
+  type AssetCategory,
+  type AssetDef,
+} from '../assets/library';
 import { esc, P, svgDataUrl, svgDoc, withAlpha } from '../assets/style';
 import { MAP_PALETTE } from '../theme';
 import { Icon } from '../ui/icons';
@@ -30,12 +39,35 @@ export function previewUrl(def: AssetDef): string | undefined {
   } else if (creates === 'text' && def.text) {
     const t = def.text;
     const first = t.text.split('\n')[0];
-    const box = t.fill || t.strokeWidth ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="3" fill="${t.fill ? withAlpha(t.fill, t.fillOpacity ?? 1) : 'none'}" stroke="${t.stroke ?? 'none'}" stroke-width="${t.strokeWidth ?? 0}"/>` : '';
-    markup = svgDoc(w, h, `${box}<text x="${w / 2}" y="${h / 2}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${Math.min(t.fontSize, (w / Math.max(first.length, 1)) * 1.6)}" fill="${t.color}" text-anchor="middle" dominant-baseline="central">${esc(first)}</text>`);
+    const box =
+      t.fill || t.strokeWidth
+        ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="3" fill="${t.fill ? withAlpha(t.fill, t.fillOpacity ?? 1) : 'none'}" stroke="${t.stroke ?? 'none'}" stroke-width="${t.strokeWidth ?? 0}"/>`
+        : '';
+    markup = svgDoc(
+      w,
+      h,
+      `${box}<text x="${w / 2}" y="${h / 2}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${Math.min(t.fontSize, (w / Math.max(first.length, 1)) * 1.6)}" fill="${t.color}" text-anchor="middle" dominant-baseline="central">${esc(first)}</text>`,
+    );
   } else {
     const g = { background: 'photo', image: 'photo', row: 'grid', soon: 'template' }[creates as string] ?? 'template';
-    const named = /pdf/i.test(def.key) ? 'pdf' : /svg/i.test(def.key) ? 'svg' : /floor-plan|blueprint/.test(def.key) ? 'plan' : /satellite|aerial/.test(def.key) ? 'globe' : /group/.test(def.key) ? 'group' : /company/.test(def.key) ? 'building' : g;
-    markup = svgDoc(40, 40, `<rect x="1" y="1" width="38" height="38" rx="6" fill="#eef2f6" stroke="${P.inkSoft}" stroke-width="1" ${creates === 'soon' ? 'stroke-dasharray="3 2"' : ''}/>${glyph(named, 20, 20, 24, P.inkSoft)}`);
+    const named = /pdf/i.test(def.key)
+      ? 'pdf'
+      : /svg/i.test(def.key)
+        ? 'svg'
+        : /floor-plan|blueprint/.test(def.key)
+          ? 'plan'
+          : /satellite|aerial/.test(def.key)
+            ? 'globe'
+            : /group/.test(def.key)
+              ? 'group'
+              : /company/.test(def.key)
+                ? 'building'
+                : g;
+    markup = svgDoc(
+      40,
+      40,
+      `<rect x="1" y="1" width="38" height="38" rx="6" fill="#eef2f6" stroke="${P.inkSoft}" stroke-width="1" ${creates === 'soon' ? 'stroke-dasharray="3 2"' : ''}/>${glyph(named, 20, 20, 24, P.inkSoft)}`,
+    );
   }
   url = svgDataUrl(markup);
   extraPreviews.set(def.key, url);
@@ -54,7 +86,12 @@ function Tile({ def, onPick }: { def: AssetDef; onPick: (def: AssetDef) => void 
   const creates = def.creates ?? 'asset';
   const placeable = creates === 'asset' || creates === 'space' || creates === 'text';
   const src = previewUrl(def);
-  const title = creates === 'soon' ? `${def.name}: coming next. ${def.note ?? ''}` : def.note ? `${def.name}. ${def.note}` : `${def.name}: click to add, or drag onto the map`;
+  const title =
+    creates === 'soon'
+      ? `${def.name}: coming next. ${def.note ?? ''}`
+      : def.note
+        ? `${def.name}. ${def.note}`
+        : `${def.name}: click to add, or drag onto the map`;
   return (
     <div className="tile-wrap">
       <button
@@ -127,7 +164,8 @@ export function AssetLibrary() {
       bgRef.current?.click();
     } else if (creates === 'image') {
       if (imgRef.current) {
-        imgRef.current.accept = def.key === 'import-svg' ? 'image/svg+xml' : 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+        imgRef.current.accept =
+          def.key === 'import-svg' ? 'image/svg+xml' : 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
         imgRef.current.click();
       }
     } else {
@@ -138,8 +176,10 @@ export function AssetLibrary() {
   const onImage = (file: File | undefined) => {
     const s = useEditor.getState();
     if (!file) return;
-    if (!file.type.startsWith('image/')) return s.notify({ tone: 'error', message: 'That file isn’t an image. Use PNG, JPG, WebP or SVG.' });
-    if (file.size > MAX_IMAGE_BYTES) return s.notify({ tone: 'error', message: 'That image is larger than 15 MB. Please use a smaller copy.' });
+    if (!file.type.startsWith('image/'))
+      return s.notify({ tone: 'error', message: 'That file isn’t an image. Use PNG, JPG, WebP or SVG.' });
+    if (file.size > MAX_IMAGE_BYTES)
+      return s.notify({ tone: 'error', message: 'That image is larger than 15 MB. Please use a smaller copy.' });
     const reader = new FileReader();
     reader.onload = () => {
       const src = String(reader.result);
@@ -149,9 +189,17 @@ export function AssetLibrary() {
         const nw = img.naturalWidth || 200;
         const nh = img.naturalHeight || 200;
         const k = Math.min(1, 240 / Math.max(nw, nh));
-        useEditor.getState().addImage(stored, viewCenter(), { width: Math.round(nw * k), height: Math.round(nh * k) }, file.name.replace(/\.[^.]+$/, ''));
+        useEditor
+          .getState()
+          .addImage(
+            stored,
+            viewCenter(),
+            { width: Math.round(nw * k), height: Math.round(nh * k) },
+            file.name.replace(/\.[^.]+$/, ''),
+          );
       };
-      img.onerror = () => useEditor.getState().notify({ tone: 'error', message: 'This image couldn’t be opened. Try a PNG or JPG.' });
+      img.onerror = () =>
+        useEditor.getState().notify({ tone: 'error', message: 'This image couldn’t be opened. Try a PNG or JPG.' });
       img.src = src;
     };
     reader.readAsDataURL(file);
@@ -161,10 +209,27 @@ export function AssetLibrary() {
 
   return (
     <div className="asset-library">
-      <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-testid="library-bg-file"
-        onChange={(e) => { loadBackgroundFile(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={imgRef} type="file" hidden data-testid="library-image-file"
-        onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = ''; }} />
+      <input
+        ref={bgRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        hidden
+        data-testid="library-bg-file"
+        onChange={(e) => {
+          loadBackgroundFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={imgRef}
+        type="file"
+        hidden
+        data-testid="library-image-file"
+        onChange={(e) => {
+          onImage(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
       <div className="search">
         <Icon name="search" size={16} />
         <input
@@ -207,11 +272,18 @@ export function AssetLibrary() {
                 const items = assetsIn(c);
                 const isOpen = open.includes(c);
                 return (
-                  <details key={c} className="lib-cat" open={isOpen} onToggle={(e) => toggle(c, (e.target as HTMLDetailsElement).open)}>
+                  <details
+                    key={c}
+                    className="lib-cat"
+                    open={isOpen}
+                    onToggle={(e) => toggle(c, (e.target as HTMLDetailsElement).open)}
+                  >
                     <summary>
                       <Icon name="chevronRight" size={14} strokeWidth={2.2} className="lib-chevron" />
                       <span className="lib-cat-name">{c}</span>
-                      <span className="lib-count" aria-label={`${items.length} objects`}>{items.length}</span>
+                      <span className="lib-count" aria-label={`${items.length} objects`}>
+                        {items.length}
+                      </span>
                     </summary>
                     {isOpen && <div className="tiles">{items.map(onTile)}</div>}
                   </details>

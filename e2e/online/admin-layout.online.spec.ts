@@ -3,7 +3,9 @@ import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_C, USERS } from './mock-supa
 
 /** All accounts is a list and detail page: companies on the left, the chosen one on the right; phones show one at a time. */
 
-test('a wide screen shows the companies list beside the chosen company; search opens the company a hit is in', async ({ page }) => {
+test('a wide screen shows the companies list beside the chosen company; search opens the company a hit is in', async ({
+  page,
+}) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.admin);
   await page.goto('/#/admin');
@@ -21,7 +23,10 @@ test('a wide screen shows the companies list beside the chosen company; search o
   await expect(page.getByTestId(`admin-company-${OTHER_COMPANY.name}`)).toBeVisible();
 
   await page.getByTestId('admin-search').fill('manager@');
-  await page.getByTestId('admin-results').getByRole('button', { name: /manager@example\.com/ }).click();
+  await page
+    .getByTestId('admin-results')
+    .getByRole('button', { name: /manager@example\.com/ })
+    .click();
   await expect(page.getByTestId(`admin-company-${COMPANY.name}`)).toBeVisible();
 });
 

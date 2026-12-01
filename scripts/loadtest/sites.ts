@@ -13,17 +13,33 @@ export type SiteName = 'tower' | 'sprawl' | 'campus';
 
 function dress(doc: MapDocument, perFloor: number, seed = 1) {
   let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const keys = ['light-pole', 'sign', 'trash', 'tree', 'ev-charger', 'camera'].filter((k) => ASSET_BY_KEY[k]);
-  const pool = keys.length ? keys : Object.keys(ASSET_BY_KEY).filter((k) => !ASSET_BY_KEY[k].connector).slice(0, 6);
+  const pool = keys.length
+    ? keys
+    : Object.keys(ASSET_BY_KEY)
+        .filter((k) => !ASSET_BY_KEY[k].connector)
+        .slice(0, 6);
   for (const f of doc.floors) {
-    const xs = f.objects.map((o) => o.x), ys = f.objects.map((o) => o.y);
+    const xs = f.objects.map((o) => o.x),
+      ys = f.objects.map((o) => o.y);
     const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     for (let i = 0; i < perFloor; i++) {
-      const key = pool[i % pool.length], def = ASSET_BY_KEY[key];
+      const key = pool[i % pool.length],
+        def = ASSET_BY_KEY[key];
       const layerId = (f.layers.find((l) => l.role === def.layer) ?? f.layers[0]).id;
-      const o = { id: newId('as'), kind: 'asset', assetKey: key, layerId, x: x1 + rnd() * (x2 - x1), y: y1 + rnd() * (y2 - y1),
-        width: def.width, height: def.height, rotation: 0, name: `${def.name ?? key} ${i + 1}` } as unknown as MapObject;
+      const o = {
+        id: newId('as'),
+        kind: 'asset',
+        assetKey: key,
+        layerId,
+        x: x1 + rnd() * (x2 - x1),
+        y: y1 + rnd() * (y2 - y1),
+        width: def.width,
+        height: def.height,
+        rotation: 0,
+        name: `${def.name ?? key} ${i + 1}`,
+      } as unknown as MapObject;
       f.objects.push(o);
     }
   }
@@ -31,8 +47,10 @@ function dress(doc: MapDocument, perFloor: number, seed = 1) {
 }
 
 export function buildSite(name: SiteName): MapDocument {
-  if (name === 'tower') return createQuickLot('Load Test Tower', { floors: 12, rows: 26, spacesPerRow: 80, accessible: 8 });
-  if (name === 'campus') return dress(createQuickLot('Load Test Campus', { floors: 6, rows: 20, spacesPerRow: 50, accessible: 6 }), 250);
+  if (name === 'tower')
+    return createQuickLot('Load Test Tower', { floors: 12, rows: 26, spacesPerRow: 80, accessible: 8 });
+  if (name === 'campus')
+    return dress(createQuickLot('Load Test Campus', { floors: 6, rows: 20, spacesPerRow: 50, accessible: 6 }), 250);
   const block = createQuickLot('Load Test Sprawl', { floors: 1, rows: 26, spacesPerRow: 80, accessible: 8 });
   const f = block.floors[0];
   const xs = f.objects.map((o) => o.x + o.width / 2);

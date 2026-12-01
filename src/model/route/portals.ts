@@ -30,11 +30,13 @@ export function connectorKind(key: string): PortalKind {
   return 'stairs';
 }
 
-export const isConnector = (o: MapObject): o is AssetObject => o.kind === 'asset' && !!ASSET_BY_KEY[o.assetKey]?.connector;
+export const isConnector = (o: MapObject): o is AssetObject =>
+  o.kind === 'asset' && !!ASSET_BY_KEY[o.assetKey]?.connector;
 
 /** Floors a connector reaches. Older maps without "Goes to" use the floors next to it (any floor for elevators). */
 export function reaches(doc: MapDocument, floor: Floor, o: AssetObject): Floor[] {
-  if (o.connectsTo?.length) return o.connectsTo.map((id) => doc.floors.find((f) => f.id === id)).filter((f): f is Floor => !!f && f !== floor);
+  if (o.connectsTo?.length)
+    return o.connectsTo.map((id) => doc.floors.find((f) => f.id === id)).filter((f): f is Floor => !!f && f !== floor);
   const group = floorGroup(doc, floor);
   const i = group.indexOf(floor);
   if (connectorKind(o.assetKey) === 'elevator') return group.filter((f) => f !== floor);
@@ -63,25 +65,39 @@ export function portals(doc: MapDocument): Portal[] {
           if (!isConnector(y) || y.hidden || connectorKind(y.assetKey) !== kind) continue;
           if (!reaches(doc, to, y).includes(f)) continue;
           const d = Math.hypot(y.x - o.x, y.y - o.y);
-          if (d < bestD) { bestD = d; best = y; }
+          if (d < bestD) {
+            bestD = d;
+            best = y;
+          }
         }
         const key = best ? [o.id, best.id].sort().join('|') : `${o.id}>${to.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
         const steps = Math.max(1, Math.abs(floorGroup(doc, to).indexOf(to) - floorGroup(doc, f).indexOf(f)));
         const penalty =
-          kind === 'elevator' ? 150 + 30 * steps
-          : kind === 'escalator' ? 150 * steps
-          // A garage ramp is a long walk on a car's way: stairs and elevators first.
-          : kind === 'ramp' ? Math.max(o.width, o.height) * 1.5 + 400 * steps
-          : kind === 'walkway' ? 50
-          : 250 * steps;
+          kind === 'elevator'
+            ? 150 + 30 * steps
+            : kind === 'escalator'
+              ? 150 * steps
+              : // A garage ramp is a long walk on a car's way: stairs and elevators first.
+                kind === 'ramp'
+                ? Math.max(o.width, o.height) * 1.5 + 400 * steps
+                : kind === 'walkway'
+                  ? 50
+                  : 250 * steps;
         out.push({
           kind,
           name: nameOf(o, ASSET_BY_KEY[o.assetKey]?.name ?? 'Stairs'),
           penalty,
           a: { floor: f, obj: o, x: o.x, y: o.y },
-          b: best ? { floor: to, obj: best, x: best.x, y: best.y } : { floor: to, x: o.x, y: o.y, landing: { kind, name: nameOf(o, ASSET_BY_KEY[o.assetKey]?.name ?? 'Stairs'), of: o } },
+          b: best
+            ? { floor: to, obj: best, x: best.x, y: best.y }
+            : {
+                floor: to,
+                x: o.x,
+                y: o.y,
+                landing: { kind, name: nameOf(o, ASSET_BY_KEY[o.assetKey]?.name ?? 'Stairs'), of: o },
+              },
         });
       }
     }
@@ -95,29 +111,47 @@ export function portals(doc: MapDocument): Portal[] {
       if (!inside) continue;
       const bb = objectBox(b);
       const grow = 30;
-      const doors = site.objects.filter((d) => d.kind === 'asset' && !!ASSET_BY_KEY[d.assetKey]?.entersBuilding && !d.hidden &&
-        d.x > bb.x - grow && d.x < bb.x + bb.width + grow && d.y > bb.y - grow && d.y < bb.y + bb.height + grow);
+      const doors = site.objects.filter(
+        (d) =>
+          d.kind === 'asset' &&
+          !!ASSET_BY_KEY[d.assetKey]?.entersBuilding &&
+          !d.hidden &&
+          d.x > bb.x - grow &&
+          d.x < bb.x + bb.width + grow &&
+          d.y > bb.y - grow &&
+          d.y < bb.y + bb.height + grow,
+      );
       const shell = inside.objects.find((o) => o.kind === 'asset' && o.assetKey === 'outer-walls');
       const frame = shell ?? null;
       const ib = frame ? objectBox(frame) : objectBox({ x: 0, y: 0, width: 1, height: 1, rotation: 0 });
-      const innerDoors = inside.objects.filter((d) => d.kind === 'asset' && !!ASSET_BY_KEY[d.assetKey]?.entersBuilding && !d.hidden);
+      const innerDoors = inside.objects.filter(
+        (d) => d.kind === 'asset' && !!ASSET_BY_KEY[d.assetKey]?.entersBuilding && !d.hidden,
+      );
       const outsideDoors = frame
         ? innerDoors.filter((d) => {
             const [lx, ly] = toLocal(frame, d.x, d.y);
             return Math.min(lx, ly, frame.width - lx, frame.height - ly) < 40;
           })
         : innerDoors;
-      const entries: End[] = doors.length ? doors.map((d) => ({ floor: site, obj: d, x: d.x, y: d.y })) : [{ floor: site, obj: b, x: b.x, y: b.y }];
+      const entries: End[] = doors.length
+        ? doors.map((d) => ({ floor: site, obj: d, x: d.x, y: d.y }))
+        : [{ floor: site, obj: b, x: b.x, y: b.y }];
       for (const e of entries) {
         // Where this entrance lands on the floor plan: the same spot around the building's outline.
         const [lx, ly] = toLocal(b, e.x, e.y);
-        const u = Math.min(1, Math.max(0, lx / b.width)), v = Math.min(1, Math.max(0, ly / b.height));
-        const [px, py] = frame ? toWorld(frame, u * frame.width, v * frame.height) : [ib.x + u * ib.width, ib.y + v * ib.height];
+        const u = Math.min(1, Math.max(0, lx / b.width)),
+          v = Math.min(1, Math.max(0, ly / b.height));
+        const [px, py] = frame
+          ? toWorld(frame, u * frame.width, v * frame.height)
+          : [ib.x + u * ib.width, ib.y + v * ib.height];
         let inner: MapObject | undefined;
         let bestD = Infinity;
         for (const d of outsideDoors) {
           const dd = Math.hypot(d.x - px, d.y - py);
-          if (dd < bestD) { bestD = dd; inner = d; }
+          if (dd < bestD) {
+            bestD = dd;
+            inner = d;
+          }
         }
         out.push({
           kind: 'inside',

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { cutForObject, localOutline, maxCorner, mergeClusters, mergeOutlines, ringsArea, insetLines, linesOutside } from './shape';
+import {
+  cutForObject,
+  localOutline,
+  maxCorner,
+  mergeClusters,
+  mergeOutlines,
+  ringsArea,
+  insetLines,
+  linesOutside,
+} from './shape';
 
 const box = { x: 50, y: 25, width: 100, height: 50, rotation: 0 };
 
@@ -22,10 +31,16 @@ describe('shape outlines', () => {
     expect(ringsArea(localOutline({ width: 100, height: 100, outline: 'ellipse' }))).toBeCloseTo(Math.PI * 2500, -2);
     expect(ringsArea(localOutline({ width: 100, height: 50, outline: 'half' }))).toBeCloseTo((Math.PI * 2500) / 2, -2);
     expect(ringsArea(localOutline({ width: 120, height: 60, outline: 'triangle' }))).toBeCloseTo(3600, 0);
-    expect(ringsArea(localOutline({ width: 100, height: 100, outline: 'quarter' }))).toBeCloseTo((Math.PI * 10000) / 4, -2);
+    expect(ringsArea(localOutline({ width: 100, height: 100, outline: 'quarter' }))).toBeCloseTo(
+      (Math.PI * 10000) / 4,
+      -2,
+    );
     const band = ringsArea(localOutline({ width: 100, height: 100, outline: 'arc', band: 20 }));
     expect(band).toBeCloseTo((Math.PI * (10000 - 6400)) / 4, -2);
-    expect(ringsArea(localOutline({ width: 100, height: 100, outline: 'L', band: 20 }))).toBeCloseTo(100 * 20 + 80 * 20, -1);
+    expect(ringsArea(localOutline({ width: 100, height: 100, outline: 'L', band: 20 }))).toBeCloseTo(
+      100 * 20 + 80 * 20,
+      -1,
+    );
   });
 
   it('caps the corner so thin pieces never vanish', () => {
@@ -84,13 +99,18 @@ describe('insetLines (merged road edge lines)', () => {
   const across = { x: 150, y: 30, width: 300, height: 60, rotation: 0 };
   const down = { x: 150, y: 125, width: 140, height: 60, rotation: 90 };
   const ends = [
-    [0, 0, 0, 60], [300, 0, 300, 60], // across: left and right ends
-    [120, 55, 180, 55], [120, 195, 180, 195], // down: top end (inside the junction) and bottom end
+    [0, 0, 0, 60],
+    [300, 0, 300, 60], // across: left and right ends
+    [120, 55, 180, 55],
+    [120, 195, 180, 195], // down: top end (inside the junction) and bottom end
   ];
   const round = (l: number[]) => l.map((v) => Math.round(v * 10) / 10);
 
   it('runs one line along the far edge, end to end, and turns the corners into the side road', () => {
-    const [cluster] = mergeClusters([{ ...across, blend: 0 }, { ...down, blend: 0 }]);
+    const [cluster] = mergeClusters([
+      { ...across, blend: 0 },
+      { ...down, blend: 0 },
+    ]);
     const lines = insetLines(cluster.rings, ends, 3.5).map(round);
     expect(lines).toHaveLength(3);
     // Far edge: straight across at y = 3.5, from end to end.
@@ -114,7 +134,10 @@ describe('insetLines (merged road edge lines)', () => {
 describe('linesOutside', () => {
   it('cuts the part of a line inside a box and keeps both ends', () => {
     const out = linesOutside([[0, 0, 100, 0]], [[40, -5, 60, -5, 60, 5, 40, 5]]);
-    expect(out).toEqual([[0, 0, 40, 0], [60, 0, 100, 0]]);
+    expect(out).toEqual([
+      [0, 0, 40, 0],
+      [60, 0, 100, 0],
+    ]);
   });
   it('drops a line wholly inside', () => {
     expect(linesOutside([[45, 0, 55, 0]], [[40, -5, 60, -5, 60, 5, 40, 5]])).toEqual([]);

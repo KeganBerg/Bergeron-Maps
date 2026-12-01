@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // The merge plan is plain geometry; the canvas components around it are not needed here.
-vi.mock('react-konva', () => ({ Group: () => null, Image: () => null, Line: () => null, Rect: () => null, Shape: () => null, Text: () => null }));
+vi.mock('react-konva', () => ({
+  Group: () => null,
+  Image: () => null,
+  Line: () => null,
+  Rect: () => null,
+  Shape: () => null,
+  Text: () => null,
+}));
 import { ASSET_BY_KEY } from '../assets/library';
 import { mergeKey } from '../assets/library';
 import { localOutline, partEnds, insideRings } from './shape';
@@ -14,14 +21,26 @@ import { bend } from '../../scripts/asset-audit/scenes';
 
 const put = (f: Floor, key: string, x: number, y: number, o: Partial<AssetObject> = {}): AssetObject => {
   const d = ASSET_BY_KEY[key];
-  const a: AssetObject = { id: `${key}-${x}-${y}`, kind: 'asset', assetKey: key, layerId: f.layers.find((l) => l.role === d.layer)!.id, x, y, width: d.width, height: d.height, rotation: 0, ...o };
+  const a: AssetObject = {
+    id: `${key}-${x}-${y}`,
+    kind: 'asset',
+    assetKey: key,
+    layerId: f.layers.find((l) => l.role === d.layer)!.id,
+    x,
+    y,
+    width: d.width,
+    height: d.height,
+    rotation: 0,
+    ...o,
+  };
   f.objects.push(a);
   return a;
 };
 
 describe('asset joins', () => {
   it('joins intersections, roundabouts, turnarounds, loading and service lanes into the road', () => {
-    for (const k of ['intersection', 'roundabout', 'turnaround', 'loading-lane', 'service-reception-lane']) expect(mergeKey(ASSET_BY_KEY[k]), k).toBe('road');
+    for (const k of ['intersection', 'roundabout', 'turnaround', 'loading-lane', 'service-reception-lane'])
+      expect(mergeKey(ASSET_BY_KEY[k]), k).toBe('road');
   });
 
   it('outlines road pieces made of arms by their real shape, not their box', () => {
@@ -71,13 +90,15 @@ describe('asset joins', () => {
     const lane = f.objects.find((o) => o.kind === 'asset' && o.assetKey === 'road' && o.rotation === 0)!;
     expect(ramp.x - ramp.width / 2).toBeCloseTo(lane.x + lane.width / 2);
     expect(ramp.height).toBe(lane.height);
-    const stairs = get('stairs'), lift = get('elevator');
+    const stairs = get('stairs'),
+      lift = get('elevator');
     expect(stairs.y + stairs.height / 2).toBeLessThan(lift.y - lift.height / 2);
   });
 
   it('joins a road placed a few degrees and pixels off a curve as one road, with a smooth yellow line and no stop bar', () => {
     const f = bend().floors[0];
-    const tilted = f.objects[0], curve = f.objects[1];
+    const tilted = f.objects[0],
+      curve = f.objects[1];
     const plan = mergePlan([tilted, curve]);
     const cluster = [...plan.leads.values()][0];
     expect(cluster.members).toHaveLength(2);
@@ -85,7 +106,8 @@ describe('asset joins', () => {
     // Each yellow line turns gently everywhere: no step where the pieces meet.
     for (const l of cluster.centers ?? []) {
       for (let i = 2; i + 3 < l.length; i += 2) {
-        const a = Math.atan2(l[i + 1] - l[i - 1], l[i] - l[i - 2]), b = Math.atan2(l[i + 3] - l[i + 1], l[i + 2] - l[i]);
+        const a = Math.atan2(l[i + 1] - l[i - 1], l[i] - l[i - 2]),
+          b = Math.atan2(l[i + 3] - l[i + 1], l[i + 2] - l[i]);
         const d = Math.abs(((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
         if (Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]) > 0.5) expect(d).toBeLessThan(0.5);
       }
@@ -94,9 +116,12 @@ describe('asset joins', () => {
     for (const r of cluster.rings) {
       const n = r.length / 2;
       for (let i = 0; i < n; i++) {
-        const p0 = [r[((i + n - 1) % n) * 2], r[((i + n - 1) % n) * 2 + 1]], p1 = [r[i * 2], r[i * 2 + 1]], p2 = [r[((i + 1) % n) * 2], r[((i + 1) % n) * 2 + 1]];
-        const u = [p1[0] - p0[0], p1[1] - p0[1]], v = [p2[0] - p1[0], p2[1] - p1[1]];
-        const cos = (u[0] * v[0] + u[1] * v[1]) / ((Math.hypot(...u) * Math.hypot(...v)) || 1);
+        const p0 = [r[((i + n - 1) % n) * 2], r[((i + n - 1) % n) * 2 + 1]],
+          p1 = [r[i * 2], r[i * 2 + 1]],
+          p2 = [r[((i + 1) % n) * 2], r[((i + 1) % n) * 2 + 1]];
+        const u = [p1[0] - p0[0], p1[1] - p0[1]],
+          v = [p2[0] - p1[0], p2[1] - p1[1]];
+        const cos = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
         expect(cos).toBeGreaterThan(-0.95);
       }
     }
@@ -115,11 +140,13 @@ describe('asset joins', () => {
     expect(Math.abs(x2 - x1)).toBeLessThan(1);
     expect(Math.abs(y2 - y1)).toBeGreaterThan(level.height * 0.6);
     // The curve's yellow line carries on unbroken: one line runs from the tilted road's far end to the curve's bottom.
-    const longest = Math.max(...(cluster.centers ?? []).map((l) => {
-      let len = 0;
-      for (let i = 2; i < l.length; i += 2) len += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
-      return len;
-    }));
+    const longest = Math.max(
+      ...(cluster.centers ?? []).map((l) => {
+        let len = 0;
+        for (let i = 2; i < l.length; i += 2) len += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+        return len;
+      }),
+    );
     expect(longest).toBeGreaterThan(tilted.width + curve.width * 0.9);
   });
 });

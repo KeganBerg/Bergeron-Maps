@@ -76,7 +76,11 @@ describe('editor operations', () => {
     const notice = s().notices.at(-1)!;
     expect(notice.tone).toBe('warning');
     notice.action!.run();
-    expect(spaces().map((x) => x.label).sort()).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6']);
+    expect(
+      spaces()
+        .map((x) => x.label)
+        .sort(),
+    ).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6']);
   });
 
   it('selects whole rows on click and single spaces after entering the row', () => {

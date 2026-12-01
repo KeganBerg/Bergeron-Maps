@@ -192,10 +192,7 @@ async function cards(browser: Browser, video: Video) {
     await page.screenshot({ path: file });
   };
   const dir = join(OUT, video.id);
-  await card(
-    `<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`,
-    join(dir, 'card-start.png'),
-  );
+  await card(`<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`, join(dir, 'card-start.png'));
   await card(
     video.next
       ? `<p class="small">Next video</p><h1>${video.next}</h1>`

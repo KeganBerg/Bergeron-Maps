@@ -12,10 +12,19 @@ import { describe, expect, it } from 'vitest';
 const NOT_LIVE: [RegExp, string][] = [
   [/\bstripe\b|checkout|credit card|pay online|subscribe now|free trial/i, 'online payment is not live'],
   [/\$\s?[1-9]/, 'prices are not published on the site yet'],
-  [/white[- ]label|your own (domain|subdomain)|maps\.[a-z]+\.com|custom domain/i, 'white-label branding and subdomains are not live'],
-  [/\binvit(e|es|ation)\b[^.]{0,40}\bemail\b|email[^.]{0,20}\binvit/i, 'the app sends no invitation emails; access is given by email address'],
+  [
+    /white[- ]label|your own (domain|subdomain)|maps\.[a-z]+\.com|custom domain/i,
+    'white-label branding and subdomains are not live',
+  ],
+  [
+    /\binvit(e|es|ation)\b[^.]{0,40}\bemail\b|email[^.]{0,20}\binvit/i,
+    'the app sends no invitation emails; access is given by email address',
+  ],
   [/sign up (now|today|free)|create (an|your) account|self[- ]serve/i, 'self-serve sign-up is not live'],
-  [/\bgps\b|real[- ]time|live (tracking|location|occupancy)|occupancy (sensor|detection)|(?<!(don't|doesn't|not|never) )track(s|ing)? (vehicles|cars|people)/i, 'the product does not track anything'],
+  [
+    /\bgps\b|real[- ]time|live (tracking|location|occupancy)|occupancy (sensor|detection)|(?<!(don't|doesn't|not|never) )track(s|ing)? (vehicles|cars|people)/i,
+    'the product does not track anything',
+  ],
   [/use my location|current location/i, '"Use my location" is not built'],
   [/\bapi\b|integrates? with|integration/i, 'there is no public API or integration'],
   [/offline/i, 'the viewer needs a connection'],
@@ -43,7 +52,10 @@ export function readable(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
     .replace(/<[^>]+>/g, ' ');
-  return [...meta, ...attrs, body].join('\n').replace(/&amp;/g, '&').replace(/&[a-z]+;|&#\d+;/g, ' ');
+  return [...meta, ...attrs, body]
+    .join('\n')
+    .replace(/&amp;/g, '&')
+    .replace(/&[a-z]+;|&#\d+;/g, ' ');
 }
 
 describe('site claims', () => {
@@ -60,10 +72,11 @@ describe('site claims', () => {
       // The purchase page really takes payment (worker/stripe.js), so prices and payment are true
       // there. Every other claim on it is still checked.
       const rules = f === BUY_PAGE ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
-      for (const line of lines) for (const [re, why] of rules) {
-        const m = line.match(re);
-        if (m) found.push(`${f}: "${m[0]}" (${why})`);
-      }
+      for (const line of lines)
+        for (const [re, why] of rules) {
+          const m = line.match(re);
+          if (m) found.push(`${f}: "${m[0]}" (${why})`);
+        }
     }
     expect(found).toEqual([]);
   });

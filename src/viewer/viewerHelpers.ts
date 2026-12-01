@@ -26,7 +26,8 @@ export function linkTo(objectId: string): string {
   return `${window.location.origin}${window.location.pathname}${route}?at=${encodeURIComponent(objectId)}`;
 }
 
-export const ago = (iso: string, locale?: string) => new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const ago = (iso: string, locale?: string) =>
+  new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function describe(o: MapObject, doc: MapDocument, t: Messages): { title: string; detail?: string } {
   const d = describeObject(o, doc, t);
@@ -37,7 +38,8 @@ export function describe(o: MapObject, doc: MapDocument, t: Messages): { title: 
 
 function describeObject(o: MapObject, doc: MapDocument, t: Messages): { title: string; detail?: string } {
   const w = t.words;
-  if (o.kind === 'space') return { title: w.space(o.label || w.noNumber), detail: o.accessible ? t.accessibleSpace : undefined };
+  if (o.kind === 'space')
+    return { title: w.space(o.label || w.noNumber), detail: o.accessible ? t.accessibleSpace : undefined };
   if (o.kind === 'text') return { title: o.text };
   const def = ASSET_BY_KEY[o.assetKey];
   const kind = symbolName(o.assetKey, w);
@@ -49,10 +51,15 @@ function describeObject(o: MapObject, doc: MapDocument, t: Messages): { title: s
 }
 
 export function boxOf(p: number[]): Box {
-  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  let x1 = Infinity,
+    y1 = Infinity,
+    x2 = -Infinity,
+    y2 = -Infinity;
   for (let i = 0; i < p.length; i += 2) {
-    x1 = Math.min(x1, p[i]); x2 = Math.max(x2, p[i]);
-    y1 = Math.min(y1, p[i + 1]); y2 = Math.max(y2, p[i + 1]);
+    x1 = Math.min(x1, p[i]);
+    x2 = Math.max(x2, p[i]);
+    y1 = Math.min(y1, p[i + 1]);
+    y2 = Math.max(y2, p[i + 1]);
   }
   return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
 }
@@ -68,7 +75,10 @@ export function searchSummary(count: number, t: Messages): string {
 export function useSettled(value: string, ms: number): string {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
-    if (!value) { setSettled(''); return; }
+    if (!value) {
+      setSettled('');
+      return;
+    }
     const t = window.setTimeout(() => setSettled(value), ms);
     return () => window.clearTimeout(t);
   }, [value, ms]);
@@ -89,7 +99,19 @@ export async function shareLink(url: string, title: string, copied: () => void):
 }
 
 /** What screen readers hear when it changes: the side view, directions, the list, what search found, or what's picked. */
-export function viewerAnnouncement({ t, doc, floor, groupSize, sideOpen, dir, listOpen, searching, searchSaid, info, tappedFloor }: {
+export function viewerAnnouncement({
+  t,
+  doc,
+  floor,
+  groupSize,
+  sideOpen,
+  dir,
+  listOpen,
+  searching,
+  searchSaid,
+  info,
+  tappedFloor,
+}: {
   t: Messages;
   doc: MapDocument;
   floor: Floor;
@@ -103,16 +125,26 @@ export function viewerAnnouncement({ t, doc, floor, groupSize, sideOpen, dir, li
   info: { title: string; detail?: string } | null;
   tappedFloor: Floor | null | undefined;
 }): string {
-  return sideOpen ? t.saySideView(groupSize)
+  return sideOpen
+    ? t.saySideView(groupSize)
     : dir
-    ? dir.stage === 'pick' ? t.sayPick(dir.goal.name)
-      : dir.stage === 'tap' ? t.sayTap
-      : dir.stage === 'busy' ? t.finding
-      : dir.stage === 'none' ? (dir.reason === 'same' ? t.alreadyThere : t.sayNoWay(dir.goal.name, dir.start.name))
-      : t.sayRoute(dir.goal.name, feet(dir.route.length), minutes(dir.route), dir.route.steps.length)
-    : listOpen ? t.sayList(floorTitle(doc, floor, t.words))
-    // Typing in the search box while a card is open reads out what the search found, not the card again.
-    : searching ? searchSaid
-    : info ? t.words.parts([info.title, tappedFloor && floorTitle(doc, tappedFloor, t.words), info.detail])
-    : '';
+      ? dir.stage === 'pick'
+        ? t.sayPick(dir.goal.name)
+        : dir.stage === 'tap'
+          ? t.sayTap
+          : dir.stage === 'busy'
+            ? t.finding
+            : dir.stage === 'none'
+              ? dir.reason === 'same'
+                ? t.alreadyThere
+                : t.sayNoWay(dir.goal.name, dir.start.name)
+              : t.sayRoute(dir.goal.name, feet(dir.route.length), minutes(dir.route), dir.route.steps.length)
+      : listOpen
+        ? t.sayList(floorTitle(doc, floor, t.words))
+        : // Typing in the search box while a card is open reads out what the search found, not the card again.
+          searching
+          ? searchSaid
+          : info
+            ? t.words.parts([info.title, tappedFloor && floorTitle(doc, tappedFloor, t.words), info.detail])
+            : '';
 }

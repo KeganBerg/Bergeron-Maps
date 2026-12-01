@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Layer, Stage } from 'react-konva';
 import { createMap } from '../model/factory';
-import { clampQuickLot, createQuickLot, QUICK_LOT_DEFAULTS, QUICK_LOT_LIMITS, quickLotTotal, type QuickLotSpec } from '../model/quickLot';
+import {
+  clampQuickLot,
+  createQuickLot,
+  QUICK_LOT_DEFAULTS,
+  QUICK_LOT_LIMITS,
+  quickLotTotal,
+  type QuickLotSpec,
+} from '../model/quickLot';
 import type { MapDocument } from '../model/types';
 import { LayerObjects } from '../render/MapObjects';
 import { fitViewport, floorBounds } from '../render/viewport';
@@ -33,7 +40,15 @@ function LotPreview({ doc }: { doc: MapDocument }) {
     <div className="lot-preview">
       <div className="lot-sketch" ref={boxRef} data-testid="quick-preview">
         {size.width > 0 && (
-          <Stage width={size.width} height={size.height} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale} listening={false}>
+          <Stage
+            width={size.width}
+            height={size.height}
+            x={view.x}
+            y={view.y}
+            scaleX={view.scale}
+            scaleY={view.scale}
+            listening={false}
+          >
             <Layer>
               {floor.layers.map((l) => (
                 <Group key={l.id}>
@@ -47,8 +62,14 @@ function LotPreview({ doc }: { doc: MapDocument }) {
       {doc.floors.length > 1 && (
         <div className="lot-floors" role="group" aria-label="Preview a floor">
           {doc.floors.map((f, i) => (
-            <button key={f.id} type="button" className={f.id === floor.id ? 'active' : ''} aria-pressed={f.id === floor.id}
-              style={floorVars(i)} onClick={() => setIndex(i)}>
+            <button
+              key={f.id}
+              type="button"
+              className={f.id === floor.id ? 'active' : ''}
+              aria-pressed={f.id === floor.id}
+              style={floorVars(i)}
+              onClick={() => setIndex(i)}
+            >
               {f.name}
             </button>
           ))}
@@ -69,7 +90,15 @@ const FIELDS: { key: keyof QuickLotSpec; label: string; hint: string }[] = [
  * New map, built for the busy manager: answer four numbers and get a full,
  * numbered layout to adjust, or start from an empty canvas.
  */
-export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCreate: (doc: MapDocument, site?: string) => void | Promise<void>; onClose: () => void }) {
+export function NewMapDialog({
+  site,
+  onCreate,
+  onClose,
+}: {
+  site?: string;
+  onCreate: (doc: MapDocument, site?: string) => void | Promise<void>;
+  onClose: () => void;
+}) {
   const [name, setName] = useState('');
   const [mode, setMode] = useState<'quick' | 'blank'>('quick');
   // A double-click (or Enter then a click) must not create the map twice and use up two slots.
@@ -82,9 +111,15 @@ export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCre
     accessible: String(QUICK_LOT_DEFAULTS.accessible),
   });
   const spec = clampQuickLot({
-    floors: Number(raw.floors), rows: Number(raw.rows), spacesPerRow: Number(raw.spacesPerRow), accessible: Number(raw.accessible),
+    floors: Number(raw.floors),
+    rows: Number(raw.rows),
+    spacesPerRow: Number(raw.spacesPerRow),
+    accessible: Number(raw.accessible),
   });
-  const preview = useMemo(() => createQuickLot('preview', spec), [spec.floors, spec.rows, spec.spacesPerRow, spec.accessible]);
+  const preview = useMemo(
+    () => createQuickLot('preview', spec),
+    [spec.floors, spec.rows, spec.spacesPerRow, spec.accessible],
+  );
   const total = quickLotTotal(spec);
 
   // A new site needs a real name; otherwise empty "Untitled site" entries pile up on the home page.
@@ -95,7 +130,10 @@ export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCre
     busy.current = true;
     setCreating(true);
     try {
-      await onCreate(mode === 'quick' ? createQuickLot(name.trim() || fallback, spec) : createMap(name.trim() || fallback), site);
+      await onCreate(
+        mode === 'quick' ? createQuickLot(name.trim() || fallback, spec) : createMap(name.trim() || fallback),
+        site,
+      );
     } finally {
       busy.current = false;
       setCreating(false);
@@ -103,27 +141,66 @@ export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCre
   };
 
   return (
-    <Dialog title={site ? `New map at ${site}` : 'New site map'} wide onClose={onClose}
+    <Dialog
+      title={site ? `New map at ${site}` : 'New site map'}
+      wide
+      onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" onClick={() => void create()} disabled={needsName || creating} title={needsName ? 'Enter a site name first' : undefined} data-testid="create-map">
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="btn primary"
+            onClick={() => void create()}
+            disabled={needsName || creating}
+            title={needsName ? 'Enter a site name first' : undefined}
+            data-testid="create-map"
+          >
             {mode === 'quick' ? `Create map with ${total} spaces` : 'Create blank map'}
           </button>
         </>
-      }>
-      <form className="new-map" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+      }
+    >
+      <form
+        className="new-map"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
         <label className="stack">
           {site ? 'Map name' : 'Site name'}
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={site ? 'e.g. Overflow lot' : 'Site Name'} maxLength={80} data-testid="map-name-input" />
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={site ? 'e.g. Overflow lot' : 'Site Name'}
+            maxLength={80}
+            data-testid="map-name-input"
+          />
         </label>
 
         <div className="segmented" role="radiogroup" aria-label="How to start">
-          <button type="button" role="radio" aria-checked={mode === 'quick'} className={mode === 'quick' ? 'on' : ''} onClick={() => setMode('quick')} data-testid="mode-quick">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'quick'}
+            className={mode === 'quick' ? 'on' : ''}
+            onClick={() => setMode('quick')}
+            data-testid="mode-quick"
+          >
             <strong>Build it for me</strong>
             <span>Answer four numbers, adjust after</span>
           </button>
-          <button type="button" role="radio" aria-checked={mode === 'blank'} className={mode === 'blank' ? 'on' : ''} onClick={() => setMode('blank')} data-testid="mode-blank">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'blank'}
+            className={mode === 'blank' ? 'on' : ''}
+            onClick={() => setMode('blank')}
+            data-testid="mode-blank"
+          >
             <strong>Start blank</strong>
             <span>Draw everything yourself</span>
           </button>
@@ -135,8 +212,15 @@ export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCre
               {FIELDS.map((f) => (
                 <label key={f.key} className="stack">
                   {f.label}
-                  <input type="number" inputMode="numeric" min={QUICK_LOT_LIMITS[f.key].min} max={QUICK_LOT_LIMITS[f.key].max}
-                    value={raw[f.key]} onChange={(e) => setRaw({ ...raw, [f.key]: e.target.value })} data-testid={`quick-${f.key}`} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={QUICK_LOT_LIMITS[f.key].min}
+                    max={QUICK_LOT_LIMITS[f.key].max}
+                    value={raw[f.key]}
+                    onChange={(e) => setRaw({ ...raw, [f.key]: e.target.value })}
+                    data-testid={`quick-${f.key}`}
+                  />
                   <span className="hint">{f.hint}</span>
                 </label>
               ))}
@@ -144,7 +228,9 @@ export function NewMapDialog({ site, onCreate, onClose }: { site?: string; onCre
             <figure className="quick-preview">
               <LotPreview doc={preview} />
               <figcaption>
-                {spec.floors > 1 ? `${spec.floors} floors, ${total} spaces. ` : `${total} spaces. `}Lanes, entrance{spec.floors > 1 ? ', ramps and stairs' : ' and exit'} are added for you. Move or renumber anything afterward.
+                {spec.floors > 1 ? `${spec.floors} floors, ${total} spaces. ` : `${total} spaces. `}Lanes, entrance
+                {spec.floors > 1 ? ', ramps and stairs' : ' and exit'} are added for you. Move or renumber anything
+                afterward.
               </figcaption>
             </figure>
           </div>

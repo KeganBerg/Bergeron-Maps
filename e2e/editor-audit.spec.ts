@@ -109,7 +109,9 @@ test('a selection box over half a row picks the whole row, so dragging it does n
   expect(s2.selection.map((id) => s2.objects.find((o) => o.id === id)!.name).sort()).toEqual(['A4', 'A5', 'A6']);
   // A plain click on empty map still leaves the row.
   await realClick(page, from);
-  expect(await page.evaluate(async () => (await import('/src/editor/store.ts')).useEditor.getState().enteredRowId)).toBeNull();
+  expect(
+    await page.evaluate(async () => (await import('/src/editor/store.ts')).useEditor.getState().enteredRowId),
+  ).toBeNull();
 });
 
 test('placing a text label starts typing in it', async ({ page }) => {
@@ -130,7 +132,10 @@ test('Ctrl+S inside a field keeps what was typed and saves the map', async ({ pa
   await page.evaluate(async () => {
     const { useEditor, currentFloor } = await import('/src/editor/store.ts');
     const s = useEditor.getState();
-    const sp = currentFloor(s)!.objects.find((o) => o.kind === 'space' && o.label === 'A2') as { id: string; rowId: string };
+    const sp = currentFloor(s)!.objects.find((o) => o.kind === 'space' && o.label === 'A2') as {
+      id: string;
+      rowId: string;
+    };
     s.enterRow(sp.rowId);
     s.select([sp.id]);
   });
@@ -138,12 +143,19 @@ test('Ctrl+S inside a field keeps what was typed and saves the map', async ({ pa
   await page.getByTestId('space-label').fill('A99');
   // Listens at the document, under the editor's own handler, to see what the browser is left to do.
   await page.evaluate(() => {
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 's') (window as unknown as { saveKey: boolean }).saveKey = e.defaultPrevented;
-    }, { capture: true });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 's') (window as unknown as { saveKey: boolean }).saveKey = e.defaultPrevented;
+      },
+      { capture: true },
+    );
   });
   await page.getByTestId('space-label').press('ControlOrMeta+s');
-  expect(await page.evaluate(() => (window as unknown as { saveKey?: boolean }).saveKey), "the browser's own Save page dialog is kept away").toBe(true);
+  expect(
+    await page.evaluate(() => (window as unknown as { saveKey?: boolean }).saveKey),
+    "the browser's own Save page dialog is kept away",
+  ).toBe(true);
   await expect(page.getByTestId('save-status')).toHaveText(/Saved/);
   expect((await editorState(page)).objects.some((o) => o.name === 'A99')).toBe(true);
 });

@@ -25,7 +25,12 @@ export function serializeMapFile(doc: MapDocument, now = new Date()): string {
 }
 
 export function mapFileName(doc: Pick<MapDocument, 'name'>): string {
-  const base = doc.name.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').slice(0, 60) || 'map';
+  const base =
+    doc.name
+      .trim()
+      .replace(/[^\w\- ]+/g, '')
+      .replace(/\s+/g, '-')
+      .slice(0, 60) || 'map';
   return `${base}${MAP_FILE_EXTENSION}`;
 }
 
@@ -50,33 +55,50 @@ function repairObject(o: MapObject & Record<string, unknown>) {
   o.width = clamp(Math.abs(o.width), 1, MAX_SIZE);
   o.height = clamp(Math.abs(o.height), 1, MAX_SIZE);
   o.rotation %= 360;
-  for (const k of ['fill', 'stroke'] as const) if (k in o && !(typeof o[k] === 'string' && COLOR.test(o[k] as string))) delete o[k];
+  for (const k of ['fill', 'stroke'] as const)
+    if (k in o && !(typeof o[k] === 'string' && COLOR.test(o[k] as string))) delete o[k];
   if ('fillOpacity' in o) finite(o.fillOpacity) ? (o.fillOpacity = clamp(o.fillOpacity, 0, 1)) : delete o.fillOpacity;
   if ('strokeWidth' in o) finite(o.strokeWidth) ? (o.strokeWidth = clamp(o.strokeWidth, 0, 100)) : delete o.strokeWidth;
-  for (const k of ['corner', 'band', 'blend'] as const) if (k in o && !(finite(o[k]) && (o[k] as number) >= 0)) delete o[k];
-  for (const k of ['name', 'label', 'imageSrc'] as const) if (k in o && o.kind !== 'space' && typeof o[k] !== 'string') delete o[k];
+  for (const k of ['corner', 'band', 'blend'] as const)
+    if (k in o && !(finite(o[k]) && (o[k] as number) >= 0)) delete o[k];
+  for (const k of ['name', 'label', 'imageSrc'] as const)
+    if (k in o && o.kind !== 'space' && typeof o[k] !== 'string') delete o[k];
   if ('cuts' in o) {
-    const cuts = Array.isArray(o.cuts) ? o.cuts.filter((c) => Array.isArray(c) && c.length >= 6 && c.length % 2 === 0 && c.every(finite)) : [];
+    const cuts = Array.isArray(o.cuts)
+      ? o.cuts.filter((c) => Array.isArray(c) && c.length >= 6 && c.length % 2 === 0 && c.every(finite))
+      : [];
     if (cuts.length) o.cuts = cuts;
     else delete o.cuts;
   }
-  if ('curve' in o && !(Array.isArray(o.curve) && o.curve.length === 8 && o.curve.every((v) => finite(v) && Math.abs(v) <= 100))) delete o.curve;
+  if (
+    'curve' in o &&
+    !(Array.isArray(o.curve) && o.curve.length === 8 && o.curve.every((v) => finite(v) && Math.abs(v) <= 100))
+  )
+    delete o.curve;
   for (const k of ['hidden', 'locked'] as const) if (k in o && o[k] !== true) delete o[k];
-  if ('connectsTo' in o && !(Array.isArray(o.connectsTo) && o.connectsTo.every((v) => typeof v === 'string'))) delete o.connectsTo;
-  if ('symbol' in o && !(isObj(o.symbol) && typeof o.symbol.name === 'string' && typeof o.symbol.path === 'string')) delete o.symbol;
+  if ('connectsTo' in o && !(Array.isArray(o.connectsTo) && o.connectsTo.every((v) => typeof v === 'string')))
+    delete o.connectsTo;
+  if ('symbol' in o && !(isObj(o.symbol) && typeof o.symbol.name === 'string' && typeof o.symbol.path === 'string'))
+    delete o.symbol;
   if (o.kind === 'text') {
     o.fontSize = finite(o.fontSize) ? clamp(o.fontSize, 4, 400) : 16;
     if (!(typeof o.color === 'string' && COLOR.test(o.color))) o.color = '#111827';
   }
   if (o.kind === 'space' && !(typeof o.fill === 'string' && COLOR.test(o.fill))) o.fill = '#ffffff';
   if ('skew' in o && !finite(o.skew)) delete o.skew;
-  if ('labelScale' in o) finite(o.labelScale) && (o.labelScale as number) > 0 ? (o.labelScale = clamp(o.labelScale as number, 0.3, 4)) : delete o.labelScale;
+  if ('labelScale' in o)
+    finite(o.labelScale) && (o.labelScale as number) > 0
+      ? (o.labelScale = clamp(o.labelScale as number, 0.3, 4))
+      : delete o.labelScale;
 }
 
 function repairBackground(f: Floor): BackgroundImage | undefined {
   const bg = f.background as unknown;
-  if (!isObj(bg) || typeof bg.src !== 'string' || !['x', 'y', 'width', 'height'].every((k) => finite(bg[k]))) return undefined;
-  const layerId = f.layers.some((l) => l.id === bg.layerId) ? (bg.layerId as string) : (f.layers.find((l) => l.role === 'background') ?? f.layers[0]).id;
+  if (!isObj(bg) || typeof bg.src !== 'string' || !['x', 'y', 'width', 'height'].every((k) => finite(bg[k])))
+    return undefined;
+  const layerId = f.layers.some((l) => l.id === bg.layerId)
+    ? (bg.layerId as string)
+    : (f.layers.find((l) => l.role === 'background') ?? f.layers[0]).id;
   return {
     layerId,
     src: bg.src,
@@ -107,9 +129,15 @@ export function parseMapFile(text: string, now = new Date()): MapDocument {
   const shaped = candidate as { floors?: unknown } | null;
   if (isObj(shaped) && Array.isArray(shaped.floors)) {
     for (const f of shaped.floors) {
-      if (!isObj(f) || !Array.isArray(f.layers) || !f.layers.every(isObj) || ('objects' in f && !Array.isArray(f.objects)))
+      if (
+        !isObj(f) ||
+        !Array.isArray(f.layers) ||
+        !f.layers.every(isObj) ||
+        ('objects' in f && !Array.isArray(f.objects))
+      )
         throw new Error('This file is not a valid map.');
-      if (Array.isArray(f.objects) && !f.objects.every(isObj)) throw new Error(`Floor “${String(f.name)}” has an object this version can’t read.`);
+      if (Array.isArray(f.objects) && !f.objects.every(isObj))
+        throw new Error(`Floor “${String(f.name)}” has an object this version can’t read.`);
       if (!isObj(f.rows)) f.rows = {};
     }
   }
@@ -122,7 +150,9 @@ export function parseMapFile(text: string, now = new Date()): MapDocument {
       throw new Error('This file is not a valid map.');
     const layerIds = new Set(f.layers.map((l) => l.id));
     for (const o of f.objects) {
-      const geometryOk = ['x', 'y', 'width', 'height', 'rotation'].every((k) => finite((o as unknown as Record<string, unknown>)[k]));
+      const geometryOk = ['x', 'y', 'width', 'height', 'rotation'].every((k) =>
+        finite((o as unknown as Record<string, unknown>)[k]),
+      );
       const kindOk =
         (o.kind === 'space' && typeof o.label === 'string') ||
         (o.kind === 'asset' && !!ASSET_BY_KEY[o.assetKey]) ||
@@ -153,7 +183,10 @@ export function parseMapFile(text: string, now = new Date()): MapDocument {
     else delete f.background;
   }
   doc.name = doc.name.trim().slice(0, MAX_NAME_LENGTH) || 'Imported map';
-  doc.settings = { ...doc.settings, gridSize: finite(doc.settings?.gridSize) ? clamp(Math.round(doc.settings.gridSize), 1, 200) : 10 };
+  doc.settings = {
+    ...doc.settings,
+    gridSize: finite(doc.settings?.gridSize) ? clamp(Math.round(doc.settings.gridSize), 1, 200) : 10,
+  };
   const iso = now.toISOString();
   return { ...doc, id: newId('map'), revision: 0, createdAt: iso, updatedAt: iso };
 }

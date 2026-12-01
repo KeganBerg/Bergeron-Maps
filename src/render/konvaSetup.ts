@@ -30,7 +30,11 @@ if (!proto.__drawLater) {
       this.__resizePending = false;
       const width = this.width();
       const height = this.height();
-      const s = this as unknown as { content?: HTMLDivElement; bufferCanvas: { setSize(w: number, h: number): void }; bufferHitCanvas: { setSize(w: number, h: number): void } };
+      const s = this as unknown as {
+        content?: HTMLDivElement;
+        bufferCanvas: { setSize(w: number, h: number): void };
+        bufferHitCanvas: { setSize(w: number, h: number): void };
+      };
       if (s.content) {
         s.content.style.width = `${width}px`;
         s.content.style.height = `${height}px`;

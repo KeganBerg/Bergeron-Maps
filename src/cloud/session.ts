@@ -100,11 +100,16 @@ export function useSession(): SessionState {
     const check = () => {
       if (document.visibilityState === 'hidden' || Date.now() - last < 5000) return;
       last = Date.now();
-      void loadAccess(userId).then((r) => {
-        if (!alive || r.error) return;
-        setMemberships((cur) => (accessKey(cur) === accessKey(r.list) ? cur : r.list));
-        setIsAdmin(r.admin);
-      }, () => { /* offline for a moment: the next check tries again */ });
+      void loadAccess(userId).then(
+        (r) => {
+          if (!alive || r.error) return;
+          setMemberships((cur) => (accessKey(cur) === accessKey(r.list) ? cur : r.list));
+          setIsAdmin(r.admin);
+        },
+        () => {
+          /* offline for a moment: the next check tries again */
+        },
+      );
     };
     if (nudge) check();
     const timer = window.setInterval(check, 60_000);
@@ -131,7 +136,8 @@ export function useSession(): SessionState {
 }
 
 // The company name is part of it so a rename reaches the header and account menu without a reload.
-const accessKey = (list: Membership[]) => JSON.stringify(list.map((m) => [m.companyId, m.companyName, m.role, m.siteIds, m.viaAdmin ?? false]));
+const accessKey = (list: Membership[]) =>
+  JSON.stringify(list.map((m) => [m.companyId, m.companyName, m.role, m.siteIds, m.viaAdmin ?? false]));
 
 /** The signed-in person's memberships, plus every company when they are a Bergeron Maps admin. */
 async function loadAccess(userId: string): Promise<{ list: Membership[]; admin: boolean; error: string | null }> {
@@ -141,8 +147,18 @@ async function loadAccess(userId: string): Promise<{ list: Membership[]; admin: 
     db.rpc('is_platform_admin'),
   ]);
   const error = (m.error ?? a.error)?.message ?? null;
-  const rows = (m.data ?? []) as unknown as { company_id: string; role: Role; facility_ids: string[] | null; companies: { name: string } | null }[];
-  const list: Membership[] = rows.map((r) => ({ companyId: r.company_id, companyName: r.companies?.name ?? 'Company', role: r.role, siteIds: r.facility_ids }));
+  const rows = (m.data ?? []) as unknown as {
+    company_id: string;
+    role: Role;
+    facility_ids: string[] | null;
+    companies: { name: string } | null;
+  }[];
+  const list: Membership[] = rows.map((r) => ({
+    companyId: r.company_id,
+    companyName: r.companies?.name ?? 'Company',
+    role: r.role,
+    siteIds: r.facility_ids,
+  }));
   const admin = a.data === true;
   if (admin) {
     // Admins can open every company, as if they were its owner.

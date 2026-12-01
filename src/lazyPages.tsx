@@ -11,7 +11,13 @@ const Editor = lazy(() => import('./editor/EditorPage').then((m) => ({ default: 
 
 export function EditorPage(props: ComponentProps<typeof Editor>) {
   return (
-    <Suspense fallback={<div className="page-message"><p>Opening map…</p></div>}>
+    <Suspense
+      fallback={
+        <div className="page-message">
+          <p>Opening map…</p>
+        </div>
+      }
+    >
       <Editor {...props} />
     </Suspense>
   );
@@ -37,10 +43,18 @@ function loadingPage({ nav, account }: { nav?: ReactNode; account?: ReactNode })
 }
 
 export function AdminPage(props: ComponentProps<typeof Admin>) {
-  return <Suspense fallback={loadingPage(props)}><Admin {...props} /></Suspense>;
+  return (
+    <Suspense fallback={loadingPage(props)}>
+      <Admin {...props} />
+    </Suspense>
+  );
 }
 export function TeamPage(props: ComponentProps<typeof Team>) {
-  return <Suspense fallback={loadingPage(props)}><Team {...props} /></Suspense>;
+  return (
+    <Suspense fallback={loadingPage(props)}>
+      <Team {...props} />
+    </Suspense>
+  );
 }
 /** Starts downloading the admin and manager pages once someone who can open them is signed in. */
 export const preloadAdmin = () => void import('./cloud/AdminPage');

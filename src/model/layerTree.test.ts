@@ -6,7 +6,19 @@ import type { MapObject } from './types';
 import { layerItems } from './layerTree';
 import { editableIds } from '../editor/store';
 
-const text = (id: string, layerId: string): MapObject => ({ id, kind: 'text', layerId, x: 0, y: 0, width: 10, height: 10, rotation: 0, text: id, fontSize: 12, color: '#000000' });
+const text = (id: string, layerId: string): MapObject => ({
+  id,
+  kind: 'text',
+  layerId,
+  x: 0,
+  y: 0,
+  width: 10,
+  height: 10,
+  rotation: 0,
+  text: id,
+  fontSize: 12,
+  color: '#000000',
+});
 
 function setup() {
   const f = createFloor('Level 1');

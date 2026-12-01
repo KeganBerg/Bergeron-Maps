@@ -11,7 +11,8 @@ const walk = (dir: string, ext: RegExp): string[] =>
     return statSync(p).isDirectory() ? walk(p, ext) : ext.test(n) ? [p] : [];
   });
 
-const OTHER_FAMILIES = /Overpass|Archivo|Barlow|Plex|\bInter\b|Geist|Roboto Mono|JetBrains|Space Grotesk|Poppins|DM Sans|Manrope|monospace|ui-monospace|@font-face|woff2?/;
+const OTHER_FAMILIES =
+  /Overpass|Archivo|Barlow|Plex|\bInter\b|Geist|Roboto Mono|JetBrains|Space Grotesk|Poppins|DM Sans|Manrope|monospace|ui-monospace|@font-face|woff2?/;
 const STACK = '-apple-system, BlinkMacSystemFont';
 /** Rules where tracking and uppercase are allowed: codes people type. */
 const CODE_RULE = /\.(code-input|code-chip|am-code)\b/;
@@ -26,7 +27,10 @@ describe('typography rule', () => {
     expect(appCss).toContain(`--font: ${STACK}`);
     expect(siteCss).toContain(`--font-sans: ${STACK}`);
     expect(read('package.json')).not.toMatch(/@fontsource/);
-    for (const [name, text] of [['src/styles.css', appCss], ['site/src/input.css', siteCss]] as const) {
+    for (const [name, text] of [
+      ['src/styles.css', appCss],
+      ['site/src/input.css', siteCss],
+    ] as const) {
       expect(text, name).not.toMatch(OTHER_FAMILIES);
     }
     for (const f of walk('src', /\.(ts|tsx)$/).filter((f) => !f.endsWith('.test.ts'))) {
@@ -36,7 +40,10 @@ describe('typography rule', () => {
   });
 
   it('uses only weights 400, 600 and 700', () => {
-    for (const [name, text] of [['app', appCss], ['site', siteCss]] as const) {
+    for (const [name, text] of [
+      ['app', appCss],
+      ['site', siteCss],
+    ] as const) {
       for (const m of text.matchAll(/font-weight:\s*([^;}]+)/g)) {
         expect(m[1].trim(), name).toMatch(/^(var\(--fw-(regular|semibold|bold)\)|400|600|700|inherit|normal|bold)$/);
       }
@@ -67,7 +74,10 @@ describe('typography rule', () => {
   });
 
   it('has no letter-spaced uppercase labels outside codes', () => {
-    for (const [name, text] of [['src/styles.css', appCss], ['site/src/input.css', siteCss]] as const) {
+    for (const [name, text] of [
+      ['src/styles.css', appCss],
+      ['site/src/input.css', siteCss],
+    ] as const) {
       for (const { l, n } of lines(text)) {
         if (CODE_RULE.test(l)) continue;
         expect(l, `${name}:${n}`).not.toMatch(/text-transform:\s*uppercase/);
@@ -80,7 +90,9 @@ describe('typography rule', () => {
       const t = read(f);
       // Zero-padded index numbers ("01", "02") on cards and steps are the same AI-made tell.
       expect(t, f).not.toMatch(/>\s*0[1-9]\s*<|>0\$\{/);
-      expect(t, f).not.toMatch(/\bfont-mono\b|\bfont-sign\b|class="[^"]*\buppercase\b|tracking-\[0\.\d+em\]|font-\[(?!400\]|600\]|700\])\d+\]/);
+      expect(t, f).not.toMatch(
+        /\bfont-mono\b|\bfont-sign\b|class="[^"]*\buppercase\b|tracking-\[0\.\d+em\]|font-\[(?!400\]|600\]|700\])\d+\]/,
+      );
     }
   });
 });

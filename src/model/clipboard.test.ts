@@ -10,7 +10,18 @@ function setup(): Floor {
   const spec = { ...DEFAULT_ROW, id: 'row_a', count: 3, prefix: 'A' };
   f.rows[spec.id] = spec;
   f.objects.push(...buildRowSpaces(spec, { x: 0, y: 0, rotation: 30 }, f.layers[2].id, '#eef'));
-  f.objects.push({ id: 'tree', kind: 'asset', assetKey: 'tree', layerId: f.layers[3].id, x: 500, y: 500, width: 48, height: 48, rotation: 15, name: 'Tree 1' });
+  f.objects.push({
+    id: 'tree',
+    kind: 'asset',
+    assetKey: 'tree',
+    layerId: f.layers[3].id,
+    x: 500,
+    y: 500,
+    width: 48,
+    height: 48,
+    rotation: 15,
+    name: 'Tree 1',
+  });
   return f;
 }
 
@@ -23,7 +34,16 @@ describe('copy and paste', () => {
     expect(f).toEqual(before);
     const t = res.objects[0];
     expect(t.id).not.toBe('tree');
-    expect(t).toMatchObject({ kind: 'asset', assetKey: 'tree', width: 48, height: 48, rotation: 15, x: 520, y: 520, layerId: f.layers[3].id });
+    expect(t).toMatchObject({
+      kind: 'asset',
+      assetKey: 'tree',
+      width: 48,
+      height: 48,
+      rotation: 15,
+      x: 520,
+      y: 520,
+      layerId: f.layers[3].id,
+    });
   });
 
   it('pastes a row as a new independent row with relative positions preserved', () => {
@@ -48,7 +68,10 @@ describe('copy and paste', () => {
     f.objects.push(...res.objects);
     Object.assign(f.rows, res.rows);
     expect(duplicateSpaceIds(f).size).toBe(6);
-    renumberSpaces(f, res.objects.map((o) => o.id));
+    renumberSpaces(
+      f,
+      res.objects.map((o) => o.id),
+    );
     const labels = (res.objects.map((o) => f.objects.find((x) => x.id === o.id)) as SpaceObject[]).map((s) => s.label);
     expect(labels).toEqual(['A4', 'A5', 'A6']);
     expect(duplicateSpaceIds(f).size).toBe(0);

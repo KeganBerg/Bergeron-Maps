@@ -16,7 +16,16 @@ function LocalApp() {
   const banner = supabase ? (
     <>
       Browser-only mode: these maps stay in this browser and nobody else can see them.{' '}
-      <button className="link" onClick={() => { setLocalMode(false); window.location.reload(); }} data-testid="go-online">Sign in to save online</button>
+      <button
+        className="link"
+        onClick={() => {
+          setLocalMode(false);
+          window.location.reload();
+        }}
+        data-testid="go-online"
+      >
+        Sign in to save online
+      </button>
     </>
   ) : undefined;
   return <HomePage repo={repository} banner={banner} />;
@@ -25,6 +34,7 @@ function LocalApp() {
 export function App() {
   const { parts } = useRoute();
   // Public site links open for anyone, signed in or not, even in a browser that chose browser-only mode.
-  if (supabase && isPublicSiteRoute(parts)) return <PublicSitePage key={parts[1]} slug={parts[1].toLowerCase()} mapId={parts[2]} />;
+  if (supabase && isPublicSiteRoute(parts))
+    return <PublicSitePage key={parts[1]} slug={parts[1].toLowerCase()} mapId={parts[2]} />;
   return supabase && !localModeChosen() ? <OnlineApp /> : <LocalApp />;
 }

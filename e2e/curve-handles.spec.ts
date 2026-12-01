@@ -45,7 +45,8 @@ test('a curved road bends with its handles to match the photo, and undo puts it 
   // The handle followed the mouse; both ends stayed put.
   const moved = { x: before.world[2][0] + 40 / bent.scale, y: before.world[2][1] - 80 / bent.scale };
   expect(Math.hypot(bent.world[2][0] - moved.x, bent.world[2][1] - moved.y)).toBeLessThan(2 / bent.scale + 1);
-  for (const k of [0, 3]) expect(Math.hypot(bent.world[k][0] - before.world[k][0], bent.world[k][1] - before.world[k][1])).toBeLessThan(1);
+  for (const k of [0, 3])
+    expect(Math.hypot(bent.world[k][0] - before.world[k][0], bent.world[k][1] - before.world[k][1])).toBeLessThan(1);
   expect(bent.canUndo).toBe(before.canUndo + 1);
 
   // Move the far end: its bend handle comes along.

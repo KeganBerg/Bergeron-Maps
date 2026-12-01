@@ -108,7 +108,10 @@ export const video: Video = {
       cue: 'The pointer clicks the star on Elevator. A Favorites group appears at the top.',
       say: 'To keep an object close, click its star. Your favorites, and the objects you used last, stay at the top of the Add tab.',
       do: async (s) => {
-        const tile = s.page.locator('.tile-wrap').filter({ has: s.page.getByTestId('asset-elevator') }).first();
+        const tile = s.page
+          .locator('.tile-wrap')
+          .filter({ has: s.page.getByTestId('asset-elevator') })
+          .first();
         await s.moveTo(tile, 800);
         await s.click(tile.locator('.fav'), 600);
         await s.pause(900);

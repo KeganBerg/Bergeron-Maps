@@ -21,7 +21,8 @@ function crossesSpaces(points: number[], objects: MapObject[], except: string[])
     const [ax, ay, bx, by] = [points[i - 2], points[i - 1], points[i], points[i + 1]];
     const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3);
     for (let s = 0; s <= n; s++) {
-      const x = ax + ((bx - ax) * s) / n, y = ay + ((by - ay) * s) / n;
+      const x = ax + ((bx - ax) * s) / n,
+        y = ay + ((by - ay) * s) / n;
       const hit = spaces.find((o) => Math.abs(x - o.x) < o.width / 2 - 3 && Math.abs(y - o.y) < o.height / 2 - 3);
       if (hit) return hit;
     }
@@ -84,8 +85,21 @@ describe('walking directions', () => {
     const t = space(doc, 0, 'B4').o;
     const layerId = f.layers.find((l) => l.role === 'structure')!.id;
     const wall = (x: number, y: number, w: number, h: number) =>
-      f.objects.push({ id: `w${x}${y}`, kind: 'asset', assetKey: 'wall', layerId, x, y, width: w, height: h, rotation: 0 });
-    wall(t.x, t.y - 70, 160, 10); wall(t.x, t.y + 70, 160, 10); wall(t.x - 75, t.y, 10, 150); wall(t.x + 75, t.y, 10, 150);
+      f.objects.push({
+        id: `w${x}${y}`,
+        kind: 'asset',
+        assetKey: 'wall',
+        layerId,
+        x,
+        y,
+        width: w,
+        height: h,
+        rotation: 0,
+      });
+    wall(t.x, t.y - 70, 160, 10);
+    wall(t.x, t.y + 70, 160, 10);
+    wall(t.x - 75, t.y, 10, 150);
+    wall(t.x + 75, t.y, 10, 150);
     expect(findRoute({ ...doc }, a, space(doc, 0, 'B4'))).toEqual({ ok: false, reason: 'none' });
   });
 
@@ -137,24 +151,84 @@ describe('directions into a building', () => {
     const site = doc.floors[0];
     const structure = site.layers.find((l) => l.role === 'structure')!.id;
     const landmarks = site.layers.find((l) => l.role === 'landmarks')!.id;
-    const building = { id: 'bld', kind: 'asset', assetKey: 'office-building', layerId: structure, x: 600, y: 150, width: 240, height: 160, rotation: 0, name: 'Main office' } as MapObject;
-    const door = { id: 'bdoor', kind: 'asset', assetKey: 'building-entrance', layerId: landmarks, x: 600, y: 240, width: 70, height: 44, rotation: 180, name: 'Front door' } as MapObject;
+    const building = {
+      id: 'bld',
+      kind: 'asset',
+      assetKey: 'office-building',
+      layerId: structure,
+      x: 600,
+      y: 150,
+      width: 240,
+      height: 160,
+      rotation: 0,
+      name: 'Main office',
+    } as MapObject;
+    const door = {
+      id: 'bdoor',
+      kind: 'asset',
+      assetKey: 'building-entrance',
+      layerId: landmarks,
+      x: 600,
+      y: 240,
+      width: 70,
+      height: 44,
+      rotation: 180,
+      name: 'Front door',
+    } as MapObject;
     site.objects.push(building, door);
     const inside = createInteriorFloor(doc, building as never);
     doc.floors.push(inside);
     const shell = inside.objects[0];
     const s2 = inside.layers.find((l) => l.role === 'structure')!.id;
     // A front door on the bottom wall, below the middle, and a room in the top corner.
-    inside.objects.push({ id: 'idoor', kind: 'asset', assetKey: 'double-door', layerId: s2, x: shell.x, y: shell.y + shell.height / 2, width: 36, height: 18, rotation: 0, name: 'Lobby doors' } as MapObject);
-    inside.objects.push({ id: 'room', kind: 'asset', assetKey: 'conference-room', layerId: s2, x: shell.x - shell.width / 2 + 80, y: shell.y - shell.height / 2 + 70, width: 120, height: 100, rotation: 0, name: 'Board room' } as MapObject);
+    inside.objects.push({
+      id: 'idoor',
+      kind: 'asset',
+      assetKey: 'double-door',
+      layerId: s2,
+      x: shell.x,
+      y: shell.y + shell.height / 2,
+      width: 36,
+      height: 18,
+      rotation: 0,
+      name: 'Lobby doors',
+    } as MapObject);
+    inside.objects.push({
+      id: 'room',
+      kind: 'asset',
+      assetKey: 'conference-room',
+      layerId: s2,
+      x: shell.x - shell.width / 2 + 80,
+      y: shell.y - shell.height / 2 + 70,
+      width: 120,
+      height: 100,
+      rotation: 0,
+      name: 'Board room',
+    } as MapObject);
     const a1 = site.objects.find((o) => o.kind === 'space' && o.label === 'A1')!;
-    const r = findRoute(doc, { floorId: site.id, objectId: a1.id, x: a1.x, y: a1.y }, { floorId: inside.id, objectId: 'room', x: 0, y: 0 });
+    const r = findRoute(
+      doc,
+      { floorId: site.id, objectId: a1.id, x: a1.x, y: a1.y },
+      { floorId: inside.id, objectId: 'room', x: 0, y: 0 },
+    );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.route.steps.map((s) => s.text)).toEqual(['Walk to Front door', 'Go inside Main office', 'Walk to Board room']);
+    expect(r.route.steps.map((s) => s.text)).toEqual([
+      'Walk to Front door',
+      'Go inside Main office',
+      'Walk to Board room',
+    ]);
     // Back out again.
-    const back = findRoute(doc, { floorId: inside.id, objectId: 'room', x: 0, y: 0 }, { floorId: site.id, objectId: a1.id, x: a1.x, y: a1.y });
-    expect(back.ok && back.route.steps.map((s) => s.text)).toEqual(['Walk to Lobby doors', 'Leave Main office', 'Walk to Space A1']);
+    const back = findRoute(
+      doc,
+      { floorId: inside.id, objectId: 'room', x: 0, y: 0 },
+      { floorId: site.id, objectId: a1.id, x: a1.x, y: a1.y },
+    );
+    expect(back.ok && back.route.steps.map((s) => s.text)).toEqual([
+      'Walk to Lobby doors',
+      'Leave Main office',
+      'Walk to Space A1',
+    ]);
   });
 });
 
@@ -163,7 +237,8 @@ function sampled(p: number[]): number[] {
   const out: number[] = [];
   for (let i = 2; i < p.length; i += 2) {
     const n = Math.max(1, Math.ceil(Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) / 4));
-    for (let s = 0; s < n; s++) out.push(p[i - 2] + ((p[i] - p[i - 2]) * s) / n, p[i - 1] + ((p[i + 1] - p[i - 1]) * s) / n);
+    for (let s = 0; s < n; s++)
+      out.push(p[i - 2] + ((p[i] - p[i - 2]) * s) / n, p[i - 1] + ((p[i + 1] - p[i - 1]) * s) / n);
   }
   return out;
 }
@@ -179,11 +254,25 @@ describe('clean, smooth routes', () => {
     const L = (role: string) => f.layers.find((l) => l.role === role)!.id;
     let n = 0;
     const A = (key: string, x: number, y: number, width: number, height: number, rotation = 0, name?: string) =>
-      f.objects.push({ id: `a${n++}`, kind: 'asset', assetKey: key, layerId: L(ASSET_BY_KEY[key].layer), x, y, width, height, rotation, name });
+      f.objects.push({
+        id: `a${n++}`,
+        kind: 'asset',
+        assetKey: key,
+        layerId: L(ASSET_BY_KEY[key].layer),
+        x,
+        y,
+        width,
+        height,
+        rotation,
+        name,
+      });
     A('straight-road', 60, 300, 1300, 110, 90); // left lane, center x = 60
     A('straight-road', 800, 280, 1500, 110); // drive aisle, center y = 280
     A('pin-general', -500, -400, 40, 40, 0, 'Gate');
-    for (const [prefix, y, start, reverse] of [['B', 50, 1, false], ['B', 140, 31, true]] as const) {
+    for (const [prefix, y, start, reverse] of [
+      ['B', 50, 1, false],
+      ['B', 140, 31, true],
+    ] as const) {
       const row = { ...DEFAULT_ROW, id: `r${y}`, count: 30, start, prefix, angle: 60, reverse };
       f.rows[row.id] = row;
       f.objects.push(...buildRowSpaces(row, { x: 180, y, rotation: 0 }, L('spaces')));
@@ -195,7 +284,11 @@ describe('clean, smooth routes', () => {
     const { doc, f } = await schoolLot();
     const gate = f.objects.find((o) => o.name === 'Gate')!;
     const b45 = f.objects.find((o) => o.kind === 'space' && o.label === 'B45')!;
-    const r = findRoute(doc, { floorId: f.id, objectId: gate.id, x: gate.x, y: gate.y }, { floorId: f.id, objectId: b45.id, x: b45.x, y: b45.y });
+    const r = findRoute(
+      doc,
+      { floorId: f.id, objectId: gate.id, x: gate.x, y: gate.y },
+      { floorId: f.id, objectId: b45.id, x: b45.x, y: b45.y },
+    );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const p = r.route.legs[0].points;
@@ -217,7 +310,8 @@ describe('clean, smooth routes', () => {
     expect(ang).toBeLessThan(70);
     // No sharp corners: every turn is rounded.
     for (let i = 2; i < n - 2; i += 2) {
-      const a = Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]), b = Math.atan2(p[i + 3] - p[i + 1], p[i + 2] - p[i]);
+      const a = Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]),
+        b = Math.atan2(p[i + 3] - p[i + 1], p[i + 2] - p[i]);
       let d = Math.abs(a - b);
       if (d > Math.PI) d = 2 * Math.PI - d;
       expect(d).toBeLessThan(0.6);
@@ -228,11 +322,16 @@ describe('clean, smooth routes', () => {
     const { doc, f } = await schoolLot();
     const gate = f.objects.find((o) => o.name === 'Gate')!;
     const b45 = f.objects.find((o) => o.kind === 'space' && o.label === 'B45')!;
-    const r = findRoute(doc, { floorId: f.id, objectId: gate.id, x: gate.x, y: gate.y }, { floorId: f.id, objectId: b45.id, x: b45.x, y: b45.y });
+    const r = findRoute(
+      doc,
+      { floorId: f.id, objectId: gate.id, x: gate.x, y: gate.y },
+      { floorId: f.id, objectId: b45.id, x: b45.x, y: b45.y },
+    );
     if (!r.ok) throw new Error('no route');
     const p = sampled(r.route.legs[0].points);
     // Once it reaches the left lane it never leaves it until the aisle: nothing between x 120 and the rows above the aisle.
-    for (let i = 0; i < p.length; i += 2) if (p[i] > 130 && p[i] < b45.x - 120 && p[i + 1] < 200) throw new Error(`cut across at ${p[i]},${p[i + 1]}`);
+    for (let i = 0; i < p.length; i += 2)
+      if (p[i] > 130 && p[i] < b45.x - 120 && p[i + 1] < 200) throw new Error(`cut across at ${p[i]},${p[i + 1]}`);
   });
 
   it('rounds corners without moving the ends', async () => {
@@ -249,8 +348,10 @@ describe('clean, smooth routes', () => {
 /** Signed px from (x, y) to a space's box (negative inside). Unrotated and 90-degree spaces only. */
 function toSpace(o: MapObject, x: number, y: number) {
   const r = Math.abs(o.rotation % 180) === 90;
-  const hw = (r ? o.height : o.width) / 2, hh = (r ? o.width : o.height) / 2;
-  const dx = Math.abs(x - o.x) - hw, dy = Math.abs(y - o.y) - hh;
+  const hw = (r ? o.height : o.width) / 2,
+    hh = (r ? o.width : o.height) / 2;
+  const dx = Math.abs(x - o.x) - hw,
+    dy = Math.abs(y - o.y) - hh;
   return dx > 0 || dy > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) : Math.max(dx, dy);
 }
 
@@ -263,12 +364,17 @@ describe('directions audit fixes', () => {
         const r = findRoute(doc, from, { floorId: f.id, objectId: o.id, x: o.x, y: o.y });
         if (!r.ok) throw new Error(`no route to ${o.label}`);
         for (const leg of r.route.legs) {
-          const others = doc.floors.find((x) => x.id === leg.floorId)!.objects.filter((x) => x.kind === 'space' && x.id !== o.id);
+          const others = doc.floors
+            .find((x) => x.id === leg.floorId)!
+            .objects.filter((x) => x.kind === 'space' && x.id !== o.id);
           const p = sampled(leg.points);
           for (let i = 0; i < p.length; i += 2)
             for (const s of others) {
               const d = toSpace(s, p[i], p[i + 1]);
-              if (d < 8) throw new Error(`route to ${o.id} passes ${d.toFixed(1)} px from ${s.id} at ${Math.round(p[i])},${Math.round(p[i + 1])}`);
+              if (d < 8)
+                throw new Error(
+                  `route to ${o.id} passes ${d.toFixed(1)} px from ${s.id} at ${Math.round(p[i])},${Math.round(p[i + 1])}`,
+                );
             }
         }
       }
@@ -276,13 +382,20 @@ describe('directions audit fixes', () => {
   });
 
   it('keeps clear of the parked cars it passes between any two spaces, round every corner', () => {
-    for (const opts of [{ floors: 1, rows: 4, spacesPerRow: 12, accessible: 2 }, { floors: 2, rows: 3, spacesPerRow: 9, accessible: 1 }]) {
+    for (const opts of [
+      { floors: 1, rows: 4, spacesPerRow: 12, accessible: 2 },
+      { floors: 2, rows: 3, spacesPerRow: 9, accessible: 1 },
+    ]) {
       const doc = createQuickLot('Lot', opts);
       const f = doc.floors[0];
       const sp = f.objects.filter((o) => o.kind === 'space');
       for (const a of sp.filter((_, i) => i % 5 === 0))
         for (const b of sp.filter((_, i) => i % 7 === 3)) {
-          const r = findRoute(doc, { floorId: f.id, objectId: a.id, x: a.x, y: a.y }, { floorId: f.id, objectId: b.id, x: b.x, y: b.y });
+          const r = findRoute(
+            doc,
+            { floorId: f.id, objectId: a.id, x: a.x, y: a.y },
+            { floorId: f.id, objectId: b.id, x: b.x, y: b.y },
+          );
           if (!r.ok) continue;
           const p = sampled(r.route.legs[0].points);
           for (let i = 0; i < p.length; i += 2)
@@ -303,13 +416,19 @@ describe('directions audit fixes', () => {
     // The two rows face each other: take a stall on each side, the same distance along.
     const xs = [...new Set(sp.map((o) => o.x))].sort((a, b) => a - b);
     const ys = [...new Set(sp.map((o) => o.y))].sort((a, b) => a - b);
-    const top = sp.find((o) => o.x === xs[6] && o.y === ys[0])!, bottom = sp.find((o) => o.x === xs[6] && o.y === ys[ys.length - 1])!;
+    const top = sp.find((o) => o.x === xs[6] && o.y === ys[0])!,
+      bottom = sp.find((o) => o.x === xs[6] && o.y === ys[ys.length - 1])!;
     const yAt = (o: MapObject) => {
       const r = findRoute(doc, from, { floorId: f.id, objectId: o.id, x: o.x, y: o.y });
       if (!r.ok) throw new Error('no route');
       const p = sampled(r.route.legs[0].points);
-      let best = 0, bd = Infinity;
-      for (let i = 0; i < p.length; i += 2) if (Math.abs(p[i] - xs[3]) < bd) { bd = Math.abs(p[i] - xs[3]); best = p[i + 1]; }
+      let best = 0,
+        bd = Infinity;
+      for (let i = 0; i < p.length; i += 2)
+        if (Math.abs(p[i] - xs[3]) < bd) {
+          bd = Math.abs(p[i] - xs[3]);
+          best = p[i + 1];
+        }
       return best;
     };
     expect(Math.abs(yAt(top) - yAt(bottom))).toBeLessThan(1.5);
@@ -320,18 +439,25 @@ describe('directions audit fixes', () => {
     const [f1, f2, f3] = doc.floors;
     // Floor 2 isn't mapped yet; the elevators say they stop there.
     f2.objects = f2.objects.filter((o) => !(o.kind === 'asset' && /elevator|stair|ramp/.test(o.assetKey)));
-    for (const f of [f1, f3]) for (const o of f.objects) if (o.kind === 'asset' && /elevator|stair|ramp/.test(o.assetKey)) o.connectsTo = [f2.id];
+    for (const f of [f1, f3])
+      for (const o of f.objects)
+        if (o.kind === 'asset' && /elevator|stair|ramp/.test(o.assetKey)) o.connectsTo = [f2.id];
     const r = findRoute(doc, named(doc, 0, 'Entrance'), space(doc, 2, '3B3'));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.route.legs.map((l) => l.floorId)).toEqual([f1.id, f3.id]);
-    expect(r.route.steps.map((s) => s.text)).toEqual(['Walk to Elevator 1', 'Take Elevator 1 up to Floor 3', 'Walk to Space 3B3']);
+    expect(r.route.steps.map((s) => s.text)).toEqual([
+      'Walk to Elevator 1',
+      'Take Elevator 1 up to Floor 3',
+      'Walk to Space 3B3',
+    ]);
     expect(r.route.steps.some((s) => /spot you picked/.test(s.text))).toBe(false);
   });
 
   it('does not repeat the floor when the stair or ramp name already says it', () => {
     const doc = createQuickLot('Garage', { floors: 2, rows: 2, spacesPerRow: 6, accessible: 0 });
-    for (const o of doc.floors[0].objects) if (o.kind === 'asset' && o.assetKey.startsWith('elevator')) o.name = 'Lift to Floor 2';
+    for (const o of doc.floors[0].objects)
+      if (o.kind === 'asset' && o.assetKey.startsWith('elevator')) o.name = 'Lift to Floor 2';
     const r = findRoute(doc, named(doc, 0, 'Entrance'), space(doc, 1, '2B3'));
     expect(r.ok && r.route.steps.map((s) => s.text)).toContain('Take Lift to Floor 2');
   });
@@ -341,10 +467,24 @@ describe('directions audit fixes', () => {
     const f = doc.floors[0];
     const layerId = f.layers.find((l) => l.role === 'structure')!.id;
     // A room with no door, out beside the lot.
-    const cx = -400, cy = 0;
+    const cx = -400,
+      cy = 0;
     const wall = (x: number, y: number, w: number, h: number) =>
-      f.objects.push({ id: `w${x}_${y}`, kind: 'asset', assetKey: 'wall', layerId, x, y, width: w, height: h, rotation: 0 });
-    wall(cx, cy - 60, 130, 10); wall(cx, cy + 60, 130, 10); wall(cx - 60, cy, 10, 130); wall(cx + 60, cy, 10, 130);
+      f.objects.push({
+        id: `w${x}_${y}`,
+        kind: 'asset',
+        assetKey: 'wall',
+        layerId,
+        x,
+        y,
+        width: w,
+        height: h,
+        rotation: 0,
+      });
+    wall(cx, cy - 60, 130, 10);
+    wall(cx, cy + 60, 130, 10);
+    wall(cx - 60, cy, 10, 130);
+    wall(cx + 60, cy, 10, 130);
     const r = findRoute(doc, { floorId: f.id, x: cx, y: cy }, space(doc, 0, 'A3'));
     expect(r.ok).toBe(true);
     expect(r.ok && r.route.squeezed).toBe(false);
@@ -357,7 +497,28 @@ describe('directions audit fixes', () => {
     const g0 = floorGrid(f);
     const before = g0.cost[cellAt(g0, road.x, road.y)];
     const layerId = f.layers.find((l) => l.role === 'landmarks')!.id;
-    const withSign = { ...doc, floors: [{ ...f, objects: [...f.objects, { id: 'ent2', kind: 'asset', assetKey: 'entrance', layerId, x: road.x, y: road.y, width: 60, height: 30, rotation: 0 } as MapObject] }] };
+    const withSign = {
+      ...doc,
+      floors: [
+        {
+          ...f,
+          objects: [
+            ...f.objects,
+            {
+              id: 'ent2',
+              kind: 'asset',
+              assetKey: 'entrance',
+              layerId,
+              x: road.x,
+              y: road.y,
+              width: 60,
+              height: 30,
+              rotation: 0,
+            } as MapObject,
+          ],
+        },
+      ],
+    };
     const g1 = floorGrid(withSign.floors[0]);
     expect(g1.cost[cellAt(g1, road.x, road.y)]).toBe(before);
   });
@@ -382,7 +543,8 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
   /** The straight stretches of a line (rounded corners left out). */
   const straights = (p: number[], min = 40) => {
     const out: number[][] = [];
-    for (let i = 2; i < p.length; i += 2) if (Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) >= min) out.push([p[i - 2], p[i - 1], p[i], p[i + 1]]);
+    for (let i = 2; i < p.length; i += 2)
+      if (Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) >= min) out.push([p[i - 2], p[i - 1], p[i], p[i + 1]]);
     return out;
   };
   const LABELS = ['B12', 'A10', 'A25', 'B45', '257', 'B3', 'A40'];
@@ -392,12 +554,15 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
       const { doc, to, p } = await route(label);
       const objs = doc.floors[0].objects;
       expect(crossesSpaces(p, objs, [to.objectId])).toBeNull();
-      const solid = objs.filter((o) => o.kind === 'asset' && /department|building|office|room|lounge|delivery-area/.test(o.assetKey));
+      const solid = objs.filter(
+        (o) => o.kind === 'asset' && /department|building|office|room|lounge|delivery-area/.test(o.assetKey),
+      );
       const at = sampled(p);
       for (let i = 0; i < at.length; i += 2)
         for (const o of solid) {
           const b = { x: o.x - o.width / 2, y: o.y - o.height / 2 };
-          const inside = at[i] > b.x + 2 && at[i] < b.x + o.width - 2 && at[i + 1] > b.y + 2 && at[i + 1] < b.y + o.height - 2;
+          const inside =
+            at[i] > b.x + 2 && at[i] < b.x + o.width - 2 && at[i + 1] > b.y + 2 && at[i + 1] < b.y + o.height - 2;
           if (inside) throw new Error(`${label}: crosses ${o.name}`);
         }
     }
@@ -407,7 +572,10 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
     for (const label of LABELS) {
       const { p } = await route(label);
       for (const [ax, ay, bx, by] of straights(p)) {
-        const lean = (Math.atan2(Math.min(Math.abs(bx - ax), Math.abs(by - ay)), Math.max(Math.abs(bx - ax), Math.abs(by - ay))) * 180) / Math.PI;
+        const lean =
+          (Math.atan2(Math.min(Math.abs(bx - ax), Math.abs(by - ay)), Math.max(Math.abs(bx - ax), Math.abs(by - ay))) *
+            180) /
+          Math.PI;
         if (lean > 3) throw new Error(`${label}: a ${lean.toFixed(0)}° slant from ${ax.toFixed(0)},${ay.toFixed(0)}`);
       }
     }
@@ -416,13 +584,20 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
   it('drives down the middle of the unmarked aisle between two rows', async () => {
     const { doc, p } = await route('A10');
     const objs = doc.floors[0].objects;
-    const edge = (l: string, side: 1 | -1) => { const o = spaceOn(doc, l).o; return o.x + (side * o.height) / 2; };
+    const edge = (l: string, side: 1 | -1) => {
+      const o = spaceOn(doc, l).o;
+      return o.x + (side * o.height) / 2;
+    };
     // A1-A6 face east, A7-A18 face west: the aisle is between them.
     const mid = (edge('A3', 1) + edge('A13', -1)) / 2;
     const a3 = objs.find((o) => o.kind === 'space' && o.label === 'A3')!;
     const at = sampled(p);
     let n = 0;
-    for (let i = 0; i < at.length; i += 2) if (Math.abs(at[i + 1] - a3.y) < 60) { n++; expect(Math.abs(at[i] - mid)).toBeLessThan(6); }
+    for (let i = 0; i < at.length; i += 2)
+      if (Math.abs(at[i + 1] - a3.y) < 60) {
+        n++;
+        expect(Math.abs(at[i] - mid)).toBeLessThan(6);
+      }
     expect(n).toBeGreaterThan(0);
   });
 

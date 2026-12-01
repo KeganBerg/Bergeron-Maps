@@ -35,8 +35,21 @@ export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
 export const ASSET_GROUPS: { name: string; categories: AssetCategory[] }[] = [
   { name: 'Parking', categories: ['Parking spaces', 'Valet operations', 'Vehicles', 'Garage access'] },
   { name: 'Roads and walkways', categories: ['Roads and traffic', 'Directional arrows', 'Pedestrian areas'] },
-  { name: 'Signs and labels', categories: ['Signs and safety', 'Text and labels', 'Location markers', 'Zones and boundaries'] },
-  { name: 'Buildings and grounds', categories: ['Structural objects', 'Buildings and departments', 'Service and preparation', 'Offices and interiors', 'Schools and campuses', 'Outdoor environment'] },
+  {
+    name: 'Signs and labels',
+    categories: ['Signs and safety', 'Text and labels', 'Location markers', 'Zones and boundaries'],
+  },
+  {
+    name: 'Buildings and grounds',
+    categories: [
+      'Structural objects',
+      'Buildings and departments',
+      'Service and preparation',
+      'Offices and interiors',
+      'Schools and campuses',
+      'Outdoor environment',
+    ],
+  },
   { name: 'Drawing and imports', categories: ['Drawing elements', 'Background and reference', 'Custom and reusable'] },
 ];
 

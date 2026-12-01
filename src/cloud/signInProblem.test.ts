@@ -5,7 +5,10 @@ import { MESSAGES } from '../i18n/useLanguage';
 describe('sign-in problems', () => {
   it('turns Supabase errors into reasons', () => {
     expect(sendProblem({ message: 'Email rate limit exceeded' })).toEqual({ kind: 'tooMany' });
-    expect(sendProblem({ message: 'For security purposes, you can only request this after 42 seconds.' })).toEqual({ kind: 'wait', seconds: 42 });
+    expect(sendProblem({ message: 'For security purposes, you can only request this after 42 seconds.' })).toEqual({
+      kind: 'wait',
+      seconds: 42,
+    });
     expect(sendProblem({ message: 'Error sending magic link email' })).toEqual({ kind: 'sendFailed' });
     expect(sendProblem({ message: 'Signups not allowed for otp' })).toEqual({ kind: 'noAccount' });
     expect(sendProblem({ message: 'Load failed' })).toEqual({ kind: 'offline' });
@@ -18,7 +21,16 @@ describe('sign-in problems', () => {
     for (const t of Object.values(MESSAGES)) {
       expect(t.signInProblem({ kind: 'wait', seconds: 42 })).toContain('42');
       expect(t.signInProblem({ kind: 'sendFailed' })).toContain('support@bergeronmaps.com');
-      for (const kind of ['link', 'badCode', 'unavailable', 'tooMany', 'noAccount', 'offline', 'enterEmail', 'enterCode'] as const) {
+      for (const kind of [
+        'link',
+        'badCode',
+        'unavailable',
+        'tooMany',
+        'noAccount',
+        'offline',
+        'enterEmail',
+        'enterCode',
+      ] as const) {
         expect(t.signInProblem({ kind }).length).toBeGreaterThan(4);
       }
     }

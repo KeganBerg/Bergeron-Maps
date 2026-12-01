@@ -20,6 +20,7 @@ export function nameProblem(value: string, kind: 'company' | 'site', others: rea
   if (!name) return kind === 'company' ? 'Enter a company name.' : 'Enter a site name.';
   if (name.length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters or fewer.`;
   const lower = name.toLocaleLowerCase();
-  if (others.some((o) => cleanName(o).toLocaleLowerCase() === lower)) return `Another site is already called “${name}”. Pick a name people can tell apart.`;
+  if (others.some((o) => cleanName(o).toLocaleLowerCase() === lower))
+    return `Another site is already called “${name}”. Pick a name people can tell apart.`;
   return null;
 }

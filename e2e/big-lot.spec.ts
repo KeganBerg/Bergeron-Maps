@@ -12,7 +12,12 @@ async function bigLot(page: Page) {
   await page.getByTestId('new-map').click();
   await page.getByTestId('map-name-input').fill('Big Garage');
   await page.getByTestId('mode-quick').click();
-  for (const [k, v] of [['floors', 12], ['rows', 26], ['spacesPerRow', 80]] as const) await page.getByTestId(`quick-${k}`).fill(String(v));
+  for (const [k, v] of [
+    ['floors', 12],
+    ['rows', 26],
+    ['spacesPerRow', 80],
+  ] as const)
+    await page.getByTestId(`quick-${k}`).fill(String(v));
   await page.getByTestId('create-map').click();
   await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
   const c = (await page.getByTestId('canvas').boundingBox())!;
@@ -20,7 +25,8 @@ async function bigLot(page: Page) {
   return c;
 }
 
-const settle = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+const settle = (page: Page) =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
 
 async function timed(page: Page, run: () => Promise<unknown>) {
   const t = Date.now();
@@ -34,7 +40,14 @@ const firstSpace = (page: Page) =>
     const s = (await import('/src/editor/store.ts')).useEditor.getState();
     const f = s.doc!.floors.find((x) => x.id === s.floorId)!;
     const o = f.objects.find((x) => x.kind === 'space')!;
-    return { id: o.id, x: o.x, y: o.y, count: f.objects.length, sx: o.x * s.viewport.scale + s.viewport.x, sy: o.y * s.viewport.scale + s.viewport.y };
+    return {
+      id: o.id,
+      x: o.x,
+      y: o.y,
+      count: f.objects.length,
+      sx: o.x * s.viewport.scale + s.viewport.x,
+      sy: o.y * s.viewport.scale + s.viewport.y,
+    };
   });
 
 test('select all, paste, move and undo stay quick on a 2,000-space floor', async ({ page }) => {
@@ -72,17 +85,23 @@ test('dragging a whole floor moves it, saves once and undoes in one step', async
   expect(after.y).not.toBe(before.y);
   // The drawn space sits where the saved one says.
   const drawn = await page.evaluate((id) => {
-    const n = (window as unknown as { Konva: { stages: { findOne(s: string): { x(): number; y(): number } }[] } }).Konva.stages[0].findOne(`#${id}`);
+    const n = (
+      window as unknown as { Konva: { stages: { findOne(s: string): { x(): number; y(): number } }[] } }
+    ).Konva.stages[0].findOne(`#${id}`);
     return { x: n.x(), y: n.y() };
   }, after.id);
   expect(drawn).toEqual({ x: after.x, y: after.y });
-  expect(await page.evaluate(async () => (await import('/src/editor/store.ts')).useEditor.getState().past.length)).toBe(past + 1);
+  expect(await page.evaluate(async () => (await import('/src/editor/store.ts')).useEditor.getState().past.length)).toBe(
+    past + 1,
+  );
   await page.keyboard.press('Control+z');
   await settle(page);
   const undone = await firstSpace(page);
   expect({ x: undone.x, y: undone.y }).toEqual({ x: before.x, y: before.y });
   const redrawn = await page.evaluate((id) => {
-    const n = (window as unknown as { Konva: { stages: { findOne(s: string): { x(): number; y(): number } }[] } }).Konva.stages[0].findOne(`#${id}`);
+    const n = (
+      window as unknown as { Konva: { stages: { findOne(s: string): { x(): number; y(): number } }[] } }
+    ).Konva.stages[0].findOne(`#${id}`);
     return { x: n.x(), y: n.y() };
   }, before.id);
   expect(redrawn).toEqual({ x: before.x, y: before.y });

@@ -24,22 +24,25 @@ class SaveTimeout extends Error {}
 
 const OFFLINE = 'You’re offline. Your changes are kept in this browser and will save as soon as you’re back online.';
 const FAILED = 'Your latest changes couldn’t be saved. We’ll keep trying, and a backup copy is kept in this browser.';
-const SLOW = 'The connection is too slow to save right now. We’ll keep trying, and a backup copy is kept in this browser.';
+const SLOW =
+  'The connection is too slow to save right now. We’ll keep trying, and a backup copy is kept in this browser.';
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let t: number | undefined;
-  return Promise.race([p, new Promise<never>((_, reject) => (t = window.setTimeout(() => reject(new SaveTimeout()), ms)))]).finally(() =>
-    window.clearTimeout(t),
-  );
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => (t = window.setTimeout(() => reject(new SaveTimeout()), ms))),
+  ]).finally(() => window.clearTimeout(t));
 }
 
 /** Someone is typing in a field or a dialog is open: not the moment to swap the map under them. */
 function busyEditing() {
   const s = useEditor.getState();
   const el = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
-  const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  const typing =
+    !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
   return typing || !!s.gestureBase || !!s.rowDialog;
 }
 
@@ -122,7 +125,10 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
             if (st.saveError !== e.message) st.notify({ tone: 'error', message: e.message });
             st.setSaveState({ status: 'failed', error: e.message });
           } else {
-            st.setSaveState({ status: 'failed', error: !online() ? OFFLINE : e instanceof SaveTimeout ? SLOW : FAILED });
+            st.setSaveState({
+              status: 'failed',
+              error: !online() ? OFFLINE : e instanceof SaveTimeout ? SLOW : FAILED,
+            });
           }
           return false;
         } finally {
@@ -140,7 +146,11 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
         }
       } catch {
         if (opts?.version) {
-          useEditor.getState().notify({ tone: 'error', message: 'Your map is saved, but the version couldn’t be added to Version history. Check your connection and try again.' });
+          useEditor.getState().notify({
+            tone: 'error',
+            message:
+              'Your map is saved, but the version couldn’t be added to Version history. Check your connection and try again.',
+          });
           return false;
         }
         // An automatic point is tried again with the next save.
@@ -237,7 +247,11 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
         s.replaceDoc(theirs, { markSaved: true });
         s.setSaveState({ status: 'saved', revision: theirs.revision, error: null });
         clearBackup(id);
-        s.notify({ tone: 'info', message: 'This map was just saved in another window or by another manager. You’re now seeing the latest version.' });
+        s.notify({
+          tone: 'info',
+          message:
+            'This map was just saved in another window or by another manager. You’re now seeing the latest version.',
+        });
       } catch {
         /* offline or signed out: the next save says so */
       } finally {
@@ -293,7 +307,10 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
     try {
       await repo.saveVersion(s.conflict, 'conflict', 'Other changes (replaced by yours)');
     } catch {
-      s.notify({ tone: 'error', message: 'Couldn’t reach the server to keep the other version. Check your connection and try again.' });
+      s.notify({
+        tone: 'error',
+        message: 'Couldn’t reach the server to keep the other version. Check your connection and try again.',
+      });
       return;
     }
     s.setSaveState({ status: 'unsaved', revision: s.conflict.revision, conflict: null, error: null });
@@ -305,9 +322,16 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
     const s = useEditor.getState();
     if (!s.doc || !s.conflict) return;
     try {
-      await repo.saveVersion({ ...s.doc, revision: s.revision }, 'conflict', 'Your changes (replaced during a conflict)');
+      await repo.saveVersion(
+        { ...s.doc, revision: s.revision },
+        'conflict',
+        'Your changes (replaced during a conflict)',
+      );
     } catch {
-      s.notify({ tone: 'error', message: 'Couldn’t reach the server to keep your version in history. Check your connection and try again.' });
+      s.notify({
+        tone: 'error',
+        message: 'Couldn’t reach the server to keep your version in history. Check your connection and try again.',
+      });
       return;
     }
     const theirs = s.conflict;

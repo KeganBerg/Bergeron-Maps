@@ -34,7 +34,8 @@ describe('separators', () => {
   const SIGN_ARROW = "text: 'Service Drive →'";
   const isComment = (line: string) => /^\s*(\/\/|\/\*|\*)/.test(line);
   it.each(files)('%s has no em dash, en dash or arrow in its text', (f) => {
-    const bad = readFileSync(f, 'utf8').split('\n')
+    const bad = readFileSync(f, 'utf8')
+      .split('\n')
       .filter((l) => !isComment(l) && !l.includes(SIGN_ARROW))
       .filter((l) => /—|–|→|&mdash;|&ndash;|&rarr;/.test(l));
     expect(bad).toEqual([]);

@@ -29,14 +29,26 @@ test.describe('signing in', () => {
     const sb = new MockSupabase(page);
     await sb.install(USERS.siteManager, { expiresInSec: -60 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Your site' }).or(page.getByRole('heading', { name: /sites$/ }))).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByRole('heading', { name: 'Your site' }).or(page.getByRole('heading', { name: /sites$/ })),
+    ).toBeVisible({ timeout: 10_000 });
     expect(sb.log.some((l) => l.includes('grant_type=refresh_token'))).toBe(true);
   });
 
-  test('being signed out while editing keeps the unsaved change and offers it back after signing in again', async ({ page }) => {
+  test('being signed out while editing keeps the unsaved change and offers it back after signing in again', async ({
+    page,
+  }) => {
     const sb = new MockSupabase(page);
     const doc = createMap('Level 1 lot');
-    sb.maps.push({ id: doc.id, company_id: COMPANY.id, facility_id: SITE_A.id, name: doc.name, draft: doc as unknown as Record<string, unknown>, revision: 1, slot: 1 });
+    sb.maps.push({
+      id: doc.id,
+      company_id: COMPANY.id,
+      facility_id: SITE_A.id,
+      name: doc.name,
+      draft: doc as unknown as Record<string, unknown>,
+      revision: 1,
+      slot: 1,
+    });
     await sb.install(USERS.owner);
     await page.goto(`/#/edit/${doc.id}`);
     await expect(page.getByTestId('save-status')).toBeVisible();
@@ -48,7 +60,10 @@ test.describe('signing in', () => {
       useEditor.getState().renameMap('Level 1 lot (edited)');
       // The access token runs out, and refreshing it is refused.
       const k = 'sb-mock-auth-token';
-      localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)!), expires_at: Math.floor(Date.now() / 1000) - 10 }));
+      localStorage.setItem(
+        k,
+        JSON.stringify({ ...JSON.parse(localStorage.getItem(k)!), expires_at: Math.floor(Date.now() / 1000) - 10 }),
+      );
       const { supabase } = await import('/src/cloud/client.ts');
       await supabase!.auth.refreshSession();
     });
@@ -62,8 +77,14 @@ test.describe('signing in', () => {
   });
 
   for (const [label, url] of [
-    ['an expired or already used sign-in link (query)', '/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'],
-    ['an expired or already used sign-in link (hash)', '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'],
+    [
+      'an expired or already used sign-in link (query)',
+      '/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+    ],
+    [
+      'an expired or already used sign-in link (hash)',
+      '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+    ],
     ['a sign-in link opened in a different browser', '/?code=0b7c6a1e-2f4d-4c8b-9d3e-5a6f7b8c9d0e'],
   ] as const) {
     test(`${label} explains what happened and how to get a new one`, async ({ page }) => {
@@ -102,7 +123,9 @@ test.describe('opening another role’s page by its link', () => {
     await expect(page.getByRole('heading', { name: 'This site link isn’t available to you' })).toBeVisible();
   });
 
-  test('a site manager can open their own site, but not another site in the same company or another company', async ({ page }) => {
+  test('a site manager can open their own site, but not another site in the same company or another company', async ({
+    page,
+  }) => {
     const sb = new MockSupabase(page);
     await sb.install(USERS.siteManager);
     await page.goto(`/#/${SITE_A.slug}`);
@@ -158,7 +181,10 @@ test.describe('site join codes', () => {
     await page.getByTestId('join-code').fill(SITE_A.code.toLowerCase());
     await page.getByRole('button', { name: 'Join site' }).click();
     await expect(page.getByRole('heading', { name: 'My Locations' })).toBeVisible();
-    expect(sb.members.find((m) => m.user_id === USERS.newcomer.id)).toMatchObject({ role: 'employee', facility_ids: [SITE_A.id] });
+    expect(sb.members.find((m) => m.user_id === USERS.newcomer.id)).toMatchObject({
+      role: 'employee',
+      facility_ids: [SITE_A.id],
+    });
   });
 
   test('after too many wrong codes the pause is explained', async ({ page }) => {

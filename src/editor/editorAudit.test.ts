@@ -56,7 +56,9 @@ describe('editor audit 2026-11-19', () => {
   it('does not undo underneath a drag that is still going', () => {
     s().addAsset('column', { x: 100, y: 100 });
     s().beginGesture();
-    s().previewGesture((_d, f) => { f.objects[0].x = 150; });
+    s().previewGesture((_d, f) => {
+      f.objects[0].x = 150;
+    });
     s().undo();
     expect(floor().objects).toHaveLength(1);
     s().endGesture();

@@ -21,16 +21,37 @@ export function MapThumb({ repo, id, revision }: { repo: MapRepository; id: stri
     if (!el) return;
     let alive = true;
     const load = () => {
-      repo.getMap(id)
-        .then((doc) => { const t = doc ? mapThumbnail(doc) : null; made.set(key, t); if (alive) setThumb(t); })
-        .catch(() => { if (alive) setThumb(null); });
+      repo
+        .getMap(id)
+        .then((doc) => {
+          const t = doc ? mapThumbnail(doc) : null;
+          made.set(key, t);
+          if (alive) setThumb(t);
+        })
+        .catch(() => {
+          if (alive) setThumb(null);
+        });
     };
-    if (!('IntersectionObserver' in window)) { load(); return () => { alive = false; }; }
-    const seen = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { seen.disconnect(); load(); }
-    }, { rootMargin: '200px' });
+    if (!('IntersectionObserver' in window)) {
+      load();
+      return () => {
+        alive = false;
+      };
+    }
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          seen.disconnect();
+          load();
+        }
+      },
+      { rootMargin: '200px' },
+    );
     seen.observe(el);
-    return () => { alive = false; seen.disconnect(); };
+    return () => {
+      alive = false;
+      seen.disconnect();
+    };
   }, [key]);
 
   return (
@@ -38,9 +59,19 @@ export function MapThumb({ repo, id, revision }: { repo: MapRepository; id: stri
       {thumb && (
         <svg viewBox={thumb.viewBox.join(' ')} preserveAspectRatio="xMidYMid meet">
           {thumb.shapes.map((s, i) => (
-            <rect key={i} x={s.x - s.width / 2} y={s.y - s.height / 2} width={s.width} height={s.height} fill={s.fill} fillOpacity={s.opacity}
-              stroke={s.outline ? '#64748b' : undefined} strokeWidth={s.outline ? 0.75 : undefined} vectorEffect="non-scaling-stroke"
-              transform={s.rotation ? `rotate(${s.rotation} ${s.x} ${s.y})` : undefined} />
+            <rect
+              key={i}
+              x={s.x - s.width / 2}
+              y={s.y - s.height / 2}
+              width={s.width}
+              height={s.height}
+              fill={s.fill}
+              fillOpacity={s.opacity}
+              stroke={s.outline ? '#64748b' : undefined}
+              strokeWidth={s.outline ? 0.75 : undefined}
+              vectorEffect="non-scaling-stroke"
+              transform={s.rotation ? `rotate(${s.rotation} ${s.x} ${s.y})` : undefined}
+            />
           ))}
         </svg>
       )}

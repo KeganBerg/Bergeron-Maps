@@ -129,7 +129,8 @@ export const es: Messages = {
   sayList: (floor) => `Lista de espacios y lugares de ${floor}.`,
 
   publicFailed: 'No se pudo cargar este mapa. Revise su conexión e intente de nuevo.',
-  publicNone: 'No hay ningún mapa público en este enlace. Es posible que se haya quitado o que el enlace haya cambiado.',
+  publicNone:
+    'No hay ningún mapa público en este enlace. Es posible que se haya quitado o que el enlace haya cambiado.',
 
   finishTitle: 'Terminar de iniciar sesión',
   finishText: 'Inicie sesión en Bergeron Maps en este dispositivo.',
@@ -139,7 +140,8 @@ export const es: Messages = {
   code: 'Código',
   signIn: 'Iniciar sesión',
   differentEmail: 'Usar otro correo',
-  notInInbox: '¿No está en su bandeja de entrada? Revise el correo no deseado. El enlace y el código vencen en una hora.',
+  notInInbox:
+    '¿No está en su bandeja de entrada? Revise el correo no deseado. El enlace y el código vencen en una hora.',
   signInToSite: 'Inicie sesión para abrir su sitio',
   noPassword: 'Le enviaremos un enlace por correo para iniciar sesión. No necesita contraseña.',
   workEmail: 'Correo del trabajo',
@@ -151,17 +153,28 @@ export const es: Messages = {
   emailExample: 'nombre@empresa.com',
   signInProblem: (p) => {
     switch (p.kind) {
-      case 'link': return 'Ese enlace de inicio de sesión no funcionó. Puede que haya vencido o que ya se haya usado (algunos sistemas de correo del trabajo abren los enlaces para revisarlos). Escriba su correo para recibir un enlace nuevo, o escriba el código del correo.';
-      case 'badCode': return 'Ese código no funcionó. Compárelo con el correo más reciente (cada correo nuevo reemplaza el código anterior), o pida uno nuevo.';
-      case 'unavailable': return 'Aquí no se puede iniciar sesión.';
-      case 'tooMany': return 'Se enviaron demasiados correos de inicio de sesión. Espere un minuto e intente de nuevo.';
-      case 'wait': return `Se acaba de enviar un correo de inicio de sesión. Espere ${p.seconds} segundos antes de pedir otro.`;
-      case 'sendFailed': return `No pudimos enviar el correo de inicio de sesión en este momento. Intente de nuevo en unos minutos o, si el problema continúa, escriba a ${SUPPORT_EMAIL}.`;
-      case 'noAccount': return 'Este correo todavía no tiene una cuenta. Pídale a su gerente o administrador que lo agregue.';
-      case 'offline': return 'No se puede conectar con el servidor. Revise su conexión e intente de nuevo.';
-      case 'other': return 'Algo salió mal. Revise su conexión e intente de nuevo.';
-      case 'enterEmail': return es.enterEmail;
-      case 'enterCode': return es.enterCode;
+      case 'link':
+        return 'Ese enlace de inicio de sesión no funcionó. Puede que haya vencido o que ya se haya usado (algunos sistemas de correo del trabajo abren los enlaces para revisarlos). Escriba su correo para recibir un enlace nuevo, o escriba el código del correo.';
+      case 'badCode':
+        return 'Ese código no funcionó. Compárelo con el correo más reciente (cada correo nuevo reemplaza el código anterior), o pida uno nuevo.';
+      case 'unavailable':
+        return 'Aquí no se puede iniciar sesión.';
+      case 'tooMany':
+        return 'Se enviaron demasiados correos de inicio de sesión. Espere un minuto e intente de nuevo.';
+      case 'wait':
+        return `Se acaba de enviar un correo de inicio de sesión. Espere ${p.seconds} segundos antes de pedir otro.`;
+      case 'sendFailed':
+        return `No pudimos enviar el correo de inicio de sesión en este momento. Intente de nuevo en unos minutos o, si el problema continúa, escriba a ${SUPPORT_EMAIL}.`;
+      case 'noAccount':
+        return 'Este correo todavía no tiene una cuenta. Pídale a su gerente o administrador que lo agregue.';
+      case 'offline':
+        return 'No se puede conectar con el servidor. Revise su conexión e intente de nuevo.';
+      case 'other':
+        return 'Algo salió mal. Revise su conexión e intente de nuevo.';
+      case 'enterEmail':
+        return es.enterEmail;
+      case 'enterCode':
+        return es.enterCode;
     }
   },
 };
