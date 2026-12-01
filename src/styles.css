@@ -560,7 +560,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 
 /* New map: build it for me */
 .new-map { display: flex; flex-direction: column; gap: 14px; }
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .segmented > button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 2px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; }
 .segmented > button span { font-size: var(--fs-sm); color: var(--muted); }
 .segmented > button.on { border-color: var(--primary); background: var(--primary-soft); }
@@ -1060,3 +1060,46 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
   .data-table td[data-label]::before { content: attr(data-label) ': '; }
 }
 .invite-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* The customer workspace (ui/Workspace.tsx). Training and Help sit at the foot of the side bar;
+   on phones, where the sections are tabs, they're simply the last two tabs. */
+.nav-spacer { flex: 1 0 0; }
+button.nav-tab { background: none; border-left: 0; border-right: 0; font: inherit; font-weight: var(--fw-semibold); cursor: pointer; }
+@media (min-width: 1024px) {
+  /* A thin line between the sections and Training / Help at the foot of the side bar. */
+  .app-nav .nav-spacer { flex: 1 0 16px; border-bottom: 1px solid var(--border); margin: 0 4px 8px; }
+}
+@media (max-width: 1023px) { .nav-spacer { display: none; } }
+/* The editor inside the workspace: the side bar narrows to an icon rail so the canvas keeps its room.
+   Phones and tablets keep the editor full width; its top bar has Help and the logo goes back to Maps. */
+.editor-frame { height: 100%; display: flex; }
+.editor-frame > .editor { flex: 1; min-width: 0; }
+.workspace-rail { flex: none; width: 72px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 6px; background: var(--panel); border-right: 1px solid var(--border); box-sizing: border-box; overflow-y: auto; }
+.rail-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 7px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: var(--lh-tight); text-decoration: none; cursor: pointer; }
+.rail-item:hover { background: var(--hover); color: var(--text); }
+.rail-item.on { background: var(--hover); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
+.rail-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 1023px) { .workspace-rail { display: none; } }
+/* Help and support (ui/Help.tsx) and the video links used across the app. */
+.help { display: grid; gap: 20px; }
+.help h3 { margin: 0 0 8px; font-size: var(--fs-base); }
+.help p { margin: 0; }
+.lesson-list { display: grid; border: 1px solid var(--border); border-radius: var(--radius); }
+.lesson-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: var(--text); text-decoration: none; }
+.lesson-link + .lesson-link { border-top: 1px solid var(--border); }
+.lesson-link:hover { background: var(--hover); }
+.lesson-link svg { flex: none; color: var(--primary); }
+.lesson-title { flex: 1; min-width: 0; font-weight: var(--fw-semibold); }
+.help-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px !important; font-size: var(--fs-md); }
+.watch-how { flex: none; white-space: nowrap; color: var(--primary); }
+@media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; } .gs-steps li .watch-how { margin-left: 36px; } }
+/* The welcome card (home/Welcome.tsx): two equal choices side by side, stacked on phones. */
+.welcome { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin: 16px 0 8px; }
+.welcome > p { margin: 4px 0 14px; }
+.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.welcome-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.welcome-choice .btn { margin-top: auto; text-decoration: none; }
+.welcome-choice strong { font-size: var(--fs-base); }
+/* New map, "Draw over a photo": pick the sketch photo, with the few things that make tracing work. */
+.photo-start { display: grid; gap: 8px; justify-items: start; }
+.photo-start p { margin: 0; max-width: 100%; }
+.photo-tips { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }

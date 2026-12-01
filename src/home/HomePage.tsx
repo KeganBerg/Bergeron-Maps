@@ -10,8 +10,11 @@ import { friendly } from '../errors/friendly';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { NewMapDialog } from './NewMapDialog';
 import { MapThumb } from './MapThumb';
+import { HelpHost } from '../ui/Help';
 import { Icon } from '../ui/icons';
 import { GettingStarted } from './GettingStarted';
+import { Welcome } from './Welcome';
+import { FIRST_SITE_NAME } from '../model/gettingStarted';
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -64,6 +67,8 @@ export function AppHeader({ nav, children }: { nav?: ReactNode; children?: React
         <div className="header-actions">{children}</div>
       </header>
       {nav && <nav className="app-nav" aria-label="Sections">{nav}</nav>}
+      {/* The side bar's Help and support opens here, on whichever page is showing. */}
+      <HelpHost />
     </>
   );
 }
@@ -78,10 +83,12 @@ const lastSeen = new WeakMap<MapRepository, { maps: MapSummary[]; sites: string[
  * publish status. `banner` and `headerExtra` let online mode add the company
  * name, team link and account menu.
  */
-export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title = 'Your sites', canAddSite = true, gettingStarted = false }: {
+export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title = 'Your sites', canAddSite = true, gettingStarted = false, startNewMap = false }: {
   repo: MapRepository; banner?: ReactNode; headerExtra?: ReactNode; nav?: ReactNode; title?: string; canAddSite?: boolean;
   /** The account lead's first-steps checklist (online, owners only). */
   gettingStarted?: boolean;
+  /** Just finished Company setup: open New map for the first site straight away (how to build it is the next question). */
+  startNewMap?: boolean;
 }) {
   const [seen] = useState(() => lastSeen.get(repo));
   const [sites, setSites] = useState<string[]>(seen?.sites ?? []);
@@ -131,6 +138,14 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
     else setTimeout(preloadEditor, 1500);
     // refresh only on mount
   }, []);
+
+  // The link keeps asking (?start=map) until the dialog is closed, so the page reloading its data
+  // right after setup can't lose it. The list remembered from before setup still says
+  // FIRST_SITE_NAME, so wait for the fresh one and open New map on the name just saved.
+  const firstSite = sites.includes(FIRST_SITE_NAME) ? undefined : sites[0];
+  useEffect(() => {
+    if (startNewMap && maps?.length === 0 && firstSite) setCreating((c) => c || { site: firstSite });
+  }, [startNewMap, maps?.length, firstSite]);
 
   const copying = useRef(false);
   const copyMap = async (m: MapSummary) => {
@@ -200,6 +215,7 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
             </div>
           )}
         </div>
+        {gettingStarted && maps !== null && <Welcome hasMaps={maps.length > 0} onBuild={() => setCreating({ site: sites[0] })} />}
         {gettingStarted && maps !== null && <GettingStarted sites={sites} maps={maps} onBuild={() => setCreating({ site: sites[0] })} />}
         {maps === null ? (
           <p className="muted">Loading…</p>
@@ -314,7 +330,7 @@ export function HomePage({ repo, banner = LOCAL_BANNER, headerExtra, nav, title 
       {creating && (
         <NewMapDialog
           site={creating.site}
-          onClose={() => setCreating(false)}
+          onClose={() => { setCreating(false); if (startNewMap) navigate('/'); }}
           onCreate={async (doc, site) => {
             try {
               const stored = await repo.createMap(doc, site, creating.slot);

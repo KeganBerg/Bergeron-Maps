@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
-import { Icon, type IconName } from '../ui/icons';
+import { sectionOf, workspaceSections } from '../model/workspace';
+import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu } from './AccountMenu';
 import { supabase } from './client';
@@ -112,22 +113,8 @@ export function OnlineApp() {
   };
   const accountMenu = <AccountMenu email={s.email ?? ''} memberships={s.memberships} current={membership} onSwitch={switchCompany} />;
   const editor = !!membership && canEdit(membership);
-  const section = parts[0] === 'admin' ? 'admin' : parts[0] === 'team' ? 'team' : 'maps';
-  const tabs: [string, string, string, IconName][] = [
-    ...(membership && editor ? [['maps', '/', setupDue ? 'Company setup' : 'Maps', setupDue ? 'accounts' : 'map'], ['team', '/team', 'Sites & people', 'people']] as [string, string, string, IconName][] : []),
-    ...(s.isAdmin ? [['admin', '/admin', 'All accounts', 'accounts']] as [string, string, string, IconName][] : []),
-  ];
-  const nav = tabs.length > 1 ? (
-    <>
-      {tabs.map(([key, to, label, icon]) => (
-        <a key={key} href={`#${to}`} className={`nav-tab${section === key ? ' on' : ''}`} aria-current={section === key ? 'page' : undefined} data-testid={`nav-${key}`}>
-          <Icon name={icon} size={18} className="nav-icon" />
-          {label}
-          {key === 'team' && requests > 0 && <span className="nav-count" aria-label={`${requests} manager ${requests === 1 ? 'request' : 'requests'} waiting`}>{requests}</span>}
-        </a>
-      ))}
-    </>
-  ) : undefined;
+  const sections = workspaceSections({ editor, setupDue: !!setupDue, isAdmin: s.isAdmin });
+  const nav = sections.length ? <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} /> : undefined;
 
   // Every site this person joined, in any company, and the place to join another with a code.
   const accessKey = s.memberships.map((m) => `${m.companyId}:${m.role}:${m.siteIds?.join(',') ?? '*'}`).join('|');
@@ -138,7 +125,7 @@ export function OnlineApp() {
 
   if (parts[0] === 'view' && parts[1])
     return <ViewerPage key={parts[1]} mapId={parts[1]} repo={repo} preview={editor && query.get('preview') === '1'} />;
-  if (parts[0] === 'edit' && parts[1] && editor) return <EditorPage key={parts[1]} mapId={parts[1]} repo={repo} />;
+  if (parts[0] === 'edit' && parts[1] && editor) return <EditorPage key={parts[1]} mapId={parts[1]} repo={repo} sections={sections} />;
   if (parts[0] === 'team' && editor) return <TeamPage membership={membership} email={s.email ?? ''} nav={nav} account={accountMenu} onRequestsChanged={() => setRequestsTick((t) => t + 1)} onRenamed={s.refresh} />;
 
   if (linkKey && !siteParam && site?.failed)
@@ -166,6 +153,6 @@ export function OnlineApp() {
   return (
     <HomePage key={`${membership.companyId}:${siteParam ?? ''}`} repo={repo} nav={nav} headerExtra={accountMenu} banner={null}
       title={siteParam ? 'Your site' : `${membership.companyName} sites`} canAddSite={canManageCompany(membership) && !siteParam}
-      gettingStarted={membership.role === 'owner' && !siteParam} />
+      gettingStarted={membership.role === 'owner' && !siteParam} startNewMap={query.get('start') === 'map'} />
   );
 }
