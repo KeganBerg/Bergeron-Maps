@@ -61,7 +61,7 @@ export const FAQ = [
     ['What is the fastest way to start a map?', 'Choose Build it for me when you add a map. Answer four questions: floors, rows per floor, spaces per row and accessible spaces. Then change anything that is different at your site.'],
     ['Can I use my paper drawing?', 'Yes. Take a photo of it with your phone. In the editor, open the Layers tab and choose Upload site plan or aerial photo. Then draw over it.'],
     ['Do I need to save?', 'No. The map saves as you work. You see Saved at the top of the editor.'],
-    ['I made a mistake. Can I go back?', 'Yes. Use Undo for a recent change. Saved versions of the map let you go back to an earlier point.'],
+    ['I made a mistake. Can I go back?', 'Yes. Use Undo for a recent change. Version history in the editor lets you go back to an earlier saved point.'],
   ]],
   ['Publishing', [
     ['Why can my team not see my changes?', 'Your changes stay in draft until you choose Publish changes. Your team keeps seeing the last published map until then.'],
@@ -70,8 +70,8 @@ export const FAQ = [
   ['Your team', [
     ['How do employees get on the map?', 'Give them your site code. It has six characters. They sign in, type the code under Join a site, and choose Join site. Employees can look at the map but cannot change it.'],
     ['How do I add a manager?', 'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site, and choose Give access. The app emails them where to go and how to sign in. If that email cannot be sent, the app shows a message for you to copy and send yourself.'],
-    ['Someone left the company. What do I do?', 'Open Sites & people, find them under People, and choose Remove. They lose access at once.'],
-    ['Our site code was shared too widely.', 'Open Sites & people and choose New code. The old code stops working. People who already joined keep their access.'],
+    ['Someone left the company. What do I do?', 'Open Sites & people and find them in the People list. Open the More menu next to their name and choose Remove access. They lose access at once.'],
+    ['Our site code was shared too widely.', 'Open Sites & people. Open the More menu next to the site and choose New join code, then Make new code. The old code stops working. People who already joined keep their access.'],
   ]],
 ];
 
@@ -98,7 +98,8 @@ export function transcript(vtt) {
   const text = vtt.split(/\r?\n\r?\n/).slice(1)
     .map((cue) => cue.split(/\r?\n/).filter((l) => l && !l.includes('-->') && !/^\d+$/.test(l)).join(' '))
     .join(' ').replace(/\s+/g, ' ').trim();
-  const sentences = text.match(/[^.!?]+[.!?]+["”’]?/g) ?? [text];
+  // A sentence ends at . ! or ? followed by a space or the end, so "bergeronmaps.com" stays whole.
+  const sentences = text.match(/\S.*?(?:[.!?]+["”’]?(?=\s|$)|$)/g) ?? [text];
   const paras = [];
   for (let i = 0; i < sentences.length; i += 3) paras.push(sentences.slice(i, i + 3).join(' ').trim());
   return paras;
