@@ -17,8 +17,18 @@ import { useAutosave } from './useAutosave';
 import { clearBackup, readBackup, sameMapContent, type UnsavedBackup } from '../storage/unsavedBackup';
 import { setImageUploader } from './imageStore';
 import { useKeyboard } from './useKeyboard';
+import { hasStartPhoto, takeStartPhoto } from './startPhoto';
+import { loadBackgroundFile } from './LayersPanel';
+import { fitFloor } from './view';
+import type { Section } from '../model/workspace';
+import { HelpHost } from '../ui/Help';
+import { WorkspaceRail } from '../ui/Workspace';
 
-export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository }) {
+/**
+ * The map editor. Online, `sections` puts it inside the customer workspace: the side bar, narrowed
+ * to icons, stays beside the canvas (ui/Workspace.tsx). Browser-only mode has no workspace.
+ */
+export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: MapRepository; sections?: Section[] }) {
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -80,6 +90,25 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
       alive = false;
     };
   }, [mapId, repo]);
+
+  // A new map started from a sketch photo: the photo goes under the map once the canvas has measured
+  // itself, so it lands in the middle of the screen, and the view fits it.
+  const loaded = !!doc;
+  useEffect(() => {
+    if (!loaded || !hasStartPhoto()) return;
+    const apply = () => {
+      const photo = takeStartPhoto();
+      if (photo) loadBackgroundFile(photo, fitFloor);
+    };
+    if (useEditor.getState().viewSize.width > 0) return apply();
+    const stop = useEditor.subscribe((s) => {
+      if (s.viewSize.width > 0) {
+        stop();
+        apply();
+      }
+    });
+    return stop;
+  }, [loaded]);
 
   const recover = async () => {
     const b = backup;
@@ -188,7 +217,7 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
       </div>
     );
 
-  return (
+  const editor = (
     <div className="editor">
       <TopBar
         onSave={manualSave}
@@ -266,6 +295,14 @@ export function EditorPage({ mapId, repo }: { mapId: string; repo: MapRepository
           <p className="muted">If you choose Not now, the copy is added to Version history so it isn’t lost.</p>
         </Dialog>
       )}
+      <HelpHost onShortcuts={() => setShowShortcuts(true)} />
+    </div>
+  );
+  if (!sections?.length) return editor;
+  return (
+    <div className="editor-frame">
+      <WorkspaceRail sections={sections} onGo={(to) => void leave(to)} />
+      {editor}
     </div>
   );
 }

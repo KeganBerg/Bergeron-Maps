@@ -3,6 +3,7 @@ import { gettingStartedSteps, showGettingStarted } from '../model/gettingStarted
 import { navigate } from '../router';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Icon } from '../ui/icons';
+import { WatchHow } from './WatchHow';
 
 const HIDDEN_KEY = 'bm-getting-started-hidden';
 
@@ -69,6 +70,7 @@ export function GettingStarted({
               <strong>{s.label}</strong>
               <span className="muted small">{s.hint}</span>
             </span>
+            {!s.done && <WatchHow topic={s.lesson} />}
             {!s.done && action(s.key)}
             {s.done && <span className="sr-only">Done</span>}
           </li>

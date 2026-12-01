@@ -5,7 +5,16 @@
  */
 export const FIRST_SITE_NAME = 'First location';
 
-export type StartStep = { key: 'name' | 'map' | 'publish' | 'team'; label: string; hint: string; done: boolean };
+import type { LessonTopic } from './lessons';
+
+export type StartStep = {
+  key: 'name' | 'map' | 'publish' | 'team';
+  label: string;
+  hint: string;
+  done: boolean;
+  /** The video that shows how (model/lessons.ts), for a "Watch how" link beside the step. */
+  lesson?: LessonTopic;
+};
 
 export function gettingStartedSteps(sites: string[], maps: { publishedAt?: string | null }[]): StartStep[] {
   const named = sites.length > 0 && !sites.includes(FIRST_SITE_NAME);
@@ -19,20 +28,23 @@ export function gettingStartedSteps(sites: string[], maps: { publishedAt?: strin
     {
       key: 'map',
       label: 'Build your first map',
-      hint: 'Trace a photo of your sketch, or answer four questions and the builder lays out the rows.',
+      hint: 'Answer four questions and the builder lays out the rows, or draw over a photo of your sketch.',
       done: maps.length > 0,
+      lesson: 'build',
     },
     {
       key: 'publish',
       label: 'Publish it',
       hint: 'Edits stay in draft until you publish. Preview first if you like.',
       done: maps.some((m) => !!m.publishedAt),
+      lesson: 'publish',
     },
     {
       key: 'team',
       label: 'Give your team access',
       hint: 'Hand out the site code, or add managers by email on Sites & people.',
       done: false,
+      lesson: 'team',
     },
   ];
 }

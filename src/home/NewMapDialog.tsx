@@ -14,6 +14,8 @@ import { LayerObjects } from '../render/MapObjects';
 import { fitViewport, floorBounds } from '../render/viewport';
 import { floorVars } from '../theme';
 import { Dialog } from '../ui/Dialog';
+import { setStartPhoto } from '../editor/startPhoto';
+import { MAX_IMAGE_BYTES } from '../editor/imageStore';
 
 /**
  * Live preview of the level the manager is about to get, drawn with the same
@@ -79,6 +81,16 @@ function LotPreview({ doc }: { doc: MapDocument }) {
   );
 }
 
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+
+/** Why a chosen sketch photo can't be used, in plain words, or '' when it can. */
+function photoProblem(file: File): string {
+  if (!PHOTO_TYPES.split(',').includes(file.type))
+    return 'Use a JPG, PNG or WebP photo. iPhone photos in HEIC can be saved as JPG first.';
+  if (file.size > MAX_IMAGE_BYTES) return 'That photo is larger than 15 MB. Use a smaller copy.';
+  return '';
+}
+
 const FIELDS: { key: keyof QuickLotSpec; label: string; hint: string }[] = [
   { key: 'floors', label: 'Floors', hint: '1 for a surface lot' },
   { key: 'rows', label: 'Rows per floor', hint: 'Lettered A, B, C…' },
@@ -100,7 +112,10 @@ export function NewMapDialog({
   onClose: () => void;
 }) {
   const [name, setName] = useState('');
-  const [mode, setMode] = useState<'quick' | 'blank'>('quick');
+  const [mode, setMode] = useState<'quick' | 'photo' | 'blank'>('quick');
+  // "Draw over a photo of your sketch": the photo goes under the new map when the editor opens it.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState('');
   // A double-click (or Enter then a click) must not create the map twice and use up two slots.
   const busy = useRef(false);
   const [creating, setCreating] = useState(false);
@@ -124,12 +139,19 @@ export function NewMapDialog({
 
   // A new site needs a real name; otherwise empty "Untitled site" entries pile up on the home page.
   const needsName = !site && !name.trim();
+  const needsPhoto = mode === 'photo' && !photo;
+  const pickPhoto = (file: File | undefined) => {
+    const problem = file ? photoProblem(file) : '';
+    setPhotoError(problem);
+    setPhoto(file && !problem ? file : null);
+  };
   const fallback = 'New map';
   const create = async () => {
-    if (needsName || busy.current) return;
+    if (needsName || needsPhoto || busy.current) return;
     busy.current = true;
     setCreating(true);
     try {
+      setStartPhoto(mode === 'photo' ? photo : null);
       await onCreate(
         mode === 'quick' ? createQuickLot(name.trim() || fallback, spec) : createMap(name.trim() || fallback),
         site,
@@ -153,11 +175,15 @@ export function NewMapDialog({
           <button
             className="btn primary"
             onClick={() => void create()}
-            disabled={needsName || creating}
-            title={needsName ? 'Enter a site name first' : undefined}
+            disabled={needsName || needsPhoto || creating}
+            title={needsName ? 'Enter a site name first' : needsPhoto ? 'Choose a photo first' : undefined}
             data-testid="create-map"
           >
-            {mode === 'quick' ? `Create map with ${total} spaces` : 'Create blank map'}
+            {mode === 'quick'
+              ? `Create map with ${total} spaces`
+              : mode === 'photo'
+                ? 'Create map and add photo'
+                : 'Create blank map'}
           </button>
         </>
       }
@@ -192,6 +218,17 @@ export function NewMapDialog({
           >
             <strong>Build it for me</strong>
             <span>Answer four numbers, adjust after</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={mode === 'photo'}
+            className={mode === 'photo' ? 'on' : ''}
+            onClick={() => setMode('photo')}
+            data-testid="mode-photo"
+          >
+            <strong>Draw over a photo</strong>
+            <span>Your sketch goes under the map</span>
           </button>
           <button
             type="button"
@@ -233,6 +270,39 @@ export function NewMapDialog({
                 afterward.
               </figcaption>
             </figure>
+          </div>
+        )}
+        {mode === 'photo' && (
+          <div className="photo-start">
+            <label className="btn">
+              {photo ? 'Choose another photo' : 'Choose a photo'}
+              <input
+                type="file"
+                accept={PHOTO_TYPES}
+                hidden
+                onChange={(e) => pickPhoto(e.target.files?.[0])}
+                data-testid="photo-file"
+              />
+            </label>
+            {photo && (
+              <p className="muted ellipsis" data-testid="photo-name">
+                {photo.name}
+              </p>
+            )}
+            {photoError && (
+              <p className="error-text" role="alert">
+                {photoError}
+              </p>
+            )}
+            <ul className="photo-tips muted small">
+              <li>Take the photo from straight above, with the whole page in the picture.</li>
+              <li>Use one photo for each floor.</li>
+              <li>JPG, PNG or WebP, up to 15 MB.</li>
+              <li>
+                Sketches aren&apos;t to scale: unlock the photo in Layers and stretch it until a sketched space matches
+                a drawn one.
+              </li>
+            </ul>
           </div>
         )}
         <button type="submit" hidden />

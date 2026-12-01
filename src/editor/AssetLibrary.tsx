@@ -15,10 +15,8 @@ import { esc, P, svgDataUrl, svgDoc, withAlpha } from '../assets/style';
 import { MAP_PALETTE } from '../theme';
 import { Icon } from '../ui/icons';
 import { loadBackgroundFile } from './LayersPanel';
-import { keepImage } from './imageStore';
+import { keepImage, MAX_IMAGE_BYTES } from './imageStore';
 import { useEditor } from './store';
-
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 /** Previews for tiles that aren't drawn assets: spaces, text styles, uploads. */
 const extraPreviews = new Map<string, string>();

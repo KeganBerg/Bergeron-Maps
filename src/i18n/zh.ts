@@ -178,7 +178,7 @@ export const zh: Messages = {
       case 'tooMany':
         return '登录邮件发送次数过多。请等待一分钟后重试。';
       case 'wait':
-        return z`登录邮件刚刚已发送。请等待${p.seconds}秒后再重新发送。`;
+        return z`登录邮件刚刚发出。请等待${p.seconds}秒后再重新发送。`;
       case 'sendFailed':
         return z`暂时无法发送登录邮件。请几分钟后重试；如果问题仍然存在，请联系${SUPPORT_EMAIL}。`;
       case 'noAccount':

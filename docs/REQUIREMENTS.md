@@ -217,6 +217,7 @@ Last updated: 2026-11-24. Rows marked Tested are covered by automated tests that
 | K-3 | Simple, centered layout; Level signage look by default | `styles.css`, `theme.ts` | screenshots | Implemented |
 | K-4 | Phones: dialogs fit the screen (no iOS zoom) | `styles.css` (16px inputs) | manual on iPhone | Implemented |
 | K-5 | Bergeron Maps University: training videos, common questions and support for every location, linked from the app and shown as included on the purchase page | `scripts/site-university.mjs` writes `site/university/`; account menu link in `cloud/AccountMenu.tsx`; purchase page callout | unit: university.test, siteClaims.test | Implemented |
+| K-6 | One customer workspace after buying: the editor opens beside the management pages (icon rail), Training and Help and support in the side bar, a welcome card with two ways to start (build now, or learn first), "Watch how" video links on each Getting started step, Help in the editor's top bar, and New map offers Build it for me, Draw over a photo of your sketch, or Start blank, opened straight after Company setup. One lesson list feeds the app and the University site | `model/workspace.ts`, `ui/Workspace.tsx`, `ui/Help.tsx`, `model/lessons.ts` + `lessons.json`, `home/Welcome.tsx`, `home/WatchHow.tsx`, `home/NewMapDialog.tsx`, `editor/startPhoto.ts` | unit: workspace.test, lessons.test, gettingStarted.test; e2e: workspace.online.spec | Implemented |
 
 ## White-label roles and site workflow (2026-11-12)
 
