@@ -393,7 +393,7 @@ export const SYMBOLS: Record<string, string> = {
   'inventory-section': 'Khu xe tồn kho',
   'service-zone': 'Khu phòng dịch vụ',
   'customer-service-zone': 'Khu chăm sóc khách hàng',
-  'delivery-zone': 'Khu bàn giao xe',
+  'delivery-zone': 'Vùng bàn giao xe',
   'custom-rect': 'Hình chữ nhật',
   'custom-circle': 'Hình tròn',
   'custom-polygon': 'Đa giác',

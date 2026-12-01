@@ -393,7 +393,7 @@ export const SYMBOLS: Record<string, string> = {
   'inventory-section': 'Seksyon ng imbentaryo',
   'service-zone': 'Lugar ng service department',
   'customer-service-zone': 'Lugar ng customer service',
-  'delivery-zone': 'Lugar ng pag-turnover ng sasakyan',
+  'delivery-zone': 'Seksyon ng pag-turnover ng sasakyan',
   'custom-rect': 'Parihaba',
   'custom-circle': 'Bilog',
   'custom-polygon': 'Polygon',

@@ -169,7 +169,7 @@ export const zh: Messages = {
       case 'badCode': return '验证码无效。请核对最新一封邮件中的验证码（每封新邮件都会替换之前的验证码），或重新发送。';
       case 'unavailable': return '此处无法登录。';
       case 'tooMany': return '登录邮件发送次数过多。请等待一分钟后重试。';
-      case 'wait': return z`登录邮件刚刚已发送。请等待${p.seconds}秒后再重新发送。`;
+      case 'wait': return z`登录邮件刚刚发出。请等待${p.seconds}秒后再重新发送。`;
       case 'sendFailed': return z`暂时无法发送登录邮件。请几分钟后重试；如果问题仍然存在，请联系${SUPPORT_EMAIL}。`;
       case 'noAccount': return '此邮箱尚未开通账户。请联系您的经理或管理员添加。';
       case 'offline': return '无法连接服务器。请检查网络连接后重试。';
