@@ -42,6 +42,12 @@ export const COURSE = [
     summary: 'Give employees the site code and give managers access by email address.',
     learn: ['Share the six-character site code with employees.', 'Give a manager access with their work email.', 'Remove someone who leaves.'],
   },
+  {
+    slug: 'find-any-object-with-search',
+    title: 'Find any object with search',
+    summary: 'Use the search box in the editor to find an object and add it to your map.',
+    learn: ['Search by name, or by another word for the same thing.', 'Click an object to add it, then drag it into place.', 'Star the objects you use most.'],
+  },
 ];
 
 /** Common questions, in groups. Every answer must be true in the app today (docs/SITE_CLAIMS.md). */
