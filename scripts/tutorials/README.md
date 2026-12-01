@@ -9,7 +9,7 @@ burned in and a title card at each end.
 
 - `studio.ts`: opens a browser tab on bergeronmaps.com with the app behind it, the drawn pointer, and
   `shoot()`, which keeps each step on screen for as long as its narration lasts.
-- `v1-sign-in.ts` to `v5-team.ts`: one video each, written as beats. A beat is what the narrator says
+- `v1-sign-in.ts` to `v6-search-objects.ts`: one video each, written as beats. A beat is what the narrator says
   (`say`), an optional caption when it should read differently (space "1A1" is said "1 A 1"), and what
   happens on screen meanwhile (`do`).
 - `recorder.mjs`: records the page in real time (a screencast) and draws the pointer.

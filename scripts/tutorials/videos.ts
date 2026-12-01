@@ -4,5 +4,6 @@ import { video as v2 } from './v2-build-a-lot';
 import { video as v3 } from './v3-trace-sketch';
 import { video as v4 } from './v4-publish';
 import { video as v5 } from './v5-team';
+import { video as v6 } from './v6-search-objects';
 
-export const VIDEOS = [v1, v2, v3, v4, v5];
+export const VIDEOS = [v1, v2, v3, v4, v5, v6];

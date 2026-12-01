@@ -16,7 +16,6 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const OUT = join(HERE, 'out');
 const FINAL = process.env.FINAL || join(OUT, 'final');
 const BRAND = join(HERE, '../../src/assets/brand');
-const TOTAL = 5;
 const CARD_SECONDS = 3.5;
 const PACE = 1.08;
 const FONT = 'Inter';
@@ -194,13 +193,13 @@ async function cards(browser: Browser, video: Video) {
   };
   const dir = join(OUT, video.id);
   await card(
-    `<p class="small">How-to video ${video.number} of ${TOTAL}</p><h1>${video.title}</h1>`,
+    `<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`,
     join(dir, 'card-start.png'),
   );
   await card(
     video.next
       ? `<p class="small">Next video</p><h1>${video.next}</h1>`
-      : `<p class="small">You’re all set</p><h1>Your map is built, published, and your team is on it.</h1>`,
+      : `<p class="small">You’re all set</p><h1>${video.end ?? ''}</h1>`,
     join(dir, 'card-end.png'),
   );
   await page.close();
