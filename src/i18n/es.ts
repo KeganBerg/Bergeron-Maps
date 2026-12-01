@@ -116,15 +116,16 @@ export const es: Messages = {
   allowStairs: 'Permitir escaleras',
   avoidStairs: 'Evitar escaleras',
   closeDirections: 'Cerrar las indicaciones',
-  routeSummary: (feet, minutes, from) => `${feet} pies, unos ${minutes} min desde ${from}`,
-  walkLength: (floor, feet) => `${floor}, ${feet} pies`,
+  // "unos" needs a plural: one minute is "aprox. 1 min".
+  routeSummary: (feet, minutes, from) => `${feet} ${feet === 1 ? 'pie' : 'pies'}, ${minutes === 1 ? 'aprox. 1 min' : `unos ${minutes} min`} desde ${from}`,
+  walkLength: (floor, feet) => `${floor}, ${feet} ${feet === 1 ? 'pie' : 'pies'}`,
   squeezed: 'Aquí no hay un pasillo dibujado, así que este camino pasa entre autos estacionados. Tenga cuidado.',
 
   sayPick: (place) => `Cómo llegar a ${place}. ¿Desde dónde sale?`,
   sayTap: 'Toque en el mapa el lugar donde está, o elija Cancelar para escoger de una lista.',
   sayNoWay: (place, from) => `No se encontró un camino a ${place} desde ${from}.`,
   sayRoute: (place, feet, minutes, steps) =>
-    `Cómo llegar a ${place}: ${feet} pies, unos ${minutes === 1 ? '1 minuto' : `${minutes} minutos`}, ${steps === 1 ? '1 indicación' : `${steps} indicaciones`}.`,
+    `Cómo llegar a ${place}: ${feet} ${feet === 1 ? 'pie' : 'pies'}, ${minutes === 1 ? 'aproximadamente 1 minuto' : `unos ${minutes} minutos`}, ${steps === 1 ? '1 indicación' : `${steps} indicaciones`}.`,
   saySideView: (n) => `Vista lateral de ${n} pisos. Elija un piso para abrirlo.`,
   sayList: (floor) => `Lista de espacios y lugares de ${floor}.`,
 
