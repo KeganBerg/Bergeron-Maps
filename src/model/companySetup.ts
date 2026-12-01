@@ -6,7 +6,11 @@ import { FIRST_SITE_NAME } from './gettingStarted';
  * lead names the company and gives each paid location its name and address. An address is set once,
  * then only Bergeron Maps can change it (the database enforces that).
  */
-export interface SetupSite { id?: string; name: string; address: string }
+export interface SetupSite {
+  id?: string;
+  name: string;
+  address: string;
+}
 
 /** Setup is due while the placeholder site is still there without an address. */
 export function needsSetup(sites: { name: string; address: string | null }[]): boolean {
@@ -14,8 +18,15 @@ export function needsSetup(sites: { name: string; address: string | null }[]): b
 }
 
 /** One row per paid location: the sites that exist, then empty rows up to the number bought. */
-export function setupRows(sites: { id: string; name: string; address: string | null }[], maxSites: number | null): SetupSite[] {
-  const rows: SetupSite[] = sites.map((s) => ({ id: s.id, name: s.name === FIRST_SITE_NAME ? '' : s.name, address: s.address ?? '' }));
+export function setupRows(
+  sites: { id: string; name: string; address: string | null }[],
+  maxSites: number | null,
+): SetupSite[] {
+  const rows: SetupSite[] = sites.map((s) => ({
+    id: s.id,
+    name: s.name === FIRST_SITE_NAME ? '' : s.name,
+    address: s.address ?? '',
+  }));
   const want = Math.max(rows.length, maxSites ?? 1);
   while (rows.length < want) rows.push({ name: '', address: '' });
   return rows;
@@ -29,7 +40,8 @@ export function setupProblem(company: string, rows: SetupSite[]): string | null 
   if (!company.trim()) return 'Add your company name.';
   const names = new Set<string>();
   for (const [i, r] of rows.entries()) {
-    const name = r.name.trim(), address = r.address.trim();
+    const name = r.name.trim(),
+      address = r.address.trim();
     const label = `Location ${i + 1}`;
     if (i === 0 || r.id || name || address) {
       if (!name) return `${label}: add its name.`;

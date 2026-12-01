@@ -19,21 +19,53 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 export const INDUSTRIES = [
   {
-    slug: 'schools', name: 'School & Education', short: 'Schools', scene: 'school',
-    seo: { title: 'School Campus Map Software | Bergeron Maps', description: 'Interactive campus maps for schools. Every building, room and parking lot, searchable from any phone with nothing to install and kept current by your staff.' },
+    slug: 'schools',
+    name: 'School & Education',
+    short: 'Schools',
+    scene: 'school',
+    seo: {
+      title: 'School Campus Map Software | Bergeron Maps',
+      description:
+        'Interactive campus maps for schools. Every building, room and parking lot, searchable from any phone with nothing to install and kept current by your staff.',
+    },
     pitch: 'Campus safety, parking organization and facility visibility.',
     title: 'A campus everyone can find their way around.',
-    intro: 'New students, substitute teachers and parents at pickup all need to find something on campus. Give them one clear map of every building, office and lot, kept current by your own staff.',
-    sample: { project: 'Sample High School', sheet: 'Campus', count: 'Visitor, faculty and student parking', find: 'F10' },
+    intro:
+      'New students, substitute teachers and parents at pickup all need to find something on campus. Give them one clear map of every building, office and lot, kept current by your own staff.',
+    sample: {
+      project: 'Sample High School',
+      sheet: 'Campus',
+      count: 'Visitor, faculty and student parking',
+      find: 'F10',
+    },
     why: 'What it changes on campus',
-    whySub: 'Fewer lost visitors at the front office, fewer cars in the wrong lot, and a map you can actually keep up to date.',
+    whySub:
+      'Fewer lost visitors at the front office, fewer cars in the wrong lot, and a map you can actually keep up to date.',
     points: [
-      ['Parking that sorts itself out', 'Student, faculty, staff and visitor lots each get their own section and numbered spaces. Reserved and accessible spaces are marked, so everyone can see which spot is which.'],
-      ['Every door has a name', "Building A, the nurse's office, room 214, the gym lobby. Label them once and nobody has to guess which entrance is which."],
-      ['Directions for visitors', 'A parent or a sub can search for a room and see where it is on their phone. There is no app to download.'],
-      ['One map for the whole school', 'When the front office, custodians and coaches point at the same drawing, announcements and work orders get a lot less confusing.'],
-      ['Room for more campuses', 'Running a district? Each campus is its own site, and buildings open up to show their floor plans.'],
-      ['Changes take minutes', 'Moved the bus line or closed a lot for construction? Edit the map, publish it, and the old version is gone.'],
+      [
+        'Parking that sorts itself out',
+        'Student, faculty, staff and visitor lots each get their own section and numbered spaces. Reserved and accessible spaces are marked, so everyone can see which spot is which.',
+      ],
+      [
+        'Every door has a name',
+        "Building A, the nurse's office, room 214, the gym lobby. Label them once and nobody has to guess which entrance is which.",
+      ],
+      [
+        'Directions for visitors',
+        'A parent or a sub can search for a room and see where it is on their phone. There is no app to download.',
+      ],
+      [
+        'One map for the whole school',
+        'When the front office, custodians and coaches point at the same drawing, announcements and work orders get a lot less confusing.',
+      ],
+      [
+        'Room for more campuses',
+        'Running a district? Each campus is its own site, and buildings open up to show their floor plans.',
+      ],
+      [
+        'Changes take minutes',
+        'Moved the bus line or closed a lot for construction? Edit the map, publish it, and the old version is gone.',
+      ],
     ],
     note: 'Bergeron Maps is a facility map. It shows where things are; it is not an emergency notification or security system.',
     incTitle: 'What your campus gets.',
@@ -47,23 +79,61 @@ export const INDUSTRIES = [
     cta: "Send us your campus layout, even a rough sketch, and we'll build the first map with you.",
   },
   {
-    slug: 'dealerships', name: 'Dealerships', short: 'Dealerships', scene: 'dealership',
-    seo: { title: 'Dealership Lot Map Software | Bergeron Maps', description: 'A searchable dealership lot map. Find any spot like U19 from a phone, train porters faster and get customers to their keys sooner.' },
+    slug: 'dealerships',
+    name: 'Dealerships',
+    short: 'Dealerships',
+    scene: 'dealership',
+    seo: {
+      title: 'Dealership Lot Map Software | Bergeron Maps',
+      description:
+        'A searchable dealership lot map. Find any spot like U19 from a phone, train porters faster and get customers to their keys sooner.',
+    },
     pitch: 'Faster customer-to-key times, less training and more profit.',
     title: 'Get the customer to the keys faster.',
-    intro: "Every minute a porter spends walking rows is a minute your customer waits in the showroom, and you're paying for both. A searchable lot map gives that time back.",
-    sample: { project: 'Sample Dealership', sheet: 'Main lot', count: 'New, used, service, customer, overflow', find: 'U19' },
+    intro:
+      "Every minute a porter spends walking rows is a minute your customer waits in the showroom, and you're paying for both. A searchable lot map gives that time back.",
+    sample: {
+      project: 'Sample Dealership',
+      sheet: 'Main lot',
+      count: 'New, used, service, customer, overflow',
+      find: 'U19',
+    },
     why: 'Where the time comes back',
-    whySub: "Most dealerships don't have a lot problem. They have a \"where did that car go\" problem.",
+    whySub: 'Most dealerships don\'t have a lot problem. They have a "where did that car go" problem.',
     points: [
-      ['Faster customer-to-key', 'A salesperson types the spot, say U19, and walks straight to it instead of circling the used lot.'],
-      ['New hires get up to speed', 'Porters and lot attendants learn the layout from the map on day one, not from three weeks of following someone around.'],
-      ['Zones that move with inventory', 'A truckload arrives, overflow fills up, a sale takes over the front row. Your lot manager redraws the zones and publishes.'],
-      ['A place for everything', "New, used, service, customer and overflow parking each get their own section, so a trade-in doesn't end up in a customer space."],
-      ['Fewer radio calls', 'Less "anyone seen the white Tahoe?" on the radio, and fewer trips back to the key box to ask around.'],
-      ['Better days for sales and service', 'Advisors and salespeople spend their time with customers, and customers spend less of theirs waiting at the desk.'],
+      [
+        'Faster customer-to-key',
+        'A salesperson types the spot, say U19, and walks straight to it instead of circling the used lot.',
+      ],
+      [
+        'New hires get up to speed',
+        'Porters and lot attendants learn the layout from the map on day one, not from three weeks of following someone around.',
+      ],
+      [
+        'Zones that move with inventory',
+        'A truckload arrives, overflow fills up, a sale takes over the front row. Your lot manager redraws the zones and publishes.',
+      ],
+      [
+        'A place for everything',
+        "New, used, service, customer and overflow parking each get their own section, so a trade-in doesn't end up in a customer space.",
+      ],
+      [
+        'Fewer radio calls',
+        'Less "anyone seen the white Tahoe?" on the radio, and fewer trips back to the key box to ask around.',
+      ],
+      [
+        'Better days for sales and service',
+        'Advisors and salespeople spend their time with customers, and customers spend less of theirs waiting at the desk.',
+      ],
     ],
-    calc: { title: 'A few minutes per vehicle adds up.', lead: 'Shave a few minutes off every vehicle pull and it turns into real labor hours by the end of the month. Try it with your own numbers.', unit: 'vehicle lookups', perDay: 60, minutes: 3, wage: 18 },
+    calc: {
+      title: 'A few minutes per vehicle adds up.',
+      lead: 'Shave a few minutes off every vehicle pull and it turns into real labor hours by the end of the month. Try it with your own numbers.',
+      unit: 'vehicle lookups',
+      perDay: 60,
+      minutes: 3,
+      wage: 18,
+    },
     incTitle: 'What your lot gets.',
     included: [
       ['Search by spot', 'Type a space like U19 and the map highlights it.'],
@@ -75,31 +145,70 @@ export const INDUSTRIES = [
     cta: "Tell us about your lot and we'll map it with you, row by row.",
   },
   {
-    slug: 'valet', name: 'Valet', short: 'Valet', scene: 'valet',
-    seo: { title: 'Valet Parking Map Software | Bergeron Maps', description: 'Garage and lot maps valet attendants search from their phone. Find any space, get walking directions, and let site managers update the map in minutes.' },
+    slug: 'valet',
+    name: 'Valet',
+    short: 'Valet',
+    scene: 'valet',
+    seo: {
+      title: 'Valet Parking Map Software | Bergeron Maps',
+      description:
+        'Garage and lot maps valet attendants search from their phone. Find any space, get walking directions, and let site managers update the map in minutes.',
+    },
     pitch: 'Fewer labor hours, faster training and maps your managers keep current.',
     title: 'Every valet knows the site from the first shift.',
-    intro: 'New attendants usually learn a garage by shadowing someone for a few shifts. With a clear map on their phone they can start parking cars sooner, and your site manager can change it whenever the layout does.',
+    intro:
+      'New attendants usually learn a garage by shadowing someone for a few shifts. With a clear map on their phone they can start parking cars sooner, and your site manager can change it whenever the layout does.',
     sample: { project: 'Sample Garage', sheet: 'Floor 1 to Floor 3', count: '216 spaces on 3 floors', find: '3C9' },
     why: 'Why valet teams use it',
     whySub: 'Less time explaining the garage, fewer cars in the wrong spot, and more time running keys.',
     points: [
-      ['Shorter training', 'A new attendant can study the map before their first shift and pull it up on their phone during it.'],
-      ['Find any space fast', 'Type 3C9 and the map opens on Floor 3, with walking directions from the entrance, the stairs or the elevator.'],
-      ['Fewer wrong-level parks', 'Each level has its own color and every row is labeled, so 2B and 3B stop getting mixed up.'],
-      ['Your manager edits it', "A layout change doesn't mean starting over. The site manager moves a row or renames a section in a few minutes."],
-      ['The whole crew sees it', 'Changes stay in draft until they hit publish. After that, every attendant on the site has the new map.'],
+      [
+        'Shorter training',
+        'A new attendant can study the map before their first shift and pull it up on their phone during it.',
+      ],
+      [
+        'Find any space fast',
+        'Type 3C9 and the map opens on Floor 3, with walking directions from the entrance, the stairs or the elevator.',
+      ],
+      [
+        'Fewer wrong-level parks',
+        'Each level has its own color and every row is labeled, so 2B and 3B stop getting mixed up.',
+      ],
+      [
+        'Your manager edits it',
+        "A layout change doesn't mean starting over. The site manager moves a row or renames a section in a few minutes.",
+      ],
+      [
+        'The whole crew sees it',
+        'Changes stay in draft until they hit publish. After that, every attendant on the site has the new map.',
+      ],
       ['Event nights', 'Block off a section for a concert or a wedding, then put it back the next morning.'],
-      ['Same standard at every site', 'Ten locations can share the same symbols and numbering, so people can cover a shift somewhere else.'],
-      ['Less wasted labor', 'Less time explaining the layout, less time looking for cars, and fewer moves to fix a bad park.'],
+      [
+        'Same standard at every site',
+        'Ten locations can share the same symbols and numbering, so people can cover a shift somewhere else.',
+      ],
+      [
+        'Less wasted labor',
+        'Less time explaining the layout, less time looking for cars, and fewer moves to fix a bad park.',
+      ],
     ],
     roles: [
       ['Regional managers', 'See and edit every site in the company.'],
       ['Site managers', 'Edit and publish maps for their own sites only.'],
-      ['Valets and attendants', 'View the published map for the site they work at. They join with a six-character site code.'],
+      [
+        'Valets and attendants',
+        'View the published map for the site they work at. They join with a six-character site code.',
+      ],
       ['Done for you', 'Send us a walkthrough or a sketch and we will build the map.'],
     ],
-    calc: { title: 'Minutes per retrieval become hours every month.', lead: "Retrievals are where the minutes pile up. Plug in your site's numbers to see what a couple of minutes each is worth.", unit: 'retrievals', perDay: 150, minutes: 2, wage: 16 },
+    calc: {
+      title: 'Minutes per retrieval become hours every month.',
+      lead: "Retrievals are where the minutes pile up. Plug in your site's numbers to see what a couple of minutes each is worth.",
+      unit: 'retrievals',
+      perDay: 150,
+      minutes: 2,
+      wage: 16,
+    },
     incTitle: 'What your sites get.',
     included: [
       ['Search by space', 'Attendants type a space number and go.'],
@@ -111,21 +220,49 @@ export const INDUSTRIES = [
     cta: "Tell us about your site and we'll build the first map with you.",
   },
   {
-    slug: 'warehouses', name: 'Warehouses', short: 'Warehouses', scene: 'warehouse',
-    seo: { title: 'Warehouse Location Map Software | Bergeron Maps', description: 'Searchable warehouse maps for every rack, aisle, bay and dock. Pickers find a location like C-07 from a phone, and leads update the layout the same day.' },
+    slug: 'warehouses',
+    name: 'Warehouses',
+    short: 'Warehouses',
+    scene: 'warehouse',
+    seo: {
+      title: 'Warehouse Location Map Software | Bergeron Maps',
+      description:
+        'Searchable warehouse maps for every rack, aisle, bay and dock. Pickers find a location like C-07 from a phone, and leads update the layout the same day.',
+    },
     pitch: 'Faster location identification, less training and smoother operations.',
     title: 'Every rack, aisle and dock, on one map.',
-    intro: "Pickers shouldn't have to memorize the building. Put every rack, aisle, dock and staging lane on one map they can search, and keep it current as the layout shifts.",
-    sample: { project: 'Sample Distribution Center', sheet: 'Main floor', count: '6 racks, 96 locations, 8 docks', find: 'C-07' },
+    intro:
+      "Pickers shouldn't have to memorize the building. Put every rack, aisle, dock and staging lane on one map they can search, and keep it current as the layout shifts.",
+    sample: {
+      project: 'Sample Distribution Center',
+      sheet: 'Main floor',
+      count: '6 racks, 96 locations, 8 docks',
+      find: 'C-07',
+    },
     why: 'What changes on the floor',
     whySub: 'Less walking around looking, quicker onboarding, and fewer picks pulled from the wrong bay.',
     points: [
       ['Locations you can search', 'A picker types C-07 and sees which rack and which aisle it is in.'],
-      ['Less hunting', "Pallet jacks, the returns cage, the charging station. Give it a place on the map and anyone can find it."],
-      ['Faster onboarding', "Temps and new hires get a map instead of a half-hour walkthrough they'll forget by lunch."],
-      ['Clear work areas', 'Receiving, staging, shipping and storage are drawn out, so pallets land where they belong.'],
-      ['Re-slotting without the confusion', 'When racks move or a zone changes, a lead updates the map and publishes it the same day.'],
-      ['Same naming in every building', 'Use one location format across all your warehouses so people can cover another site.'],
+      [
+        'Less hunting',
+        'Pallet jacks, the returns cage, the charging station. Give it a place on the map and anyone can find it.',
+      ],
+      [
+        'Faster onboarding',
+        "Temps and new hires get a map instead of a half-hour walkthrough they'll forget by lunch.",
+      ],
+      [
+        'Clear work areas',
+        'Receiving, staging, shipping and storage are drawn out, so pallets land where they belong.',
+      ],
+      [
+        'Re-slotting without the confusion',
+        'When racks move or a zone changes, a lead updates the map and publishes it the same day.',
+      ],
+      [
+        'Same naming in every building',
+        'Use one location format across all your warehouses so people can cover another site.',
+      ],
       ['Leads and the floor in sync', 'When a lead says "aisle 2, rack D", everyone is looking at the same drawing.'],
     ],
     incTitle: 'What your warehouse gets.',
@@ -139,12 +276,25 @@ export const INDUSTRIES = [
     cta: "Send us a floor plan or a sketch of your building and we'll map it with you.",
   },
   {
-    slug: 'other', name: 'Other Industries', short: 'Other industries', scene: 'office',
-    seo: { title: 'Facility Maps for Hospitals, Hotels and More | Bergeron Maps', description: 'Searchable 2D facility maps for hospitals, hotels, offices, event venues, manufacturing and more. Buildings, floors, rooms and parking on one map.' },
+    slug: 'other',
+    name: 'Other Industries',
+    short: 'Other industries',
+    scene: 'office',
+    seo: {
+      title: 'Facility Maps for Hospitals, Hotels and More | Bergeron Maps',
+      description:
+        'Searchable 2D facility maps for hospitals, hotels, offices, event venues, manufacturing and more. Buildings, floors, rooms and parking on one map.',
+    },
     pitch: 'If you manage a physical facility, Bergeron Maps can help.',
     title: 'If you manage a physical facility, we can map it.',
-    intro: 'We started with parking, but the same tools map buildings, floors, rooms and work areas. If your team ever has to ask "where is that?", it can probably help.',
-    sample: { project: 'Sample Office Building', sheet: 'Floor 2', count: 'Offices, meeting rooms, shared spaces', find: 'Conference room' },
+    intro:
+      'We started with parking, but the same tools map buildings, floors, rooms and work areas. If your team ever has to ask "where is that?", it can probably help.',
+    sample: {
+      project: 'Sample Office Building',
+      sheet: 'Floor 2',
+      count: 'Offices, meeting rooms, shared spaces',
+      find: 'Conference room',
+    },
     why: 'Places it already fits',
     whySub: "A few examples. If yours isn't on the list, ask us.",
     points: [
@@ -171,10 +321,13 @@ export const INDUSTRIES = [
   },
 ];
 
-const caret = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const caret =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 function header(p, current) {
-  const ind = INDUSTRIES.map((i) => `<a href="${p}industries/${i.slug}/"${current === i.slug ? ' aria-current="page"' : ''}>${esc(i.name)}</a>`).join('');
+  const ind = INDUSTRIES.map(
+    (i) => `<a href="${p}industries/${i.slug}/"${current === i.slug ? ' aria-current="page"' : ''}>${esc(i.name)}</a>`,
+  ).join('');
   const homeLink = p ? `${p}` : '#top';
   return `<header class="site-head sticky top-0 z-30 border-b border-white/15 bg-ink text-white">
     <div class="wrap flex h-16 items-center gap-4 sm:gap-8">
@@ -210,7 +363,9 @@ function header(p, current) {
 }
 
 function footer(p) {
-  const ind = INDUSTRIES.map((i) => `<a class="inline-block py-1 hover:text-white" href="${p}industries/${i.slug}/">${esc(i.name)}</a>`).join('\n        ');
+  const ind = INDUSTRIES.map(
+    (i) => `<a class="inline-block py-1 hover:text-white" href="${p}industries/${i.slug}/">${esc(i.name)}</a>`,
+  ).join('\n        ');
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid gap-8 py-12 text-sm md:grid-cols-12">
       <div class="md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-2">© <span data-year>2026</span> Bergeron Maps</p><p class="mt-4 max-w-xs">This site sets no cookies and uses no trackers or analytics. Fonts and scripts are served from this site only.</p></div>
@@ -235,7 +390,6 @@ const HEAD_ICONS = (p) => `<link rel="icon" href="${p}favicon.ico" sizes="48x48"
   <link rel="icon" href="${p}favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="icon" href="${p}favicon-16.png" type="image/png" sizes="16x16" />
   <link rel="apple-touch-icon" href="${p}apple-touch-icon.png" />`;
-
 
 function calcBlock(c) {
   return `
@@ -279,8 +433,15 @@ function industryPage(ind) {
   const url = `${SITE}industries/${ind.slug}/`;
   const ask = `${p}get-your-map/?site=${ind.scene}`;
   const quote = `${ask}&quote=1`;
-  const pts = ind.points.map(([t, d]) => `<div class="grid gap-2 py-5 sm:grid-cols-3"><dt class="font-semibold">${esc(t)}</dt><dd class="text-ink/70 sm:col-span-2">${esc(d)}</dd></div>`).join('\n          ');
-  const others = INDUSTRIES.filter((i) => i !== ind).map((i) => `<a href="${p}industries/${i.slug}/">${esc(i.name)}</a>`).join('');
+  const pts = ind.points
+    .map(
+      ([t, d]) =>
+        `<div class="grid gap-2 py-5 sm:grid-cols-3"><dt class="font-semibold">${esc(t)}</dt><dd class="text-ink/70 sm:col-span-2">${esc(d)}</dd></div>`,
+    )
+    .join('\n          ');
+  const others = INDUSTRIES.filter((i) => i !== ind)
+    .map((i) => `<a href="${p}industries/${i.slug}/">${esc(i.name)}</a>`)
+    .join('');
   const s = ind.sample;
   return `<!doctype html>
 <html lang="en">
@@ -365,7 +526,9 @@ function industryPage(ind) {
         </dl>
       </div>
     </section>
-${ind.calc ? calcBlock(ind.calc) : ''}${ind.roles ? `
+${ind.calc ? calcBlock(ind.calc) : ''}${
+    ind.roles
+      ? `
     <section class="border-t border-ink/15 bg-paper text-ink">
       <div class="wrap grid gap-12 py-20 lg:grid-cols-12 lg:py-28">
         <div class="lg:col-span-5">
@@ -376,7 +539,9 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${ind.roles ? `
           ${ind.roles.map(([t, d]) => `<div class="grid gap-2 py-5 sm:grid-cols-3"><dt class="font-semibold">${esc(t)}</dt><dd class="text-ink/70 sm:col-span-2">${esc(d)}</dd></div>`).join('\n          ')}
         </dl>
       </div>
-    </section>` : ''}
+    </section>`
+      : ''
+  }
 
     <section class="bg-ink text-white">
       <div class="wrap py-20 lg:py-24">
@@ -413,17 +578,20 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${ind.roles ? `
 `;
 }
 
-const cards = INDUSTRIES.map((i) => `<li><a class="ind-card" href="industries/${i.slug}/">
+const cards = INDUSTRIES.map(
+  (i) => `<li><a class="ind-card" href="industries/${i.slug}/">
             <img src="img/industries/${i.scene}-phone.webp" width="624" height="1248" loading="lazy" alt="" />
             <b>${esc(i.name)}</b><span class="ind-pitch">${esc(i.pitch)}</span><span class="ind-more">Learn more</span>
-          </a></li>`).join('\n          ');
+          </a></li>`,
+).join('\n          ');
 
 /** The accessibility statement: what the app supports, what it doesn't yet, and who to tell. */
 function accessibilityPage() {
   const p = '../';
   const url = `${SITE}accessibility/`;
   const title = 'Accessibility | Bergeron Maps';
-  const desc = 'How Bergeron Maps supports keyboard, screen reader and phone users, what we are still working on, and how to report a problem.';
+  const desc =
+    'How Bergeron Maps supports keyboard, screen reader and phone users, what we are still working on, and how to report a problem.';
   const li = (items) => items.map((t) => `<li>${t}</li>`).join('\n            ');
   return `<!doctype html>
 <html lang="en">
@@ -512,10 +680,14 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) build();
 function build() {
   // Home page: shared header and footer, and the industry cards.
   let out = home
-    .replace(/<!--IND-CARDS-->[\s\S]*?(<!--\/IND-CARDS-->|(?=\n\s*<\/ul>))/, `<!--IND-CARDS-->\n          ${cards}\n          <!--/IND-CARDS-->`)
+    .replace(
+      /<!--IND-CARDS-->[\s\S]*?(<!--\/IND-CARDS-->|(?=\n\s*<\/ul>))/,
+      `<!--IND-CARDS-->\n          ${cards}\n          <!--/IND-CARDS-->`,
+    )
     .replace(/<!--NAV-->[\s\S]*?<!--\/NAV-->/, `<!--NAV-->\n  ${header('', '')}\n  <!--/NAV-->`)
     .replace(/<!--FOOT-->[\s\S]*?<!--\/FOOT-->/, `<!--FOOT-->\n  ${footer('')}\n  <!--/FOOT-->`);
-  if (!out.includes('<!--NAV-->') || !out.includes('<!--FOOT-->')) throw new Error('site/index.html needs <!--NAV--> and <!--FOOT--> markers');
+  if (!out.includes('<!--NAV-->') || !out.includes('<!--FOOT-->'))
+    throw new Error('site/index.html needs <!--NAV--> and <!--FOOT--> markers');
   writeFileSync('site/index.html', out);
 
   // 404 page: same header as every other page, with root-relative links (it is served at any path).
@@ -540,14 +712,23 @@ function build() {
     writeFileSync(`site/university/${v.slug}/index.html`, v.html);
   }
 
-  const urls = [SITE, `${SITE}get-your-map/`, ...INDUSTRIES.map((i) => `${SITE}industries/${i.slug}/`), `${SITE}accessibility/`,
-    `${SITE}university/`, ...lessons.map((v) => `${SITE}university/${v.slug}/`)];
-  writeFileSync('site/sitemap.xml', [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...urls.map((u) => `  <url><loc>${u}</loc></url>`),
-    '</urlset>',
-    '',
-  ].join('\n'));
+  const urls = [
+    SITE,
+    `${SITE}get-your-map/`,
+    ...INDUSTRIES.map((i) => `${SITE}industries/${i.slug}/`),
+    `${SITE}accessibility/`,
+    `${SITE}university/`,
+    ...lessons.map((v) => `${SITE}university/${v.slug}/`),
+  ];
+  writeFileSync(
+    'site/sitemap.xml',
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map((u) => `  <url><loc>${u}</loc></url>`),
+      '</urlset>',
+      '',
+    ].join('\n'),
+  );
   console.log('site pages:', INDUSTRIES.map((i) => i.slug).join(', '));
 }

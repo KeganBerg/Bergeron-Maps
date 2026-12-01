@@ -8,7 +8,15 @@ const MAP_ID = 'a0000000-0000-4000-8000-0000000000aa';
 
 function publicLot(sb: MockSupabase) {
   const doc = createQuickLot('Visitor lot', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
-  sb.maps.push({ id: MAP_ID, company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Visitor lot', draft: doc as never, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: MAP_ID,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Visitor lot',
+    draft: doc as never,
+    revision: 1,
+    slot: 1,
+  });
   sb.published.set(MAP_ID, { isPublic: true });
   return doc;
 }
@@ -36,8 +44,14 @@ test('a public link that fails to load can be tried again', async ({ page }) => 
   // Added after the stand-in server, so it's asked first.
   await page.route('https://mock.supabase.co/rest/v1/rpc/get_public_site', (route) =>
     fail && route.request().method() !== 'OPTIONS'
-      ? route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"down"}' })
-      : route.fallback());
+      ? route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: '{"message":"down"}',
+        })
+      : route.fallback(),
+  );
   await page.goto(`/#/view/${SITE_A.slug}`);
   await expect(page.getByTestId('public-none')).toContainText('couldn’t be loaded');
   fail = false;
@@ -73,7 +87,8 @@ test('a public link left open checks for a new version without downloading the m
   await page.clock.runFor(30 * 60_000);
   await expect.poll(checks).toBeGreaterThanOrEqual(10);
   expect(full()).toBe(downloads);
-  for (const l of sb.log.filter((x) => x.includes('select='))) expect(decodeURIComponent(l)).toContain('select=map_id,published_at');
+  for (const l of sb.log.filter((x) => x.includes('select=')))
+    expect(decodeURIComponent(l)).toContain('select=map_id,published_at');
 
   // A manager publishes a change: the next check downloads it once.
   sb.maps[0].name = 'Visitor lot (new)';

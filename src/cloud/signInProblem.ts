@@ -19,10 +19,12 @@ export type SignInProblem =
   | { kind: 'enterCode' }
   | { kind: 'other'; message: string };
 
-const offlineOr = (m: string, problem: SignInProblem): SignInProblem => (isNetworkMessage(m) || /fetch|network/i.test(m) ? { kind: 'offline' } : problem);
+const offlineOr = (m: string, problem: SignInProblem): SignInProblem =>
+  isNetworkMessage(m) || /fetch|network/i.test(m) ? { kind: 'offline' } : problem;
 
 /** A sign-in link or typed code that Supabase turned down. */
-export const verifyProblem = (e: { message?: string }, wrong: 'link' | 'badCode'): SignInProblem => offlineOr(e.message ?? '', { kind: wrong });
+export const verifyProblem = (e: { message?: string }, wrong: 'link' | 'badCode'): SignInProblem =>
+  offlineOr(e.message ?? '', { kind: wrong });
 
 /** The errors Supabase gives when it can't send the sign-in email. */
 export function sendProblem(e: { message?: string } | null): SignInProblem {

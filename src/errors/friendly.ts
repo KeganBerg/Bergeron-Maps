@@ -13,4 +13,5 @@ export function friendly(e: unknown, fallback = 'Something went wrong. Check you
   return m;
 }
 
-export const isNetworkMessage = (m: string) => /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(m);
+export const isNetworkMessage = (m: string) =>
+  /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(m);

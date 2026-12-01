@@ -22,16 +22,48 @@ export function RouteOverlay({ route, floorId, scale }: { route: Route; floorId:
     <Group listening={false} name="route">
       {legs.map((l, i) => (
         <Group key={i}>
-          <Line points={l.points} stroke="#ffffff" strokeWidth={10 * k} lineCap="round" lineJoin="round" {...dashFor(l.length, shown)} />
-          <Line points={l.points} stroke={ink} strokeWidth={5 * k} lineCap="round" lineJoin="round" name="route-line" {...dashFor(l.length, shown)} />
+          <Line
+            points={l.points}
+            stroke="#ffffff"
+            strokeWidth={10 * k}
+            lineCap="round"
+            lineJoin="round"
+            {...dashFor(l.length, shown)}
+          />
+          <Line
+            points={l.points}
+            stroke={ink}
+            strokeWidth={5 * k}
+            lineCap="round"
+            lineJoin="round"
+            name="route-line"
+            {...dashFor(l.length, shown)}
+          />
         </Group>
       ))}
       {legs.map((l, i) =>
         l === first ? (
-          <Circle key={`s${i}`} x={l.points[0]} y={l.points[1]} radius={8 * k} fill="#ffffff" stroke={ink} strokeWidth={4 * k} name="route-start" />
+          <Circle
+            key={`s${i}`}
+            x={l.points[0]}
+            y={l.points[1]}
+            radius={8 * k}
+            fill="#ffffff"
+            stroke={ink}
+            strokeWidth={4 * k}
+            name="route-start"
+          />
         ) : (
           // Where you come out from another floor.
-          <Circle key={`s${i}`} x={l.points[0]} y={l.points[1]} radius={7 * k} fill={ink} stroke="#ffffff" strokeWidth={3 * k} />
+          <Circle
+            key={`s${i}`}
+            x={l.points[0]}
+            y={l.points[1]}
+            radius={7 * k}
+            fill={ink}
+            stroke="#ffffff"
+            strokeWidth={3 * k}
+          />
         ),
       )}
       {changes.map((s, i) => (
@@ -39,7 +71,14 @@ export function RouteOverlay({ route, floorId, scale }: { route: Route; floorId:
           <Circle radius={7 * k} fill={ink} stroke="#ffffff" strokeWidth={3 * k} />
           <Label y={-12 * k} name="route-change">
             <Tag fill={ink} pointerDirection="down" pointerWidth={10 * k} pointerHeight={6 * k} cornerRadius={3 * k} />
-            <Text text={s.tag ?? s.text} fill="#ffffff" fontSize={13 * k} fontStyle="bold" fontFamily={MAP_PALETTE.font} padding={6 * k} />
+            <Text
+              text={s.tag ?? s.text}
+              fill="#ffffff"
+              fontSize={13 * k}
+              fontStyle="bold"
+              fontFamily={MAP_PALETTE.font}
+              padding={6 * k}
+            />
           </Label>
         </Group>
       ))}
@@ -53,7 +92,8 @@ const DRAW_MS = 900;
 function useDrawIn(route: Route, floorId: string): number {
   const [t, setT] = useState(1);
   useEffect(() => {
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still) return setT(1);
     let raf = 0;
     const t0 = performance.now();
@@ -84,7 +124,14 @@ export function HereMarker({ x, y, scale, label }: { x: number; y: number; scale
       <Circle radius={9 * k} fill="#2563eb" stroke="#ffffff" strokeWidth={3 * k} />
       <Label y={-14 * k}>
         <Tag fill={ink} pointerDirection="down" pointerWidth={10 * k} pointerHeight={6 * k} cornerRadius={3 * k} />
-        <Text text={label} fill="#ffffff" fontSize={13 * k} fontStyle="bold" fontFamily={MAP_PALETTE.font} padding={6 * k} />
+        <Text
+          text={label}
+          fill="#ffffff"
+          fontSize={13 * k}
+          fontStyle="bold"
+          fontFamily={MAP_PALETTE.font}
+          padding={6 * k}
+        />
       </Label>
     </Group>
   );

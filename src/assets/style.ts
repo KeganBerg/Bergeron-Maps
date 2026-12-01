@@ -149,11 +149,15 @@ export function shade(hex: string, amount = 0.35): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return hex;
   const n = parseInt(m[1], 16);
-  const f = (v: number) => Math.round(v * (1 - amount)).toString(16).padStart(2, '0');
+  const f = (v: number) =>
+    Math.round(v * (1 - amount))
+      .toString(16)
+      .padStart(2, '0');
   return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }
 
-export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Sign and pavement lettering. A system font, because SVG images cannot load web fonts. */
 export const SIGN_FONT = 'Arial, Helvetica, sans-serif';
@@ -162,7 +166,8 @@ export const text = (x: number, y: number, size: number, content: string, color:
   `<text x="${r2(x)}" y="${r2(y)}" font-family="${SIGN_FONT}" font-size="${r2(size)}" font-weight="700" fill="${color}" ${extra.includes('text-anchor') ? '' : 'text-anchor="middle"'} dominant-baseline="central" ${extra}>${esc(content)}</text>`;
 
 /** Fits text of n characters into a width. */
-export const fitText = (width: number, chars: number, max: number) => Math.max(4, Math.min(max, (width / Math.max(chars, 1)) * 1.2));
+export const fitText = (width: number, chars: number, max: number) =>
+  Math.max(4, Math.min(max, (width / Math.max(chars, 1)) * 1.2));
 
 /**
  * Lawn texture shared by every grass piece and by merged grass on the map:
@@ -176,7 +181,14 @@ export const GRASS_TEXTURE = {
     [20, 19, 7, '#8fbe6d', 0.45],
     [22, 5, 3, '#c3e2a8', 0.5],
   ] as [number, number, number, string, number][],
-  tufts: [[4, 23], [12, 10], [18, 27], [24, 9], [26, 18], [9, 17]] as [number, number][],
+  tufts: [
+    [4, 23],
+    [12, 10],
+    [18, 27],
+    [24, 9],
+    [26, 18],
+    [9, 17],
+  ] as [number, number][],
   blade: '#5f9446',
 };
 
@@ -187,7 +199,10 @@ export const grassTuftPath = (x: number, y: number) =>
 /** SVG lawn pattern filling the object's box (shaped pieces clip it to their outline). */
 export const grassFill = (c: DrawCtx, inset = c.sw / 2, rx = 0) => {
   const g = GRASS_TEXTURE;
-  const tile = g.patches.map(([x, y, r, col, a]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" fill-opacity="${a}"/>`).join('')
-    + `<path d="${g.tufts.map(([x, y]) => grassTuftPath(x, y)).join(' ')}" fill="none" stroke="${g.blade}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tile =
+    g.patches
+      .map(([x, y, r, col, a]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" fill-opacity="${a}"/>`)
+      .join('') +
+    `<path d="${g.tufts.map(([x, y]) => grassTuftPath(x, y)).join(' ')}" fill="none" stroke="${g.blade}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<defs><pattern id="lawn" width="${g.tile}" height="${g.tile}" patternUnits="userSpaceOnUse">${tile}</pattern></defs><rect x="${r2(inset)}" y="${r2(inset)}" width="${r2(Math.max(0, c.w - inset * 2))}" height="${r2(Math.max(0, c.h - inset * 2))}" rx="${rx}" fill="url(#lawn)"/>`;
 };

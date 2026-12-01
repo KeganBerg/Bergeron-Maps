@@ -84,20 +84,34 @@ for (const c of checks) {
       if (i < ATTEMPTS) await sleep(WAIT_MS);
     }
   }
-  if (last) results.push({ name: c.name, ok: false, error: [last.message, last.cause?.message || last.cause?.code].filter(Boolean).join(': '), tries: ATTEMPTS });
+  if (last)
+    results.push({
+      name: c.name,
+      ok: false,
+      error: [last.message, last.cause?.message || last.cause?.code].filter(Boolean).join(': '),
+      tries: ATTEMPTS,
+    });
 }
 
 const down = results.filter((r) => !r.ok);
 const when = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 const lines = [
-  down.length ? `**${down.length} of ${results.length} checks failing** (${when})` : `All ${results.length} checks passing (${when})`,
+  down.length
+    ? `**${down.length} of ${results.length} checks failing** (${when})`
+    : `All ${results.length} checks passing (${when})`,
   '',
   '| Check | Result |',
   '| --- | --- |',
-  ...results.map((r) => `| ${r.name} | ${r.ok ? `OK (${r.ms} ms${r.tries > 1 ? `, after ${r.tries} tries` : ''})` : `**Down**: ${r.error} (tried ${r.tries} times)`} |`),
+  ...results.map(
+    (r) =>
+      `| ${r.name} | ${r.ok ? `OK (${r.ms} ms${r.tries > 1 ? `, after ${r.tries} tries` : ''})` : `**Down**: ${r.error} (tried ${r.tries} times)`} |`,
+  ),
 ];
 if (down.length) {
-  lines.push('', 'What to do: see "When an alert arrives" in docs/MONITORING.md. This issue closes by itself once every check passes again.');
+  lines.push(
+    '',
+    'What to do: see "When an alert arrives" in docs/MONITORING.md. This issue closes by itself once every check passes again.',
+  );
 }
 console.log(lines.join('\n'));
 process.exit(down.length ? 1 : 0);

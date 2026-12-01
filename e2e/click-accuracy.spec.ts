@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newMap } from './helpers';
 import {
-  Touch, editorState, probePoints, realClick, settle, spacePan, toScreen, topmostAt, trackpadPinch, type ObjInfo,
+  Touch,
+  editorState,
+  probePoints,
+  realClick,
+  settle,
+  spacePan,
+  toScreen,
+  topmostAt,
+  trackpadPinch,
+  type ObjInfo,
 } from './real-input';
 
 /**
@@ -13,16 +22,35 @@ import {
  */
 
 const ASSET_KEYS = [
-  'column', 'stairs', 'elevator', 'valet-booth', 'valet-podium', 'key-box', 'car', 'truck',
-  'office-building', 'tree', 'bike-rack', 'stop-sign', 'fire-extinguisher', 'speed-bump', 'arrow',
-  'crosswalk', 'dumpster', 'ev-charger', 'desk', 'aed',
+  'column',
+  'stairs',
+  'elevator',
+  'valet-booth',
+  'valet-podium',
+  'key-box',
+  'car',
+  'truck',
+  'office-building',
+  'tree',
+  'bike-rack',
+  'stop-sign',
+  'fire-extinguisher',
+  'speed-bump',
+  'arrow',
+  'crosswalk',
+  'dumpster',
+  'ev-charger',
+  'desk',
+  'aed',
 ];
 
 async function buildScene(page: Page) {
   await newMap(page, 'Click accuracy');
   // Hundreds of clicks a few pixels apart would otherwise count as double clicks (which
   // open the label editor), something a person clicking one object at a time never does.
-  await page.evaluate(() => { (window as unknown as { Konva: { dblClickWindow: number } }).Konva.dblClickWindow = 1; });
+  await page.evaluate(() => {
+    (window as unknown as { Konva: { dblClickWindow: number } }).Konva.dblClickWindow = 1;
+  });
   return page.evaluate(async (keys) => {
     const { useEditor } = await import('/src/editor/store.ts');
     const { ASSET_BY_KEY } = await import('/src/assets/library.ts');
@@ -39,11 +67,17 @@ async function buildScene(page: Page) {
     // An angled strip of 8 at 30 degrees.
     for (let i = 0; i < 8; i++) {
       const r = (30 * Math.PI) / 180;
-      add('space-standard', { x: 200 + i * 45 * Math.cos(r), y: 320 + i * 45 * Math.sin(r) }, { label: `A${i + 1}`, rotation: 30 });
+      add(
+        'space-standard',
+        { x: 200 + i * 45 * Math.cos(r), y: 320 + i * 45 * Math.sin(r) },
+        { label: `A${i + 1}`, rotation: 30 },
+      );
     }
     // Assets in a loose grid, every third one rotated.
     const real = keys.filter((k: string) => ASSET_BY_KEY[k]);
-    real.forEach((k: string, i: number) => add(k, { x: 700 + (i % 6) * 140, y: 320 + Math.floor(i / 6) * 160 }, i % 3 === 2 ? { rotation: 45 } : {}));
+    real.forEach((k: string, i: number) =>
+      add(k, { x: 700 + (i % 6) * 140, y: 320 + Math.floor(i / 6) * 160 }, i % 3 === 2 ? { rotation: 45 } : {}),
+    );
     useEditor.getState().clearSelection();
     useEditor.getState().fitToFloor();
     return { count: added.length, missing: keys.filter((k: string) => !ASSET_BY_KEY[k]) };
@@ -51,11 +85,21 @@ async function buildScene(page: Page) {
 }
 
 /** A person never clicks within one frame of pressing a key; let the canvas redraw. */
-const nextFrame = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-interface Miss { object: string; point: string; got: string; zoom: string }
+interface Miss {
+  object: string;
+  point: string;
+  got: string;
+  zoom: string;
+}
 
-async function sweep(page: Page, zoom: string, opts: { touch?: Touch } = {}): Promise<{ checked: number; misses: Miss[] }> {
+async function sweep(
+  page: Page,
+  zoom: string,
+  opts: { touch?: Touch } = {},
+): Promise<{ checked: number; misses: Miss[] }> {
   await settle(page);
   const s = await editorState(page);
   const order = s.layers.map((l) => l.id);
@@ -67,7 +111,10 @@ async function sweep(page: Page, zoom: string, opts: { touch?: Touch } = {}): Pr
       const scr = await toScreen(page, o, p.local);
       if (scr.x < c.x + 2 || scr.y < c.y + 2 || scr.x > c.x + c.width - 2 || scr.y > c.y + c.height - 2) continue;
       // What should be under that pixel: the topmost object whose shape holds it.
-      const w = { x: (scr.x - c.x - s.viewport.x) / s.viewport.scale, y: (scr.y - c.y - s.viewport.y) / s.viewport.scale };
+      const w = {
+        x: (scr.x - c.x - s.viewport.x) / s.viewport.scale,
+        y: (scr.y - c.y - s.viewport.y) / s.viewport.scale,
+      };
       const expected = topmostAt(s.objects, order, w);
       if (!expected) continue;
       await page.keyboard.press('Escape');

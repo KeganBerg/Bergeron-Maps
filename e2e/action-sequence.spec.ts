@@ -1,6 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addFromLibrary, newMap } from './helpers';
-import { editorState, realClick, realDrag, settle, spacePan, toScreen, trackpadPinch, type ObjInfo, type Pt } from './real-input';
+import {
+  editorState,
+  realClick,
+  realDrag,
+  settle,
+  spacePan,
+  toScreen,
+  trackpadPinch,
+  type ObjInfo,
+  type Pt,
+} from './real-input';
 
 /**
  * Every editing action, one straight after another, with a real mouse and keyboard:
@@ -9,7 +19,8 @@ import { editorState, realClick, realDrag, settle, spacePan, toScreen, trackpadP
  * a building. Each step checks the state the previous step left behind.
  */
 
-const obj = async (page: Page, name: string) => (await editorState(page)).objects.find((o) => o.name === name) as ObjInfo;
+const obj = async (page: Page, name: string) =>
+  (await editorState(page)).objects.find((o) => o.name === name) as ObjInfo;
 const center = (page: Page, o: ObjInfo) => toScreen(page, o, { x: 0, y: 0 });
 const selectedNames = async (page: Page) => {
   const s = await editorState(page);
@@ -19,7 +30,12 @@ const selectedNames = async (page: Page) => {
 /** Screen position of a transformer handle ('bottom-right', 'rotater', ...). */
 async function handle(page: Page, name: string): Promise<Pt> {
   return page.evaluate((n) => {
-    type K = { findOne: (s: string) => { getClientRect: () => { x: number; y: number; width: number; height: number } } | undefined; container: () => HTMLElement };
+    type K = {
+      findOne: (
+        s: string,
+      ) => { getClientRect: () => { x: number; y: number; width: number; height: number } } | undefined;
+      container: () => HTMLElement;
+    };
     const st = (window as unknown as { Konva: { stages: K[] } }).Konva.stages[0];
     const a = st.findOne(`.${n}`)!;
     const r = a.getClientRect();
@@ -148,15 +164,30 @@ test.describe('every action in sequence', () => {
       expect(Math.round(v2.x - v1.x), 'space + drag pans').toBe(Math.round(-0.1 * c.width));
       const t = await obj(page, 'Tree 1');
       const at = await center(page, t);
-      expect(at.x > c.x && at.x < c.x + c.width && at.y > c.y && at.y < c.y + c.height, `tree on screen at ${JSON.stringify(at)}`).toBe(true);
+      expect(
+        at.x > c.x && at.x < c.x + c.width && at.y > c.y && at.y < c.y + c.height,
+        `tree on screen at ${JSON.stringify(at)}`,
+      ).toBe(true);
       await realClick(page, at);
-      const why = await page.evaluate(([x, y]) => {
-        type N = { className: string; findAncestor: (s: string) => { id: () => string } | undefined };
-        const st = (window as unknown as { Konva: { stages: { getIntersection: (p: object) => N | null; container: () => HTMLElement }[] } }).Konva.stages[0];
-        const b = st.container().getBoundingClientRect();
-        const n = st.getIntersection({ x: x - b.left, y: y - b.top });
-        return { hit: n?.className, obj: n?.findAncestor('.obj')?.id(), focus: document.activeElement?.tagName, zoom: window.devicePixelRatio };
-      }, [at.x, at.y]);
+      const why = await page.evaluate(
+        ([x, y]) => {
+          type N = { className: string; findAncestor: (s: string) => { id: () => string } | undefined };
+          const st = (
+            window as unknown as {
+              Konva: { stages: { getIntersection: (p: object) => N | null; container: () => HTMLElement }[] };
+            }
+          ).Konva.stages[0];
+          const b = st.container().getBoundingClientRect();
+          const n = st.getIntersection({ x: x - b.left, y: y - b.top });
+          return {
+            hit: n?.className,
+            obj: n?.findAncestor('.obj')?.id(),
+            focus: document.activeElement?.tagName,
+            zoom: window.devicePixelRatio,
+          };
+        },
+        [at.x, at.y],
+      );
       expect(await selectedNames(page), JSON.stringify({ why, v0, v1, v2, t, at })).toEqual(['Tree 1']);
       const from = await center(page, t);
       await realDrag(page, from, { x: from.x - 50, y: from.y });
@@ -166,7 +197,10 @@ test.describe('every action in sequence', () => {
       await page.getByTestId('fit').click();
       await settle(page);
       const colAt = await center(page, await obj(page, 'Column 1'));
-      expect(colAt.x > c.x && colAt.x < c.x + c.width && colAt.y > c.y && colAt.y < c.y + c.height, `column on screen at ${JSON.stringify(colAt)}`).toBe(true);
+      expect(
+        colAt.x > c.x && colAt.x < c.x + c.width && colAt.y > c.y && colAt.y < c.y + c.height,
+        `column on screen at ${JSON.stringify(colAt)}`,
+      ).toBe(true);
       await realClick(page, colAt);
       expect(await selectedNames(page)).toEqual(['Column 1']);
     });

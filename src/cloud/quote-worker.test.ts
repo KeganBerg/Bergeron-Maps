@@ -4,7 +4,11 @@ import { quote, readQuote } from '../../worker/quote.js';
 
 const order = { email: 'pat@example.com', name: 'Pat <b>', locations: 3, term: 12, site: 'valet' };
 const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
-  new Request('https://bergeronmaps.com/api/quote', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  new Request('https://bergeronmaps.com/api/quote', {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
 const ok = () => vi.fn(async () => new Response('{}', { status: 200 }));
 const env = { RESEND_API_KEY: 're_test' };
 const mails = (send: ReturnType<typeof ok>) =>
@@ -16,7 +20,11 @@ describe('POST /api/quote', () => {
     const res = await quote(post(order), env, send);
     expect(res.status).toBe(200);
     const [customer, copy] = mails(send);
-    expect(customer).toMatchObject({ to: ['pat@example.com'], reply_to: 'bergeronmaps@gmail.com', subject: 'Your Bergeron Maps quote' });
+    expect(customer).toMatchObject({
+      to: ['pat@example.com'],
+      reply_to: 'bergeronmaps@gmail.com',
+      subject: 'Your Bergeron Maps quote',
+    });
     expect(customer.html).toContain('$7,500 one-time');
     expect(customer.html).toContain('$1,500 a month');
     expect(customer.html).toContain('https://bergeronmaps.com/get-your-map/?n=3&amp;term=12&amp;site=valet');
@@ -54,7 +62,11 @@ describe('POST /api/quote', () => {
   it('stops a script from sending quotes over and over', async () => {
     const limiter = (success: boolean) => ({ limit: vi.fn(async () => ({ success })) });
     const send = ok();
-    const res = await quote(post(order), { ...env, FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) }, send);
+    const res = await quote(
+      post(order),
+      { ...env, FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) },
+      send,
+    );
     expect(res.status).toBe(429);
     expect(send).not.toHaveBeenCalled();
     const perVisitor = limiter(true);

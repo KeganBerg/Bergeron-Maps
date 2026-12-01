@@ -21,7 +21,7 @@
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): app files under 600 lines (`src/codeSize.test.ts`), split by job
   when they get close; logic in `src/model/` with unit tests, not in components; facts about a symbol on the
   symbol, not in lists elsewhere; plain names; comments say why. No `any` or `@ts-ignore` (ESLint). Run
-  `npm run lint` and `npm run typecheck` before pushing.
+  `npm run format:fix`, `npm run lint` and `npm run typecheck` before pushing (CI checks all three).
 - **Docs move with the code:** update README.md, docs/ARCHITECTURE.md and docs/REQUIREMENTS.md in the same pull
   request when a change makes them wrong.
 - **Database:** every schema change is a new file in `supabase/migrations/` with tests in `supabase/tests/`;

@@ -11,9 +11,14 @@ import { friendly, supabase } from './client';
  */
 export async function renameCompanyOrSite(kind: 'company' | 'site', id: string, name: string): Promise<string | null> {
   const table = kind === 'company' ? 'companies' : 'facilities';
-  const r = await supabase!.from(table).update({ name: cleanName(name) }).eq('id', id).select('id');
+  const r = await supabase!
+    .from(table)
+    .update({ name: cleanName(name) })
+    .eq('id', id)
+    .select('id');
   if (r.error) return friendly(r.error);
-  if (!r.data?.length) return `Only the account lead, regional managers and Bergeron Maps can rename ${kind === 'company' ? 'the company' : 'sites'}.`;
+  if (!r.data?.length)
+    return `Only the account lead, regional managers and Bergeron Maps can rename ${kind === 'company' ? 'the company' : 'sites'}.`;
   return null;
 }
 
@@ -21,10 +26,21 @@ export async function renameCompanyOrSite(kind: 'company' | 'site', id: string, 
  * The inline "type a new name, Save or Cancel" form used on Sites and people
  * and on All accounts. It checks the name first (model/names.ts), then saves.
  */
-export function RenameForm({ kind, id, current, others, onDone, onCancel }: {
-  kind: 'company' | 'site'; id: string; current: string; others?: readonly string[];
+export function RenameForm({
+  kind,
+  id,
+  current,
+  others,
+  onDone,
+  onCancel,
+}: {
+  kind: 'company' | 'site';
+  id: string;
+  current: string;
+  others?: readonly string[];
   /** Called with the saved name once the database has it. */
-  onDone: (name: string) => void; onCancel: () => void;
+  onDone: (name: string) => void;
+  onCancel: () => void;
 }) {
   const [value, setValue] = useState(current);
   const [problem, setProblem] = useState<string | null>(null);
@@ -41,12 +57,37 @@ export function RenameForm({ kind, id, current, others, onDone, onCancel }: {
     onDone(name);
   };
   return (
-    <form className="link-edit rename-form" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid={`rename-${kind}-form`}>
-      <input autoFocus value={value} maxLength={NAME_MAX} onChange={(e) => { setValue(e.target.value); setProblem(null); }}
-        aria-label={kind === 'company' ? 'Company name' : 'Site name'} aria-invalid={!!problem} data-testid={`rename-${kind}-input`} />
-      <button className="btn small primary" disabled={busy}>Save</button>
-      <button type="button" className="btn small" onClick={onCancel}>Cancel</button>
-      {problem && <span className="error-text small link-warning" role="alert">{problem}</span>}
+    <form
+      className="link-edit rename-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+      data-testid={`rename-${kind}-form`}
+    >
+      <input
+        autoFocus
+        value={value}
+        maxLength={NAME_MAX}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setProblem(null);
+        }}
+        aria-label={kind === 'company' ? 'Company name' : 'Site name'}
+        aria-invalid={!!problem}
+        data-testid={`rename-${kind}-input`}
+      />
+      <button className="btn small primary" disabled={busy}>
+        Save
+      </button>
+      <button type="button" className="btn small" onClick={onCancel}>
+        Cancel
+      </button>
+      {problem && (
+        <span className="error-text small link-warning" role="alert">
+          {problem}
+        </span>
+      )}
     </form>
   );
 }

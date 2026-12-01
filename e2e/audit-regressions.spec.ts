@@ -55,9 +55,14 @@ test('a long text label grows to fit instead of being cut off', async ({ page })
   // Every drawn line fits inside the label box, and no words were dropped.
   const drawn = await page.evaluate(() => {
     type T = { textArr: { text: string; width: number }[]; width: () => number };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => { findOne: (s: string) => T }[] }[] } }).Konva.stages[0];
+    const st = (window as unknown as { Konva: { stages: { find: (s: string) => { findOne: (s: string) => T }[] }[] } })
+      .Konva.stages[0];
     const t = st.find('.obj')[0].findOne('Text');
-    return { lines: t.textArr.map((l) => l.text).join(' '), widest: Math.max(...t.textArr.map((l) => l.width)), box: t.width() };
+    return {
+      lines: t.textArr.map((l) => l.text).join(' '),
+      widest: Math.max(...t.textArr.map((l) => l.width)),
+      box: t.width(),
+    };
   });
   expect(drawn.lines.replace(/\s+/g, ' ').trim()).toBe('Administration office');
   expect(drawn.widest).toBeLessThanOrEqual(drawn.box + 0.5);
@@ -69,7 +74,12 @@ test('a room name stays inside the room', async ({ page }) => {
     await addFromLibrary(page, key);
   }
   const overflow = await page.evaluate(() => {
-    type N = { getClientRect: (o?: object) => { x: number; y: number; width: number; height: number }; find: (s: string) => N[]; text?: () => string; isVisible: () => boolean };
+    type N = {
+      getClientRect: (o?: object) => { x: number; y: number; width: number; height: number };
+      find: (s: string) => N[];
+      text?: () => string;
+      isVisible: () => boolean;
+    };
     const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[] }[] } }).Konva.stages[0];
     const out: string[] = [];
     for (const g of st.find('.obj')) {
@@ -95,7 +105,10 @@ test('an employee typing just the number finds spaces numbered per floor ("F6 37
     doc.floors[0].name = 'F1';
     const f6 = createFloor('F6');
     doc.floors.push(f6);
-    for (const [f, p] of [[doc.floors[0], 'F1 '], [f6, 'F6 ']] as const) {
+    for (const [f, p] of [
+      [doc.floors[0], 'F1 '],
+      [f6, 'F6 '],
+    ] as const) {
       const spec = { ...DEFAULT_ROW, id: `row_${p.trim()}`, prefix: p, count: 40 };
       f.rows[spec.id] = spec;
       f.objects.push(...buildRowSpaces(spec, { x: 0, y: 0, rotation: 0 }, f.layers[2].id));
@@ -127,7 +140,9 @@ test('inside a building, the resize handles resize instead of picking the outer 
   for (const name of ['bottom-right', 'middle-right']) {
     const h = await page.evaluate((n) => {
       type A = { getClientRect: () => { x: number; y: number; width: number; height: number } };
-      const st = (window as unknown as { Konva: { stages: { findOne: (s: string) => A; container: () => HTMLElement }[] } }).Konva.stages[0];
+      const st = (
+        window as unknown as { Konva: { stages: { findOne: (s: string) => A; container: () => HTMLElement }[] } }
+      ).Konva.stages[0];
       const r = st.findOne(`.${n}`).getClientRect();
       const b = st.container().getBoundingClientRect();
       return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
@@ -156,7 +171,10 @@ async function seedGarage(page: import('@playwright/test').Page, theme = 'signag
 
 const contrast = (fg: string, bg: string) => {
   const L = (s: string) => {
-    const [r, g, b] = (s.match(/[\d.]+/g) ?? []).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const [r, g, b] = (s.match(/[\d.]+/g) ?? []).map(Number).map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const [a, b] = [L(fg), L(bg)].sort((x, y) => y - x);
@@ -175,7 +193,10 @@ for (const theme of ['signage', 'classic', 'night']) {
     await page.mouse.dblclick(c.x + c.width / 2, c.y + c.height / 2);
     const box = page.getByTestId('inline-label');
     await expect(box).toBeVisible();
-    const css = await box.evaluate((el) => { const s = getComputedStyle(el); return { fg: s.color, bg: s.backgroundColor, border: s.borderTopWidth }; });
+    const css = await box.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { fg: s.color, bg: s.backgroundColor, border: s.borderTopWidth };
+    });
     expect(contrast(css.fg, css.bg), JSON.stringify(css)).toBeGreaterThan(4.5);
     expect(css.border).toBe('2px');
   });

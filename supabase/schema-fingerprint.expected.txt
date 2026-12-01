@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-217 objects, fingerprint ee2eccb24a90
+217 objects, fingerprint c108e7946757
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -107,7 +107,7 @@ function get_public_site(p_slug text) 802f3e0b anon,authenticated
 function inline_map_images(p_doc jsonb) 800debb4 
 function is_member(p_company uuid) 1e208447 authenticated
 function is_platform_admin() 4df9982f authenticated
-function join_site(p_code text) 07d5edaf authenticated
+function join_site(p_code text) 4d480707 authenticated
 function leave_site(p_facility uuid) 6154918f authenticated
 function level_count(p published_maps) 5462d9f7 authenticated
 function list_members(p_company uuid) 5e7dd678 authenticated
@@ -131,7 +131,7 @@ function purge_expired_trash() 01eb4274
 function remove_member(p_company uuid, p_user uuid) ccfdfee0 authenticated
 function request_manager_access(p_facility uuid, p_note text) 3b15761c authenticated
 function rotate_join_code(p_facility uuid) 92489618 authenticated
-function set_account_paused(p_customer text, p_paused boolean) fed2db86 
+function set_account_paused(p_customer text, p_paused boolean) ef4f06ea 
 function set_site_address(p_facility uuid, p_address text) 8d0e805b authenticated
 function set_site_limit(p_company uuid, p_max_sites integer) 259d378d authenticated
 function setup_company(p_name text, p_site_name text, p_site_address text, p_lead_email text, p_max_sites integer) 466b4cb9 authenticated

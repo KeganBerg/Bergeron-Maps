@@ -41,7 +41,11 @@ describe('no client names', () => {
       if (blockedWords(f).length) found.push(f);
       if (f === 'package-lock.json') continue; // integrity hashes only
       let text: string;
-      try { text = readFileSync(f, 'latin1'); } catch { continue; }
+      try {
+        text = readFileSync(f, 'latin1');
+      } catch {
+        continue;
+      }
       if (blockedWords(text).length) found.push(f);
     }
     expect(found).toEqual([]);

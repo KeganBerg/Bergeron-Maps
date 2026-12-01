@@ -48,7 +48,10 @@ export interface SignContent {
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** The link as people would type it: no https://, broken after slashes so it wraps cleanly. */
-export const readableLink = (url: string) => esc(url.replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>').replace(/\?/g, '<wbr>?');
+export const readableLink = (url: string) =>
+  esc(url.replace(/^https?:\/\//, ''))
+    .replace(/\//g, '/<wbr>')
+    .replace(/\?/g, '<wbr>?');
 
 export function signStyles(size: SignSize): string {
   const p = PAGE_IN[size];
@@ -75,10 +78,14 @@ export function signStyles(size: SignSize): string {
 
 export function signBody(c: SignContent): string {
   const qrIn = qrInches(c.size, !!c.mapPicture);
-  const qr = qrSvg(c.url, { label: `QR code: opens the map at ${c.place}` }).replace('<svg ', `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" `);
-  const map = c.mapPicture && c.size !== 'card'
-    ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(`${c.floor} map with ${c.place} marked`)}" data-testid="sign-map"></div>`
-    : '';
+  const qr = qrSvg(c.url, { label: `QR code: opens the map at ${c.place}` }).replace(
+    '<svg ',
+    `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" `,
+  );
+  const map =
+    c.mapPicture && c.size !== 'card'
+      ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(`${c.floor} map with ${c.place} marked`)}" data-testid="sign-map"></div>`
+      : '';
   return `<div class="sign ${map ? 'with-map' : 'alone'} ${c.size}" data-testid="sign">
     <div class="head"><h1>You are here</h1><p>${esc(c.place)}, ${esc(c.floor)}</p></div>
     ${map}
@@ -119,7 +126,8 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
   const text = 'YOU ARE HERE';
   const tw = ctx.measureText(text).width;
   const pad = font * 0.45;
-  const w = tw + pad * 2, h = font + pad * 1.4;
+  const w = tw + pad * 2,
+    h = font + pad * 1.4;
   const above = p.y - r * 1.6 - h >= 0;
   const x = Math.min(Math.max(p.x - w / 2, 2), cv.width - w - 2);
   const y = above ? p.y - r * 1.6 - h : p.y + r * 1.6;

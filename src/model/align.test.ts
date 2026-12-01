@@ -3,7 +3,15 @@ import { alignObjects, distributeObjects } from './align';
 import type { MapObject } from './types';
 
 const asset = (id: string, x: number, y: number, w = 20, h = 20): MapObject => ({
-  id, kind: 'asset', assetKey: 'column', layerId: 'l', x, y, width: w, height: h, rotation: 0,
+  id,
+  kind: 'asset',
+  assetKey: 'column',
+  layerId: 'l',
+  x,
+  y,
+  width: w,
+  height: h,
+  rotation: 0,
 });
 
 describe('align and distribute', () => {
@@ -29,10 +37,23 @@ describe('align and distribute', () => {
   });
 
   it('treats a selected row as one unit', () => {
-    const row = [0, 1, 2].map((i): MapObject => ({
-      id: `s${i}`, kind: 'space', label: String(i + 1), rowId: 'r', rowIndex: i, labelPlacement: 'center', fill: '#fff',
-      layerId: 'l', x: 100 + i * 40, y: 100, width: 40, height: 80, rotation: 0,
-    }));
+    const row = [0, 1, 2].map(
+      (i): MapObject => ({
+        id: `s${i}`,
+        kind: 'space',
+        label: String(i + 1),
+        rowId: 'r',
+        rowIndex: i,
+        labelPlacement: 'center',
+        fill: '#fff',
+        layerId: 'l',
+        x: 100 + i * 40,
+        y: 100,
+        width: 40,
+        height: 80,
+        rotation: 0,
+      }),
+    );
     const m = alignObjects([...row, asset('t', 10, 300)], 'left');
     // the row's left edge is 80; the tree's left edge is 0. The whole row moves together.
     expect(m.get('s0')).toEqual({ dx: -80, dy: 0 });

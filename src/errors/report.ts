@@ -63,7 +63,8 @@ export const recentErrors = (): readonly ErrorReport[] => recent;
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const JWT = /eyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]{6,}/g;
-const SECRET_PARAM = /\b(access_token|refresh_token|token|code|apikey|key|join_code|p_code|p_email|email)=([^&\s"']+)/gi;
+const SECRET_PARAM =
+  /\b(access_token|refresh_token|token|code|apikey|key|join_code|p_code|p_email|email)=([^&\s"']+)/gi;
 const LONG_TOKEN = /\b[A-Za-z0-9_-]{40,}\b/g;
 const URL_RE = /\b(https?:\/\/[^\s"'()<>]+)/g;
 
@@ -133,7 +134,11 @@ export function reportError(
   if (shouldIgnore(name, e.message ?? '', rawStack)) return null;
   const id = newId();
   const cleanExtra = extra
-    ? Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'string' ? scrub(v).slice(0, 300) : v as number | boolean | null]))
+    ? Object.fromEntries(
+        Object.entries(extra)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, typeof v === 'string' ? scrub(v).slice(0, 300) : (v as number | boolean | null)]),
+      )
     : undefined;
   const report: ErrorReport = {
     code: id.slice(0, 8).toUpperCase(),
@@ -165,7 +170,7 @@ export function reportError(
 
 function safeString(v: unknown): string {
   try {
-    return typeof v === 'object' ? JSON.stringify(v)?.slice(0, 300) ?? String(v) : String(v);
+    return typeof v === 'object' ? (JSON.stringify(v)?.slice(0, 300) ?? String(v)) : String(v);
   } catch {
     return String(v);
   }
@@ -184,7 +189,9 @@ export function envelope(id: string, r: ErrorReport): string {
     // Never work out who sent it from the connection.
     sdk: { name: 'bergeron-maps.reporter', version: '1.0.0', settings: { infer_ip: 'never' } },
     tags: { where: r.where, route: r.route, code: r.code },
-    request: { url: typeof window === 'undefined' ? undefined : `${window.location.origin}${window.location.pathname}${r.route}` },
+    request: {
+      url: typeof window === 'undefined' ? undefined : `${window.location.origin}${window.location.pathname}${r.route}`,
+    },
     extra: r.extra,
     exception: {
       values: [{ type: r.name, value: r.message, stacktrace: r.stack ? { frames: frames(r.stack) } : undefined }],
@@ -199,19 +206,39 @@ export function frames(stack: string) {
   for (const line of stack.split('\n')) {
     const m = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/.exec(line) ?? /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/.exec(line);
     if (!m) continue;
-    out.push({ function: m[1] || undefined, filename: m[2], lineno: Number(m[3]), colno: Number(m[4]), in_app: !/node_modules/.test(m[2]) });
+    out.push({
+      function: m[1] || undefined,
+      filename: m[2],
+      lineno: Number(m[3]),
+      colno: Number(m[4]),
+      in_app: !/node_modules/.test(m[2]),
+    });
   }
   return out.reverse();
 }
 
 function beacon(url: string, body: string) {
   // text/plain keeps it a "simple" request (no CORS preflight); keepalive lets it finish if the page is closing.
-  void fetch(url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
+  void fetch(url, {
+    method: 'POST',
+    body,
+    keepalive: true,
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  }).catch(() => {});
 }
 
 /** Text for "Copy error details": what support needs, nothing personal. */
 export function errorDetails(r: ErrorReport): string {
-  return [`Code: ${r.code}`, `When: ${r.at}`, `Where: ${r.where} on ${r.route}`, `Problem: ${r.name}: ${r.message}`, config.release ? `Version: ${config.release}` : '', navigator.userAgent ? `Browser: ${navigator.userAgent}` : '']
+  return [
+    `Code: ${r.code}`,
+    `When: ${r.at}`,
+    `Where: ${r.where} on ${r.route}`,
+    `Problem: ${r.name}: ${r.message}`,
+    config.release ? `Version: ${config.release}` : '',
+    navigator.userAgent ? `Browser: ${navigator.userAgent}` : '',
+  ]
     .filter(Boolean)
     .join('\n');
 }
@@ -221,7 +248,9 @@ export function errorDetails(r: ErrorReport): string {
 /** After a new version goes live, an open tab asks for code files that no longer exist. */
 export function isStaleCodeError(e: unknown): boolean {
   const m = (e as { message?: string } | null)?.message ?? String(e);
-  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|ChunkLoadError|Loading chunk \S+ failed/i.test(m);
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|ChunkLoadError|Loading chunk \S+ failed/i.test(
+    m,
+  );
 }
 
 const RELOAD_KEY = 'bm.reloadedForUpdate';
@@ -247,7 +276,9 @@ export function installGlobalHandlers() {
   window.addEventListener('error', (ev) => {
     // A <script> or image that failed to load fires here too, without an error object.
     if (!ev.error && !ev.message) return;
-    reportError(ev.error ?? new Error(ev.message), 'unhandled', { file: ev.filename ? cleanUrl(ev.filename) : undefined });
+    reportError(ev.error ?? new Error(ev.message), 'unhandled', {
+      file: ev.filename ? cleanUrl(ev.filename) : undefined,
+    });
   });
   window.addEventListener('unhandledrejection', (ev) => {
     if (isStaleCodeError(ev.reason)) return;
@@ -258,7 +289,11 @@ export function installGlobalHandlers() {
   window.addEventListener('vite:preloadError', (ev) => {
     if (routeShape().startsWith('#/edit')) return;
     if (reloadForNewVersion()) ev.preventDefault();
-    else reportError((ev as Event & { payload?: unknown }).payload ?? new Error('Code files missing after reload'), 'stale-code');
+    else
+      reportError(
+        (ev as Event & { payload?: unknown }).payload ?? new Error('Code files missing after reload'),
+        'stale-code',
+      );
   });
 }
 
@@ -269,15 +304,27 @@ export function installGlobalHandlers() {
  * the person doing something they aren't allowed to. Missing tables, columns
  * or functions mean a SQL step wasn't run before the app that needs it went live.
  */
-const BROKEN_CODES = /^(42P01|42703|42883|42804|PGRST20[0-9]|PGRST1(0[0-9]|2[0-9])|XX\d{3}|53\d{3}|57\d{3}|58\d{3}|08\d{3})$/;
+const BROKEN_CODES =
+  /^(42P01|42703|42883|42804|PGRST20[0-9]|PGRST1(0[0-9]|2[0-9])|XX\d{3}|53\d{3}|57\d{3}|58\d{3}|08\d{3})$/;
 
 /** Looks at one Supabase answer and reports it if it shows a real problem. */
-export async function noteSupabaseResponse(kind: 'database' | 'sign-in', url: string, method: string, res: Response): Promise<void> {
+export async function noteSupabaseResponse(
+  kind: 'database' | 'sign-in',
+  url: string,
+  method: string,
+  res: Response,
+): Promise<void> {
   if (res.ok) return;
   let code = '';
   let message = '';
   try {
-    const body = (await res.clone().json()) as { code?: string; message?: string; msg?: string; error_code?: string; error?: string };
+    const body = (await res.clone().json()) as {
+      code?: string;
+      message?: string;
+      msg?: string;
+      error_code?: string;
+      error?: string;
+    };
     code = String(body.code ?? body.error_code ?? '');
     message = String(body.message ?? body.msg ?? body.error ?? '');
   } catch {
@@ -304,7 +351,12 @@ export function observedFetch(kind: 'database' | 'sign-in', inner: typeof fetch 
     const res = await inner(input, init);
     if (!res.ok) {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      void noteSupabaseResponse(kind, url, init?.method ?? (input instanceof Request ? input.method : 'GET'), res).catch(() => {});
+      void noteSupabaseResponse(
+        kind,
+        url,
+        init?.method ?? (input instanceof Request ? input.method : 'GET'),
+        res,
+      ).catch(() => {});
     }
     return res;
   };

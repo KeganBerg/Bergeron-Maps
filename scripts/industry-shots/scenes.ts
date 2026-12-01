@@ -15,14 +15,49 @@ const layerOf = (f: Floor, role: string) => f.layers.find((l) => l.role === role
 function put(f: Floor, key: string, x: number, y: number, name: string, o: Partial<AssetObject> = {}) {
   const def = ASSET_BY_KEY[key];
   if (!def) throw new Error('No asset ' + key);
-  const a: AssetObject = { id: newId('as'), kind: 'asset', assetKey: key, layerId: layerOf(f, def.layer), x, y, width: def.width, height: def.height, rotation: 0, name, ...o };
+  const a: AssetObject = {
+    id: newId('as'),
+    kind: 'asset',
+    assetKey: key,
+    layerId: layerOf(f, def.layer),
+    x,
+    y,
+    width: def.width,
+    height: def.height,
+    rotation: 0,
+    name,
+    ...o,
+  };
   f.objects.push(a);
   return a;
 }
 
 /** A numbered row: (x, y) is the centre of its first space. */
-function row(f: Floor, prefix: string, count: number, x: number, y: number, o: { start?: number; rotation?: number; variant?: SpaceVariant; depth?: number; width?: number; digits?: number } = {}) {
-  const spec: RowSpec = { ...DEFAULT_ROW, id: newId('row'), count, prefix, start: o.start ?? 1, digits: o.digits ?? 1, spaceDepth: o.depth ?? DEFAULT_ROW.spaceDepth, spaceWidth: o.width ?? DEFAULT_ROW.spaceWidth };
+function row(
+  f: Floor,
+  prefix: string,
+  count: number,
+  x: number,
+  y: number,
+  o: {
+    start?: number;
+    rotation?: number;
+    variant?: SpaceVariant;
+    depth?: number;
+    width?: number;
+    digits?: number;
+  } = {},
+) {
+  const spec: RowSpec = {
+    ...DEFAULT_ROW,
+    id: newId('row'),
+    count,
+    prefix,
+    start: o.start ?? 1,
+    digits: o.digits ?? 1,
+    spaceDepth: o.depth ?? DEFAULT_ROW.spaceDepth,
+    spaceWidth: o.width ?? DEFAULT_ROW.spaceWidth,
+  };
   f.rows[spec.id] = spec;
   const sp = buildRowSpaces(spec, { x, y, rotation: o.rotation ?? 0 }, layerOf(f, 'spaces'));
   if (o.variant) sp.forEach((s) => (s.variant = o.variant));
@@ -40,7 +75,19 @@ const zone = (f: Floor, key: string, x: number, y: number, w: number, h: number,
   put(f, key, x + w / 2, y + h / 2, label, { width: w, height: h, label: shown ? label : '' });
 
 function text(f: Floor, x: number, y: number, t: string, size = 26, color = '#0b2545') {
-  const o: TextObject = { id: newId('tx'), kind: 'text', layerId: layerOf(f, 'labels'), x, y, width: t.length * size * 0.8, height: size * 1.3, rotation: 0, text: t, fontSize: size, color };
+  const o: TextObject = {
+    id: newId('tx'),
+    kind: 'text',
+    layerId: layerOf(f, 'labels'),
+    x,
+    y,
+    width: t.length * size * 0.8,
+    height: size * 1.3,
+    rotation: 0,
+    text: t,
+    fontSize: size,
+    color,
+  };
   f.objects.push(o);
 }
 
@@ -54,7 +101,8 @@ function doc(name: string, floors: string[]): MapDocument {
 export function dealership(): MapDocument {
   const d = doc('Sample Dealership', ['Main lot']);
   const f = d.floors[0];
-  const W = 45, D = 90;
+  const W = 45,
+    D = 90;
   road(f, -200, -70, 1640, -70, 'Frontage road');
   road(f, -60, -70, -60, 900, 'Lot drive');
   road(f, 40, 300, 1000, 300, 'Inventory lane');
@@ -123,7 +171,8 @@ export function warehouse(): MapDocument {
 export function school(): MapDocument {
   const d = doc('Sample High School', ['Campus']);
   const f = d.floors[0];
-  const W = 45, D = 90;
+  const W = 45,
+    D = 90;
   road(f, -260, -80, 1700, -80, 'Main street');
   road(f, -120, -80, -120, 980, 'Campus drive');
   road(f, -120, 980, 1100, 980, 'Bus loop', 110);
@@ -188,7 +237,9 @@ export function office(): MapDocument {
   const d = doc('Sample Office Building', ['Floor 2']);
   const f = d.floors[0];
   put(f, 'outer-walls', 600, 340, 'Building', { width: 1300, height: 760 });
-  ['201', '202', '203', '204'].forEach((n, i) => put(f, 'private-office', 80 + i * 180, 90, 'Office ' + n, { width: 170, height: 170, label: n }));
+  ['201', '202', '203', '204'].forEach((n, i) =>
+    put(f, 'private-office', 80 + i * 180, 90, 'Office ' + n, { width: 170, height: 170, label: n }),
+  );
   put(f, 'conference-room', 860, 100, 'Conference room', { width: 300, height: 190, label: 'Conference room' });
   put(f, 'copy-room', 1130, 100, 'Copy room', { width: 200, height: 190, label: 'Copy room' });
   put(f, 'open-office', 360, 460, 'Sales', { width: 640, height: 300, label: 'Sales' });

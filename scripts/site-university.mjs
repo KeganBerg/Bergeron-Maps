@@ -10,63 +10,83 @@
 // sentences, everyday words, the button names exactly as the app shows them.
 import { readFileSync } from 'node:fs';
 
-/** The getting-started series, in the order to watch it. */
-export const COURSE = [
-  {
-    slug: 'sign-in-and-find-your-site',
-    title: 'Sign in and find your site',
-    summary: 'Sign in with your work email and open the Maps page.',
-    learn: ['Sign in with a link or a code from your email. There is no password.', 'Find your site on the Maps page.', 'Stay signed in on your own device.'],
-  },
-  {
-    slug: 'build-a-lot-in-four-answers',
-    title: 'Build a lot in four answers',
-    summary: 'Answer four questions and the builder draws your rows, lanes and ramps.',
-    learn: ['Start a map with Build it for me.', 'Set the floors, rows, spaces per row and accessible spaces.', 'Change a row or a single space so the map matches your site.'],
-  },
-  {
-    slug: 'trace-your-sketch-or-site-plan',
-    title: 'Trace your sketch or site plan',
-    summary: 'Put a photo of your sketch under the map and draw over it.',
-    learn: ['Upload a photo of a paper sketch, a site plan or an aerial photo.', 'Draw rows of spaces over it, straight or at an angle.', 'Fit a curved lane to your sketch.'],
-  },
-  {
-    slug: 'publish-and-preview',
-    title: 'Publish and preview',
-    summary: 'See the map the way your team will, then publish it.',
-    learn: ['Use Preview to see what your employees will see.', 'Publish, so your team can use the map.', 'Publish changes later. Your team keeps the old version until you do.'],
-  },
-  {
-    slug: 'get-your-team-on-the-map',
-    title: 'Get your team on the map',
-    summary: 'Give employees the site code and give managers access by email address.',
-    learn: ['Share the six-character site code with employees.', 'Give a manager access with their work email.', 'Remove someone who leaves.'],
-  },
-];
+/**
+ * The getting-started series, in the order to watch it. The list lives in src/model/lessons.json so the
+ * app's "Watch how" links and Help menus (src/model/lessons.ts) and these pages always name the same videos.
+ */
+export const COURSE = JSON.parse(readFileSync('src/model/lessons.json', 'utf8'));
 
 /** Common questions, in groups. Every answer must be true in the app today (docs/SITE_CLAIMS.md). */
 export const FAQ = [
-  ['Signing in', [
-    ['Do I need a password?', 'No. Type your work email on the sign-in page. We email you a sign-in link and a six-digit code. Open the link, or type the code. Both work for one hour.'],
-    ['I did not get the sign-in email.', 'Wait a minute, then look in your spam or junk folder. Check that you typed the email your account was set up with. You can ask for a new email on the same page.'],
-    ['Do I need to install an app?', 'No. Bergeron Maps works in the web browser on a phone, tablet or computer. Go to bergeronmaps.com and choose Sign in.'],
-  ]],
-  ['Building your map', [
-    ['What is the fastest way to start a map?', 'Choose Build it for me when you add a map. Answer four questions: floors, rows per floor, spaces per row and accessible spaces. Then change anything that is different at your site.'],
-    ['Can I use my paper drawing?', 'Yes. Take a photo of it with your phone. In the editor, open the Layers tab and choose Upload site plan or aerial photo. Then draw over it.'],
-    ['Do I need to save?', 'No. The map saves as you work. You see Saved at the top of the editor.'],
-    ['I made a mistake. Can I go back?', 'Yes. Use Undo for a recent change. Saved versions of the map let you go back to an earlier point.'],
-  ]],
-  ['Publishing', [
-    ['Why can my team not see my changes?', 'Your changes stay in draft until you choose Publish changes. Your team keeps seeing the last published map until then.'],
-    ['How do I check the map before my team sees it?', 'Choose Preview in the editor. It shows exactly what your employees will see.'],
-  ]],
-  ['Your team', [
-    ['How do employees get on the map?', 'Give them your site code. It has six characters. They sign in, type the code under Join a site, and choose Join site. Employees can look at the map but cannot change it.'],
-    ['How do I add a manager?', 'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site. The app does not send them an email, so copy the message it gives you and send it yourself.'],
-    ['Someone left the company. What do I do?', 'Open Sites & people, find them under People, and choose Remove. They lose access at once.'],
-    ['Our site code was shared too widely.', 'Open Sites & people and choose New code. The old code stops working. People who already joined keep their access.'],
-  ]],
+  [
+    'Signing in',
+    [
+      [
+        'Do I need a password?',
+        'No. Type your work email on the sign-in page. We email you a sign-in link and a six-digit code. Open the link, or type the code. Both work for one hour.',
+      ],
+      [
+        'I did not get the sign-in email.',
+        'Wait a minute, then look in your spam or junk folder. Check that you typed the email your account was set up with. You can ask for a new email on the same page.',
+      ],
+      [
+        'Do I need to install an app?',
+        'No. Bergeron Maps works in the web browser on a phone, tablet or computer. Go to bergeronmaps.com and choose Sign in.',
+      ],
+    ],
+  ],
+  [
+    'Building your map',
+    [
+      [
+        'What is the fastest way to start a map?',
+        'Choose Build it for me when you add a map. Answer four questions: floors, rows per floor, spaces per row and accessible spaces. Then change anything that is different at your site.',
+      ],
+      [
+        'Can I use my paper drawing?',
+        'Yes. Take a photo of it with your phone. In the editor, open the Layers tab and choose Upload site plan or aerial photo. Then draw over it.',
+      ],
+      ['Do I need to save?', 'No. The map saves as you work. You see Saved at the top of the editor.'],
+      [
+        'I made a mistake. Can I go back?',
+        'Yes. Use Undo for a recent change. Version history in the editor lets you go back to an earlier saved point.',
+      ],
+    ],
+  ],
+  [
+    'Publishing',
+    [
+      [
+        'Why can my team not see my changes?',
+        'Your changes stay in draft until you choose Publish changes. Your team keeps seeing the last published map until then.',
+      ],
+      [
+        'How do I check the map before my team sees it?',
+        'Choose Preview in the editor. It shows exactly what your employees will see.',
+      ],
+    ],
+  ],
+  [
+    'Your team',
+    [
+      [
+        'How do employees get on the map?',
+        'Give them your site code. It has six characters. They sign in, type the code under Join a site, and choose Join site. Employees can look at the map but cannot change it.',
+      ],
+      [
+        'How do I add a manager?',
+        'Open Sites & people and choose Give someone access. Type their work email, pick their access and the site, and choose Give access. The app emails them where to go and how to sign in. If that email cannot be sent, the app shows a message for you to copy and send yourself.',
+      ],
+      [
+        'Someone left the company. What do I do?',
+        'Open Sites & people and find them in the People list. Open the More menu next to their name and choose Remove access. They lose access at once.',
+      ],
+      [
+        'Our site code was shared too widely.',
+        'Open Sites & people. Open the More menu next to the site and choose New join code, then Make new code. The old code stops working. People who already joined keep their access.',
+      ],
+    ],
+  ],
 ];
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -89,12 +109,28 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).
 
 /** The narration as paragraphs, from the captions: cue text only, joined, split at sentence ends. */
 export function transcript(vtt) {
-  const text = vtt.split(/\r?\n\r?\n/).slice(1)
-    .map((cue) => cue.split(/\r?\n/).filter((l) => l && !l.includes('-->') && !/^\d+$/.test(l)).join(' '))
-    .join(' ').replace(/\s+/g, ' ').trim();
-  const sentences = text.match(/[^.!?]+[.!?]+["”’]?/g) ?? [text];
+  const text = vtt
+    .split(/\r?\n\r?\n/)
+    .slice(1)
+    .map((cue) =>
+      cue
+        .split(/\r?\n/)
+        .filter((l) => l && !l.includes('-->') && !/^\d+$/.test(l))
+        .join(' '),
+    )
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // A sentence ends at . ! or ? followed by a space or the end, so "bergeronmaps.com" stays whole.
+  const sentences = text.match(/\S.*?(?:[.!?]+["”’]?(?=\s|$)|$)/g) ?? [text];
   const paras = [];
-  for (let i = 0; i < sentences.length; i += 3) paras.push(sentences.slice(i, i + 3).join(' ').trim());
+  for (let i = 0; i < sentences.length; i += 3)
+    paras.push(
+      sentences
+        .slice(i, i + 3)
+        .join(' ')
+        .trim(),
+    );
   return paras;
 }
 
@@ -183,12 +219,14 @@ function card(v) {
 }
 
 function faqBlock() {
-  return FAQ.map(([group, items]) => `<div>
+  return FAQ.map(
+    ([group, items]) => `<div>
             <h3 class="text-xl font-semibold">${esc(group)}</h3>
             <div class="mt-4 divide-y divide-ink/15 border-y border-ink/15">
               ${items.map(([q, a]) => `<details class="faq py-4"><summary class="cursor-pointer text-lg font-semibold">${esc(q)}</summary><p class="mt-3 max-w-3xl text-lg text-ink/75">${esc(a)}</p></details>`).join('\n              ')}
             </div>
-          </div>`).join('\n          ');
+          </div>`,
+  ).join('\n          ');
 }
 
 /** The hub: bergeronmaps.com/university/ */
@@ -229,7 +267,10 @@ export function hubPage(site, shell) {
 
     ${help}`;
   return page({
-    p: '../', url: `${site}university/`, shell, body,
+    p: '../',
+    url: `${site}university/`,
+    shell,
+    body,
     title: 'Bergeron Maps University | Training videos and help',
     desc: 'Short training videos, common questions and support for everyone who builds or uses a Bergeron Maps site map.',
     image: `${site}university/videos/${vs[0].slug}.png`,
@@ -240,7 +281,8 @@ export function hubPage(site, shell) {
 export function videoPages(site, shell) {
   const vs = videos();
   return vs.map((v, i) => {
-    const prev = vs[i - 1], next = vs[i + 1];
+    const prev = vs[i - 1],
+      next = vs[i + 1];
     const words = transcript(readFileSync(file(v.slug, 'vtt'), 'utf8'));
     const body = `    <section class="bg-ink text-white">
       <div class="wrap pb-12 pt-10 lg:pt-14">
@@ -281,7 +323,10 @@ export function videoPages(site, shell) {
     return {
       slug: v.slug,
       html: page({
-        p: '../../', url: `${site}university/${v.slug}/`, shell, body,
+        p: '../../',
+        url: `${site}university/${v.slug}/`,
+        shell,
+        body,
         title: `${v.title} | Bergeron Maps University`,
         desc: `Video ${v.number} of ${vs.length}: ${v.summary}`,
         image: `${site}university/videos/${v.slug}.png`,

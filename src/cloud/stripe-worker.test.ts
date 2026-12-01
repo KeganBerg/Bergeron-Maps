@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { newReferralCode, readReferralCode } from '../../worker/referrals.js';
+// prettier-ignore
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { checkout, checkoutTestPage, stripeWebhook, verifySignature, hmacHex, readOrder, describeEvent, STRIPE_VERSION } from '../../worker/stripe.js';
 
@@ -13,8 +14,18 @@ const env = {
 };
 const buyer = { company: 'Company', name: 'Pat Lee', email: 'Pat@Example.com', locations: 3 };
 const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
-  new Request('https://bergeronmaps.com/api/checkout', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
-const stripeOk = () => vi.fn(async () => new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 }));
+  new Request('https://bergeronmaps.com/api/checkout', {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+const stripeOk = () =>
+  vi.fn(
+    async () =>
+      new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), {
+        status: 200,
+      }),
+  );
 type Call = [string, RequestInit];
 
 describe('POST /api/checkout', () => {
@@ -42,15 +53,30 @@ describe('POST /api/checkout', () => {
     expect(form.get('metadata[term_months]')).toBe('12');
     expect(form.get('metadata[assisted_setup]')).toBe('no');
     expect(form.get('custom_text[submit][message]')).toMatch(/^12-month term\. .*non-refundable/);
-    expect(form.get('success_url')).toBe('https://bergeronmaps.com/get-your-map/?checkout=done&session_id={CHECKOUT_SESSION_ID}');
+    expect(form.get('success_url')).toBe(
+      'https://bergeronmaps.com/get-your-map/?checkout=done&session_id={CHECKOUT_SESSION_ID}',
+    );
     // Stripe's guidance: let the Dashboard decide payment methods.
     expect([...form.keys()].some((k) => k.startsWith('payment_method_types'))).toBe(false);
     // The terms box only once the terms page exists.
     expect(form.has('consent_collection[terms_of_service]')).toBe(false);
   });
+  it('stops a visitor who starts too many Checkout pages at once, without calling Stripe', async () => {
+    const send = stripeOk();
+    const limited = { ...env, API_LIMIT_PER_VISITOR: { limit: async () => ({ success: false }) } };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await checkout(post(buyer), limited, send)).status).toBe(429);
+    expect(send).not.toHaveBeenCalled();
+    const open = { ...env, API_LIMIT_PER_VISITOR: { limit: async () => ({ success: true }) } };
+    expect((await checkout(post(buyer), open, stripeOk())).status).toBe(200);
+  });
   it('ignores stray line breaks in pasted values and explains a product ID by mistake', async () => {
     const send = stripeOk();
-    await checkout(post(buyer), { ...env, STRIPE_SETUP_PRICE: 'price_setup\n', STRIPE_SECRET_KEY: ' rk_test_abc ' }, send);
+    await checkout(
+      post(buyer),
+      { ...env, STRIPE_SETUP_PRICE: 'price_setup\n', STRIPE_SECRET_KEY: ' rk_test_abc ' },
+      send,
+    );
     const [, init] = send.mock.calls[0] as unknown as Call;
     expect(new URLSearchParams(String(init.body)).get('line_items[0][price]')).toBe('price_setup');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer rk_test_abc');
@@ -84,7 +110,9 @@ describe('POST /api/checkout', () => {
     expect(send).not.toHaveBeenCalled();
   });
   it('says the payment service failed when Stripe refuses', async () => {
-    const send = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 400 }));
+    const send = vi.fn(
+      async () => new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 400 }),
+    );
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await checkout(post(buyer), env, send);
     expect(res.status).toBe(502);
@@ -108,12 +136,25 @@ const NOW = 1_800_000_000_000;
 async function signed(event: unknown, secret = 'whsec_test', t = NOW / 1000) {
   const raw = JSON.stringify(event);
   const sig = await hmacHex(secret, `${t}.${raw}`);
-  return new Request('https://bergeronmaps.com/api/stripe-webhook', { method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${sig}` }, body: raw });
+  return new Request('https://bergeronmaps.com/api/stripe-webhook', {
+    method: 'POST',
+    headers: { 'stripe-signature': `t=${t},v1=${sig}` },
+    body: raw,
+  });
 }
 const paid = {
   type: 'checkout.session.completed',
   livemode: false,
-  data: { object: { payment_status: 'paid', amount_total: 750000, currency: 'usd', customer: 'cus_1', metadata: { company: 'Company <b>', locations: '3' }, customer_details: { name: 'Pat Lee', email: 'pat@example.com' } } },
+  data: {
+    object: {
+      payment_status: 'paid',
+      amount_total: 750000,
+      currency: 'usd',
+      customer: 'cus_1',
+      metadata: { company: 'Company <b>', locations: '3' },
+      customer_details: { name: 'Pat Lee', email: 'pat@example.com' },
+    },
+  },
 };
 
 describe('POST /api/stripe-webhook', () => {
@@ -121,7 +162,9 @@ describe('POST /api/stripe-webhook', () => {
     const send = vi.fn(async () => new Response('{}', { status: 200 }));
     const res = await stripeWebhook(await signed(paid), env, send, NOW);
     expect(res.status).toBe(200);
-    const mail = JSON.parse(String(((send.mock.calls as unknown as Call[]).find((c) => c[0].includes('resend')) as Call)[1].body));
+    const mail = JSON.parse(
+      String(((send.mock.calls as unknown as Call[]).find((c) => c[0].includes('resend')) as Call)[1].body),
+    );
     expect(mail.to).toEqual(['bergeronmaps@gmail.com']);
     expect(mail.subject).toBe('Test: New order paid: Company <b>');
     expect(mail.html).toContain('$7,500.00');
@@ -135,7 +178,10 @@ describe('POST /api/stripe-webhook', () => {
     expect((await stripeWebhook(forged, env, send, NOW)).status).toBe(400);
     const old = await signed(paid, 'whsec_test', NOW / 1000 - 600);
     expect((await stripeWebhook(old, env, send, NOW)).status).toBe(400);
-    const none = new Request('https://bergeronmaps.com/api/stripe-webhook', { method: 'POST', body: JSON.stringify(paid) });
+    const none = new Request('https://bergeronmaps.com/api/stripe-webhook', {
+      method: 'POST',
+      body: JSON.stringify(paid),
+    });
     expect((await stripeWebhook(none, env, send, NOW)).status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
@@ -145,13 +191,28 @@ describe('POST /api/stripe-webhook', () => {
   });
   it('ignores events it does not act on', async () => {
     const send = vi.fn();
-    expect((await stripeWebhook(await signed({ type: 'customer.created', data: { object: {} } }), env, send, NOW)).status).toBe(200);
+    expect(
+      (await stripeWebhook(await signed({ type: 'customer.created', data: { object: {} } }), env, send, NOW)).status,
+    ).toBe(200);
     expect(send).not.toHaveBeenCalled();
   });
   it('tells a pending bank payment apart from a paid order, and names the other events', () => {
-    expect(describeEvent({ ...paid, data: { object: { ...paid.data.object, payment_status: 'unpaid' } } }).title).toMatch(/^Order placed, bank payment pending/);
-    expect(describeEvent({ type: 'invoice.payment_failed', data: { object: { id: 'in_1', customer_email: 'a@b.co', amount_due: 150000, currency: 'usd' } } }).title).toBe('Payment failed: a@b.co');
-    expect(describeEvent({ type: 'charge.dispute.created', livemode: true, data: { object: { id: 'dp_1', amount: 250000, currency: 'usd' } } }).link).toBe('https://dashboard.stripe.com/disputes/dp_1');
+    expect(
+      describeEvent({ ...paid, data: { object: { ...paid.data.object, payment_status: 'unpaid' } } }).title,
+    ).toMatch(/^Order placed, bank payment pending/);
+    expect(
+      describeEvent({
+        type: 'invoice.payment_failed',
+        data: { object: { id: 'in_1', customer_email: 'a@b.co', amount_due: 150000, currency: 'usd' } },
+      }).title,
+    ).toBe('Payment failed: a@b.co');
+    expect(
+      describeEvent({
+        type: 'charge.dispute.created',
+        livemode: true,
+        data: { object: { id: 'dp_1', amount: 250000, currency: 'usd' } },
+      }).link,
+    ).toBe('https://dashboard.stripe.com/disputes/dp_1');
   });
   it('checks signatures the way Stripe signs them', async () => {
     const sig = await hmacHex('whsec_test', `${NOW / 1000}.body`);
@@ -174,7 +235,9 @@ describe('GET /api/checkout-test', () => {
 /** A fake Stripe + Resend that answers by URL, and records every call. */
 function fakeServices(answers: Record<string, unknown>) {
   return vi.fn(async (url: string, init?: RequestInit) => {
-    const hit = Object.keys(answers).find((k) => url.includes(k) && (!k.startsWith('POST ') || init?.method === 'POST'));
+    const hit = Object.keys(answers).find(
+      (k) => url.includes(k) && (!k.startsWith('POST ') || init?.method === 'POST'),
+    );
     return new Response(JSON.stringify(hit ? answers[hit] : {}), { status: 200 });
   });
 }
@@ -187,7 +250,10 @@ describe('referrals', () => {
     expect(newReferralCode()).toMatch(/^BM-[A-HJ-NP-Z2-9]{6}$/);
   });
   it('a valid code marks the order as referred; an unknown or own code is refused', async () => {
-    const send = fakeServices({ 'customers/search': { data: [{ id: 'cus_ref', email: 'ref@example.com' }] }, 'checkout/sessions': { url: 'https://checkout.stripe.com/x' } });
+    const send = fakeServices({
+      'customers/search': { data: [{ id: 'cus_ref', email: 'ref@example.com' }] },
+      'checkout/sessions': { url: 'https://checkout.stripe.com/x' },
+    });
     const res = await checkout(post({ ...buyer, referralCode: 'bm-abc234' }), env, send);
     expect(res.status).toBe(200);
     const create = send.mock.calls.find((c) => String(c[0]).includes('checkout/sessions')) as unknown as Call;
@@ -201,10 +267,21 @@ describe('referrals', () => {
     expect((await checkout(post({ ...buyer, referralCode: 'nonsense' }), env, fakeServices({}))).status).toBe(400);
   });
   it('a paid referred order gives the buyer a code and credits the referrer one month, once', async () => {
-    const referred = { ...paid, data: { object: { ...paid.data.object, id: 'cs_9', metadata: { company: 'Company', referred_by: 'cus_ref', referral_code: 'BM-ABC234' } } } };
+    const referred = {
+      ...paid,
+      data: {
+        object: {
+          ...paid.data.object,
+          id: 'cs_9',
+          metadata: { company: 'Company', referred_by: 'cus_ref', referral_code: 'BM-ABC234' },
+        },
+      },
+    };
     const send = fakeServices({
       'customers/cus_1': { id: 'cus_1', metadata: {} },
-      'subscriptions?customer=cus_ref': { data: [{ items: { data: [{ quantity: 2, price: { unit_amount: 50000, recurring: { interval: 'month' } } }] } }] },
+      'subscriptions?customer=cus_ref': {
+        data: [{ items: { data: [{ quantity: 2, price: { unit_amount: 50000, recurring: { interval: 'month' } } }] } }],
+      },
     });
     const res = await stripeWebhook(await signed(referred), env, send, NOW);
     expect(res.status).toBe(200);
@@ -221,7 +298,9 @@ describe('referrals', () => {
   it('keeps an existing code and answers 500 without emailing when Stripe fails', async () => {
     const keep = fakeServices({ 'customers/cus_1': { id: 'cus_1', metadata: { referral_code: 'BM-KEEP22' } } });
     await stripeWebhook(await signed(paid), env, keep, NOW);
-    expect((keep.mock.calls as unknown as Call[]).some(([u, i]) => u.endsWith('/customers/cus_1') && i.method === 'POST')).toBe(false);
+    expect(
+      (keep.mock.calls as unknown as Call[]).some(([u, i]) => u.endsWith('/customers/cus_1') && i.method === 'POST'),
+    ).toBe(false);
     const down = vi.fn(async () => new Response('{"error":{"message":"down"}}', { status: 500 }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await stripeWebhook(await signed(paid), env, down, NOW)).status).toBe(500);
@@ -230,7 +309,13 @@ describe('referrals', () => {
 });
 
 describe('grace period emails', () => {
-  const update = (from: string, to: string) => ({ type: 'customer.subscription.updated', data: { object: { id: 'sub_1', status: to, metadata: { company: 'Company' } }, previous_attributes: { status: from } } });
+  const update = (from: string, to: string) => ({
+    type: 'customer.subscription.updated',
+    data: {
+      object: { id: 'sub_1', status: to, metadata: { company: 'Company' } },
+      previous_attributes: { status: from },
+    },
+  });
   it('names overdue, unpaid and recovered subscriptions, and ignores the rest', () => {
     expect(describeEvent(update('active', 'past_due'))?.title).toMatch(/grace period started/);
     expect(describeEvent(update('past_due', 'unpaid'))?.title).toMatch(/^Grace period over/);

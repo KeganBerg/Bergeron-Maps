@@ -8,10 +8,21 @@ type View = { x: number; y: number; scale: number };
  * pixels on its longest side, on `background`. Whatever is drawn on the layer comes
  * along (a route, a "You are here" marker), wherever the screen is scrolled to.
  */
-export function layerPicture(layer: Konva.Layer, box: Box, view: View, background: string, longest = 2400): HTMLCanvasElement {
+export function layerPicture(
+  layer: Konva.Layer,
+  box: Box,
+  view: View,
+  background: string,
+  longest = 2400,
+): HTMLCanvasElement {
   const pad = Math.max(box.width, box.height) * 0.03;
   const b = { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
-  const rect = { x: b.x * view.scale + view.x, y: b.y * view.scale + view.y, width: b.width * view.scale, height: b.height * view.scale };
+  const rect = {
+    x: b.x * view.scale + view.x,
+    y: b.y * view.scale + view.y,
+    width: b.width * view.scale,
+    height: b.height * view.scale,
+  };
   const ratio = Math.min(longest, 8000) / Math.max(rect.width, rect.height);
   const drawn = layer.toCanvas({ ...rect, pixelRatio: ratio });
   const out = document.createElement('canvas');

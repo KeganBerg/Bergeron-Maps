@@ -3,7 +3,13 @@ import type { MapDocument } from '../model/types';
 import type { MapRepository, PublishInfo } from '../storage/repository';
 
 /** One row of get_public_site: a map a manager made public, as last published. */
-export interface PublicMap { site_name: string; map_id: string; name: string; doc: MapDocument; published_at: string }
+export interface PublicMap {
+  site_name: string;
+  map_id: string;
+  name: string;
+  doc: MapDocument;
+  published_at: string;
+}
 /** The same rows without the maps themselves: only which maps are public and when each was published. */
 export type PublicMapStamp = Pick<PublicMap, 'map_id' | 'published_at'>;
 
@@ -34,7 +40,12 @@ export function publicSiteRepository(
       const maps = list ?? (await fetchSite());
       list = null;
       const m = maps.find((x) => x.map_id === id);
-      return m ? { ...migrateDocument({ ...m.doc, id: m.map_id, name: m.name, updatedAt: m.published_at }), publishedAt: m.published_at } : null;
+      return m
+        ? {
+            ...migrateDocument({ ...m.doc, id: m.map_id, name: m.name, updatedAt: m.published_at }),
+            publishedAt: m.published_at,
+          }
+        : null;
     },
     getMap: async () => null,
   } as unknown as MapRepository;

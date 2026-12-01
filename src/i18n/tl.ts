@@ -41,7 +41,8 @@ export const tl: Messages = {
   tryAgain: 'Subukan ulit',
   allMaps: 'Lahat ng mapa',
   mapGone: 'Hindi mabuksan ang mapang ito. Maaaring nabura na ito.',
-  notPublished: 'Hindi pa naka-publish ang mapang ito, o inalis na ito. Pakisabihan ang iyong manager na i-publish ito.',
+  notPublished:
+    'Hindi pa naka-publish ang mapang ito, o inalis na ito. Pakisabihan ang iyong manager na i-publish ito.',
   loadFailed: 'Hindi ma-load ang pinakabagong bersyon ng mapang ito. Tingnan ang iyong koneksyon at subukan ulit.',
   mapUpdated: 'Na-update ang mapa sa pinakabagong naka-publish na bersyon.',
 
@@ -120,12 +121,14 @@ export const tl: Messages = {
   closeDirections: 'Isara ang direksyon',
   routeSummary: (feet, minutes, from) => `${feet} ft, mga ${minutes} min mula sa ${from}`,
   walkLength: (floor, feet) => `${floor}, ${feet} ft`,
-  squeezed: 'Walang daanang nakaguhit dito, kaya dadaan ang rutang ito sa pagitan ng mga nakaparadang sasakyan. Mag-ingat.',
+  squeezed:
+    'Walang daanang nakaguhit dito, kaya dadaan ang rutang ito sa pagitan ng mga nakaparadang sasakyan. Mag-ingat.',
 
   sayPick: (place) => `Direksyon papunta sa ${place}. Saan ka manggagaling?`,
   sayTap: 'Pindutin sa mapa kung nasaan ka, o piliin ang Kanselahin para pumili sa listahan.',
   sayNoWay: (place, from) => `Walang nakitang daan papunta sa ${place} mula sa ${from}.`,
-  sayRoute: (place, feet, minutes, steps) => `Direksyon papunta sa ${place}: ${feet} talampakan, mga ${minutes} minuto, ${steps} ${steps === 1 ? 'tagubilin' : 'na tagubilin'}.`,
+  sayRoute: (place, feet, minutes, steps) =>
+    `Direksyon papunta sa ${place}: ${feet} talampakan, mga ${minutes} minuto, ${steps} ${steps === 1 ? 'tagubilin' : 'na tagubilin'}.`,
   saySideView: (n) => `Tanaw sa gilid ng ${n} na palapag. Pumili ng palapag para buksan ito.`,
   sayList: (floor) => `Listahan ng mga puwesto at lugar sa ${floor}.`,
 
@@ -152,17 +155,28 @@ export const tl: Messages = {
   emailExample: 'name@company.com',
   signInProblem: (p) => {
     switch (p.kind) {
-      case 'link': return 'Hindi gumana ang link para mag-sign in. Maaaring nag-expire na ito o nagamit na (may mga email system sa trabaho na nagbubukas ng mga link para i-scan ang mga ito). Ilagay ang iyong email para sa bagong link, o i-type na lang ang code mula sa email.';
-      case 'badCode': return 'Hindi gumana ang code na iyan. Ihambing ito sa pinakabagong email (pinapalitan ng bawat bagong email ang naunang code), o magpadala ng bago.';
-      case 'unavailable': return 'Hindi puwedeng mag-sign in dito.';
-      case 'tooMany': return 'Masyadong maraming email para mag-sign in ang naipadala. Maghintay ng isang minuto at subukan ulit.';
-      case 'wait': return `Kapapadala lang ng email para mag-sign in. Maghintay ng ${p.seconds} segundo bago humingi ng isa pa.`;
-      case 'sendFailed': return `Hindi namin maipadala ang email para mag-sign in ngayon. Subukan ulit pagkalipas ng ilang minuto, o makipag-ugnayan sa ${SUPPORT_EMAIL} kung patuloy itong mangyari.`;
-      case 'noAccount': return 'Wala pang account ang email na ito. Pakisabihan ang iyong manager o admin na idagdag ito.';
-      case 'offline': return 'Hindi maabot ang server. Tingnan ang iyong koneksyon at subukan ulit.';
-      case 'other': return 'Nagkaroon ng problema. Tingnan ang iyong koneksyon at subukan ulit.';
-      case 'enterEmail': return tl.enterEmail;
-      case 'enterCode': return tl.enterCode;
+      case 'link':
+        return 'Hindi gumana ang link para mag-sign in. Maaaring nag-expire na ito o nagamit na (may mga email system sa trabaho na nagbubukas ng mga link para i-scan ang mga ito). Ilagay ang iyong email para sa bagong link, o i-type na lang ang code mula sa email.';
+      case 'badCode':
+        return 'Hindi gumana ang code na iyan. Ihambing ito sa pinakabagong email (pinapalitan ng bawat bagong email ang naunang code), o magpadala ng bago.';
+      case 'unavailable':
+        return 'Hindi puwedeng mag-sign in dito.';
+      case 'tooMany':
+        return 'Masyadong maraming email para mag-sign in ang naipadala. Maghintay ng isang minuto at subukan ulit.';
+      case 'wait':
+        return `Kapapadala lang ng email para mag-sign in. Maghintay ng ${p.seconds} segundo bago humingi ng isa pa.`;
+      case 'sendFailed':
+        return `Hindi namin maipadala ang email para mag-sign in ngayon. Subukan ulit pagkalipas ng ilang minuto, o makipag-ugnayan sa ${SUPPORT_EMAIL} kung patuloy itong mangyari.`;
+      case 'noAccount':
+        return 'Wala pang account ang email na ito. Pakisabihan ang iyong manager o admin na idagdag ito.';
+      case 'offline':
+        return 'Hindi maabot ang server. Tingnan ang iyong koneksyon at subukan ulit.';
+      case 'other':
+        return 'Nagkaroon ng problema. Tingnan ang iyong koneksyon at subukan ulit.';
+      case 'enterEmail':
+        return tl.enterEmail;
+      case 'enterCode':
+        return tl.enterCode;
     }
   },
 };

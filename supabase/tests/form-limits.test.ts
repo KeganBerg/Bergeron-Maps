@@ -17,7 +17,9 @@ let db: pg.Client;
 const root = join(__dirname, '..');
 const sqlFiles = [
   join(root, 'tests', 'supabase-shim.sql'),
-  ...readdirSync(join(root, 'migrations')).sort().map((f) => join(root, 'migrations', f)),
+  ...readdirSync(join(root, 'migrations'))
+    .sort()
+    .map((f) => join(root, 'migrations', f)),
 ];
 
 beforeAll(async () => {
@@ -50,7 +52,8 @@ async function as(role: 'service_role' | 'authenticated' | 'anon', sql: string, 
   }
 }
 
-const take = (form: string, limit: number) => as('service_role', 'select public.take_form_send($1, $2) as ok', [form, limit]).then((r) => r[0].ok as boolean);
+const take = (form: string, limit: number) =>
+  as('service_role', 'select public.take_form_send($1, $2) as ok', [form, limit]).then((r) => r[0].ok as boolean);
 
 describe('daily form limit', () => {
   it('allows sends up to the limit, then refuses the rest of the day', async () => {

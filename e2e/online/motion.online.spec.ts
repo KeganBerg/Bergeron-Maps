@@ -45,7 +45,10 @@ test('nothing moves for people who ask their device for less motion', async ({ p
   await page.addInitScript(() => {
     (window as unknown as { count: number }).count = 0;
     const animate = Element.prototype.animate;
-    Element.prototype.animate = function (this: Element, k, o) { (window as unknown as { count: number }).count++; return animate.call(this, k, o); };
+    Element.prototype.animate = function (this: Element, k, o) {
+      (window as unknown as { count: number }).count++;
+      return animate.call(this, k, o);
+    };
   });
   await giveAccess(page);
   expect(await page.evaluate(() => (window as unknown as { count: number }).count)).toBe(0);

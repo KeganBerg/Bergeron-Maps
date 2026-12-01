@@ -34,7 +34,7 @@ export async function editorState(page: Page) {
       objects: f.objects.map((o) => ({
         id: o.id,
         kind: o.kind,
-        name: o.kind === 'space' ? o.label : o.kind === 'text' ? o.text : o.name ?? o.assetKey,
+        name: o.kind === 'space' ? o.label : o.kind === 'text' ? o.text : (o.name ?? o.assetKey),
         layerId: o.layerId,
         x: o.x,
         y: o.y,
@@ -135,7 +135,9 @@ export class Touch {
   async drag(from: Pt, to: Pt, steps = 8) {
     await this.send('touchStart', [from]);
     for (let i = 1; i <= steps; i++) {
-      await this.send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }]);
+      await this.send('touchMove', [
+        { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps },
+      ]);
     }
     await this.send('touchEnd', []);
   }
@@ -143,7 +145,10 @@ export class Touch {
   async pinch(at: Pt, factor: number, steps = 8) {
     const start = 40;
     const end = start * factor;
-    const pts = (d: number) => [{ x: at.x - d, y: at.y }, { x: at.x + d, y: at.y }];
+    const pts = (d: number) => [
+      { x: at.x - d, y: at.y },
+      { x: at.x + d, y: at.y },
+    ];
     await this.send('touchStart', [pts(start)[0]]);
     await this.send('touchStart', pts(start));
     for (let i = 1; i <= steps; i++) await this.send('touchMove', pts(start + ((end - start) * i) / steps));
@@ -159,12 +164,15 @@ export class Touch {
 export async function settle(page: Page) {
   let last = '';
   await expect
-    .poll(async () => {
-      const v = JSON.stringify((await editorState(page)).viewport);
-      const same = v === last;
-      last = v;
-      return same;
-    }, { intervals: [50, 100, 100, 200] })
+    .poll(
+      async () => {
+        const v = JSON.stringify((await editorState(page)).viewport);
+        const same = v === last;
+        last = v;
+        return same;
+      },
+      { intervals: [50, 100, 100, 200] },
+    )
     .toBe(true);
 }
 

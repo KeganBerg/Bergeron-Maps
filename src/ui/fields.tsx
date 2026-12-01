@@ -1,4 +1,11 @@
-import { forwardRef, useEffect, useLayoutEffect, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type InputHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 
 /**
  * Text/number input that commits on Enter or blur (not every keystroke), so

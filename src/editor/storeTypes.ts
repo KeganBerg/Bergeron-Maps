@@ -7,7 +7,13 @@ import { type RowAnchor } from '../model/rows';
 import type { SnapMode } from '../model/snapping';
 import type { BackgroundImage, Box, Floor, MapDocument, MapObject, RowSpec } from '../model/types';
 
-export type Tool = { type: 'select' } | { type: 'hand' } | { type: 'row' } | { type: 'text' } | { type: 'asset'; key: string } | { type: 'cut'; mode: 'free' | 'grid' };
+export type Tool =
+  | { type: 'select' }
+  | { type: 'hand' }
+  | { type: 'row' }
+  | { type: 'text' }
+  | { type: 'asset'; key: string }
+  | { type: 'cut'; mode: 'free' | 'grid' };
 
 export interface Viewport {
   x: number;
@@ -23,7 +29,6 @@ export interface Notice {
 }
 
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed' | 'conflict';
-
 
 export interface EditorState {
   doc: MapDocument | null;
@@ -146,7 +151,13 @@ export interface EditorActions {
   renameMap(name: string): void;
   setGridSize(n: number): void;
 
-  setSaveState(s: { status: SaveStatus; savedSeq?: number; error?: string | null; revision?: number; conflict?: MapDocument | null }): void;
+  setSaveState(s: {
+    status: SaveStatus;
+    savedSeq?: number;
+    error?: string | null;
+    revision?: number;
+    conflict?: MapDocument | null;
+  }): void;
   notify(n: Omit<Notice, 'id'>): void;
   dismiss(id: number): void;
   toggleFavorite(key: string): void;
@@ -164,7 +175,10 @@ export interface StoreKit {
   /** Applies a change to the current floor and records it for undo. */
   commit: EditorActions['commit'];
   /** Selection, floor, row and layer state made valid again after the document is swapped. */
-  sanitize: (doc: MapDocument, from?: MapDocument) => Pick<EditorState, 'floorId' | 'selection' | 'enteredRowId' | 'activeLayer'>;
+  sanitize: (
+    doc: MapDocument,
+    from?: MapDocument,
+  ) => Pick<EditorState, 'floorId' | 'selection' | 'enteredRowId' | 'activeLayer'>;
   /** A change made while a conflict is open must not hide it. */
   keepConflict: (status: SaveStatus) => SaveStatus;
   /** Expands ids so whole rows are included unless we are inside a row. */

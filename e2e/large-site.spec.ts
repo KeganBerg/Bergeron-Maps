@@ -10,7 +10,10 @@ test.describe.configure({ timeout: 90_000 });
 /** Counts full drawings of each Konva layer, by how many children it had. */
 async function countDraws(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { Konva?: { Layer: { prototype: Record<string, unknown> } }; __draws: { kids: number; map: boolean }[] };
+    const w = window as unknown as {
+      Konva?: { Layer: { prototype: Record<string, unknown> } };
+      __draws: { kids: number; map: boolean }[];
+    };
     w.__draws = [];
     let K: typeof w.Konva;
     const wrap = () => {
@@ -24,11 +27,20 @@ async function countDraws(page: Page) {
         return draw.apply(this, a);
       };
     };
-    Object.defineProperty(window, 'Konva', { configurable: true, get: () => K, set(v) { K = v; wrap(); queueMicrotask(wrap); } });
+    Object.defineProperty(window, 'Konva', {
+      configurable: true,
+      get: () => K,
+      set(v) {
+        K = v;
+        wrap();
+        queueMicrotask(wrap);
+      },
+    });
   });
 }
 // The floor layer holds a group per map layer; the selection and route layers hold one or two things.
-const draws = (page: Page) => page.evaluate(() => (window as unknown as { __draws: { kids: number }[] }).__draws.filter((d) => d.kids >= 3).length);
+const draws = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __draws: { kids: number }[] }).__draws.filter((d) => d.kids >= 3).length);
 const resetDraws = (page: Page) => page.evaluate(() => ((window as unknown as { __draws: unknown[] }).__draws = []));
 
 async function seedBigGarage(page: Page) {
@@ -83,7 +95,11 @@ test('while the route draws itself in, the floor under it is not redrawn each fr
   await expect(page.getByTestId('dir-summary')).toBeVisible();
   await page.waitForTimeout(100);
   const route = await page.evaluate(() => {
-    const st = (window as unknown as { Konva: { stages: { find(s: string): { getLayer(): unknown }[]; getLayers(): unknown[] }[] } }).Konva.stages[0];
+    const st = (
+      window as unknown as {
+        Konva: { stages: { find(s: string): { getLayer(): unknown }[]; getLayers(): unknown[] }[] };
+      }
+    ).Konva.stages[0];
     const line = st.find('.route-line')[0];
     return { onTop: !!line && st.getLayers().indexOf(line.getLayer()) === st.getLayers().length - 1 };
   });

@@ -142,10 +142,11 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
     setObjectFlag(ids, key, value) {
       const set_ = new Set(ids);
       commit((_d, f) => {
-        for (const o of f.objects) if (set_.has(o.id)) {
-          if (value) o[key] = true;
-          else delete o[key];
-        }
+        for (const o of f.objects)
+          if (set_.has(o.id)) {
+            if (value) o[key] = true;
+            else delete o[key];
+          }
       });
       const floor = currentFloor(get());
       if (floor) set({ selection: editableIds(floor, get().selection) });
@@ -156,8 +157,9 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
         if (!o) return;
         const v = name.trim();
         if (o.kind === 'space') o.label = v;
-        else if (o.kind === 'text') { if (v) o.text = v; }
-        else if (v) o.name = v;
+        else if (o.kind === 'text') {
+          if (v) o.text = v;
+        } else if (v) o.name = v;
         else delete o.name;
       });
     },
@@ -165,13 +167,23 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const floor = currentFloor(get());
       if (!floor) return;
       const sel = new Set(get().selection);
-      get().moveSelection(alignObjects(floor.objects.filter((o) => sel.has(o.id)), op));
+      get().moveSelection(
+        alignObjects(
+          floor.objects.filter((o) => sel.has(o.id)),
+          op,
+        ),
+      );
     },
     distribute(op) {
       const floor = currentFloor(get());
       if (!floor) return;
       const sel = new Set(get().selection);
-      get().moveSelection(distributeObjects(floor.objects.filter((o) => sel.has(o.id)), op));
+      get().moveSelection(
+        distributeObjects(
+          floor.objects.filter((o) => sel.has(o.id)),
+          op,
+        ),
+      );
     },
     renumber(ids) {
       commit((_d, f) => renumberSpaces(f as Floor, ids));
@@ -197,8 +209,16 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       commit((_d, f) => {
         res = reorderObjects(f as Floor, ids, op);
       });
-      if (res.movedTo) notify({ tone: 'info', message: `Moved to the “${res.movedTo.name}” layer so it shows ${op === 'front' || op === 'forward' ? 'on top' : 'underneath'}.` });
-      else if (res.blockedBy) notify({ tone: 'info', message: `Objects on the locked “${res.blockedBy.name}” layer weren’t passed. Unlock it to go past them.` });
+      if (res.movedTo)
+        notify({
+          tone: 'info',
+          message: `Moved to the “${res.movedTo.name}” layer so it shows ${op === 'front' || op === 'forward' ? 'on top' : 'underneath'}.`,
+        });
+      else if (res.blockedBy)
+        notify({
+          tone: 'info',
+          message: `Objects on the locked “${res.blockedBy.name}” layer weren’t passed. Unlock it to go past them.`,
+        });
     },
 
     cutWith(ring) {
@@ -208,13 +228,19 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const sel = new Set(get().selection);
       const xs = ring.filter((_, i) => i % 2 === 0);
       const ys = ring.filter((_, i) => i % 2 === 1);
-      const box = { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+      const box = {
+        x: Math.min(...xs),
+        y: Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+      };
       const candidates = floor.objects.filter((o): o is AssetObject => {
         if (o.kind !== 'asset' || o.imageSrc || blocked.has(o.layerId)) return false;
         const def = ASSET_BY_KEY[o.assetKey];
         return !!def && isShapeable(def) && boxesIntersect(objectBox(o), box);
       });
-      const pool = sel.size && candidates.some((o) => sel.has(o.id)) ? candidates.filter((o) => sel.has(o.id)) : candidates;
+      const pool =
+        sel.size && candidates.some((o) => sel.has(o.id)) ? candidates.filter((o) => sel.has(o.id)) : candidates;
       const cuts = new Map<string, number[]>();
       for (const o of pool) {
         const c = cutForObject({ ...o, ...shapeSourceFor(ASSET_BY_KEY[o.assetKey], o) }, ring);
@@ -230,7 +256,10 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
           if (c && o.kind === 'asset') o.cuts = [...(o.cuts ?? []), c];
         }
       });
-      notify({ tone: 'success', message: cuts.size === 1 ? 'Cut out. Undo with Ctrl+Z.' : `Cut ${cuts.size} objects. Undo with Ctrl+Z.` });
+      notify({
+        tone: 'success',
+        message: cuts.size === 1 ? 'Cut out. Undo with Ctrl+Z.' : `Cut ${cuts.size} objects. Undo with Ctrl+Z.`,
+      });
     },
 
     addAsset(key, at) {
@@ -256,22 +285,36 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       if (creates === 'space') {
         const labels = floor.objects.filter((o): o is SpaceObject => o.kind === 'space').map((o) => o.label);
         obj = {
-          ...base, id: newId('sp'), kind: 'space', label: String((highestNumber(labels, '') ?? 0) + 1),
-          layerId: resolveTargetLayer(floor, activeLayer, 'spaces'), labelPlacement: 'center',
-          fill: SPACE_FILL, variant: def.variant, accessible: def.variant === 'accessible' || undefined,
+          ...base,
+          id: newId('sp'),
+          kind: 'space',
+          label: String((highestNumber(labels, '') ?? 0) + 1),
+          layerId: resolveTargetLayer(floor, activeLayer, 'spaces'),
+          labelPlacement: 'center',
+          fill: SPACE_FILL,
+          variant: def.variant,
+          accessible: def.variant === 'accessible' || undefined,
           ...(def.stroke ? { stroke: def.stroke } : {}),
         };
       } else if (creates === 'text') {
         const t = def.text!;
         obj = {
-          ...base, id: newId('tx'), kind: 'text', text: t.text, fontSize: t.fontSize, color: t.color,
+          ...base,
+          id: newId('tx'),
+          kind: 'text',
+          text: t.text,
+          fontSize: t.fontSize,
+          color: t.color,
           layerId: resolveTargetLayer(floor, activeLayer, 'labels'),
           ...(t.fill ? { fill: t.fill, fillOpacity: t.fillOpacity } : {}),
           ...(t.strokeWidth ? { stroke: t.stroke, strokeWidth: t.strokeWidth } : {}),
         };
       } else {
         obj = {
-          ...base, id: newId('as'), kind: 'asset', assetKey: key,
+          ...base,
+          id: newId('as'),
+          kind: 'asset',
+          assetKey: key,
           layerId: resolveTargetLayer(floor, activeLayer, def.layer),
           name: nextName(doc, def.namePrefix),
           ...(def.label ? { label: def.label } : {}),
@@ -290,9 +333,16 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const id = newId('as');
       commit((_d, f) => {
         f.objects.push({
-          id, kind: 'asset', assetKey: 'import-image', imageSrc: src,
+          id,
+          kind: 'asset',
+          assetKey: 'import-image',
+          imageSrc: src,
           layerId: resolveTargetLayer(floor, activeLayer, 'landmarks'),
-          x: at.x, y: at.y, width: size.width, height: size.height, rotation: 0,
+          x: at.x,
+          y: at.y,
+          width: size.width,
+          height: size.height,
+          rotation: 0,
           name: name || nextName(doc, 'Image'),
         });
       });
@@ -304,9 +354,17 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const id = newId('tx');
       commit((_d, f) => {
         f.objects.push({
-          id, kind: 'text', text, fontSize: 18, color: '#111827',
+          id,
+          kind: 'text',
+          text,
+          fontSize: 18,
+          color: '#111827',
           layerId: resolveTargetLayer(floor, get().activeLayer, 'labels'),
-          x: at.x, y: at.y, width: 120, height: 28, rotation: 0,
+          x: at.x,
+          y: at.y,
+          width: 120,
+          height: 28,
+          rotation: 0,
         });
         const added = f.objects[f.objects.length - 1];
         if (added.kind === 'text') growTextBox(added);

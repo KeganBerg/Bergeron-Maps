@@ -83,25 +83,43 @@ export function snapMove(
 
   if (bestX) {
     if (bestX.kind === 'spacing') {
-      guides.push({ orientation: 'horizontal', at: final.y + final.height / 2, from: bestX.at, to: final.x + final.width, kind: 'spacing' });
+      guides.push({
+        orientation: 'horizontal',
+        at: final.y + final.height / 2,
+        from: bestX.at,
+        to: final.x + final.width,
+        kind: 'spacing',
+      });
     } else {
       const matched = others.filter((o) => xs(o).some((v) => Math.abs(v - bestX!.at) < 0.5));
-      const span = matched.reduce((acc, o) => ({ from: Math.min(acc.from, o.y), to: Math.max(acc.to, o.y + o.height) }), {
-        from: final.y,
-        to: final.y + final.height,
-      });
+      const span = matched.reduce(
+        (acc, o) => ({ from: Math.min(acc.from, o.y), to: Math.max(acc.to, o.y + o.height) }),
+        {
+          from: final.y,
+          to: final.y + final.height,
+        },
+      );
       guides.push({ orientation: 'vertical', at: bestX.at, ...span, kind: bestX.kind });
     }
   }
   if (bestY) {
     if (bestY.kind === 'spacing') {
-      guides.push({ orientation: 'vertical', at: final.x + final.width / 2, from: bestY.at, to: final.y + final.height, kind: 'spacing' });
+      guides.push({
+        orientation: 'vertical',
+        at: final.x + final.width / 2,
+        from: bestY.at,
+        to: final.y + final.height,
+        kind: 'spacing',
+      });
     } else {
       const matched = others.filter((o) => ys(o).some((v) => Math.abs(v - bestY!.at) < 0.5));
-      const span = matched.reduce((acc, o) => ({ from: Math.min(acc.from, o.x), to: Math.max(acc.to, o.x + o.width) }), {
-        from: final.x,
-        to: final.x + final.width,
-      });
+      const span = matched.reduce(
+        (acc, o) => ({ from: Math.min(acc.from, o.x), to: Math.max(acc.to, o.x + o.width) }),
+        {
+          from: final.x,
+          to: final.x + final.width,
+        },
+      );
       guides.push({ orientation: 'horizontal', at: bestY.at, ...span, kind: bestY.kind });
     }
   }
@@ -118,7 +136,9 @@ function equalSpacing(
   const size = axis === 'x' ? 'width' : 'height';
   const cross = axis === 'x' ? 'y' : 'x';
   const crossSize = axis === 'x' ? 'height' : 'width';
-  const band = others.filter((o) => o[cross] < moved[cross] + moved[crossSize] && moved[cross] < o[cross] + o[crossSize]);
+  const band = others.filter(
+    (o) => o[cross] < moved[cross] + moved[crossSize] && moved[cross] < o[cross] + o[crossSize],
+  );
   let before: Box | null = null;
   let after: Box | null = null;
   for (const o of band) {

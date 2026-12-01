@@ -58,7 +58,10 @@ const ALIASES: Record<string, string> = {
 
 // General assets that also cover items on the school or office lists are shown
 // there too, with their words added to search, so the library has one of each.
-for (const [cat, shared] of [[SCHOOL, SCHOOL_SHARED], [OFFICE, OFFICE_SHARED]] as const) {
+for (const [cat, shared] of [
+  [SCHOOL, SCHOOL_SHARED],
+  [OFFICE, OFFICE_SHARED],
+] as const) {
   for (const a of ASSETS) {
     const extra = shared[a.key];
     if (!extra) continue;
@@ -130,12 +133,28 @@ export function renderAssetSvg(def: AssetDef, o: PaintSource): string {
   if (!def.draw) return svgDoc(o.width, o.height, '');
   const p = resolvePaint(def, o);
   const symbol = o.symbolHidden ? null : o.symbol && isSafePath(o.symbol.path) ? o.symbol : undefined;
-  const band = isBanded(def.outline) ? bandWidth({ width: o.width, height: o.height, band: o.band ?? def.band, curve: def.outline === 'arc' ? o.curve : undefined }) : undefined;
+  const band = isBanded(def.outline)
+    ? bandWidth({
+        width: o.width,
+        height: o.height,
+        band: o.band ?? def.band,
+        curve: def.outline === 'arc' ? o.curve : undefined,
+      })
+    : undefined;
   const lay = cleanLabelLayout(o.labelLayout);
   const ctx: DrawCtx = {
-    w: o.width, h: o.height, ...p, label: o.label ?? def.label ?? '', symbol, band,
-    curve: def.outline === 'arc' && band !== undefined && o.curve ? curvePx(o, band) : undefined, marksOnly: o.marksOnly, upsideDown: isUpsideDown(o.rotation),
-    badgeAt: lay?.symbol, badgeScale: lay?.symbolScale, nameHidden: !!o.labelHidden,
+    w: o.width,
+    h: o.height,
+    ...p,
+    label: o.label ?? def.label ?? '',
+    symbol,
+    band,
+    curve: def.outline === 'arc' && band !== undefined && o.curve ? curvePx(o, band) : undefined,
+    marksOnly: o.marksOnly,
+    upsideDown: isUpsideDown(o.rotation),
+    badgeAt: lay?.symbol,
+    badgeScale: lay?.symbolScale,
+    nameHidden: !!o.labelHidden,
   };
   return svgDoc(o.width, o.height, def.draw(ctx));
 }
@@ -154,7 +173,10 @@ export function symbolSupport(def: AssetDef): { custom: boolean; builtIn: boolea
     else {
       const base: DrawCtx = { w: def.width, h: def.height, ...resolvePaint(def), label: def.label ?? '' };
       const plain = def.draw(base);
-      s = { custom: def.draw({ ...base, symbol: PROBE }) !== plain, builtIn: def.draw({ ...base, symbol: null }) !== plain };
+      s = {
+        custom: def.draw({ ...base, symbol: PROBE }) !== plain,
+        builtIn: def.draw({ ...base, symbol: null }) !== plain,
+      };
     }
     symbolSupportCache.set(def.key, s);
   }
@@ -172,8 +194,15 @@ function shapedPreview(def: AssetDef): string {
   const d = rings.map((r) => `M${r.map((v) => Math.round(v * 100) / 100).join(' ')}Z`).join('');
   const inner = renderAssetSvg(def, { width: w, height: h, strokeWidth: 0 }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
   const sw = def.strokeWidth;
-  const border = sw > 0 ? `<path d="${d}" fill="none" stroke="${def.stroke}" stroke-width="${sw}" stroke-linejoin="round"${def.dashed ? ` stroke-dasharray="${sw * 4} ${sw * 2.5}"` : ''}/>` : '';
-  return svgDoc(w, h, `<defs><clipPath id="outline"><path d="${d}"/></clipPath></defs><g clip-path="url(#outline)">${inner}</g>${border}`);
+  const border =
+    sw > 0
+      ? `<path d="${d}" fill="none" stroke="${def.stroke}" stroke-width="${sw}" stroke-linejoin="round"${def.dashed ? ` stroke-dasharray="${sw * 4} ${sw * 2.5}"` : ''}/>`
+      : '';
+  return svgDoc(
+    w,
+    h,
+    `<defs><clipPath id="outline"><path d="${d}"/></clipPath></defs><g clip-path="url(#outline)">${inner}</g>${border}`,
+  );
 }
 
 /** Library tile preview at the asset's default size and paint. */
@@ -182,7 +211,11 @@ export function assetPreviewUrl(def: AssetDef): string | undefined {
   if (!def.draw) return undefined;
   let url = previewCache.get(def.key);
   if (!url) {
-    url = svgDataUrl(def.outline && def.outline !== 'rect' ? shapedPreview(def) : renderAssetSvg(def, { width: def.width, height: def.height }));
+    url = svgDataUrl(
+      def.outline && def.outline !== 'rect'
+        ? shapedPreview(def)
+        : renderAssetSvg(def, { width: def.width, height: def.height }),
+    );
     previewCache.set(def.key, url);
   }
   return url;
@@ -196,7 +229,16 @@ export function isShapeable(def: AssetDef): boolean {
 
 /** The outline settings for an object: the asset's piece shape plus the object's own curvature and cuts. */
 export function shapeSourceFor(def: AssetDef | undefined, o: AssetObject): ShapeSource {
-  return { width: o.width, height: o.height, outline: def?.outline, corner: o.corner, bevel: o.bevel, band: o.band ?? def?.band, cuts: o.cuts, curve: def?.outline === 'arc' ? o.curve : undefined };
+  return {
+    width: o.width,
+    height: o.height,
+    outline: def?.outline,
+    corner: o.corner,
+    bevel: o.bevel,
+    band: o.band ?? def?.band,
+    cuts: o.cuts,
+    curve: def?.outline === 'arc' ? o.curve : undefined,
+  };
 }
 
 /** How close (map px) pieces of this asset must be to flow together, unless the object sets its own. */
@@ -214,6 +256,7 @@ export function mergeKey(def: AssetDef): string | undefined {
   if (def.merge) return def.merge;
   if (def.key === 'hedge') return 'hedge';
   if (NO_MERGE.has(def.key) || def.dashed) return undefined;
-  if ((def.category === 'Outdoor environment' || def.category === 'Pedestrian areas') && isShapeable(def)) return def.key;
+  if ((def.category === 'Outdoor environment' || def.category === 'Pedestrian areas') && isShapeable(def))
+    return def.key;
   return undefined;
 }

@@ -14,7 +14,9 @@ describe('company and site names', () => {
   });
 
   it('refuses a site name another site in the company already has, ignoring case and spacing', () => {
-    expect(nameProblem('stadium  lot', 'site', ['Harbor Garage', 'Stadium Lot'])).toMatch(/already called “stadium lot”/);
+    expect(nameProblem('stadium  lot', 'site', ['Harbor Garage', 'Stadium Lot'])).toMatch(
+      /already called “stadium lot”/,
+    );
     expect(nameProblem('North Lot', 'site', ['Harbor Garage', 'Stadium Lot'])).toBeNull();
   });
 });

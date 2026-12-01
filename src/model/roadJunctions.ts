@@ -3,26 +3,46 @@
  * their stop lines go. Re-exported from roads.ts.
  */
 import { insideRings, intersectRings, ringsArea, unionRings, type Ring } from './shape';
-import { RAYS, type RoadEnd, type RoadPiece, STOP_LINE, STOP_TRIM, endKey, march, matchedEnd, pointOnEnd, rayHits, swath } from './roads';
+import {
+  RAYS,
+  type RoadEnd,
+  type RoadPiece,
+  STOP_LINE,
+  STOP_TRIM,
+  endKey,
+  march,
+  matchedEnd,
+  pointOnEnd,
+  rayHits,
+  swath,
+} from './roads';
 
 /** The part of straight piece `hit` (across its full width) that end `e`, carried on ahead, passes over. */
 function slab(e: RoadEnd, hit: RoadPiece, road: Ring[]): Ring[] {
-  const ax = hit.axis!, nr = [-ax[1], ax[0]];
+  const ax = hit.axis!,
+    nr = [-ax[1], ax[0]];
   const u = (x: number, y: number) => x * ax[0] + y * ax[1];
   const v = (x: number, y: number) => x * nr[0] + y * nr[1];
-  let v0 = Infinity, v1 = -Infinity;
-  for (const r of hit.body) for (let i = 0; i < r.length; i += 2) {
-    v0 = Math.min(v0, v(r[i], r[i + 1]));
-    v1 = Math.max(v1, v(r[i], r[i + 1]));
-  }
+  let v0 = Infinity,
+    v1 = -Infinity;
+  for (const r of hit.body)
+    for (let i = 0; i < r.length; i += 2) {
+      v0 = Math.min(v0, v(r[i], r[i + 1]));
+      v1 = Math.max(v1, v(r[i], r[i + 1]));
+    }
   const us: number[] = [];
-  const dv = v(e.out[0], e.out[1]), du = u(e.out[0], e.out[1]);
-  for (const [x, y] of [[e.seg[0], e.seg[1]], [e.seg[2], e.seg[3]]]) {
+  const dv = v(e.out[0], e.out[1]),
+    du = u(e.out[0], e.out[1]);
+  for (const [x, y] of [
+    [e.seg[0], e.seg[1]],
+    [e.seg[2], e.seg[3]],
+  ]) {
     us.push(u(x, y));
     // Where this corner's line crosses each side of the road.
     if (Math.abs(dv) > 1e-6) for (const side of [v0, v1]) us.push(u(x, y) + (du * (side - v(x, y))) / dv);
   }
-  const u0 = Math.min(...us), u1 = Math.max(...us);
+  const u0 = Math.min(...us),
+    u1 = Math.max(...us);
   const at = (a: number, b: number) => [ax[0] * a + nr[0] * b, ax[1] * a + nr[1] * b];
   return intersectRings([[...at(u0, v0), ...at(u1, v0), ...at(u1, v1), ...at(u0, v1)]], road);
 }
@@ -32,8 +52,10 @@ function samplePerimeter(r: Ring, step: number): Sample[] {
   const out: Sample[] = [];
   const n = r.length / 2;
   for (let i = 0; i < n; i++) {
-    const x1 = r[i * 2], y1 = r[i * 2 + 1];
-    const x2 = r[((i + 1) % n) * 2], y2 = r[((i + 1) % n) * 2 + 1];
+    const x1 = r[i * 2],
+      y1 = r[i * 2 + 1];
+    const x2 = r[((i + 1) % n) * 2],
+      y2 = r[((i + 1) % n) * 2 + 1];
     const len = Math.hypot(x2 - x1, y2 - y1);
     if (len < 1e-6) continue;
     const k = Math.max(1, Math.round(len / step));
@@ -61,7 +83,8 @@ function armRuns(area: Ring[], road: Ring[], minLen: number): Sample[][] {
       const s = insideRings(area, p.x + p.nx * 0.5, p.y + p.ny * 0.5) ? -1 : 1;
       p.nx *= s;
       p.ny *= s;
-      const px = p.x + p.nx * 3, py = p.y + p.ny * 3;
+      const px = p.x + p.nx * 3,
+        py = p.y + p.ny * 3;
       return insideRings(road, px, py) && !insideRings(area, px, py);
     });
     // Start the walk at a break, so a run never wraps around the start.
@@ -70,7 +93,8 @@ function armRuns(area: Ring[], road: Ring[], minLen: number): Sample[][] {
     let cur: Sample[] = [];
     const flush = () => {
       if (cur.length >= 2) {
-        const a = cur[0], b = cur[cur.length - 1];
+        const a = cur[0],
+          b = cur[cur.length - 1];
         if (Math.hypot(b.x - a.x, b.y - a.y) >= minLen) runs.push(cur);
       }
       cur = [];
@@ -87,7 +111,8 @@ function armRuns(area: Ring[], road: Ring[], minLen: number): Sample[][] {
 
 /** Does the outline turn a corner between sample i-1 and sample i? */
 function turned(pts: { nx: number; ny: number }[], i: number): boolean {
-  const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i];
+  const a = pts[(i - 1 + pts.length) % pts.length],
+    b = pts[i];
   return a.nx * b.nx + a.ny * b.ny < 0.87;
 }
 
@@ -100,10 +125,13 @@ function turned(pts: { nx: number; ny: number }[], i: number): boolean {
  */
 function throughArms(runs: Sample[][], bendOf: (number | null)[] = []): boolean[] {
   const info = runs.map((r) => {
-    const a = r[0], b = r[r.length - 1];
-    const nx = (a.nx + b.nx) / 2, ny = (a.ny + b.ny) / 2;
+    const a = r[0],
+      b = r[r.length - 1];
+    const nx = (a.nx + b.nx) / 2,
+      ny = (a.ny + b.ny) / 2;
     // Extent across the arm (along the junction edge).
-    const ta = -a.x * ny + a.y * nx, tb = -b.x * ny + b.y * nx;
+    const ta = -a.x * ny + a.y * nx,
+      tb = -b.x * ny + b.y * nx;
     return { nx, ny, lo: Math.min(ta, tb), hi: Math.max(ta, tb) };
   });
   const through = info.map((p, i) =>
@@ -111,7 +139,8 @@ function throughArms(runs: Sample[][], bendOf: (number | null)[] = []): boolean[
       // Roughly opposite: a through road may bend a little where a road joins it.
       if (j === i || p.nx * q.nx + p.ny * q.ny > -THROUGH_BEND) return false;
       // q's extent measured on p's axis is reversed, since its normal points the other way.
-      const lo = Math.max(p.lo, -q.hi), hi = Math.min(p.hi, -q.lo);
+      const lo = Math.max(p.lo, -q.hi),
+        hi = Math.min(p.hi, -q.lo);
       return hi - lo > 0.5 * Math.min(p.hi - p.lo, q.hi - q.lo);
     }),
   );
@@ -154,7 +183,11 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
       const [mx, my] = pointOnEnd(e, 0.5);
       // How far the road goes on beyond this end, and how wide the road it meets is.
       const exit = march([road], mx, my, e.out, 800, 'out') ?? 800;
-      const hits = rayHits(e, others.map((o) => o.body), exit + 1);
+      const hits = rayHits(
+        e,
+        others.map((o) => o.body),
+        exit + 1,
+      );
       if (!hits) continue;
       const near = Math.min(...hits);
       const k = hits.indexOf(near);
@@ -170,12 +203,15 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
       if (hit && !hit.axis) {
         // Right across the bend at every point of the end (its far side is curved),
         // so no sliver of it is left beside the junction as a fourth arm.
-        depth = Math.max(...RAYS.map((t, r) => {
-          const [x, y] = pointOnEnd(e, t);
-          const h = hits[r] + 1;
-          if (!insideRings(hit.body, x + e.out[0] * h, y + e.out[1] * h)) return 0;
-          return h + (march([hit.body], x + e.out[0] * h, y + e.out[1] * h, e.out, 800, 'out') ?? 0);
-        }), near + 1);
+        depth = Math.max(
+          ...RAYS.map((t, r) => {
+            const [x, y] = pointOnEnd(e, t);
+            const h = hits[r] + 1;
+            if (!insideRings(hit.body, x + e.out[0] * h, y + e.out[1] * h)) return 0;
+            return h + (march([hit.body], x + e.out[0] * h, y + e.out[1] * h, e.out, 800, 'out') ?? 0);
+          }),
+          near + 1,
+        );
       }
       if (hit && !hit.axis) {
         // The bend's far side is curved, so how far the road goes on differs across the end.
@@ -190,7 +226,8 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
       // Joining a straight road at a slant: the junction is the stretch of that
       // road the joining one covers, cut square to it, so the road running
       // through has clean, matching arms on both sides.
-      if (hit?.axis && Math.abs(hit.axis[0] * e.out[0] + hit.axis[1] * e.out[1]) > 0.2) ahead = unionRings([...slab(e, hit, road), ...ahead]);
+      if (hit?.axis && Math.abs(hit.axis[0] * e.out[0] + hit.axis[1] * e.out[1]) > 0.2)
+        ahead = unionRings([...slab(e, hit, road), ...ahead]);
       const behind = intersectRings([swath(e, -p.width, 0)], otherBodies);
       // A road joining at a slant runs into the other road one corner first: the
       // junction reaches back until all of it is clear, so its stop bar goes
@@ -200,7 +237,8 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
         return march([otherBodies], x, y, [-e.out[0], -e.out[1]], p.width * 2, 'out') ?? 0;
       });
       const back = Math.max(...backs);
-      const clear = back > 2 && Math.max(...backs) - Math.min(...backs) > 2 ? intersectRings([swath(e, -back, 0)], road) : [];
+      const clear =
+        back > 2 && Math.max(...backs) - Math.min(...backs) > 2 ? intersectRings([swath(e, -back, 0)], road) : [];
       candidates.push(unionRings([...ahead, ...behind, ...clear]));
     }
     // Crossings: two pieces overlapping away from either one's ends.
@@ -208,7 +246,9 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
       const q = pieces[j];
       const both = intersectRings(p.body, q.body);
       if (ringsArea(both) < 1) continue;
-      const endInside = [...p.ends, ...q.ends].some((e) => [0.1, 0.5, 0.9].some((t) => insideRings(both, ...pointOnEnd(e, t))));
+      const endInside = [...p.ends, ...q.ends].some((e) =>
+        [0.1, 0.5, 0.9].some((t) => insideRings(both, ...pointOnEnd(e, t))),
+      );
       if (!endInside) candidates.push(both);
     }
   });
@@ -224,7 +264,9 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
     // The bend (if any) each arm carries on into.
     const bendOf = runs.map((run) => {
       const m = run[Math.floor(run.length / 2)];
-      const owners = pieces.flatMap((p, i) => ([4, minW * 0.4].some((d) => insideRings(p.body, m.x + m.nx * d, m.y + m.ny * d)) ? [i] : []));
+      const owners = pieces.flatMap((p, i) =>
+        [4, minW * 0.4].some((d) => insideRings(p.body, m.x + m.nx * d, m.y + m.ny * d)) ? [i] : [],
+      );
       return owners.length === 1 && !pieces[owners[0]].axis ? owners[0] : null;
     });
     const through = throughArms(runs, bendOf);
@@ -239,14 +281,22 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
     });
     each.push({ ring, through: pass });
     for (const run of runs.filter((_, k) => !through[k])) {
-    const a = run[0], b = run[run.length - 1];
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
-    // Stop short of the road's painted edge lines.
-    const trim = STOP_TRIM;
-    const nx = (a.nx + b.nx) / 2, ny = (a.ny + b.ny) / 2;
-    const o = STOP_LINE.offset;
-    stops.push([a.x + ux * trim + nx * o, a.y + uy * trim + ny * o, b.x - ux * trim + nx * o, b.y - uy * trim + ny * o]);
+      const a = run[0],
+        b = run[run.length - 1];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const ux = (b.x - a.x) / len,
+        uy = (b.y - a.y) / len;
+      // Stop short of the road's painted edge lines.
+      const trim = STOP_TRIM;
+      const nx = (a.nx + b.nx) / 2,
+        ny = (a.ny + b.ny) / 2;
+      const o = STOP_LINE.offset;
+      stops.push([
+        a.x + ux * trim + nx * o,
+        a.y + uy * trim + ny * o,
+        b.x - ux * trim + nx * o,
+        b.y - uy * trim + ny * o,
+      ]);
     }
   }
   return { areas, stops, each };

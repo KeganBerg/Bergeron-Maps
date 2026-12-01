@@ -33,7 +33,7 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
   const pad = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Part | null>(null);
   const lay = cleanLabelLayout(a.labelLayout);
-  const label = a.labelHidden ? '' : a.label?.trim() ?? '';
+  const label = a.labelHidden ? '' : (a.label?.trim() ?? '');
   const badge = showsBadge(def, a);
   const zoneWord = def.dashed || /zone/i.test(`${def.key} ${def.name}`) ? 'zone ' : '';
 
@@ -44,7 +44,19 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
   const picture = useMemo(
     () => svgDataUrl(renderAssetSvg(def, { ...a, rotation: 0 })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [def, a.width, a.height, a.fill, a.fillOpacity, a.stroke, a.strokeWidth, a.symbol, a.symbolHidden, a.labelHidden, a.labelLayout],
+    [
+      def,
+      a.width,
+      a.height,
+      a.fill,
+      a.fillOpacity,
+      a.stroke,
+      a.strokeWidth,
+      a.symbol,
+      a.symbolHidden,
+      a.labelHidden,
+      a.labelLayout,
+    ],
   );
   const spot = label ? labelSpot(def, a) : null;
   const b = badgeLayout(a.width, a.height);
@@ -96,7 +108,10 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
     e.preventDefault();
     e.stopPropagation();
     const step = e.shiftKey ? STEP * 5 : STEP;
-    write({ [part]: keepIn(e.currentTarget as HTMLElement, { x: cur.x + d[0] * step, y: cur.y + d[1] * step }) }, false);
+    write(
+      { [part]: keepIn(e.currentTarget as HTMLElement, { x: cur.x + d[0] * step, y: cur.y + d[1] * step }) },
+      false,
+    );
   };
   const textAt = spot ? { x: spot.x / a.width, y: spot.y / a.height } : { x: 0.5, y: 0.5 };
 
@@ -111,7 +126,12 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
             <button
               type="button"
               className={`label-handle symbol${dragging === 'symbol' ? ' on' : ''}`}
-              style={{ left: `${sym.x * 100}%`, top: `${sym.y * 100}%`, width: Math.max(22, symR * 2 + 6), height: Math.max(22, symR * 2 + 6) }}
+              style={{
+                left: `${sym.x * 100}%`,
+                top: `${sym.y * 100}%`,
+                width: Math.max(22, symR * 2 + 6),
+                height: Math.max(22, symR * 2 + 6),
+              }}
               aria-label="Symbol position. Drag, or use the arrow keys."
               onPointerDown={down('symbol')}
               onPointerMove={move('symbol')}
@@ -125,7 +145,12 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
             <button
               type="button"
               className={`label-handle text${dragging === 'text' ? ' on' : ''}`}
-              style={{ left: `${textAt.x * 100}%`, top: `${textAt.y * 100}%`, fontSize: Math.max(7, spot.size * k), fontFamily: LABEL_FONT }}
+              style={{
+                left: `${textAt.x * 100}%`,
+                top: `${textAt.y * 100}%`,
+                fontSize: Math.max(7, spot.size * k),
+                fontFamily: LABEL_FONT,
+              }}
               aria-label="Name position. Drag, or use the arrow keys."
               onPointerDown={down('text')}
               onPointerMove={move('text')}
@@ -141,10 +166,20 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
       </div>
       {!spot && !badge && <p className="hint">The name and symbol are both hidden.</p>}
       {spot && (
-        <ScaleSlider label="Text size" value={lay?.textScale ?? 1} testId="label-text-size" onChange={(v) => write({ textScale: v }, false)} />
+        <ScaleSlider
+          label="Text size"
+          value={lay?.textScale ?? 1}
+          testId="label-text-size"
+          onChange={(v) => write({ textScale: v }, false)}
+        />
       )}
       {badge && (
-        <ScaleSlider label="Symbol size" value={lay?.symbolScale ?? 1} testId="label-symbol-size" onChange={(v) => write({ symbolScale: v }, false)} />
+        <ScaleSlider
+          label="Symbol size"
+          value={lay?.symbolScale ?? 1}
+          testId="label-symbol-size"
+          onChange={(v) => write({ symbolScale: v }, false)}
+        />
       )}
       <button
         className="btn small"
@@ -167,7 +202,17 @@ function findSelf(id: string): AssetObject | undefined {
   return undefined;
 }
 
-function ScaleSlider({ label, value, testId, onChange }: { label: string; value: number; testId: string; onChange: (v: number) => void }) {
+function ScaleSlider({
+  label,
+  value,
+  testId,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  testId: string;
+  onChange: (v: number) => void;
+}) {
   const pct = Math.round(value * 100);
   return (
     <div className="slider-field">

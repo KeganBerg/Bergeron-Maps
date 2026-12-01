@@ -6,7 +6,7 @@ import { CommitInput } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { layerItems } from '../model/layerTree';
 import { ObjectList, type DropSpot } from './LayerTree';
-import { keepImage } from './imageStore';
+import { keepImage, MAX_IMAGE_BYTES } from './imageStore';
 import { currentFloor, useEditor } from './store';
 
 // Which layers and rows are open survives switching sidebar tabs.
@@ -25,8 +25,6 @@ function useOpenSet(memo: Set<string>) {
     });
   return [open, update] as const;
 }
-
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 export function LayersPanel() {
   const floor = useEditor((s) => currentFloor(s))!;
@@ -55,20 +53,30 @@ export function LayersPanel() {
     if (!selection.length) return;
     const first = floor.objects.find((o) => o.id === selection[0]);
     if (!first) return;
-    updateLayers((s) => { s.add(first.layerId); });
+    updateLayers((s) => {
+      s.add(first.layerId);
+    });
     const rowId = first.kind === 'space' ? first.rowId : undefined;
-    if (rowId && enteredRowId === rowId) updateRows((s) => { s.add(rowId); });
+    if (rowId && enteredRowId === rowId)
+      updateRows((s) => {
+        s.add(rowId);
+      });
     setRevealKey(rowId && enteredRowId !== rowId && floor.rows[rowId] ? `row:${rowId}` : first.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection]);
 
   const items = useMemo(() => {
     const m = new Map<string, ReturnType<typeof layerItems>>();
-    for (const l of floor.layers) if (openLayers.has(l.id) && l.role !== 'background') m.set(l.id, layerItems(floor, l.id, openRows));
+    for (const l of floor.layers)
+      if (openLayers.has(l.id) && l.role !== 'background') m.set(l.id, layerItems(floor, l.id, openRows));
     return m;
   }, [floor, openLayers, openRows]);
 
-  const toggleOpen = (id: string) => updateLayers((s) => { if (s.has(id)) s.delete(id); else s.add(id); });
+  const toggleOpen = (id: string) =>
+    updateLayers((s) => {
+      if (s.has(id)) s.delete(id);
+      else s.add(id);
+    });
 
   const askDelete = (l: Layer) => {
     if (layerObjectCount(floor, l.id) === 0) {
@@ -91,9 +99,13 @@ export function LayersPanel() {
           title="Automatic puts spaces, landmarks and labels on their matching layers"
         >
           <option value="auto">Automatic (by type)</option>
-          {topDown.filter((l) => l.role !== 'background').map((l) => (
-            <option key={l.id} value={l.id}>{l.name}</option>
-          ))}
+          {topDown
+            .filter((l) => l.role !== 'background')
+            .map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
         </select>
       </div>
       <ul className="layer-list" role="tree" aria-label="Layers" data-testid="layer-list">
@@ -104,96 +116,169 @@ export function LayersPanel() {
           const isOpen = hasObjects && openLayers.has(l.id);
           return (
             <li key={l.id} className="layer-item" role="treeitem" aria-expanded={hasObjects ? isOpen : undefined}>
-            <div
-              className={`layer${isActive ? ' active' : ''}${!l.visible ? ' hidden' : ''}${drop?.key === `layer:${l.id}` ? ' drop-into' : ''}`}
-              onClick={() => {
-                if (l.role === 'background') return;
-                st().setActiveLayer(l.id);
-                updateLayers((s) => { s.add(l.id); });
-              }}
-              onDragOver={(e) => {
-                if (!drag.current || l.role === 'background') return;
-                e.preventDefault();
-                if (drop?.key !== `layer:${l.id}`) setDrop({ key: `layer:${l.id}`, side: 'into' });
-              }}
-              onDragLeave={() => drop?.key === `layer:${l.id}` && setDrop(null)}
-              onDrop={(e) => {
-                e.preventDefault();
-                const moving = drag.current;
-                drag.current = null;
-                setDrop(null);
-                if (!moving) return;
-                st().placeObjects(moving, l.id, null);
-                updateLayers((s) => { s.add(l.id); });
-              }}
-              data-testid={`layer-${l.name}`}
-            >
-              {hasObjects ? (
-                <button className="icon-btn tiny twisty" title={isOpen ? 'Hide this layer’s objects' : 'Show this layer’s objects'} aria-label={isOpen ? 'Collapse layer' : 'Expand layer'}
-                  onClick={(e) => { e.stopPropagation(); toggleOpen(l.id); }} data-testid={`expand-${l.name}`}>
-                  <Icon name="chevronRight" size={14} strokeWidth={2.2} className={`lib-chevron${isOpen ? ' open' : ''}`} />
+              <div
+                className={`layer${isActive ? ' active' : ''}${!l.visible ? ' hidden' : ''}${drop?.key === `layer:${l.id}` ? ' drop-into' : ''}`}
+                onClick={() => {
+                  if (l.role === 'background') return;
+                  st().setActiveLayer(l.id);
+                  updateLayers((s) => {
+                    s.add(l.id);
+                  });
+                }}
+                onDragOver={(e) => {
+                  if (!drag.current || l.role === 'background') return;
+                  e.preventDefault();
+                  if (drop?.key !== `layer:${l.id}`) setDrop({ key: `layer:${l.id}`, side: 'into' });
+                }}
+                onDragLeave={() => drop?.key === `layer:${l.id}` && setDrop(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const moving = drag.current;
+                  drag.current = null;
+                  setDrop(null);
+                  if (!moving) return;
+                  st().placeObjects(moving, l.id, null);
+                  updateLayers((s) => {
+                    s.add(l.id);
+                  });
+                }}
+                data-testid={`layer-${l.name}`}
+              >
+                {hasObjects ? (
+                  <button
+                    className="icon-btn tiny twisty"
+                    title={isOpen ? 'Hide this layer’s objects' : 'Show this layer’s objects'}
+                    aria-label={isOpen ? 'Collapse layer' : 'Expand layer'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleOpen(l.id);
+                    }}
+                    data-testid={`expand-${l.name}`}
+                  >
+                    <Icon
+                      name="chevronRight"
+                      size={14}
+                      strokeWidth={2.2}
+                      className={`lib-chevron${isOpen ? ' open' : ''}`}
+                    />
+                  </button>
+                ) : (
+                  <span className="twisty-gap" />
+                )}
+                <button
+                  className="icon-btn"
+                  title={l.visible ? 'Hide layer' : 'Show layer'}
+                  aria-pressed={!l.visible}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    st().toggleLayer(l.id, 'visible');
+                  }}
+                >
+                  <Icon name={l.visible ? 'eye' : 'eyeOff'} size={16} />
                 </button>
-              ) : (
-                <span className="twisty-gap" />
-              )}
-              <button className="icon-btn" title={l.visible ? 'Hide layer' : 'Show layer'} aria-pressed={!l.visible}
-                onClick={(e) => { e.stopPropagation(); st().toggleLayer(l.id, 'visible'); }}>
-                <Icon name={l.visible ? 'eye' : 'eyeOff'} size={16} />
-              </button>
-              <button className={`icon-btn${l.locked ? ' on' : ''}`} title={l.locked ? 'Unlock layer' : 'Lock layer'} aria-pressed={l.locked}
-                onClick={(e) => { e.stopPropagation(); st().toggleLayer(l.id, 'locked'); }} data-testid={`lock-${l.name}`}>
-                <Icon name={l.locked ? 'lock' : 'unlock'} size={16} />
-              </button>
-              {renaming === l.id ? (
-                <CommitInput
-                  className="layer-name-input"
-                  value={l.name}
-                  autoFocus
-                  onCommit={(v) => st().renameLayer(l.id, v)}
-                  onBlur={() => setRenaming(null)}
-                />
-              ) : (
-                <span className="layer-name" onDoubleClick={() => setRenaming(l.id)} title={`${l.name}. Double-click to rename`}>
-                  <span className="ellipsis">{l.name}</span>
-                  {selectedLayers.has(l.id) && <span className="sel-dot" title="Contains the selected object" />}
+                <button
+                  className={`icon-btn${l.locked ? ' on' : ''}`}
+                  title={l.locked ? 'Unlock layer' : 'Lock layer'}
+                  aria-pressed={l.locked}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    st().toggleLayer(l.id, 'locked');
+                  }}
+                  data-testid={`lock-${l.name}`}
+                >
+                  <Icon name={l.locked ? 'lock' : 'unlock'} size={16} />
+                </button>
+                {renaming === l.id ? (
+                  <CommitInput
+                    className="layer-name-input"
+                    value={l.name}
+                    autoFocus
+                    onCommit={(v) => st().renameLayer(l.id, v)}
+                    onBlur={() => setRenaming(null)}
+                  />
+                ) : (
+                  <span
+                    className="layer-name"
+                    onDoubleClick={() => setRenaming(l.id)}
+                    title={`${l.name}. Double-click to rename`}
+                  >
+                    <span className="ellipsis">{l.name}</span>
+                    {selectedLayers.has(l.id) && <span className="sel-dot" title="Contains the selected object" />}
+                  </span>
+                )}
+                <span className="count" title={`${count} object${count === 1 ? '' : 's'}`}>
+                  {count}
                 </span>
+                <span className="layer-actions">
+                  <button
+                    className="icon-btn"
+                    title="Move layer up"
+                    disabled={i === 0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      st().shiftLayer(l.id, 1);
+                    }}
+                  >
+                    <Icon name="up" size={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    title="Move layer down"
+                    disabled={i === topDown.length - 1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      st().shiftLayer(l.id, -1);
+                    }}
+                  >
+                    <Icon name="down" size={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    title="Rename layer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRenaming(l.id);
+                    }}
+                  >
+                    <Icon name="text" size={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    title="Delete layer"
+                    disabled={floor.layers.length <= 1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      askDelete(l);
+                    }}
+                  >
+                    <Icon name="trash" size={14} />
+                  </button>
+                </span>
+              </div>
+              {isOpen && (
+                <ObjectList
+                  floor={floor}
+                  layerId={l.id}
+                  layerOff={!l.visible}
+                  items={items.get(l.id) ?? []}
+                  selection={selSet}
+                  revealKey={revealKey}
+                  openRows={openRows}
+                  toggleRow={(rowId) =>
+                    updateRows((s) => {
+                      if (s.has(rowId)) s.delete(rowId);
+                      else s.add(rowId);
+                    })
+                  }
+                  anchor={anchor}
+                  drag={drag}
+                  drop={drop}
+                  setDrop={setDrop}
+                  markListSelect={() => {
+                    fromList.current = useEditor.getState().selection;
+                  }}
+                />
               )}
-              <span className="count" title={`${count} object${count === 1 ? '' : 's'}`}>{count}</span>
-              <span className="layer-actions">
-                <button className="icon-btn" title="Move layer up" disabled={i === 0}
-                  onClick={(e) => { e.stopPropagation(); st().shiftLayer(l.id, 1); }}>
-                  <Icon name="up" size={14} />
-                </button>
-                <button className="icon-btn" title="Move layer down" disabled={i === topDown.length - 1}
-                  onClick={(e) => { e.stopPropagation(); st().shiftLayer(l.id, -1); }}>
-                  <Icon name="down" size={14} />
-                </button>
-                <button className="icon-btn" title="Rename layer" onClick={(e) => { e.stopPropagation(); setRenaming(l.id); }}>
-                  <Icon name="text" size={14} />
-                </button>
-                <button className="icon-btn" title="Delete layer" disabled={floor.layers.length <= 1}
-                  onClick={(e) => { e.stopPropagation(); askDelete(l); }}>
-                  <Icon name="trash" size={14} />
-                </button>
-              </span>
-            </div>
-            {isOpen && (
-              <ObjectList
-                floor={floor}
-                layerId={l.id}
-                layerOff={!l.visible}
-                items={items.get(l.id) ?? []}
-                selection={selSet}
-                revealKey={revealKey}
-                openRows={openRows}
-                toggleRow={(rowId) => updateRows((s) => { if (s.has(rowId)) s.delete(rowId); else s.add(rowId); })}
-                anchor={anchor}
-                drag={drag}
-                drop={drop}
-                setDrop={setDrop}
-                markListSelect={() => { fromList.current = useEditor.getState().selection; }}
-              />
-            )}
             </li>
           );
         })}
@@ -201,7 +286,10 @@ export function LayersPanel() {
       <button className="btn small" onClick={() => st().addLayer()} data-testid="add-layer">
         <Icon name="plus" size={14} /> New layer
       </button>
-      <p className="hint">Click a layer to see what’s on it. Drag objects to reorder them or move them to another layer. Locked layers can’t be changed on the map.</p>
+      <p className="hint">
+        Click a layer to see what’s on it. Drag objects to reorder them or move them to another layer. Locked layers
+        can’t be changed on the map.
+      </p>
 
       <BackgroundSection />
 
@@ -219,9 +307,13 @@ export function LayersPanel() {
             <>
               <p>This layer has {layerObjectCount(floor, deleting.id)} object(s). What should happen to them?</p>
               <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} data-testid="delete-layer-target">
-                {floor.layers.filter((l) => l.id !== deleting.id).map((l) => (
-                  <option key={l.id} value={l.id}>Move them to “{l.name}”</option>
-                ))}
+                {floor.layers
+                  .filter((l) => l.id !== deleting.id)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      Move them to “{l.name}”
+                    </option>
+                  ))}
                 <option value="">Delete them too</option>
               </select>
               <p className="hint">You can undo this with Ctrl+Z.</p>
@@ -245,8 +337,17 @@ function BackgroundSection() {
   return (
     <section className="bg-section">
       <h4>Background image</h4>
-      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-testid="bg-file"
-        onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        hidden
+        data-testid="bg-file"
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
       {!bg ? (
         <>
           <button className="btn small" onClick={() => fileRef.current?.click()}>
@@ -256,25 +357,46 @@ function BackgroundSection() {
         </>
       ) : (
         <div className="bg-controls">
-          <p className="muted ellipsis" title={bg.fileName}>{bg.fileName ?? 'Image'}</p>
+          <p className="muted ellipsis" title={bg.fileName}>
+            {bg.fileName ?? 'Image'}
+          </p>
           <label>
             Opacity
-            <input type="range" min={0.1} max={1} step={0.05} value={bg.opacity}
-              onChange={(e) => st().previewGesture((_d, f) => { if (f.background) f.background.opacity = Number(e.target.value); })}
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={bg.opacity}
+              onChange={(e) =>
+                st().previewGesture((_d, f) => {
+                  if (f.background) f.background.opacity = Number(e.target.value);
+                })
+              }
               onPointerDown={() => st().beginGesture()}
               onPointerUp={() => st().endGesture()}
               onKeyUp={() => st().endGesture()}
-              onKeyDown={() => st().beginGesture()} />
+              onKeyDown={() => st().beginGesture()}
+            />
           </label>
           <div className="btn-row">
-            <button className="btn small" onClick={() => bgLayer && st().toggleLayer(bgLayer.id, 'locked')} data-testid="bg-lock">
-              <Icon name={bgLayer?.locked ? 'unlock' : 'lock'} size={14} /> {bgLayer?.locked ? 'Unlock to move or resize' : 'Lock'}
+            <button
+              className="btn small"
+              onClick={() => bgLayer && st().toggleLayer(bgLayer.id, 'locked')}
+              data-testid="bg-lock"
+            >
+              <Icon name={bgLayer?.locked ? 'unlock' : 'lock'} size={14} />{' '}
+              {bgLayer?.locked ? 'Unlock to move or resize' : 'Lock'}
             </button>
             <button className="btn small" onClick={() => bgLayer && st().toggleLayer(bgLayer.id, 'visible')}>
               <Icon name={bgLayer?.visible ? 'eyeOff' : 'eye'} size={14} /> {bgLayer?.visible ? 'Hide' : 'Show'}
             </button>
-            <button className="btn small" onClick={() => fileRef.current?.click()}>Replace</button>
-            <button className="btn small" onClick={() => st().setBackground(null)}>Remove</button>
+            <button className="btn small" onClick={() => fileRef.current?.click()}>
+              Replace
+            </button>
+            <button className="btn small" onClick={() => st().setBackground(null)}>
+              Remove
+            </button>
           </div>
         </div>
       )}
@@ -282,21 +404,28 @@ function BackgroundSection() {
   );
 }
 
-/** Reads an image file and sets it as the current floor's background. */
-export function loadBackgroundFile(file: File | undefined) {
+/** Reads an image file and sets it as the current floor's background, then calls `done` (the view fits it). */
+export function loadBackgroundFile(file: File | undefined, done?: () => void) {
   const st = useEditor.getState;
   const bg = currentFloor(st())?.background;
   if (!file) return;
   if (!file.type.startsWith('image/')) {
-    st().notify({ tone: 'error', message: 'That file isn’t an image. Use a PNG, JPG or WebP site plan or aerial photo.' });
+    st().notify({
+      tone: 'error',
+      message: 'That file isn’t an image. Use a PNG, JPG or WebP site plan or aerial photo.',
+    });
     return;
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    st().notify({ tone: 'error', message: 'That image is larger than 15 MB. Please use a smaller or compressed copy.' });
+    st().notify({
+      tone: 'error',
+      message: 'That image is larger than 15 MB. Please use a smaller or compressed copy.',
+    });
     return;
   }
   const reader = new FileReader();
-  reader.onerror = () => st().notify({ tone: 'error', message: 'The image couldn’t be read. Please try another file.' });
+  reader.onerror = () =>
+    st().notify({ tone: 'error', message: 'The image couldn’t be read. Please try another file.' });
   reader.onload = () => {
     const src = String(reader.result);
     const img = new Image();
@@ -310,9 +439,19 @@ export function loadBackgroundFile(file: File | undefined) {
       const v = s.viewport;
       const cx = (s.viewSize.width / 2 - v.x) / v.scale;
       const cy = (s.viewSize.height / 2 - v.y) / v.scale;
-      const keep = bg ? { x: bg.x, y: bg.y, width: bg.width, height: (bg.width * height) / width, opacity: bg.opacity } : null;
-      s.setBackground({ src: stored, fileName: file.name, ...(keep ?? { x: cx - width / 2, y: cy - height / 2, width, height, opacity: 0.6 }) });
-      s.notify({ tone: 'success', message: bg ? 'Background image replaced.' : 'Background image added and locked so it won’t move by accident.' });
+      const keep = bg
+        ? { x: bg.x, y: bg.y, width: bg.width, height: (bg.width * height) / width, opacity: bg.opacity }
+        : null;
+      s.setBackground({
+        src: stored,
+        fileName: file.name,
+        ...(keep ?? { x: cx - width / 2, y: cy - height / 2, width, height, opacity: 0.6 }),
+      });
+      s.notify({
+        tone: 'success',
+        message: bg ? 'Background image replaced.' : 'Background image added and locked so it won’t move by accident.',
+      });
+      done?.();
     };
     img.onerror = () => st().notify({ tone: 'error', message: 'This image format isn’t supported. Try PNG or JPG.' });
     img.src = src;

@@ -1,0 +1,115 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { createQuickLot } from '../../src/model/quickLot';
+import { COMPANY, MockSupabase, SITE_A, USERS } from './mock-supabase';
+
+/**
+ * The customer workspace after buying (docs/REQUIREMENTS.md K-6): set up, straight on to the
+ * first map, the editor beside the side bar, and training and help everywhere.
+ */
+
+/** Any small real PNG stands in for a phone photo of a paper sketch. */
+const SKETCH = readFileSync('site/favicon-32.png');
+
+function newPaidCompany(page: import('@playwright/test').Page) {
+  const sb = new MockSupabase(page);
+  // What worker/accounts.js opens for an online order: one placeholder site, no address yet.
+  sb.sites = [{ ...SITE_A, name: 'First location', slug: 'first-location', address: null }];
+  sb.companies[0].max_sites = 1;
+  return sb;
+}
+
+test('a new buyer sets up the company, then goes straight to building the first map from a sketch photo', async ({
+  page,
+}) => {
+  const sb = newPaidCompany(page);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('setup-company').fill('Harbor Parking');
+  await page.getByTestId('setup-name-0').fill('North Garage');
+  await page.getByPlaceholder('Street, city, state').fill('1 Main St, Springfield, MA');
+  await page.getByTestId('setup-save').click();
+
+  // New map opens for the site at once, with three ways to start.
+  const dialog = page.getByRole('dialog', { name: 'New map at North Garage' });
+  await expect(dialog).toBeVisible();
+  for (const m of ['quick', 'photo', 'blank']) await expect(page.getByTestId(`mode-${m}`)).toBeVisible();
+  await page.getByTestId('mode-photo').click();
+  await expect(page.getByTestId('create-map')).toBeDisabled();
+  // A photo the editor can't use is refused in plain words, before anything is made.
+  await page.getByTestId('photo-file').setInputFiles({ name: 'sketch.heic', mimeType: 'image/heic', buffer: SKETCH });
+  await expect(dialog.getByRole('alert')).toContainText('JPG, PNG or WebP');
+  await page.getByTestId('photo-file').setInputFiles({ name: 'sketch.png', mimeType: 'image/png', buffer: SKETCH });
+  await expect(page.getByTestId('photo-name')).toHaveText('sketch.png');
+  await page.getByTestId('map-name-input').fill('Level 1');
+  await page.getByTestId('create-map').click();
+
+  // The editor opens with the photo already under the map.
+  await expect(page.getByText('Background image added and locked')).toBeVisible();
+  await expect(page.getByTestId('workspace-rail')).toBeVisible();
+});
+
+test('the editor sits inside the workspace: the side bar becomes an icon rail beside it', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
+  await sb.install(USERS.owner);
+  await page.goto(`/#/edit/${doc.id}`);
+  await expect(page.getByTestId('rail-maps')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('rail-training')).toHaveAttribute('href', '/university/');
+  await page.getByTestId('rail-team').click();
+  await expect(page).toHaveURL(/#\/team$/);
+  await expect(page.getByTestId('nav-team')).toHaveAttribute('aria-current', 'page');
+});
+
+test('training and help are in the side bar and the editor, with the videos for the page', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await expect(page.getByTestId('nav-training')).toHaveAttribute('target', '_blank');
+  await page.getByTestId('nav-help').click();
+  const help = page.getByTestId('help-dialog');
+  await expect(help).toContainText('(802) 578-3856');
+  await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toHaveAttribute(
+    'href',
+    '/university/get-your-team-on-the-map/',
+  );
+  await page.keyboard.press('Escape');
+
+  await page.goto(`/#/edit/${doc.id}`);
+  await page.getByTestId('help').click();
+  await expect(help).toContainText('Videos for this page');
+  await expect(help.getByTestId('lesson-build-a-lot-in-four-answers')).toBeVisible();
+  await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toHaveCount(0);
+  await help.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  await expect(page.getByRole('dialog', { name: /shortcuts/i })).toBeVisible();
+});
+
+test('the account lead starts with two ways in, and every step links its video', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await expect(page.getByTestId('welcome-learn')).toHaveAttribute('href', '/university/sign-in-and-find-your-site/');
+  await expect(page.getByTestId('watch-build')).toHaveText(/Watch how, 2 min/);
+  await expect(page.getByTestId('watch-publish')).toHaveText(/Watch how, 1 min/);
+  await page.getByTestId('welcome-build').click();
+  await expect(page.getByRole('dialog', { name: `New map at ${SITE_A.name}` })).toBeVisible();
+});

@@ -10,9 +10,12 @@ import { COMPANY, MockSupabase, SITE_A, USERS } from './mock-supabase';
  * the picture; and before the storage step is run, nothing changes.
  */
 
-const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mP8z8DwnwEJMDIwMDAwAAA8ZwX7wqCyGQAAAABJRU5ErkJggg==';
+const PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mP8z8DwnwEJMDIwMDAwAAA8ZwX7wqCyGQAAAABJRU5ErkJggg==';
 const PNG = { name: 'site-plan.png', mimeType: 'image/png', buffer: Buffer.from(PNG_B64, 'base64') };
-const STORED = new RegExp(`^https://mock\\.supabase\\.co/storage/v1/object/public/map-images/${COMPANY.id}/[0-9a-f]{64}\\.png$`);
+const STORED = new RegExp(
+  `^https://mock\\.supabase\\.co/storage/v1/object/public/map-images/${COMPANY.id}/[0-9a-f]{64}\\.png$`,
+);
 const status = (page: Page) => page.getByTestId('save-status');
 
 function server(page: Page, inside?: string) {
@@ -22,10 +25,19 @@ function server(page: Page, inside?: string) {
     const f = doc.floors[0];
     f.background = { layerId: f.layers[0].id, src: inside, x: 0, y: 0, width: 200, height: 200, opacity: 0.6 };
   }
-  sb.maps.push({ id: doc.id, company_id: COMPANY.id, facility_id: SITE_A.id, name: doc.name, draft: doc as unknown as Record<string, unknown>, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
   return { sb, doc };
 }
-const bgSrc = (sb: MockSupabase) => (sb.maps[0].draft as { floors: { background?: { src: string } }[] }).floors[0].background?.src;
+const bgSrc = (sb: MockSupabase) =>
+  (sb.maps[0].draft as { floors: { background?: { src: string } }[] }).floors[0].background?.src;
 
 async function addBackground(page: Page) {
   await page.getByTestId('library-bg-file').setInputFiles(PNG);
@@ -57,11 +69,23 @@ test('a background image goes to file storage once, and the map keeps only its a
   await page.reload();
   await loaded;
   await expect(status(page)).toHaveText(/Saved/);
-  const [shot] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-map').click().then(() => page.getByTestId('download-image').click())]);
+  const [shot] = await Promise.all([
+    page.waitForEvent('download'),
+    page
+      .getByTestId('download-map')
+      .click()
+      .then(() => page.getByTestId('download-image').click()),
+  ]);
   expect(shot.suggestedFilename()).toMatch(/\.png$/);
 
   // A map file carries the picture itself, so it opens anywhere.
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-map').click().then(() => page.getByTestId('download-file').click())]);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page
+      .getByTestId('download-map')
+      .click()
+      .then(() => page.getByTestId('download-file').click()),
+  ]);
   const saved = JSON.parse(readFileSync((await file.path())!, 'utf8'));
   expect(saved.map.floors[0].background.src).toBe(`data:image/png;base64,${PNG_B64}`);
   expect(problems.filter((p) => /Content Security Policy|tainted|CORS/i.test(p))).toEqual([]);

@@ -9,7 +9,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMap } from '../model/factory';
 import type { MapDocument } from '../model/types';
 import { IndexedDbRepository } from '../storage/indexedDbRepository';
-import { backupKey, clearBackup, flushBackups, readBackup, sameMapContent, writeBackup } from '../storage/unsavedBackup';
+import {
+  backupKey,
+  clearBackup,
+  flushBackups,
+  readBackup,
+  sameMapContent,
+  writeBackup,
+} from '../storage/unsavedBackup';
 import { useEditor } from './store';
 import { useAutosave, type AutosaveOptions } from './useAutosave';
 
@@ -187,7 +194,9 @@ describe('offline', () => {
     expect(state().saveError).toMatch(/offline/i);
     // Further changes go straight to the browser copy, not only at the next retry.
     act(() => state().renameMap('Second offline edit'));
-    await waitFor(() => expect(JSON.parse(localStorage.getItem(backupKey(doc.id))!).doc.name).toBe('Second offline edit'));
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(backupKey(doc.id))!).doc.name).toBe('Second offline edit'),
+    );
 
     repo.mode = 'ok';
     onLine.mockReturnValue(true);

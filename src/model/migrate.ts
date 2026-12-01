@@ -12,7 +12,8 @@ function liftFixtures(doc: MapDocument) {
     const structure = f.layers?.find((l) => l.role === 'structure')?.id;
     const landmarks = f.layers?.find((l) => l.role === 'landmarks')?.id;
     if (!structure || !landmarks) continue;
-    for (const o of f.objects) if (o.kind === 'asset' && o.layerId === structure && FIXTURES.has(o.assetKey)) o.layerId = landmarks;
+    for (const o of f.objects)
+      if (o.kind === 'asset' && o.layerId === structure && FIXTURES.has(o.assetKey)) o.layerId = landmarks;
   }
 }
 

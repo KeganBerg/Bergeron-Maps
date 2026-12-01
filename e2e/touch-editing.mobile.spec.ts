@@ -34,7 +34,10 @@ async function fingers(page: Page) {
     },
     async drag(from: Pt, to: Pt, steps = 10) {
       await send('touchStart', [from]);
-      for (let i = 1; i <= steps; i++) await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }]);
+      for (let i = 1; i <= steps; i++)
+        await send('touchMove', [
+          { x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps },
+        ]);
       for (let i = 0; i < 4; i++) {
         await page.waitForTimeout(40);
         await send('touchMove', [to]);
@@ -43,7 +46,10 @@ async function fingers(page: Page) {
       await page.waitForTimeout(60);
     },
     async pinch(at: Pt, factor: number) {
-      const pts = (d: number) => [{ x: at.x - d, y: at.y }, { x: at.x + d, y: at.y }];
+      const pts = (d: number) => [
+        { x: at.x - d, y: at.y },
+        { x: at.x + d, y: at.y },
+      ];
       await send('touchStart', [pts(40)[0]]);
       await send('touchStart', pts(40));
       for (let i = 1; i <= 8; i++) await send('touchMove', pts(40 + (40 * factor - 40) * (i / 8)));
@@ -115,7 +121,9 @@ test.describe('phone', () => {
     expect((await editorState(page)).viewport).toEqual(v0);
     // A box selects whole rows, as with the mouse.
     const spaces = (await editorSelection(page)).filter((l) => /^[A-D]\d+$/.test(l)).sort();
-    expect(spaces).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'].sort());
+    expect(spaces).toEqual(
+      ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'].sort(),
+    );
     // Only once: the next drag on empty map pans again.
     const c = (await page.getByTestId('canvas').boundingBox())!;
     const p = { x: c.x + 20, y: c.y + 20 };
@@ -170,15 +178,29 @@ test.describe('tablet', () => {
     await page.waitForTimeout(150);
     await f.doubleTap(a3);
     await expect.poll(() => editorSelection(page)).toEqual(['A3']);
-    const handles = () => page.evaluate(() => {
-      type N = { name: () => string; hasName: (n: string) => boolean; getClientRect: () => { x: number; y: number; width: number; height: number } };
-      const st = (window as unknown as { Konva: { stages: { findOne: (s: string) => { children: N[] }; container: () => HTMLElement }[] } }).Konva.stages[0];
-      const b = st.container().getBoundingClientRect();
-      return Object.fromEntries(st.findOne('Transformer').children.filter((c) => c.hasName('_anchor')).map((c) => {
-        const r = c.getClientRect();
-        return [c.name().split(' ')[0], { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 }];
-      }));
-    });
+    const handles = () =>
+      page.evaluate(() => {
+        type N = {
+          name: () => string;
+          hasName: (n: string) => boolean;
+          getClientRect: () => { x: number; y: number; width: number; height: number };
+        };
+        const st = (
+          window as unknown as {
+            Konva: { stages: { findOne: (s: string) => { children: N[] }; container: () => HTMLElement }[] };
+          }
+        ).Konva.stages[0];
+        const b = st.container().getBoundingClientRect();
+        return Object.fromEntries(
+          st
+            .findOne('Transformer')
+            .children.filter((c) => c.hasName('_anchor'))
+            .map((c) => {
+              const r = c.getClientRect();
+              return [c.name().split(' ')[0], { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 }];
+            }),
+        );
+      });
     const start = await obj(page, 'A3');
     const br = (await handles())['bottom-right'];
     await f.drag(br, { x: br.x + 30, y: br.y + 30 });

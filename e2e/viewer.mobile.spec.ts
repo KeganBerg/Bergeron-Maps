@@ -51,16 +51,36 @@ test('tapping a space highlights it, search outlines matches, closing the card c
   });
   await page.goto(`/#/view/${id}`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Tap Lot');
-  const count = (name: string) => page.evaluate((n) => {
-    const K = (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva;
-    return K.stages[0].find(`.${n}`).length;
-  }, name);
+  const count = (name: string) =>
+    page.evaluate((n) => {
+      const K = (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva;
+      return K.stages[0].find(`.${n}`).length;
+    }, name);
   // Tap space 3 at its on-screen position.
   const pos = await page.evaluate(() => {
-    const K = (window as unknown as { Konva: { stages: { findOne: (s: string) => { getClientRect: () => { x: number; y: number; width: number; height: number } } | undefined; container: () => HTMLElement }[] } }).Konva;
+    const K = (
+      window as unknown as {
+        Konva: {
+          stages: {
+            findOne: (
+              s: string,
+            ) => { getClientRect: () => { x: number; y: number; width: number; height: number } } | undefined;
+            container: () => HTMLElement;
+          }[];
+        };
+      }
+    ).Konva;
     const st = K.stages[0];
-    const g = (st as unknown as { find: (s: string) => { getClientRect: () => { x: number; y: number; width: number; height: number }; findOne: (s: string) => { text: () => string } | undefined }[] })
-      .find('.obj').find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === '3');
+    const g = (
+      st as unknown as {
+        find: (s: string) => {
+          getClientRect: () => { x: number; y: number; width: number; height: number };
+          findOne: (s: string) => { text: () => string } | undefined;
+        }[];
+      }
+    )
+      .find('.obj')
+      .find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === '3');
     const r = g!.getClientRect();
     const b = st.container().getBoundingClientRect();
     return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };

@@ -57,8 +57,14 @@ test.describe('sign-in email', () => {
   test('a failed send gives a plain message', async ({ page }) => {
     const sb = new MockSupabase(page);
     await sb.install();
-    await page.route('https://mock.supabase.co/auth/v1/otp**', (r) => r.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({ code: 500, error_code: 'unexpected_failure', msg: 'Error sending magic link email' }) }));
+    await page.route('https://mock.supabase.co/auth/v1/otp**', (r) =>
+      r.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ code: 500, error_code: 'unexpected_failure', msg: 'Error sending magic link email' }),
+      }),
+    );
     await page.goto('/');
     await page.getByTestId('signin-email').fill('manager@example.com');
     await page.getByTestId('signin-send').click();
