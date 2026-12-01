@@ -6,7 +6,7 @@ import { CommitInput } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { layerItems } from '../model/layerTree';
 import { ObjectList, type DropSpot } from './LayerTree';
-import { keepImage } from './imageStore';
+import { keepImage, MAX_IMAGE_BYTES } from './imageStore';
 import { currentFloor, useEditor } from './store';
 
 // Which layers and rows are open survives switching sidebar tabs.
@@ -26,7 +26,6 @@ function useOpenSet(memo: Set<string>) {
   return [open, update] as const;
 }
 
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 export function LayersPanel() {
   const floor = useEditor((s) => currentFloor(s))!;
@@ -282,8 +281,8 @@ function BackgroundSection() {
   );
 }
 
-/** Reads an image file and sets it as the current floor's background. */
-export function loadBackgroundFile(file: File | undefined) {
+/** Reads an image file and sets it as the current floor's background, then calls `done` (the view fits it). */
+export function loadBackgroundFile(file: File | undefined, done?: () => void) {
   const st = useEditor.getState;
   const bg = currentFloor(st())?.background;
   if (!file) return;
@@ -313,6 +312,7 @@ export function loadBackgroundFile(file: File | undefined) {
       const keep = bg ? { x: bg.x, y: bg.y, width: bg.width, height: (bg.width * height) / width, opacity: bg.opacity } : null;
       s.setBackground({ src: stored, fileName: file.name, ...(keep ?? { x: cx - width / 2, y: cy - height / 2, width, height, opacity: 0.6 }) });
       s.notify({ tone: 'success', message: bg ? 'Background image replaced.' : 'Background image added and locked so it won’t move by accident.' });
+      done?.();
     };
     img.onerror = () => st().notify({ tone: 'error', message: 'This image format isn’t supported. Try PNG or JPG.' });
     img.src = src;

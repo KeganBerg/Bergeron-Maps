@@ -2,6 +2,7 @@ import { BrandMark } from '../ui/Brand';
 import { useEffect, useState } from 'react';
 import type { SnapMode } from '../model/snapping';
 import { CommitInput, toNumber } from '../ui/fields';
+import { openHelp } from '../ui/Help';
 import { Icon, type IconName } from '../ui/icons';
 import { modLabel } from './useKeyboard';
 import { mapFileName, serializeMapFile } from '../storage/mapFile';
@@ -137,6 +138,7 @@ export function TopBar({ onSave, onHistory, onPreview, onHome, onPublish, publis
       </div>
 
       <div className="group">
+        <ToolButton icon="help" label="Help and support: videos for the editor, shortcuts, and how to reach us" onClick={() => openHelp('editor')} testId="help" />
         <ToolButton icon="history" label="Version history" onClick={onHistory} testId="history" />
         <button className="btn small" aria-haspopup="menu" aria-expanded={!!downloadMenu} data-testid="download-map"
           title="Download a backup file of the map, save the floor as a picture, or print it"
