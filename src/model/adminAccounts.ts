@@ -6,17 +6,47 @@
  */
 
 export interface AdminSite {
-  id: string; name: string; slug: string; address: string | null; maps: number; trashed?: number; published: number; public?: number;
+  id: string;
+  name: string;
+  slug: string;
+  address: string | null;
+  maps: number;
+  trashed?: number;
+  published: number;
+  public?: number;
 }
 export interface AdminPerson {
-  user_id?: string | null; email: string; role: 'owner' | 'manager' | 'employee'; facility_ids: string[] | null; pending: boolean; last_sign_in: string | null;
+  user_id?: string | null;
+  email: string;
+  role: 'owner' | 'manager' | 'employee';
+  facility_ids: string[] | null;
+  pending: boolean;
+  last_sign_in: string | null;
 }
-export interface AdminRequest { id: string; email: string; facility_id: string; note: string | null; created_at: string }
+export interface AdminRequest {
+  id: string;
+  email: string;
+  facility_id: string;
+  note: string | null;
+  created_at: string;
+}
 export interface AdminCompany {
-  id: string; name: string; created_at: string; max_sites?: number | null; sites: AdminSite[]; people: AdminPerson[]; requests?: AdminRequest[];
+  id: string;
+  name: string;
+  created_at: string;
+  max_sites?: number | null;
+  sites: AdminSite[];
+  people: AdminPerson[];
+  requests?: AdminRequest[];
 }
 export interface AdminMap {
-  id: string; name: string; company_id: string; facility_id: string; updated_at: string; deleted_at: string | null; revision: number;
+  id: string;
+  name: string;
+  company_id: string;
+  facility_id: string;
+  updated_at: string;
+  deleted_at: string | null;
+  revision: number;
   published_maps: { revision: number } | null;
 }
 
@@ -26,7 +56,12 @@ export type Hit =
   | { kind: 'person'; key: string; company: AdminCompany; person: AdminPerson }
   | { kind: 'map'; key: string; company: AdminCompany; site?: AdminSite; map: AdminMap };
 
-export const KIND_LABEL: Record<Hit['kind'], string> = { company: 'Company', site: 'Site', person: 'Person', map: 'Map' };
+export const KIND_LABEL: Record<Hit['kind'], string> = {
+  company: 'Company',
+  site: 'Site',
+  person: 'Person',
+  map: 'Map',
+};
 
 /** Everything matching the query (already lower case), across every company: names, link names, emails and map ids. */
 export function searchAccounts(q: string, companies: AdminCompany[], maps: AdminMap[]): Hit[] {
@@ -35,13 +70,21 @@ export function searchAccounts(q: string, companies: AdminCompany[], maps: Admin
   const byId = new Map(companies.map((c) => [c.id, c]));
   for (const c of companies) {
     if (has(c.name)) hits.push({ kind: 'company', key: `c${c.id}`, company: c });
-    for (const site of c.sites) if (has(site.name) || has(site.slug)) hits.push({ kind: 'site', key: `s${site.id}`, company: c, site });
-    for (const person of c.people) if (has(person.email)) hits.push({ kind: 'person', key: `p${c.id}${person.email}`, company: c, person });
+    for (const site of c.sites)
+      if (has(site.name) || has(site.slug)) hits.push({ kind: 'site', key: `s${site.id}`, company: c, site });
+    for (const person of c.people)
+      if (has(person.email)) hits.push({ kind: 'person', key: `p${c.id}${person.email}`, company: c, person });
   }
   for (const map of maps) {
     const company = byId.get(map.company_id);
     if (!company || !(has(map.name) || (q.length >= 6 && map.id.startsWith(q)))) continue;
-    hits.push({ kind: 'map', key: `m${map.id}`, company, site: company.sites.find((s) => s.id === map.facility_id), map });
+    hits.push({
+      kind: 'map',
+      key: `m${map.id}`,
+      company,
+      site: company.sites.find((s) => s.id === map.facility_id),
+      map,
+    });
   }
   return hits;
 }
@@ -54,8 +97,18 @@ export function mapState(m: AdminMap): string {
 
 /** "Site manager, Site Name": a person's role and the sites it covers. */
 export function accessText(p: AdminPerson, sites: AdminSite[]): string {
-  const role = p.role === 'owner' ? 'Account lead' : p.role === 'manager' ? (p.facility_ids === null ? 'Regional manager' : 'Site manager') : 'Employee';
-  const where = p.facility_ids === null ? 'all sites' : p.facility_ids.map((id) => sites.find((s) => s.id === id)?.name ?? 'a site').join(', ');
+  const role =
+    p.role === 'owner'
+      ? 'Account lead'
+      : p.role === 'manager'
+        ? p.facility_ids === null
+          ? 'Regional manager'
+          : 'Site manager'
+        : 'Employee';
+  const where =
+    p.facility_ids === null
+      ? 'all sites'
+      : p.facility_ids.map((id) => sites.find((s) => s.id === id)?.name ?? 'a site').join(', ');
   return `${role}, ${where}`;
 }
 
@@ -77,11 +130,15 @@ export type AdminTool = (typeof ADMIN_TOOLS)[number];
  * #/admin?tool=backups). `chosen` is false when the link names nothing that
  * exists: wide screens then show the first company, and phones show the list.
  */
-export type AdminPane = { kind: 'company'; company: AdminCompany; chosen: boolean } | { kind: 'tool'; tool: AdminTool; chosen: boolean } | null;
+export type AdminPane =
+  | { kind: 'company'; company: AdminCompany; chosen: boolean }
+  | { kind: 'tool'; tool: AdminTool; chosen: boolean }
+  | null;
 
 export function adminPane(companies: AdminCompany[], query: URLSearchParams): AdminPane {
   const tool = query.get('tool');
-  if (tool && (ADMIN_TOOLS as readonly string[]).includes(tool)) return { kind: 'tool', tool: tool as AdminTool, chosen: true };
+  if (tool && (ADMIN_TOOLS as readonly string[]).includes(tool))
+    return { kind: 'tool', tool: tool as AdminTool, chosen: true };
   const picked = companies.find((c) => c.id === query.get('company'));
   if (picked) return { kind: 'company', company: picked, chosen: true };
   if (companies.length) return { kind: 'company', company: companies[0], chosen: false };
@@ -95,7 +152,8 @@ export function companySummary(c: AdminCompany): string {
   return `${sites}, ${people}`;
 }
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** A search hit's name: the company, site, email or map it found. */
 export function hitTitle(h: Hit): string {
@@ -109,6 +167,7 @@ export function hitTitle(h: Hit): string {
 export function describeHit(h: Hit): string {
   if (h.kind === 'company') return companySummary(h.company);
   if (h.kind === 'site') return `${h.company.name}, ${h.site.maps} ${h.site.maps === 1 ? 'map' : 'maps'}`;
-  if (h.kind === 'person') return `${h.company.name}, ${accessText(h.person, h.company.sites)}${h.person.pending ? ' (hasn’t signed in yet)' : ''}`;
+  if (h.kind === 'person')
+    return `${h.company.name}, ${accessText(h.person, h.company.sites)}${h.person.pending ? ' (hasn’t signed in yet)' : ''}`;
   return `${h.company.name}, ${h.site?.name ?? 'a site'}, ${mapState(h.map)}, edited ${shortDate(h.map.updated_at)}`;
 }

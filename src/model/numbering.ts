@@ -10,7 +10,9 @@ export function formatIdentifier(spec: NumberingSpec, i: number): string {
   return `${spec.prefix}${sign}${body}${spec.suffix}`;
 }
 
-export function rowLabels(spec: Pick<RowSpec, 'start' | 'prefix' | 'suffix' | 'digits' | 'count' | 'reverse'>): string[] {
+export function rowLabels(
+  spec: Pick<RowSpec, 'start' | 'prefix' | 'suffix' | 'digits' | 'count' | 'reverse'>,
+): string[] {
   const labels = Array.from({ length: spec.count }, (_, i) => formatIdentifier(spec, i));
   return spec.reverse ? labels.reverse() : labels;
 }

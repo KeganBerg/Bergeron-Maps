@@ -8,7 +8,8 @@ import { editorState, realClick, realDrag, settle, toScreen, type ObjInfo, type 
  * the floor as a picture or PDF. All with a real mouse and keyboard.
  */
 
-const obj = async (page: Page, name: string) => (await editorState(page)).objects.find((o) => o.name === name) as ObjInfo;
+const obj = async (page: Page, name: string) =>
+  (await editorState(page)).objects.find((o) => o.name === name) as ObjInfo;
 const center = (page: Page, o: ObjInfo) => toScreen(page, o, { x: 0, y: 0 });
 const names = async (page: Page) => {
   const s = await editorState(page);
@@ -178,7 +179,8 @@ test.describe('pro editing', () => {
       ctx.drawImage(bmp, 0, 0);
       const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
       let ink = 0;
-      for (let i = 0; i < data.length; i += 4 * 97) if (Math.abs(data[i] - data[0]) + Math.abs(data[i + 1] - data[1]) + Math.abs(data[i + 2] - data[2]) > 30) ink++;
+      for (let i = 0; i < data.length; i += 4 * 97)
+        if (Math.abs(data[i] - data[0]) + Math.abs(data[i + 1] - data[1]) + Math.abs(data[i + 2] - data[2]) > 30) ink++;
       return { w: bmp.width, h: bmp.height, ink };
     });
     expect(Math.max(size.w, size.h)).toBeGreaterThanOrEqual(3000);
@@ -186,10 +188,7 @@ test.describe('pro editing', () => {
     // Print: a window opens with the floor in it (the print dialog itself is the browser's).
     const c = (await page.getByTestId('canvas').boundingBox())!;
     await rightClick(page, { x: c.x + 10, y: c.y + c.height - 10 });
-    const [popup] = await Promise.all([
-      page.waitForEvent('popup'),
-      page.getByTestId('menu-print').click(),
-    ]);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('menu-print').click()]);
     await popup.evaluate(() => (window.print = () => undefined));
     await expect(popup.getByTestId('print-image')).toBeVisible();
     await expect(popup.locator('h1')).toHaveText('Pro, Floor 1');
@@ -198,7 +197,9 @@ test.describe('pro editing', () => {
   test('type a number, a name or a label straight onto the map', async ({ page }) => {
     const c = await scene(page);
     // A real double-click: Konva's own double-click window back to its default.
-    await page.evaluate(() => ((window as unknown as { Konva: { dblClickWindow: number } }).Konva.dblClickWindow = 400));
+    await page.evaluate(
+      () => ((window as unknown as { Konva: { dblClickWindow: number } }).Konva.dblClickWindow = 400),
+    );
     const s3 = await obj(page, '3');
     const p3 = await center(page, s3);
     await page.mouse.click(p3.x, p3.y);

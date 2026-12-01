@@ -23,10 +23,16 @@ const touch = (cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', p
 /** Two fingers spread from `from` to `to` px either side of (cx, cy). */
 async function pinch(cdp: CDPSession, cx: number, cy: number, from: number, to: number) {
   await touch(cdp, 'touchStart', [[cx - from, cy]]);
-  await touch(cdp, 'touchStart', [[cx - from, cy], [cx + from, cy]]);
+  await touch(cdp, 'touchStart', [
+    [cx - from, cy],
+    [cx + from, cy],
+  ]);
   for (let i = 1; i <= 8; i++) {
     const d = from + ((to - from) * i) / 8;
-    await touch(cdp, 'touchMove', [[cx - d, cy], [cx + d, cy]]);
+    await touch(cdp, 'touchMove', [
+      [cx - d, cy],
+      [cx + d, cy],
+    ]);
   }
   await touch(cdp, 'touchEnd', []);
 }
@@ -34,7 +40,11 @@ async function pinch(cdp: CDPSession, cx: number, cy: number, from: number, to: 
 const editorState = (page: Page) =>
   page.evaluate(async () => {
     const s = (await import('/src/editor/store.ts')).useEditor.getState();
-    return { v: s.viewport, first: [s.doc!.floors[0].objects[0].x, s.doc!.floors[0].objects[0].y], selected: s.selection.length };
+    return {
+      v: s.viewport,
+      first: [s.doc!.floors[0].objects[0].x, s.doc!.floors[0].objects[0].y],
+      selected: s.selection.length,
+    };
   });
 
 test('phone editor: pinch zooms around the fingers and never drags the map objects', async ({ page, context }) => {
@@ -66,10 +76,11 @@ test('phone viewer: pinch zoom follows the fingers, then a drag pans', async ({ 
   await expect(page.getByTestId('viewer-facility')).toHaveText('Pinch Garage');
   const cdp = await context.newCDPSession(page);
   const box = (await page.locator('.viewer-canvas').boundingBox())!;
-  const stage = () => page.evaluate(() => {
-    const s = (window as unknown as { Konva: { stages: { x(): number; scaleX(): number }[] } }).Konva.stages[0];
-    return { x: s.x(), scale: s.scaleX() };
-  });
+  const stage = () =>
+    page.evaluate(() => {
+      const s = (window as unknown as { Konva: { stages: { x(): number; scaleX(): number }[] } }).Konva.stages[0];
+      return { x: s.x(), scale: s.scaleX() };
+    });
   const s0 = await stage();
   await pinch(cdp, box.x + box.width / 2, box.y + box.height / 2, 40, 80);
   await expect.poll(async () => (await stage()).scale).toBeCloseTo(s0.scale * 2, 2);

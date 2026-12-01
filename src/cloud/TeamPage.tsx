@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../home/HomePage';
 import { useRoute } from '../router';
-import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { ConfirmDialog } from '../ui/Dialog';
 import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/MoreMenu';
 import { Toast } from '../ui/Toast';
@@ -12,74 +12,55 @@ import { publicSiteLink } from './PublicSitePage';
 import { RenameForm } from './rename';
 import { canManageCompany, type Membership, type Role } from './session';
 
-interface Site { id: string; name: string; slug: string; address: string | null }
-interface ManagerRequest { id: string; email: string; facility_id: string; note: string | null; created_at: string }
-interface Member { user_id: string | null; email: string; role: Role; facility_ids: string[] | null; pending: boolean }
-
-/** What each kind of access means, in words a manager would use. */
-type Access = 'regional' | 'site-manager' | 'employee';
-const ACCESS_LABEL: Record<Access, string> = {
-  regional: 'Regional manager (all sites)',
-  'site-manager': 'Site manager',
-  employee: 'Employee (view only)',
-};
-
-/** Built from the current address, so links follow the app to any domain it's served from. */
-/** Asks the site's Worker to email someone just given access. True only when the email went out. */
-async function sendAccessEmail(company: string, email: string): Promise<boolean> {
-  try {
-    const { data } = await supabase!.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) return false;
-    const r = await fetch('/api/access', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ company, email }),
-    });
-    return r.ok && (await r.json().catch(() => ({})))?.success === true;
-  } catch {
-    return false;
-  }
-}
-
-export const siteLink = (slug: string) => `${window.location.origin}${window.location.pathname}#/${slug}`;
-const cleanSlug = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
-/** Link names the app itself uses (…/#/team, …/#/locations), so a site can't have them. Same list as the database. */
-const RESERVED_SLUGS = new Set(['edit', 'view', 'team', 'site', 'admin', 'login', 'locations']);
-
-/** Higher means more access: employee, site manager, regional manager or account lead. */
-const rank = (role: Role, ids: string[] | null) => (role === 'owner' ? 3 : role === 'employee' ? 0 : ids === null ? 2 : 1);
-
-/** A new grant for someone who already has access: what to send, and whether it takes anything away. */
-export function plannedAccess(existing: Pick<Member, 'role' | 'facility_ids'>, role: Role, scope: string[] | null) {
-  // Same kind of access at another site adds that site rather than swapping it.
-  const ids = existing.role === role && existing.facility_ids !== null && scope !== null ? [...new Set([...existing.facility_ids, ...scope])] : scope;
-  const lost = existing.facility_ids === null ? ids !== null : ids !== null && existing.facility_ids.some((id) => !ids.includes(id));
-  const same = existing.role === role && (ids === null ? existing.facility_ids === null : existing.facility_ids !== null && ids.length === existing.facility_ids.length && !lost);
-  return { ids, same, takesAway: lost || rank(role, ids) < rank(existing.role, existing.facility_ids) };
-}
-
-function describe(m: Member, sites: Site[]): string {
-  if (m.role === 'owner') return 'Account lead (all sites)';
-  // A site manager only sees their own sites; others the person has are counted, not named.
-  const known = (m.facility_ids ?? []).map((id) => sites.find((s) => s.id === id)?.name).filter((n): n is string => !!n);
-  const others = (m.facility_ids?.length ?? 0) - known.length;
-  const where = m.facility_ids === null ? 'all sites'
-    : [...known, ...(others ? [`${others} other ${others === 1 ? 'site' : 'sites'}`] : [])].join(', ');
-  if (m.role === 'manager' && m.facility_ids === null) return 'Regional manager (all sites)';
-  return `${m.role === 'manager' ? 'Site manager' : 'Employee'}, ${where}`;
-}
+import {
+  cleanSlug,
+  describe,
+  RESERVED_SLUGS,
+  sendAccessEmail,
+  type Access,
+  type ManagerRequest,
+  type Member,
+  plannedAccess,
+  siteLink,
+  type Site,
+} from './teamAccess';
+import {
+  GiveAccessForm,
+  ManagerRequests,
+  MoveMemberDialog,
+  RemoveMemberDialog,
+  ReplaceAccessDialog,
+} from './TeamPanels';
+export { siteLink } from './teamAccess';
 
 /** What the page last showed for a company, so coming back to it draws at once while it reloads. */
-interface TeamData { sites: Site[]; codes: Record<string, string>; members: Member[] | null; maxSites: number | null; requests: ManagerRequest[]; publicSites: Set<string> }
+interface TeamData {
+  sites: Site[];
+  codes: Record<string, string>;
+  members: Member[] | null;
+  maxSites: number | null;
+  requests: ManagerRequest[];
+  publicSites: Set<string>;
+}
 const lastSeen = new Map<string, TeamData>();
 
 /**
  * Sites and people for one company. Access is given by email to specific
  * sites; each site has a link for its managers and a code for employees.
  */
-export function TeamPage({ membership, email: myEmail = '', nav, account, onRequestsChanged, onRenamed }: {
-  membership: Membership; email?: string; nav: React.ReactNode; account: React.ReactNode; onRequestsChanged?: () => void;
+export function TeamPage({
+  membership,
+  email: myEmail = '',
+  nav,
+  account,
+  onRequestsChanged,
+  onRenamed,
+}: {
+  membership: Membership;
+  email?: string;
+  nav: React.ReactNode;
+  account: React.ReactNode;
+  onRequestsChanged?: () => void;
   /** The company was renamed: the header and account menu read the name from access, so reload it. */
   onRenamed?: () => void;
 }) {
@@ -120,17 +101,27 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
   const [newName, setNewName] = useState<{ id: string; name: string } | null>(null);
   const companyName = newName?.id === company ? newName.name : membership.companyName;
   const f = find.trim().toLowerCase();
-  const shownSites = f ? sites.filter((x) => x.name.toLowerCase().includes(f) || x.slug.includes(f) || codes[x.id]?.toLowerCase() === f) : sites;
+  const shownSites = f
+    ? sites.filter((x) => x.name.toLowerCase().includes(f) || x.slug.includes(f) || codes[x.id]?.toLowerCase() === f)
+    : sites;
 
   const saveLink = async () => {
     if (!editingLink) return;
     const slug = cleanSlug(editingLink.value);
     if (!slug) return setError('Use letters and numbers in the link name.');
-    if (RESERVED_SLUGS.has(slug)) return setError(`“${slug}” is used by the app itself. Try another, e.g. ${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}.`);
+    if (RESERVED_SLUGS.has(slug))
+      return setError(
+        `“${slug}” is used by the app itself. Try another, e.g. ${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}.`,
+      );
     const r = await supabase!.from('facilities').update({ slug }).eq('id', editingLink.id).select('slug');
     if (r.error) {
-      return setError(/duplicate key/i.test(r.error.message) ? `“${slug}” is already taken by another site. Try adding the city, e.g. ${slug}-miami.`
-        : /check constraint/i.test(r.error.message) ? `“${slug}” can’t be used as a link name. Try another.` : friendly(r.error));
+      return setError(
+        /duplicate key/i.test(r.error.message)
+          ? `“${slug}” is already taken by another site. Try adding the city, e.g. ${slug}-miami.`
+          : /check constraint/i.test(r.error.message)
+            ? `“${slug}” can’t be used as a link name. Try another.`
+            : friendly(r.error),
+      );
     }
     if (!r.data?.length) return setError('Only owners and regional managers can change site links.');
     setEditingLink(null);
@@ -146,23 +137,41 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
     const list = (s.data ?? []) as Site[];
     const mine = membership.siteIds === null ? list : list.filter((x) => membership.siteIds!.includes(x.id));
     const [codeList, pub, contract, pending, m] = await Promise.all([
-      Promise.all(mine.map(async (x) => {
-        const r = await db.rpc('get_join_code', { p_facility: x.id });
-        return [x.id, r.error ? null : r.data as string] as const;
-      })),
-      db.from('maps').select('facility_id, is_public, published_maps(map_id)').eq('company_id', company).eq('is_public', true).is('deleted_at', null),
+      Promise.all(
+        mine.map(async (x) => {
+          const r = await db.rpc('get_join_code', { p_facility: x.id });
+          return [x.id, r.error ? null : (r.data as string)] as const;
+        }),
+      ),
+      db
+        .from('maps')
+        .select('facility_id, is_public, published_maps(map_id)')
+        .eq('company_id', company)
+        .eq('is_public', true)
+        .is('deleted_at', null),
       full ? db.from('companies').select('max_sites').eq('id', company).maybeSingle() : null,
-      full ? db.from('manager_requests').select('id, email, facility_id, note, created_at').eq('company_id', company).eq('status', 'pending').order('created_at') : null,
+      full
+        ? db
+            .from('manager_requests')
+            .select('id, email, facility_id, note, created_at')
+            .eq('company_id', company)
+            .eq('status', 'pending')
+            .order('created_at')
+        : null,
       db.rpc('list_members', { p_company: company }),
     ]);
-    const pubRows = (pub.data ?? []) as unknown as { facility_id: string; is_public: boolean; published_maps: unknown }[];
+    const pubRows = (pub.data ?? []) as unknown as {
+      facility_id: string;
+      is_public: boolean;
+      published_maps: unknown;
+    }[];
     const next: TeamData = {
       sites: mine,
       codes: Object.fromEntries(codeList.filter((c): c is readonly [string, string] => c[1] !== null)),
       publicSites: new Set(pubRows.filter((r) => r.is_public && r.published_maps).map((r) => r.facility_id)),
       maxSites: (contract?.data as { max_sites: number | null } | null | undefined)?.max_sites ?? null,
       requests: (pending?.data ?? []) as ManagerRequest[],
-      members: m.error ? members : m.data as Member[],
+      members: m.error ? members : (m.data as Member[]),
     };
     setSites(next.sites);
     setSiteId((cur) => cur || mine[0]?.id || '');
@@ -174,10 +183,17 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
     else setMembers(next.members);
     lastSeen.set(seenKey, next);
   };
-  useEffect(() => { void load(); }, [company]);
+  useEffect(() => {
+    void load();
+  }, [company]);
 
   const grant = async (who: string, role: Role, ids: string[] | null, changed: boolean) => {
-    const r = await supabase!.rpc('add_member', { p_company: company, p_email: who, p_role: role, p_facility_ids: ids });
+    const r = await supabase!.rpc('add_member', {
+      p_company: company,
+      p_email: who,
+      p_role: role,
+      p_facility_ids: ids,
+    });
     if (r.error) return setError(friendly(r.error));
     const what = describe({ email: who, role, facility_ids: ids, user_id: null, pending: false }, sites);
     const msg = changed
@@ -191,11 +207,14 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
     const where = !site ? companyName : site.name;
     const href = !site ? `${window.location.origin}${window.location.pathname}` : siteLink(site.slug);
     const verb = role === 'employee' ? 'view the maps for' : ids === null ? 'manage every site in' : 'manage';
-    setInvite({ note: msg, text: `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${href} and sign in with ${who}. We’ll email you a sign-in link and code, so there’s no password to set.` });
+    setInvite({
+      note: msg,
+      text: `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${href} and sign in with ${who}. We’ll email you a sign-in link and code, so there’s no password to set.`,
+    });
     setEmail('');
     await load();
     // Email them too (worker/index.js, /api/access). If that isn't available, the copy button stays the way to tell them.
-    if (!changed && await sendAccessEmail(company, who)) {
+    if (!changed && (await sendAccessEmail(company, who))) {
       const sent = `${msg.replace(/ Send them the site link\.$/, '')} We’ve emailed them where to go and how to sign in.`;
       setNote(sent);
       setInvite((i) => (i ? { ...i, note: sent } : i));
@@ -214,7 +233,9 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
     if (!existing) return grant(who, role, scope, false);
     if (existing.role === 'owner') return setError(`${who} is an account lead and already has every site.`);
     if (!full && existing.facility_ids?.some((id) => !sites.some((x) => x.id === id)))
-      return setError(`${who} also has access at sites you don’t manage. Ask an owner or regional manager to change it.`);
+      return setError(
+        `${who} also has access at sites you don’t manage. Ask an owner or regional manager to change it.`,
+      );
     const plan = plannedAccess(existing, role, scope);
     if (plan.same) return setNote(`${who} already has that access: ${describe(existing, sites)}.`);
     if (plan.takesAway) return setReplacing({ member: existing, role, ids: plan.ids });
@@ -223,7 +244,8 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
 
   /** What a site manager's Remove takes away: everything, or only their own sites when the person works at others too. */
   const mySites = membership.siteIds;
-  const onlyMySites = (m: Member) => !!mySites && !!m.facility_ids && m.facility_ids.some((id) => !mySites.includes(id));
+  const onlyMySites = (m: Member) =>
+    !!mySites && !!m.facility_ids && m.facility_ids.some((id) => !mySites.includes(id));
   const canRemove = (m: Member) => {
     if (myEmail && m.email.toLowerCase() === myEmail.toLowerCase()) return false;
     if (m.role === 'owner') return membership.role === 'owner';
@@ -232,9 +254,10 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
   };
 
   const remove = async (m: Member) => {
-    const r = m.pending || !m.user_id
-      ? await supabase!.rpc('cancel_invitation', { p_company: company, p_email: m.email })
-      : await supabase!.rpc('remove_member', { p_company: company, p_user: m.user_id });
+    const r =
+      m.pending || !m.user_id
+        ? await supabase!.rpc('cancel_invitation', { p_company: company, p_email: m.email })
+        : await supabase!.rpc('remove_member', { p_company: company, p_user: m.user_id });
     setRemoving(null);
     if (r.error) return setError(friendly(r.error));
     await load();
@@ -246,7 +269,11 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
     const r = await supabase!.rpc('decide_manager_request', { p_request: q.id, p_approve: approve });
     if (r.error) return setError(friendly(r.error));
     const where = sites.find((x) => x.id === q.facility_id)?.name ?? 'the site';
-    setNote(approve ? `${q.email} is now the site manager of ${where}.` : `Request from ${q.email} denied. Their access didn’t change.`);
+    setNote(
+      approve
+        ? `${q.email} is now the site manager of ${where}.`
+        : `Request from ${q.email} denied. Their access didn’t change.`,
+    );
     onRequestsChanged?.();
     await load();
   };
@@ -279,7 +306,10 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
   };
 
   const copy = (text: string, what: string) => {
-    void navigator.clipboard?.writeText(text).then(() => setNote(`${what} copied.`), () => setNote(text));
+    void navigator.clipboard?.writeText(text).then(
+      () => setNote(`${what} copied.`),
+      () => setNote(text),
+    );
   };
 
   return (
@@ -288,32 +318,67 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
       <main className="home-main team" ref={motion}>
         <div className="page-head">
           {renamingCompany ? (
-            <RenameForm kind="company" id={company} current={companyName} onCancel={() => setRenamingCompany(false)}
-              onDone={(name) => { setRenamingCompany(false); setNewName({ id: company, name }); setNote(`The company is now called ${name}.`); onRenamed?.(); }} />
+            <RenameForm
+              kind="company"
+              id={company}
+              current={companyName}
+              onCancel={() => setRenamingCompany(false)}
+              onDone={(name) => {
+                setRenamingCompany(false);
+                setNewName({ id: company, name });
+                setNote(`The company is now called ${name}.`);
+                onRenamed?.();
+              }}
+            />
           ) : (
-            <h2>Sites and people <span className="page-sub">{companyName}</span>
-              {full && <button className="link rename-link" onClick={() => setRenamingCompany(true)} data-testid="rename-company">Rename</button>}
+            <h2>
+              Sites and people <span className="page-sub">{companyName}</span>
+              {full && (
+                <button
+                  className="link rename-link"
+                  onClick={() => setRenamingCompany(true)}
+                  data-testid="rename-company"
+                >
+                  Rename
+                </button>
+              )}
             </h2>
           )}
-          <input type="search" className="page-search" value={find} onChange={(e) => setFind(e.target.value)}
-            placeholder="Search sites, people or a join code" aria-label="Search sites and people" data-testid="team-search" />
+          <input
+            type="search"
+            className="page-search"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            placeholder="Search sites, people or a join code"
+            aria-label="Search sites and people"
+            data-testid="team-search"
+          />
         </div>
-        {error && <p className="error-text" role="alert">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         {/* After Give access the message to send stays in the page with its Copy button; other results are a passing notice. */}
         {note && invite?.note === note ? (
           <div className="ok-text invite-note" role="status">
             <span>{note}</span>
-            <button className="btn small" onClick={() => copy(invite.text, 'Invite message')} data-testid="copy-invite">Copy invite message</button>
+            <button className="btn small" onClick={() => copy(invite.text, 'Invite message')} data-testid="copy-invite">
+              Copy invite message
+            </button>
           </div>
-        ) : <Toast note={note} onClose={() => setNote(null)} />}
+        ) : (
+          <Toast note={note} onClose={() => setNote(null)} />
+        )}
 
         <div className="team-cols">
           <div className="team-col">
             <section className="panel-card">
               <h3>Sites</h3>
               <p className="muted small">
-                Send managers their site link. It only works for emails you’ve added below. Employees join a single site with its code and can only view
-                published maps. A site gets a public link (no sign-in) once one of its live maps is made public on the Maps page.
+                Send managers their site link. It only works for emails you’ve added below. Employees join a single site
+                with its code and can only view published maps. A site gets a public link (no sign-in) once one of its
+                live maps is made public on the Maps page.
               </p>
               <ul className="site-list" ref={listMotion}>
                 {f && shownSites.length === 0 && <li className="muted small">No site matches “{find.trim()}”.</li>}
@@ -321,20 +386,46 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
                   <li key={s.id} data-testid={`team-site-${s.name}`}>
                     <span className="site-name">
                       {renamingSite === s.id ? (
-                        <RenameForm kind="site" id={s.id} current={s.name} others={sites.filter((x) => x.id !== s.id).map((x) => x.name)}
+                        <RenameForm
+                          kind="site"
+                          id={s.id}
+                          current={s.name}
+                          others={sites.filter((x) => x.id !== s.id).map((x) => x.name)}
                           onCancel={() => setRenamingSite(null)}
-                          onDone={(name) => { setRenamingSite(null); setNote(`Site renamed to ${name}. Its link and join code stay the same.`); void load(); }} />
-                      ) : <strong>{s.name}</strong>}
+                          onDone={(name) => {
+                            setRenamingSite(null);
+                            setNote(`Site renamed to ${name}. Its link and join code stay the same.`);
+                            void load();
+                          }}
+                        />
+                      ) : (
+                        <strong>{s.name}</strong>
+                      )}
                       {s.address && <span className="muted small">{s.address}</span>}
                       {editingLink?.id === s.id ? (
-                        <form className="link-edit" onSubmit={(e) => { e.preventDefault(); void saveLink(); }}>
+                        <form
+                          className="link-edit"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void saveLink();
+                          }}
+                        >
                           <span className="muted small">…/#/</span>
-                          <input autoFocus value={editingLink.value} maxLength={50} aria-label="Link name" data-testid="slug-input"
-                            onChange={(e) => setEditingLink({ id: s.id, value: e.target.value })} />
+                          <input
+                            autoFocus
+                            value={editingLink.value}
+                            maxLength={50}
+                            aria-label="Link name"
+                            data-testid="slug-input"
+                            onChange={(e) => setEditingLink({ id: s.id, value: e.target.value })}
+                          />
                           <button className="btn small primary">Save</button>
-                          <button type="button" className="btn small" onClick={() => setEditingLink(null)}>Cancel</button>
+                          <button type="button" className="btn small" onClick={() => setEditingLink(null)}>
+                            Cancel
+                          </button>
                           <span className="muted small link-warning" data-testid="slug-warning">
-                            Printed QR signs and links already shared with the old name stop working. Print new signs after you change it.
+                            Printed QR signs and links already shared with the old name stop working. Print new signs
+                            after you change it.
                           </span>
                         </form>
                       ) : (
@@ -342,15 +433,45 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
                       )}
                     </span>
                     <span className="site-actions">
-                      {codes[s.id] && <span className="code-chip" title="Employee join code">{codes[s.id]}</span>}
-                      <button className="btn small" onClick={() => copy(siteLink(s.slug), 'Site link')}>Copy link</button>
-                      <MoreMenu label={`More for ${s.name}`} testId={`more-site-${s.name}`} items={[
-                        ...(publicSites.has(s.id) ? [{ label: 'Copy public link', onClick: () => copy(publicSiteLink(s.slug), 'Public link'),
-                          title: 'Opens this site’s public maps without signing in.', testId: `public-link-${s.name}` }] : []),
-                        ...(full && renamingSite !== s.id ? [{ label: 'Rename', onClick: () => setRenamingSite(s.id), testId: `rename-${s.name}` }] : []),
-                        ...(full && editingLink?.id !== s.id ? [{ label: 'Edit link', onClick: () => setEditingLink({ id: s.id, value: s.slug }), testId: `edit-link-${s.name}` }] : []),
-                        ...(codes[s.id] ? [{ label: 'New join code', onClick: () => setRotating(s), testId: `new-code-${s.name}` }] : []),
-                      ]} />
+                      {codes[s.id] && (
+                        <span className="code-chip" title="Employee join code">
+                          {codes[s.id]}
+                        </span>
+                      )}
+                      <button className="btn small" onClick={() => copy(siteLink(s.slug), 'Site link')}>
+                        Copy link
+                      </button>
+                      <MoreMenu
+                        label={`More for ${s.name}`}
+                        testId={`more-site-${s.name}`}
+                        items={[
+                          ...(publicSites.has(s.id)
+                            ? [
+                                {
+                                  label: 'Copy public link',
+                                  onClick: () => copy(publicSiteLink(s.slug), 'Public link'),
+                                  title: 'Opens this site’s public maps without signing in.',
+                                  testId: `public-link-${s.name}`,
+                                },
+                              ]
+                            : []),
+                          ...(full && renamingSite !== s.id
+                            ? [{ label: 'Rename', onClick: () => setRenamingSite(s.id), testId: `rename-${s.name}` }]
+                            : []),
+                          ...(full && editingLink?.id !== s.id
+                            ? [
+                                {
+                                  label: 'Edit link',
+                                  onClick: () => setEditingLink({ id: s.id, value: s.slug }),
+                                  testId: `edit-link-${s.name}`,
+                                },
+                              ]
+                            : []),
+                          ...(codes[s.id]
+                            ? [{ label: 'New join code', onClick: () => setRotating(s), testId: `new-code-${s.name}` }]
+                            : []),
+                        ]}
+                      />
                     </span>
                   </li>
                 ))}
@@ -362,109 +483,116 @@ export function TeamPage({ membership, email: myEmail = '', nav, account, onRequ
                 </p>
               )}
               {full && !atLimit && (
-                <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void addSite(); }}>
-                  <input value={newSite} onChange={(e) => setNewSite(e.target.value)} placeholder="Site Name" maxLength={120} />
-                  <button className="btn" disabled={!newSite.trim()}><Icon name="plus" size={14} /> Add site</button>
+                <form
+                  className="inline-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void addSite();
+                  }}
+                >
+                  <input
+                    value={newSite}
+                    onChange={(e) => setNewSite(e.target.value)}
+                    placeholder="Site Name"
+                    maxLength={120}
+                  />
+                  <button className="btn" disabled={!newSite.trim()}>
+                    <Icon name="plus" size={14} /> Add site
+                  </button>
                 </form>
               )}
             </section>
 
             {full && requests.length > 0 && (
-              <section className="panel-card requests" data-testid="manager-requests">
-                <h3>Manager requests</h3>
-                <p className="muted small">These people joined a site with its code and asked to manage it. Approve makes them site manager of that site only.</p>
-                <ul className="people" ref={requestMotion}>
-                  {requests.map((q) => (
-                    <li key={q.id} data-testid={`request-${q.email}`}>
-                      <span>
-                        <strong>{q.email}</strong>
-                        <span className="muted small">
-                          {sites.find((x) => x.id === q.facility_id)?.name ?? 'A site'}, asked {new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          {q.note ? `: “${q.note}”` : ''}
-                        </span>
-                      </span>
-                      <span className="site-actions">
-                        <button className="btn small primary" onClick={() => void decide(q, true)} data-testid={`approve-${q.email}`}>Approve</button>
-                        <button className="btn small" onClick={() => void decide(q, false)}>Deny</button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <ManagerRequests requests={requests} sites={sites} decide={decide} listRef={requestMotion} />
             )}
           </div>
           <div className="team-col">
-            <section className="panel-card">
-              <h3>Give someone access</h3>
-              <form className="add-person" ref={accessForm} onSubmit={(e) => { e.preventDefault(); void add(); }}>
-                <label className="stack">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" required /></label>
-                <label className="stack">Access
-                  <select value={access} onChange={(e) => setAccess(e.target.value as Access)}>
-                    {(Object.keys(ACCESS_LABEL) as Access[]).filter((a) => full || a !== 'regional').map((a) => <option key={a} value={a}>{ACCESS_LABEL[a]}</option>)}
-                  </select>
-                </label>
-                {access !== 'regional' && (
-                  <label className="stack">Site
-                    <select value={siteId} onChange={(e) => setSiteId(e.target.value)}>
-                      {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
-                  </label>
-                )}
-                <button className="btn primary" disabled={!email.trim() || (access !== 'regional' && !siteId)}>Give access</button>
-              </form>
-            </section>
+            <GiveAccessForm
+              email={email}
+              setEmail={setEmail}
+              access={access}
+              setAccess={setAccess}
+              siteId={siteId}
+              setSiteId={setSiteId}
+              sites={sites}
+              full={full}
+              onAdd={() => void add()}
+              formRef={accessForm}
+            />
           </div>
         </div>
 
         <section className="panel-card" ref={peopleCard}>
           <h3>People</h3>
-          <PeopleTable people={members} sites={sites} find={f} actions={(m) => [
-            ...(full && m.role !== 'owner' && m.facility_ids !== null && sites.length > 1
-              ? [{ label: 'Move to another site', testId: `move-${m.email}`,
-                onClick: () => setMoving({ member: m, from: m.facility_ids![0], to: sites.find((x) => !m.facility_ids!.includes(x.id))?.id ?? '' }) }]
-              : []),
-            ...(canRemove(m) ? [{ label: onlyMySites(m) ? 'Remove from my sites' : 'Remove access', danger: true, testId: `remove-${m.email}`, onClick: () => setRemoving(m) }] : []),
-          ]} />
+          <PeopleTable
+            people={members}
+            sites={sites}
+            find={f}
+            actions={(m) => [
+              ...(full && m.role !== 'owner' && m.facility_ids !== null && sites.length > 1
+                ? [
+                    {
+                      label: 'Move to another site',
+                      testId: `move-${m.email}`,
+                      onClick: () =>
+                        setMoving({
+                          member: m,
+                          from: m.facility_ids![0],
+                          to: sites.find((x) => !m.facility_ids!.includes(x.id))?.id ?? '',
+                        }),
+                    },
+                  ]
+                : []),
+              ...(canRemove(m)
+                ? [
+                    {
+                      label: onlyMySites(m) ? 'Remove from my sites' : 'Remove access',
+                      danger: true,
+                      testId: `remove-${m.email}`,
+                      onClick: () => setRemoving(m),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </section>
       </main>
       {removing && (
-        <ConfirmDialog title={`Remove ${removing.email}?`} confirmLabel="Remove access" danger onCancel={() => setRemoving(null)} onConfirm={() => void remove(removing)}
-          message={onlyMySites(removing)
-            ? <p>They lose access to {removing.facility_ids!.filter((id) => mySites!.includes(id)).map((id) => sites.find((x) => x.id === id)?.name ?? 'your site').join(', ')} right away. They keep their other sites.</p>
-            : <p>They lose access right away and are signed out on every device. Maps, site codes and links stay with the site.</p>} />
+        <RemoveMemberDialog
+          member={removing}
+          losesOnly={
+            onlyMySites(removing)
+              ? removing
+                  .facility_ids!.filter((id) => mySites!.includes(id))
+                  .map((id) => sites.find((x) => x.id === id)?.name ?? 'your site')
+              : null
+          }
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => void remove(removing)}
+        />
       )}
-      {moving && (
-        <Dialog title={`Move ${moving.member.email}`} onClose={() => setMoving(null)}
-          footer={<>
-            <button className="btn" onClick={() => setMoving(null)}>Cancel</button>
-            <button className="btn primary" disabled={!moving.to || moving.to === moving.from} onClick={() => void move()} data-testid="move-confirm">Move</button>
-          </>}>
-          <p>They keep the same role. Maps stay with each site.</p>
-          {moving.member.facility_ids!.length > 1 && (
-            <label className="stack">From
-              <select value={moving.from} onChange={(e) => setMoving({ ...moving, from: e.target.value })}>
-                {moving.member.facility_ids!.map((id) => <option key={id} value={id}>{sites.find((x) => x.id === id)?.name ?? 'A site'}</option>)}
-              </select>
-            </label>
-          )}
-          <label className="stack">To
-            <select value={moving.to} onChange={(e) => setMoving({ ...moving, to: e.target.value })} data-testid="move-to">
-              {sites.filter((x) => !moving.member.facility_ids!.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
-          </label>
-        </Dialog>
-      )}
+      {moving && <MoveMemberDialog moving={moving} setMoving={setMoving} sites={sites} onMove={() => void move()} />}
       {replacing && (
-        <ConfirmDialog title={`Change ${replacing.member.email}’s access?`} confirmLabel="Change access" onCancel={() => setReplacing(null)}
-          onConfirm={() => { const x = replacing; setReplacing(null); void grant(x.member.email, x.role, x.ids, true); }}
-          message={<>
-            <p>They’re {describe(replacing.member, sites)} now. Each person has one kind of access in a company, so this replaces it with{' '}
-              <strong>{describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}</strong>.</p>
-          </>} />
+        <ReplaceAccessDialog
+          replacing={replacing}
+          sites={sites}
+          onCancel={() => setReplacing(null)}
+          onConfirm={() => {
+            const x = replacing;
+            setReplacing(null);
+            void grant(x.member.email, x.role, x.ids, true);
+          }}
+        />
       )}
       {rotating && (
-        <ConfirmDialog title={`New code for ${rotating.name}?`} confirmLabel="Make new code" onCancel={() => setRotating(null)} onConfirm={() => void rotate(rotating)}
-          message={<p>The old code stops working. People who already joined keep their access.</p>} />
+        <ConfirmDialog
+          title={`New code for ${rotating.name}?`}
+          confirmLabel="Make new code"
+          onCancel={() => setRotating(null)}
+          onConfirm={() => void rotate(rotating)}
+          message={<p>The old code stops working. People who already joined keep their access.</p>}
+        />
       )}
     </div>
   );

@@ -31,7 +31,11 @@ describe('symbols', () => {
 
   it('ignores unsafe symbol data from a map file', () => {
     const zone = ASSET_BY_KEY['custom-zone'];
-    const svg = renderAssetSvg(zone, { width: 220, height: 130, symbol: { name: 'x', path: '"/><image href="http://x"/>' } });
+    const svg = renderAssetSvg(zone, {
+      width: 220,
+      height: 130,
+      symbol: { name: 'x', path: '"/><image href="http://x"/>' },
+    });
     expect(svg).not.toContain('http://x');
   });
 });

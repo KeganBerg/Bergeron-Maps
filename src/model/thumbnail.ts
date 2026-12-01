@@ -7,10 +7,21 @@ import type { MapDocument, MapObject } from './types';
  * as the layout of the lot at a glance rather than a full rendering.
  */
 /** A shape's centre (x, y), size and turn in degrees, as the map stores it. */
-export interface ThumbShape { x: number; y: number; width: number; height: number; rotation: number; fill: string; opacity: number;
+export interface ThumbShape {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  fill: string;
+  opacity: number;
   /** Parking spaces get a thin edge, so a row of white spaces still reads as a row. */
-  outline?: boolean }
-export interface Thumbnail { viewBox: [number, number, number, number]; shapes: ThumbShape[] }
+  outline?: boolean;
+}
+export interface Thumbnail {
+  viewBox: [number, number, number, number];
+  shapes: ThumbShape[];
+}
 
 /** Most cards show a few hundred spaces at most; past this the picture looks the same and costs more to draw. */
 const MAX_SHAPES = 1500;
@@ -31,7 +42,10 @@ export function mapThumbnail(doc: MapDocument): Thumbnail | null {
   const floor = doc.floors.find((f) => !f.interiorOf) ?? doc.floors[0];
   if (!floor) return null;
   const shapes: ThumbShape[] = [];
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
   for (const o of floor.objects) {
     if (shapes.length >= MAX_SHAPES) break;
     const p = paint(o);

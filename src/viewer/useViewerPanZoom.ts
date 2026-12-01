@@ -11,7 +11,12 @@ type View = { x: number; y: number; scale: number };
  * trackpad, and keeping Konva's tap-detection map up to date without slowing
  * the drawing down. Returns the ref callback for the map's Konva layer.
  */
-export function useViewerPanZoom({ boxRef, viewRef, setView, doc }: {
+export function useViewerPanZoom({
+  boxRef,
+  viewRef,
+  setView,
+  doc,
+}: {
   boxRef: React.RefObject<HTMLDivElement>;
   /** The view right now (state lags a render behind during a gesture). */
   viewRef: React.MutableRefObject<View>;
@@ -26,7 +31,14 @@ export function useViewerPanZoom({ boxRef, viewRef, setView, doc }: {
   // brought up to date a moment later when the phone is idle, or at once when a
   // finger or mouse comes down (before Konva looks up what it is on). While the
   // map is dragged or pinched it waits until the gesture ends.
-  const hit = useRef<{ layer: Konva.Layer | null; paused: boolean; stale: boolean; timer: number; idle: number; draw?: () => void }>({ layer: null, paused: false, stale: false, timer: 0, idle: 0 });
+  const hit = useRef<{
+    layer: Konva.Layer | null;
+    paused: boolean;
+    stale: boolean;
+    timer: number;
+    idle: number;
+    draw?: () => void;
+  }>({ layer: null, paused: false, stale: false, timer: 0, idle: 0 });
   const mapLayer = useCallback((layer: Konva.Layer | null) => {
     const h = hit.current;
     if (h.layer && h.layer !== layer) delete (h.layer as Partial<Konva.Layer>).drawHit;
@@ -59,7 +71,9 @@ export function useViewerPanZoom({ boxRef, viewRef, setView, doc }: {
     cancelIdle(h.idle);
     h.idle = whenIdle(flushHits);
   };
-  const pauseHits = () => { hit.current.paused = true; };
+  const pauseHits = () => {
+    hit.current.paused = true;
+  };
   const resumeHits = () => {
     window.clearTimeout(hit.current.timer);
     hit.current.paused = false;

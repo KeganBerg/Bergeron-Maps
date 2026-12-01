@@ -17,14 +17,34 @@ const layerOf = (f: Floor, role: string) => f.layers.find((l) => l.role === role
 function put(f: Floor, key: string, x: number, y: number, o: Partial<AssetObject> = {}) {
   const def = ASSET_BY_KEY[key];
   if (!def) throw new Error('No asset ' + key);
-  const a: AssetObject = { id: newId('as'), kind: 'asset', assetKey: key, layerId: layerOf(f, def.layer), x, y, width: def.width, height: def.height, rotation: 0, name: def.name, ...o };
+  const a: AssetObject = {
+    id: newId('as'),
+    kind: 'asset',
+    assetKey: key,
+    layerId: layerOf(f, def.layer),
+    x,
+    y,
+    width: def.width,
+    height: def.height,
+    rotation: 0,
+    name: def.name,
+    ...o,
+  };
   f.objects.push(a);
   return a;
 }
 /** Box placed by its top-left corner. */
-const box = (f: Floor, key: string, x: number, y: number, w: number, h: number, o: Partial<AssetObject> = {}) => put(f, key, x + w / 2, y + h / 2, { width: w, height: h, ...o });
+const box = (f: Floor, key: string, x: number, y: number, w: number, h: number, o: Partial<AssetObject> = {}) =>
+  put(f, key, x + w / 2, y + h / 2, { width: w, height: h, ...o });
 
-function row(f: Floor, prefix: string, count: number, x: number, y: number, o: { rotation?: number; angle?: number } = {}) {
+function row(
+  f: Floor,
+  prefix: string,
+  count: number,
+  x: number,
+  y: number,
+  o: { rotation?: number; angle?: number } = {},
+) {
   const spec: RowSpec = { ...DEFAULT_ROW, id: newId('row'), count, prefix, angle: o.angle };
   f.rows[spec.id] = spec;
   const sp = buildRowSpaces(spec, { x, y, rotation: o.rotation ?? 0 }, layerOf(f, 'spaces'));
@@ -42,10 +62,12 @@ function doc(name: string): MapDocument {
 export function lot(): MapDocument {
   const d = doc('Join test: surface lot');
   const f = d.floors[0];
-  const W = 45, D = 90, L = 120;
+  const W = 45,
+    D = 90,
+    L = 120;
   // Frontage road along the top with a two-way drive entering the lot.
   box(f, 'straight-road', -300, -260, 1700, L);
-  box(f, 'two-way-lane', 60, -140, L, 140, { rotation: 0, width: 140, height: L, x: 120, y: -70, }).rotation = 90;
+  box(f, 'two-way-lane', 60, -140, L, 140, { rotation: 0, width: 140, height: L, x: 120, y: -70 }).rotation = 90;
   box(f, 'crosswalk', 60, -40, L, 40, { width: 120, height: 40, x: 120, y: -40 + 20 });
   // Drive lane along the lot, rows facing it on both sides.
   box(f, 'road', 60, 0, 1100, L);
@@ -60,7 +82,13 @@ export function lot(): MapDocument {
   box(f, 'road', 60, L + 2 * D + 30, 1100, L);
   put(f, 'turnaround', 1160 + 120, L + 2 * D + 30 + L / 2);
   // Lot drive down the left joining both lanes.
-  box(f, 'road', 60, 0, L, 2 * D + 30 + 2 * L, { x: 120, y: (2 * D + 30 + 2 * L) / 2, width: 2 * D + 30 + 2 * L, height: L, rotation: 90 });
+  box(f, 'road', 60, 0, L, 2 * D + 30 + 2 * L, {
+    x: 120,
+    y: (2 * D + 30 + 2 * L) / 2,
+    width: 2 * D + 30 + 2 * L,
+    height: L,
+    rotation: 90,
+  });
   // Grass area beside the lot drive, merged with a divider; trees on it.
   box(f, 'grass-area', -180, 0, 240, 300);
   box(f, 'grass-divider', -180, 300, 240, 30);
@@ -85,7 +113,9 @@ export function lot(): MapDocument {
 export function garage(): MapDocument {
   const d = doc('Join test: garage');
   const f = d.floors[0];
-  const W = 45, D = 90, L = 120;
+  const W = 45,
+    D = 90,
+    L = 120;
   box(f, 'wall', -20, -20, 1300, 10);
   box(f, 'wall', -20, 600, 1300, 10);
   row(f, 'A', 20, 100 + W / 2, -10 + D / 2);
@@ -131,7 +161,8 @@ export function roads(): MapDocument {
 }
 
 /** The quick lot builder's two-level garage (ramp meeting the first drive lane). */
-export const quick = () => createQuickLot('Join test: quick lot', { floors: 2, rows: 4, spacesPerRow: 10, accessible: 2 });
+export const quick = () =>
+  createQuickLot('Join test: quick lot', { floors: 2, rows: 4, spacesPerRow: 10, accessible: 2 });
 
 /**
  * Pieces placed by eye over a photo: a slightly tilted road running into a
@@ -145,9 +176,11 @@ export function bend(): MapDocument {
   const tilt = 5;
   const a = (tilt * Math.PI) / 180;
   // Tilted road; its right end's top corner.
-  const cx = 300, cy = 100;
+  const cx = 300,
+    cy = 100;
   put(f, 'straight-road', cx, cy, { width: 600, height: L, rotation: tilt });
-  const tx = cx + 300 * Math.cos(a) + 60 * Math.sin(a), ty = cy + 300 * Math.sin(a) - 60 * Math.cos(a);
+  const tx = cx + 300 * Math.cos(a) + 60 * Math.sin(a),
+    ty = cy + 300 * Math.sin(a) - 60 * Math.cos(a);
   // Curved road placed level (not turned with the road) and 3 px off.
   put(f, 'curved-road', tx + 200 + 3, ty + 200 + 4, { width: 400, height: 400, band: L });
   // A level road below ending against the curve's side.

@@ -12,7 +12,18 @@ function garage() {
   f1.objects.push(...buildRowSpaces(a, { x: 0, y: 0, rotation: 0 }, f1.layers[2].id));
   const b = { ...DEFAULT_ROW, id: 'r2', prefix: 'C', count: 5 };
   f2.objects.push(...buildRowSpaces(b, { x: 0, y: 0, rotation: 0 }, f2.layers[2].id));
-  f2.objects.push({ id: 'st', kind: 'asset', assetKey: 'stairs', name: 'Stairway 17', layerId: f2.layers[3].id, x: 0, y: 0, width: 10, height: 10, rotation: 0 });
+  f2.objects.push({
+    id: 'st',
+    kind: 'asset',
+    assetKey: 'stairs',
+    name: 'Stairway 17',
+    layerId: f2.layers[3].id,
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+    rotation: 0,
+  });
   return doc;
 }
 
@@ -38,9 +49,20 @@ describe('map search', () => {
   it('distinguishes the same identifier on different floors', () => {
     const doc = garage();
     const f2 = doc.floors[1];
-    f2.objects.push(...buildRowSpaces({ ...DEFAULT_ROW, id: 'r3', prefix: 'B', start: 16, count: 1 }, { x: 0, y: 0, rotation: 0 }, f2.layers[2].id));
+    f2.objects.push(
+      ...buildRowSpaces(
+        { ...DEFAULT_ROW, id: 'r3', prefix: 'B', start: 16, count: 1 },
+        { x: 0, y: 0, rotation: 0 },
+        f2.layers[2].id,
+      ),
+    );
     const hits = searchMap(doc, 'B16');
-    expect(hits.filter((h) => h.exact).map((h) => h.floorName).sort()).toEqual(['Floor 1', 'Level 2']);
+    expect(
+      hits
+        .filter((h) => h.exact)
+        .map((h) => h.floorName)
+        .sort(),
+    ).toEqual(['Floor 1', 'Level 2']);
   });
 
   it('finds spaces by their number alone, after any prefix', () => {
@@ -48,7 +70,13 @@ describe('map search', () => {
     expect(titles).toEqual(['Space B3', 'Space C3']);
     expect(searchMap(garage(), '16').map((h) => h.title)).toEqual(['Space B16']);
     const doc = garage();
-    doc.floors[1].objects.push(...buildRowSpaces({ ...DEFAULT_ROW, id: 'r4', prefix: 'F2 ', start: 12, count: 1 }, { x: 0, y: 0, rotation: 0 }, doc.floors[1].layers[2].id));
+    doc.floors[1].objects.push(
+      ...buildRowSpaces(
+        { ...DEFAULT_ROW, id: 'r4', prefix: 'F2 ', start: 12, count: 1 },
+        { x: 0, y: 0, rotation: 0 },
+        doc.floors[1].layers[2].id,
+      ),
+    );
     expect(searchMap(doc, '12').map((h) => h.title)).toEqual(['Space B12', 'Space F2 12']);
   });
 
@@ -72,7 +100,19 @@ describe('per-floor space numbers', () => {
     const doc = createMap('Garage');
     const f6 = createFloor('F6');
     doc.floors.push(f6);
-    const sp = (label: string, layerId: string) => ({ id: label, kind: 'space' as const, label, layerId, x: 0, y: 0, width: 9, height: 18, rotation: 0, labelPlacement: 'center' as const, fill: '#fff' });
+    const sp = (label: string, layerId: string) => ({
+      id: label,
+      kind: 'space' as const,
+      label,
+      layerId,
+      x: 0,
+      y: 0,
+      width: 9,
+      height: 18,
+      rotation: 0,
+      labelPlacement: 'center' as const,
+      fill: '#fff',
+    });
     doc.floors[0].objects.push(sp('F1 37', doc.floors[0].layers[2].id), sp('F1 370', doc.floors[0].layers[2].id));
     f6.objects.push(sp('F6 37', f6.layers[2].id));
     const hits = searchMap(doc, '37');
@@ -84,7 +124,19 @@ describe('per-floor space numbers', () => {
   it('finds quick-lot space "1B1" when the employee types B1', () => {
     const doc = createMap('Lot');
     const l = doc.floors[0].layers[2].id;
-    const sp = (label: string) => ({ id: label, kind: 'space' as const, label, layerId: l, x: 0, y: 0, width: 9, height: 18, rotation: 0, labelPlacement: 'center' as const, fill: '#fff' });
+    const sp = (label: string) => ({
+      id: label,
+      kind: 'space' as const,
+      label,
+      layerId: l,
+      x: 0,
+      y: 0,
+      width: 9,
+      height: 18,
+      rotation: 0,
+      labelPlacement: 'center' as const,
+      fill: '#fff',
+    });
     doc.floors[0].objects.push(sp('1B1'), sp('1B10'), sp('2B1'));
     expect(searchMap(doc, 'B1').map((h) => h.title)).toEqual(['Space 1B1', 'Space 2B1']);
     expect(searchMap(doc, '1').map((h) => h.title)[0]).toBe('Space 1B1');

@@ -5,8 +5,18 @@ import { createMap } from '../model/factory';
 import type { AssetObject, MapDocument } from '../model/types';
 import { backupImages, restoreImages, type BackupCompany, type BackupMap } from './backup';
 import {
-  dataUrlToBlob, imageSources, inlineImages, isInlineImage, moveInlineImages, rehomeImages, resetImageCache, runPictureMoveOnce,
-  storedImagePath, storeImage, storeImages, swapKnownImages,
+  dataUrlToBlob,
+  imageSources,
+  inlineImages,
+  isInlineImage,
+  moveInlineImages,
+  rehomeImages,
+  resetImageCache,
+  runPictureMoveOnce,
+  storedImagePath,
+  storeImage,
+  storeImages,
+  swapKnownImages,
 } from './mapImages';
 import { sameMapContent } from '../storage/unsavedBackup';
 
@@ -17,7 +27,8 @@ const JPG = 'data:image/jpeg;base64,' + btoa('jpg bytes '.repeat(50));
 const SVG = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
 const sha = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 const BASE = 'https://abcd.supabase.co/storage/v1/';
-const stored = (company: string, src: string, ext: string) => `${BASE}object/public/map-images/${company}/${sha(src)}.${ext}`;
+const stored = (company: string, src: string, ext: string) =>
+  `${BASE}object/public/map-images/${company}/${sha(src)}.${ext}`;
 
 function fakeDb(opts: { missing?: boolean; rpc?: Db['rpc'] } = {}) {
   const files = new Map<string, Blob>();
@@ -37,9 +48,21 @@ function mapWith(bg: string | undefined, ...images: string[]): MapDocument {
   const doc = createMap('Garage');
   const f = doc.floors[0];
   if (bg) f.background = { layerId: f.layers[0].id, src: bg, x: 0, y: 0, width: 100, height: 80, opacity: 0.6 };
-  f.objects = images.map((src, i) => ({
-    id: `img${i}`, kind: 'asset', assetKey: 'import-image', imageSrc: src, layerId: f.layers[0].id, x: 0, y: 0, width: 10, height: 10, rotation: 0,
-  }) as AssetObject);
+  f.objects = images.map(
+    (src, i) =>
+      ({
+        id: `img${i}`,
+        kind: 'asset',
+        assetKey: 'import-image',
+        imageSrc: src,
+        layerId: f.layers[0].id,
+        x: 0,
+        y: 0,
+        width: 10,
+        height: 10,
+        rotation: 0,
+      }) as AssetObject,
+  );
   return doc;
 }
 const srcOf = (doc: MapDocument, i: number) => (doc.floors[0].objects[i] as AssetObject).imageSrc;
@@ -47,11 +70,12 @@ const srcOf = (doc: MapDocument, i: number) => (doc.floors[0].objects[i] as Asse
 beforeEach(() => resetImageCache());
 
 /** jsdom's Blob has no text(). */
-const text = (b: Blob) => new Promise<string>((res) => {
-  const r = new FileReader();
-  r.onload = () => res(String(r.result));
-  r.readAsText(b);
-});
+const text = (b: Blob) =>
+  new Promise<string>((res) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.readAsText(b);
+  });
 
 describe('map pictures', () => {
   it('knows which sources are pictures inside the map and which are stored files', () => {
@@ -59,7 +83,9 @@ describe('map pictures', () => {
     expect(isInlineImage(SVG)).toBe(false);
     expect(storedImagePath(stored(CO, PNG, 'png'))).toBe(`${CO}/${sha(PNG)}.png`);
     expect(storedImagePath('https://example.com/x.png')).toBeNull();
-    expect(storedImagePath(`http://abcd.supabase.co/storage/v1/object/public/map-images/${CO}/${sha(PNG)}.png`)).toBeNull();
+    expect(
+      storedImagePath(`http://abcd.supabase.co/storage/v1/object/public/map-images/${CO}/${sha(PNG)}.png`),
+    ).toBeNull();
     expect(imageSources(mapWith(PNG, JPG, JPG, SVG))).toEqual([PNG, JPG, SVG]);
     expect(imageSources({ nothing: true })).toEqual([]);
   });
@@ -108,7 +134,10 @@ describe('map pictures', () => {
   it('copies a picture from another company’s folder into this one', async () => {
     const { db, files } = fakeDb();
     const foreign = stored(OTHER, PNG, 'png');
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, blob: async () => dataUrlToBlob(PNG) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, blob: async () => dataUrlToBlob(PNG) })),
+    );
     try {
       const out = await storeImages(db, CO, mapWith(foreign));
       expect(out.floors[0].background!.src).toBe(stored(CO, PNG, 'png'));
@@ -145,18 +174,38 @@ describe('map pictures', () => {
     const rpc = vi.fn(async (fn: string, args?: Record<string, unknown>) => {
       calls.push([fn, args]);
       if (fn === 'admin_map_copies') {
-        return { data: args!.p_map === 'm1'
-          ? [{ kind: 'published', id: 'p1' }, { kind: 'version', id: 'v1' }, { kind: 'version', id: 'v2' }]
-          : [{ kind: 'version', id: 'v3' }], error: null };
+        return {
+          data:
+            args!.p_map === 'm1'
+              ? [
+                  { kind: 'published', id: 'p1' },
+                  { kind: 'version', id: 'v1' },
+                  { kind: 'version', id: 'v2' },
+                ]
+              : [{ kind: 'version', id: 'v3' }],
+          error: null,
+        };
       }
       const id = args!.p_id as string;
-      if (fn === 'admin_copy_inline_image') return { data: holds[id].find((s) => sha(s) === args!.p_hash) ?? null, error: null };
+      if (fn === 'admin_copy_inline_image')
+        return { data: holds[id].find((s) => sha(s) === args!.p_hash) ?? null, error: null };
       const known = args!.p_hashes as string[];
       holds[id] = holds[id].filter((s) => !known.includes(sha(s)));
       return { data: holds[id].map(sha), error: null };
     });
-    const from = () => ({ select: () => ({ order: () => ({ range: async () => ({
-      data: [{ id: 'm1', company_id: CO, name: 'Garage' }, { id: 'm2', company_id: CO, name: 'Lot' }], error: null }) }) }) });
+    const from = () => ({
+      select: () => ({
+        order: () => ({
+          range: async () => ({
+            data: [
+              { id: 'm1', company_id: CO, name: 'Garage' },
+              { id: 'm2', company_id: CO, name: 'Lot' },
+            ],
+            error: null,
+          }),
+        }),
+      }),
+    });
     const { db, files } = fakeDb({ rpc: rpc as unknown as Db['rpc'] });
     (db as unknown as { from: unknown }).from = from;
     expect(await moveInlineImages(db)).toEqual({ pictures: 2, copies: 2 });
@@ -169,15 +218,25 @@ describe('map pictures', () => {
   });
 
   it('explains when the database step hasn’t been run', async () => {
-    const rpc = async () => ({ data: null, error: { message: 'Could not find the function public.admin_map_copies(p_map) in the schema cache' } });
+    const rpc = async () => ({
+      data: null,
+      error: { message: 'Could not find the function public.admin_map_copies(p_map) in the schema cache' },
+    });
     const { db } = fakeDb({ rpc: rpc as unknown as Db['rpc'] });
-    (db as unknown as { from: unknown }).from = () => ({ select: () => ({ order: () => ({ range: async () => ({ data: [{ id: 'm1', company_id: CO, name: 'G' }], error: null }) }) }) });
+    (db as unknown as { from: unknown }).from = () => ({
+      select: () => ({
+        order: () => ({ range: async () => ({ data: [{ id: 'm1', company_id: CO, name: 'G' }], error: null }) }),
+      }),
+    });
     await expect(moveInlineImages(db)).rejects.toThrow(/step 20 SQL/);
   });
 
   it('runs the move on its own once per browser, and again after a run that stopped', async () => {
     const values = new Map<string, string>();
-    const store = { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => void values.set(k, v) };
+    const store = {
+      getItem: (k: string) => values.get(k) ?? null,
+      setItem: (k: string, v: string) => void values.set(k, v),
+    };
     let fail = true;
     const range = vi.fn(async () => (fail ? { data: null, error: { message: 'offline' } } : { data: [], error: null }));
     const { db } = fakeDb();
@@ -198,7 +257,10 @@ describe('backups keep map pictures', () => {
   it('downloads each stored picture once and puts them back on restore', async () => {
     const url = stored(CO, PNG, 'png');
     const m = {
-      id: 'm1', draft: mapWith(url), published: { doc: mapWith(url) }, versions: [{ doc: mapWith(PNG) }, { doc: mapWith(url, url) }],
+      id: 'm1',
+      draft: mapWith(url),
+      published: { doc: mapWith(url) },
+      versions: [{ doc: mapWith(PNG) }, { doc: mapWith(url, url) }],
     } as unknown as BackupMap;
     const load = vi.fn(async () => PNG);
     const images = await backupImages([m], undefined, load);

@@ -10,7 +10,12 @@ import { floorBounds } from '../render/viewport';
  * and a map cut off at the edge. Drawn as the print starts, into the element
  * the returned ref is put on, which only shows when printing.
  */
-export function useFloorPrint({ floor, layer: mapLayerNode, boxRef, viewRef }: {
+export function useFloorPrint({
+  floor,
+  layer: mapLayerNode,
+  boxRef,
+  viewRef,
+}: {
   floor: Floor | undefined;
   layer: () => Konva.Layer | null;
   boxRef: React.RefObject<HTMLDivElement>;
@@ -21,7 +26,9 @@ export function useFloorPrint({ floor, layer: mapLayerNode, boxRef, viewRef }: {
   floorRef.current = floor;
   useEffect(() => {
     const before = () => {
-      const layer = mapLayerNode(), holder = printRef.current, f = floorRef.current;
+      const layer = mapLayerNode(),
+        holder = printRef.current,
+        f = floorRef.current;
       const box = f && floorBounds(f);
       if (!layer || !holder || !box || box.width <= 0 || box.height <= 0) return;
       const bg = getComputedStyle(boxRef.current ?? document.body).backgroundColor || '#ffffff';

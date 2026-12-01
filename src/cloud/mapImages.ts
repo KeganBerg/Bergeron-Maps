@@ -20,15 +20,22 @@ import type { MapDocument } from '../model/types';
 export const IMAGE_BUCKET = 'map-images';
 
 const INLINE = /^data:(image\/(?:png|jpeg|webp|gif));base64,/;
-const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
-const STORED = new RegExp(`/storage/v1/object/public/${IMAGE_BUCKET}/([0-9a-f-]{36}/[0-9a-f]{64}\\.(?:png|jpg|webp|gif))$`);
+const EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+const STORED = new RegExp(
+  `/storage/v1/object/public/${IMAGE_BUCKET}/([0-9a-f-]{36}/[0-9a-f]{64}\\.(?:png|jpg|webp|gif))$`,
+);
 
 /** A picture held inside the map that belongs in file storage. SVG drawings stay inside (they are small, and kept off the storage domain). */
 export const isInlineImage = (src: string) => INLINE.test(src);
 
 /** The storage path (`<company>/<file>`) of one of our stored pictures, or null for anything else. */
 export function storedImagePath(src: string): string | null {
-  return /^https:\/\//.test(src) ? STORED.exec(src)?.[1] ?? null : null;
+  return /^https:\/\//.test(src) ? (STORED.exec(src)?.[1] ?? null) : null;
 }
 
 type Floorish = { background?: { src?: unknown }; objects?: { imageSrc?: unknown }[] };
@@ -100,7 +107,9 @@ export async function fetchImageAsDataUrl(url: string): Promise<string> {
   if (!res.ok) throw new Error(`A picture in this map couldn’t be downloaded (${res.status}).`);
   const blob = await res.blob();
   // Storage reports the type it was given; fall back to the file name if it says nothing useful.
-  const type = /^image\/(png|jpeg|webp|gif)$/.test(blob.type) ? blob.type : `image/${({ jpg: 'jpeg' } as Record<string, string>)[url.split('.').pop()!] ?? url.split('.').pop()}`;
+  const type = /^image\/(png|jpeg|webp|gif)$/.test(blob.type)
+    ? blob.type
+    : `image/${({ jpg: 'jpeg' } as Record<string, string>)[url.split('.').pop()!] ?? url.split('.').pop()}`;
   return blobToDataUrl(blob.type === type ? blob : new Blob([blob], { type }));
 }
 
@@ -164,7 +173,9 @@ export function storeImage(db: Db, companyId: string, src: string): Promise<stri
 
 /** The map with every picture moved to the company's storage folder. */
 export async function storeImages<T extends MapDocument>(db: Db, companyId: string, doc: T): Promise<T> {
-  const srcs = imageSources(doc).filter((s) => isInlineImage(s) || (storedImagePath(s) !== null && !s.includes(`/${companyId}/`)));
+  const srcs = imageSources(doc).filter(
+    (s) => isInlineImage(s) || (storedImagePath(s) !== null && !s.includes(`/${companyId}/`)),
+  );
   if (!srcs.length) return doc;
   const urls = new Map<string, string>();
   for (const s of srcs) urls.set(s, await storeImage(db, companyId, s));
@@ -203,11 +214,15 @@ export async function inlineImages<T extends MapDocument>(doc: T, load = fetchIm
  * pictures on the next save, and changing them here would get in the way of
  * someone editing. Safe to run again: copies already moved are skipped.
  */
-export async function moveInlineImages(db: Db, onStep?: (text: string) => void): Promise<{ pictures: number; copies: number }> {
+export async function moveInlineImages(
+  db: Db,
+  onStep?: (text: string) => void,
+): Promise<{ pictures: number; copies: number }> {
   const call = async <T>(fn: string, args?: Record<string, unknown>): Promise<T> => {
     const r = await db.rpc(fn, args);
     if (r.error) {
-      if (/function|schema cache/i.test(r.error.message) && r.error.message.includes(fn)) throw new Error(MOVE_NEEDS_SQL);
+      if (/function|schema cache/i.test(r.error.message) && r.error.message.includes(fn))
+        throw new Error(MOVE_NEEDS_SQL);
       throw new Error(r.error.message);
     }
     return r.data as T;
@@ -215,7 +230,11 @@ export async function moveInlineImages(db: Db, onStep?: (text: string) => void):
   onStep?.('Listing maps');
   const maps: { id: string; company_id: string; name: string }[] = [];
   for (let from = 0; ; from += 1000) {
-    const r = await db.from('maps').select('id, company_id, name').order('id').range(from, from + 999);
+    const r = await db
+      .from('maps')
+      .select('id, company_id, name')
+      .order('id')
+      .range(from, from + 999);
     if (r.error) throw new Error(r.error.message);
     const page = r.data as unknown as typeof maps;
     maps.push(...page);
@@ -231,13 +250,21 @@ export async function moveInlineImages(db: Db, onStep?: (text: string) => void):
     stored.set(m.company_id, company);
     const list = await call<{ kind: string; id: string }[]>('admin_map_copies', { p_map: m.id });
     for (const copy of list) {
-      const move = () => call<string[]>('admin_move_copy_images', {
-        p_kind: copy.kind, p_id: copy.id, p_hashes: [...company.keys()], p_urls: [...company.values()],
-      });
+      const move = () =>
+        call<string[]>('admin_move_copy_images', {
+          p_kind: copy.kind,
+          p_id: copy.id,
+          p_hashes: [...company.keys()],
+          p_urls: [...company.values()],
+        });
       const left = await move();
       if (!left.length) continue;
       for (const hash of left) {
-        const src = await call<string | null>('admin_copy_inline_image', { p_kind: copy.kind, p_id: copy.id, p_hash: hash });
+        const src = await call<string | null>('admin_copy_inline_image', {
+          p_kind: copy.kind,
+          p_id: copy.id,
+          p_hash: hash,
+        });
         if (!src) continue;
         const url = await storeImage(db, m.company_id, src);
         if (url === src) throw new Error('File storage isn’t set up yet (the step 16 SQL, map pictures).');
@@ -263,7 +290,10 @@ let moving: Promise<void> | null = null;
  * repeated. If a run stops partway it starts again on the next visit and skips
  * what is already done.
  */
-export function runPictureMoveOnce(db: Db, store: Pick<Storage, 'getItem' | 'setItem'> | null = safeLocalStorage()): Promise<void> {
+export function runPictureMoveOnce(
+  db: Db,
+  store: Pick<Storage, 'getItem' | 'setItem'> | null = safeLocalStorage(),
+): Promise<void> {
   if (moving) return moving;
   try {
     if (store?.getItem(MOVED_KEY)) return Promise.resolve();
@@ -279,7 +309,9 @@ export function runPictureMoveOnce(db: Db, store: Pick<Storage, 'getItem' | 'set
       }
     })
     .catch((e) => console.warn('Map pictures will be moved to file storage on a later visit:', (e as Error).message))
-    .finally(() => { moving = null; });
+    .finally(() => {
+      moving = null;
+    });
   return moving;
 }
 
@@ -297,6 +329,9 @@ export async function removeCompanyImages(db: Db, companyId: string): Promise<vo
     const names = await db.storage.list(IMAGE_BUCKET, `${companyId}/`);
     const files = names.filter((n) => n && !n.endsWith('/') && n !== '.emptyFolderPlaceholder');
     if (!files.length) return;
-    await db.storage.remove(IMAGE_BUCKET, files.map((n) => `${companyId}/${n}`));
+    await db.storage.remove(
+      IMAGE_BUCKET,
+      files.map((n) => `${companyId}/${n}`),
+    );
   }
 }

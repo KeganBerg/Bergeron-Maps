@@ -17,7 +17,11 @@ export const ViewerFloor = memo(function ViewerFloor({ floor, focusedId }: { flo
         !l.visible ? null : (
           <Group key={l.id} ref={culled}>
             {floor.background?.layerId === l.id && <BackgroundShape bg={floor.background} listening={false} />}
-            <LayerObjects objects={floor.objects.filter((o) => o.layerId === l.id)} curbs={floor.objects} objProps={objProps} />
+            <LayerObjects
+              objects={floor.objects.filter((o) => o.layerId === l.id)}
+              curbs={floor.objects}
+              objProps={objProps}
+            />
           </Group>
         ),
       )}

@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../home/HomePage';
 import {
-  accountTotals, adminPane, companySummary, describeHit, hitTitle, searchAccounts, KIND_LABEL,
-  type AdminCompany, type AdminMap, type AdminPerson, type AdminSite, type AdminTool, type Hit,
+  accountTotals,
+  adminPane,
+  companySummary,
+  describeHit,
+  hitTitle,
+  searchAccounts,
+  KIND_LABEL,
+  type AdminCompany,
+  type AdminMap,
+  type AdminPerson,
+  type AdminSite,
+  type AdminTool,
+  type Hit,
 } from '../model/adminAccounts';
 import { navigate, useRoute } from '../router';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
@@ -42,8 +53,18 @@ function saveFile(name: string, text: string) {
  * (#/admin?company=<id>, #/admin?tool=backups), so Back works and phones,
  * which show one pane at a time, can go from the list to a company and back.
  */
-export function AdminPage({ nav, account, email, onOpen, onCreated }: {
-  nav?: React.ReactNode; account: React.ReactNode; email: string; onOpen: (companyId: string, to?: string) => void; onCreated: () => void;
+export function AdminPage({
+  nav,
+  account,
+  email,
+  onOpen,
+  onCreated,
+}: {
+  nav?: React.ReactNode;
+  account: React.ReactNode;
+  email: string;
+  onOpen: (companyId: string, to?: string) => void;
+  onCreated: () => void;
 }) {
   const { query } = useRoute();
   const [data, setData] = useState<AdminCompany[] | null>(() => lastSeen.get(email)?.data ?? null);
@@ -68,9 +89,11 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
       for (const c of companies) out.push(await backupCompany(supabase!, c, setWorking));
       saveFile(backupFileName(out), serializeBackup(out, email));
       setBackedUp((b) => new Set([...b, ...companies.map((c) => c.id)]));
-      setNote(companies.length === 1
-        ? `Backup of ${companies[0].name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.`
-        : `Backup of all ${companies.length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.`);
+      setNote(
+        companies.length === 1
+          ? `Backup of ${companies[0].name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.`
+          : `Backup of all ${companies.length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.`,
+      );
     } catch (e) {
       setError(`The backup couldn’t be made: ${friendly(e)}`);
     } finally {
@@ -101,11 +124,14 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
     // Both at once, shown together. Admins can read every company's maps (row-level security allows it), so map search needs no extra setup.
     const [r, m] = await Promise.all([
       supabase!.rpc('admin_overview'),
-      supabase!.from('maps').select('id, name, company_id, facility_id, updated_at, deleted_at, revision, published_maps(revision)')
-        .order('updated_at', { ascending: false }).limit(5000),
+      supabase!
+        .from('maps')
+        .select('id, name, company_id, facility_id, updated_at, deleted_at, revision, published_maps(revision)')
+        .order('updated_at', { ascending: false })
+        .limit(5000),
     ]);
     if (r.error) return setError(friendly(r.error));
-    const next = { data: r.data as AdminCompany[], maps: m.error ? maps : m.data as unknown as AdminMap[] };
+    const next = { data: r.data as AdminCompany[], maps: m.error ? maps : (m.data as unknown as AdminMap[]) };
     setData(next.data);
     setMaps(next.maps);
     lastSeen.set(email, next);
@@ -131,7 +157,10 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
   const detailMotion = useMotion();
   const totals = data && accountTotals(data);
   // Moving to another company or tool clears the last result, so it isn't read as being about the new one.
-  const clear = () => { setNote(null); setError(null); };
+  const clear = () => {
+    setNote(null);
+    setError(null);
+  };
 
   return (
     <div className="home">
@@ -141,8 +170,18 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
           <h2>All accounts</h2>
           {totals && (
             <dl className="admin-stats" data-testid="admin-totals">
-              {([['Companies', totals.companies], ['Sites', totals.sites], ['People', totals.people], ['Maps', totals.maps]] as const).map(([label, n]) => (
-                <div key={label}><dt>{label}</dt><dd>{n}</dd></div>
+              {(
+                [
+                  ['Companies', totals.companies],
+                  ['Sites', totals.sites],
+                  ['People', totals.people],
+                  ['Maps', totals.maps],
+                ] as const
+              ).map(([label, n]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{n}</dd>
+                </div>
               ))}
             </dl>
           )}
@@ -150,18 +189,36 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
 
         <div className={`admin-split${pane?.chosen ? ' has-choice' : ''}`}>
           <aside className="admin-list" aria-label="Companies and tools">
-            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)}
-              placeholder="Search all accounts" aria-label="Search all accounts" data-testid="admin-search" />
-            <a href="#/admin?tool=setup" className={`btn primary admin-new${shownTool === 'setup' ? ' on' : ''}`} onClick={clear} data-testid="admin-tool-setup">
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Search all accounts"
+              aria-label="Search all accounts"
+              data-testid="admin-search"
+            />
+            <a
+              href="#/admin?tool=setup"
+              className={`btn primary admin-new${shownTool === 'setup' ? ' on' : ''}`}
+              onClick={clear}
+              data-testid="admin-tool-setup"
+            >
               <Icon name="plus" size={16} /> Set up a company
             </a>
             {q && data ? (
               <div className="search-results" role="region" aria-label="Search results" data-testid="admin-results">
-                {hits.length === 0 ? <p className="muted small">Nothing matches “{filter.trim()}”.</p> : (
+                {hits.length === 0 ? (
+                  <p className="muted small">Nothing matches “{filter.trim()}”.</p>
+                ) : (
                   <ul>
                     {hits.slice(0, MAX_HITS).map((h) => (
                       <li key={h.key}>
-                        <button onClick={() => { clear(); go(h); }}>
+                        <button
+                          onClick={() => {
+                            clear();
+                            go(h);
+                          }}
+                        >
                           <span className={`hit-kind ${h.kind}`}>{KIND_LABEL[h.kind]}</span>
                           <span className="hit-text">
                             <strong>{hitTitle(h)}</strong>
@@ -172,7 +229,11 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
                     ))}
                   </ul>
                 )}
-                {hits.length > MAX_HITS && <p className="muted small">Showing the first {MAX_HITS} of {hits.length}. Add more of the name or email to narrow it down.</p>}
+                {hits.length > MAX_HITS && (
+                  <p className="muted small">
+                    Showing the first {MAX_HITS} of {hits.length}. Add more of the name or email to narrow it down.
+                  </p>
+                )}
               </div>
             ) : (
               <nav className="admin-companies" aria-label="Companies">
@@ -182,11 +243,20 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
                 <ul>
                   {data?.map((c) => (
                     <li key={c.id}>
-                      <a href={`#/admin?company=${c.id}`} className={shownId === c.id ? 'on' : undefined} aria-current={shownId === c.id ? 'page' : undefined}
-                        onClick={clear} data-testid={`admin-pick-${c.name}`}>
+                      <a
+                        href={`#/admin?company=${c.id}`}
+                        className={shownId === c.id ? 'on' : undefined}
+                        aria-current={shownId === c.id ? 'page' : undefined}
+                        onClick={clear}
+                        data-testid={`admin-pick-${c.name}`}
+                      >
                         <strong>{c.name}</strong>
                         <span className="muted small">{companySummary(c)}</span>
-                        {!!c.requests?.length && <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>{c.requests.length}</span>}
+                        {!!c.requests?.length && (
+                          <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
+                            {c.requests.length}
+                          </span>
+                        )}
                       </a>
                     </li>
                   ))}
@@ -198,8 +268,13 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
               <ul>
                 {(['backups'] as const).map((t) => (
                   <li key={t}>
-                    <a href={`#/admin?tool=${t}`} className={shownTool === t ? 'on' : undefined} aria-current={shownTool === t ? 'page' : undefined}
-                      onClick={clear} data-testid={`admin-tool-${t}`}>
+                    <a
+                      href={`#/admin?tool=${t}`}
+                      className={shownTool === t ? 'on' : undefined}
+                      aria-current={shownTool === t ? 'page' : undefined}
+                      onClick={clear}
+                      data-testid={`admin-tool-${t}`}
+                    >
                       <strong>{TOOL_LABEL[t]}</strong>
                     </a>
                   </li>
@@ -209,93 +284,218 @@ export function AdminPage({ nav, account, email, onOpen, onCreated }: {
           </aside>
 
           <div className="admin-detail" ref={detailMotion}>
-            <a href="#/admin" className="link back-link admin-back"><Icon name="back" size={16} /> All companies</a>
-            {error && <p className="error-text" role="alert">{error}</p>}
+            <a href="#/admin" className="link back-link admin-back">
+              <Icon name="back" size={16} /> All companies
+            </a>
+            {error && (
+              <p className="error-text" role="alert">
+                {error}
+              </p>
+            )}
             <Toast note={note} onClose={() => setNote(null)} />
-            {working && <p className="muted small" role="status" data-testid="backup-working">{working}…</p>}
+            {working && (
+              <p className="muted small" role="status" data-testid="backup-working">
+                {working}…
+              </p>
+            )}
             {data === null && !error && <p className="muted">Loading…</p>}
             {data && pane?.kind === 'company' && (
-              <AdminCompanyPane key={pane.company.id} company={pane.company} maps={maps} email={email} working={!!working} act={act}
-                onRenamed={(was, name) => void renamed(was, name)} onOpen={onOpen} onDownload={() => void download([pane.company])}
+              <AdminCompanyPane
+                key={pane.company.id}
+                company={pane.company}
+                maps={maps}
+                email={email}
+                working={!!working}
+                act={act}
+                onRenamed={(was, name) => void renamed(was, name)}
+                onOpen={onOpen}
+                onDownload={() => void download([pane.company])}
                 onDeleteSite={(site) => setDeletingSite({ company: pane.company, site })}
-                onDeleteCompany={() => { setConfirmName(''); setDeletingCompany(pane.company); }}
-                onRemovePerson={(person) => setRemoving({ company: pane.company, person })} />
+                onDeleteCompany={() => {
+                  setConfirmName('');
+                  setDeletingCompany(pane.company);
+                }}
+                onRemovePerson={(person) => setRemoving({ company: pane.company, person })}
+              />
             )}
             {data && shownTool === 'setup' && (
-              <SetupCompanyPanel setNote={setNote} setError={setError}
-                onCreated={async (id) => { onCreated(); await load(); if (id) navigate(`/admin?company=${id}`); }} />
+              <SetupCompanyPanel
+                setNote={setNote}
+                setError={setError}
+                onCreated={async (id) => {
+                  onCreated();
+                  await load();
+                  if (id) navigate(`/admin?company=${id}`);
+                }}
+              />
             )}
             {data && shownTool === 'backups' && (
-              <BackupsPanel {...status} data={data} onDownloadAll={() => void download(data)} onRestored={async () => { onCreated(); await load(); }} />
+              <BackupsPanel
+                {...status}
+                data={data}
+                onDownloadAll={() => void download(data)}
+                onRestored={async () => {
+                  onCreated();
+                  await load();
+                }}
+              />
             )}
           </div>
         </div>
       </main>
 
-      {deletingSite && (() => {
-        const { company: c, site: s } = deletingSite;
-        const held = s.maps + (s.trashed ?? 0);
-        return held > 0 ? (
-          <Dialog title={`${s.name} still has maps`} onClose={() => setDeletingSite(null)}
-            footer={<>
-              <button className="btn" onClick={() => setDeletingSite(null)}>Close</button>
-              <button className="btn primary" onClick={() => { setDeletingSite(null); onOpen(c.id, `/${s.slug}`); }}>Open its maps</button>
-            </>}>
-            <p>
-              A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {s.maps}{' '}
-              {s.maps === 1 ? 'map' : 'maps'}{s.trashed ? ` and ${s.trashed} in Recently deleted` : ''}.
-            </p>
-            <p>Open its maps, then move each one to another site or delete it (and empty it from Recently deleted). Then delete the site.</p>
-          </Dialog>
-        ) : (
-          <ConfirmDialog title={`Delete ${s.name}?`} confirmLabel="Delete site" danger onCancel={() => setDeletingSite(null)}
-            onConfirm={() => { setDeletingSite(null); void act(() => supabase!.rpc('admin_delete_site', { p_facility: s.id }), `${s.name} deleted.`); }}
-            message={<p>Its site link and join code stop working, and it’s taken out of everyone’s access. People who only had this site lose access to {c.name}.</p>} />
-        );
-      })()}
+      {deletingSite &&
+        (() => {
+          const { company: c, site: s } = deletingSite;
+          const held = s.maps + (s.trashed ?? 0);
+          return held > 0 ? (
+            <Dialog
+              title={`${s.name} still has maps`}
+              onClose={() => setDeletingSite(null)}
+              footer={
+                <>
+                  <button className="btn" onClick={() => setDeletingSite(null)}>
+                    Close
+                  </button>
+                  <button
+                    className="btn primary"
+                    onClick={() => {
+                      setDeletingSite(null);
+                      onOpen(c.id, `/${s.slug}`);
+                    }}
+                  >
+                    Open its maps
+                  </button>
+                </>
+              }
+            >
+              <p>
+                A site can’t be deleted while it holds maps, because deleting it would erase them and their history for
+                good. It has {s.maps} {s.maps === 1 ? 'map' : 'maps'}
+                {s.trashed ? ` and ${s.trashed} in Recently deleted` : ''}.
+              </p>
+              <p>
+                Open its maps, then move each one to another site or delete it (and empty it from Recently deleted).
+                Then delete the site.
+              </p>
+            </Dialog>
+          ) : (
+            <ConfirmDialog
+              title={`Delete ${s.name}?`}
+              confirmLabel="Delete site"
+              danger
+              onCancel={() => setDeletingSite(null)}
+              onConfirm={() => {
+                setDeletingSite(null);
+                void act(() => supabase!.rpc('admin_delete_site', { p_facility: s.id }), `${s.name} deleted.`);
+              }}
+              message={
+                <p>
+                  Its site link and join code stop working, and it’s taken out of everyone’s access. People who only had
+                  this site lose access to {c.name}.
+                </p>
+              }
+            />
+          );
+        })()}
 
       {deletingCompany && (
-        <Dialog title={`Delete ${deletingCompany.name}?`} onClose={() => setDeletingCompany(null)}
-          footer={<>
-            <button className="btn" onClick={() => setDeletingCompany(null)}>Cancel</button>
-            <button className="btn danger" disabled={confirmName.trim() !== deletingCompany.name} data-testid="delete-company-confirm"
-              onClick={() => { const c = deletingCompany; setDeletingCompany(null);
-                void act(async () => {
-                  const r = await supabase!.rpc('admin_delete_company', { p_company: c.id, p_confirm_name: confirmName });
-                  // Its map pictures go too. A backup file keeps its own copy of them.
-                  if (!r.error) await removeCompanyImages(supabase!, c.id).catch(() => {});
-                  return r;
-                }, `${c.name} deleted.`); }}>
-              Delete for good
-            </button>
-          </>}>
+        <Dialog
+          title={`Delete ${deletingCompany.name}?`}
+          onClose={() => setDeletingCompany(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setDeletingCompany(null)}>
+                Cancel
+              </button>
+              <button
+                className="btn danger"
+                disabled={confirmName.trim() !== deletingCompany.name}
+                data-testid="delete-company-confirm"
+                onClick={() => {
+                  const c = deletingCompany;
+                  setDeletingCompany(null);
+                  void act(async () => {
+                    const r = await supabase!.rpc('admin_delete_company', {
+                      p_company: c.id,
+                      p_confirm_name: confirmName,
+                    });
+                    // Its map pictures go too. A backup file keeps its own copy of them.
+                    if (!r.error) await removeCompanyImages(supabase!, c.id).catch(() => {});
+                    return r;
+                  }, `${c.name} deleted.`);
+                }}
+              >
+                Delete for good
+              </button>
+            </>
+          }
+        >
           <p>
             This erases {deletingCompany.sites.length} {deletingCompany.sites.length === 1 ? 'site' : 'sites'},{' '}
-            {(() => { const n = deletingCompany.sites.reduce((t, s) => t + s.maps + (s.trashed ?? 0), 0); return `${n} ${n === 1 ? 'map' : 'maps'}`; })()} with all their versions, every site link and join code, and
-            the access of {deletingCompany.people.length} {deletingCompany.people.length === 1 ? 'person' : 'people'}, who are signed out right away. It
-            can’t be undone except from a backup file.
+            {(() => {
+              const n = deletingCompany.sites.reduce((t, s) => t + s.maps + (s.trashed ?? 0), 0);
+              return `${n} ${n === 1 ? 'map' : 'maps'}`;
+            })()}{' '}
+            with all their versions, every site link and join code, and the access of {deletingCompany.people.length}{' '}
+            {deletingCompany.people.length === 1 ? 'person' : 'people'}, who are signed out right away. It can’t be
+            undone except from a backup file.
           </p>
           <p className="backup-before-delete">
-            {backedUp.has(deletingCompany.id)
-              ? <span className="ok-inline" data-testid="delete-company-backed-up">Backup downloaded. Restore from backup can bring {deletingCompany.name} back.</span>
-              : <span className="muted small">No backup of {deletingCompany.name} downloaded yet.</span>}{' '}
-            <button className="btn small" disabled={!!working} onClick={() => void download([deletingCompany])} data-testid="delete-company-backup">
+            {backedUp.has(deletingCompany.id) ? (
+              <span className="ok-inline" data-testid="delete-company-backed-up">
+                Backup downloaded. Restore from backup can bring {deletingCompany.name} back.
+              </span>
+            ) : (
+              <span className="muted small">No backup of {deletingCompany.name} downloaded yet.</span>
+            )}{' '}
+            <button
+              className="btn small"
+              disabled={!!working}
+              onClick={() => void download([deletingCompany])}
+              data-testid="delete-company-backup"
+            >
               {working ? 'Preparing…' : backedUp.has(deletingCompany.id) ? 'Download again' : 'Download backup'}
             </button>
           </p>
-          <label className="stack"><span>Type <strong>{deletingCompany.name}</strong> to confirm</span>
-            <input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} autoComplete="off" data-testid="delete-company-name" />
+          <label className="stack">
+            <span>
+              Type <strong>{deletingCompany.name}</strong> to confirm
+            </span>
+            <input
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              autoComplete="off"
+              data-testid="delete-company-name"
+            />
           </label>
         </Dialog>
       )}
 
       {removing && (
-        <ConfirmDialog title={`Remove ${removing.person.email} from ${removing.company.name}?`} confirmLabel="Remove access" danger onCancel={() => setRemoving(null)}
-          onConfirm={() => { const { company: c, person: p } = removing; setRemoving(null);
-            void act(() => (p.pending || !p.user_id
-              ? supabase!.rpc('cancel_invitation', { p_company: c.id, p_email: p.email })
-              : supabase!.rpc('remove_member', { p_company: c.id, p_user: p.user_id })), `${p.email} removed from ${c.name}.`); }}
-          message={<p>They lose access right away and are signed out on every device. Their sign-in email isn’t deleted. Access to any other company stays, though they’ll have to sign in again.</p>} />
+        <ConfirmDialog
+          title={`Remove ${removing.person.email} from ${removing.company.name}?`}
+          confirmLabel="Remove access"
+          danger
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            const { company: c, person: p } = removing;
+            setRemoving(null);
+            void act(
+              () =>
+                p.pending || !p.user_id
+                  ? supabase!.rpc('cancel_invitation', { p_company: c.id, p_email: p.email })
+                  : supabase!.rpc('remove_member', { p_company: c.id, p_user: p.user_id }),
+              `${p.email} removed from ${c.name}.`,
+            );
+          }}
+          message={
+            <p>
+              They lose access right away and are signed out on every device. Their sign-in email isn’t deleted. Access
+              to any other company stays, though they’ll have to sign in again.
+            </p>
+          }
+        />
       )}
     </div>
   );

@@ -20,28 +20,87 @@ export function useKeyboard(onSave: () => void) {
       const key = e.key.toLowerCase();
 
       // Zoom the map, not the page (the browser's own page zoom is on the same keys).
-      if (mod && (key === '=' || key === '+' || e.code === 'NumpadAdd')) { zoomBy(1.25); e.preventDefault(); return; }
-      if (mod && (key === '-' || key === '_' || e.code === 'NumpadSubtract')) { zoomBy(1 / 1.25); e.preventDefault(); return; }
-      if (mod && (key === '0' || e.code === 'Numpad0')) { zoomTo100(); e.preventDefault(); return; }
-      if (e.shiftKey && !mod && !e.altKey && e.code === 'Digit1') { fitFloor(); e.preventDefault(); return; }
-      if (e.shiftKey && !mod && !e.altKey && e.code === 'Digit2') { zoomToSelection(); e.preventDefault(); return; }
-      if (mod && key === 'f') { window.dispatchEvent(new CustomEvent('bm:find')); e.preventDefault(); return; }
-      if (key === '?' && !mod) { window.dispatchEvent(new CustomEvent('bm:shortcuts')); e.preventDefault(); return; }
-      if (mod && key === 'c') { s.copy(); e.preventDefault(); return; }
-      if (mod && key === 'x') { s.cut(); e.preventDefault(); return; }
-      if (mod && key === 'v') { s.paste(); e.preventDefault(); return; }
-      if (mod && key === 'd') { s.duplicate(); e.preventDefault(); return; }
+      if (mod && (key === '=' || key === '+' || e.code === 'NumpadAdd')) {
+        zoomBy(1.25);
+        e.preventDefault();
+        return;
+      }
+      if (mod && (key === '-' || key === '_' || e.code === 'NumpadSubtract')) {
+        zoomBy(1 / 1.25);
+        e.preventDefault();
+        return;
+      }
+      if (mod && (key === '0' || e.code === 'Numpad0')) {
+        zoomTo100();
+        e.preventDefault();
+        return;
+      }
+      if (e.shiftKey && !mod && !e.altKey && e.code === 'Digit1') {
+        fitFloor();
+        e.preventDefault();
+        return;
+      }
+      if (e.shiftKey && !mod && !e.altKey && e.code === 'Digit2') {
+        zoomToSelection();
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'f') {
+        window.dispatchEvent(new CustomEvent('bm:find'));
+        e.preventDefault();
+        return;
+      }
+      if (key === '?' && !mod) {
+        window.dispatchEvent(new CustomEvent('bm:shortcuts'));
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'c') {
+        s.copy();
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'x') {
+        s.cut();
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'v') {
+        s.paste();
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'd') {
+        s.duplicate();
+        e.preventDefault();
+        return;
+      }
       if (mod && (e.code === 'BracketRight' || e.code === 'BracketLeft') && s.selection.length) {
         const up = e.code === 'BracketRight';
         s.reorder(e.shiftKey ? (up ? 'front' : 'back') : up ? 'forward' : 'backward');
         e.preventDefault();
         return;
       }
-      if (mod && key === 'a') { s.selectAll(); e.preventDefault(); return; }
-      if (mod && key === 'z' && !e.shiftKey) { s.undo(); e.preventDefault(); return; }
-      if ((mod && key === 'y') || (mod && key === 'z' && e.shiftKey)) { s.redo(); e.preventDefault(); return; }
+      if (mod && key === 'a') {
+        s.selectAll();
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'z' && !e.shiftKey) {
+        s.undo();
+        e.preventDefault();
+        return;
+      }
+      if ((mod && key === 'y') || (mod && key === 'z' && e.shiftKey)) {
+        s.redo();
+        e.preventDefault();
+        return;
+      }
       if (key === 'delete' || key === 'backspace') {
-        if (s.selection.length) { s.deleteSelection(); e.preventDefault(); }
+        if (s.selection.length) {
+          s.deleteSelection();
+          e.preventDefault();
+        }
         return;
       }
       if (key === 'escape') {
@@ -51,7 +110,12 @@ export function useKeyboard(onSave: () => void) {
         return;
       }
       const step = e.shiftKey ? 10 : 1;
-      const arrows: Record<string, [number, number]> = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
+      const arrows: Record<string, [number, number]> = {
+        arrowleft: [-step, 0],
+        arrowright: [step, 0],
+        arrowup: [0, -step],
+        arrowdown: [0, step],
+      };
       if (arrows[key] && s.selection.length && !mod) {
         s.nudge(...arrows[key]);
         e.preventDefault();

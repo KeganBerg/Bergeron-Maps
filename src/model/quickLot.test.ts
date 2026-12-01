@@ -41,7 +41,12 @@ describe('quick lot builder', () => {
   });
 
   it('clamps silly input', () => {
-    expect(clampQuickLot({ floors: 0, rows: 99, spacesPerRow: NaN, accessible: 50 })).toEqual({ floors: 1, rows: 26, spacesPerRow: 12, accessible: 12 });
+    expect(clampQuickLot({ floors: 0, rows: 99, spacesPerRow: NaN, accessible: 50 })).toEqual({
+      floors: 1,
+      rows: 26,
+      spacesPerRow: 12,
+      accessible: 12,
+    });
     expect(quickLotTotal({ floors: 2, rows: 3, spacesPerRow: 10, accessible: 0 })).toBe(60);
   });
 });

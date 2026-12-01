@@ -21,7 +21,8 @@ function scan(text: string, px = 4) {
 
 describe('QR sign codes', () => {
   it('a public sign link reads back exactly', () => {
-    const url = 'https://bergeronmaps.com/app/#/view/harbor-garage/a0000000-0000-4000-8000-0000000000aa?from=el_1abc2def3ghi';
+    const url =
+      'https://bergeronmaps.com/app/#/view/harbor-garage/a0000000-0000-4000-8000-0000000000aa?from=el_1abc2def3ghi';
     const { qr, read } = scan(url);
     expect(read).toBe(url);
     // Small enough to print big modules: a version 7 code (45 modules a side).

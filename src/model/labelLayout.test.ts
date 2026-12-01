@@ -5,9 +5,20 @@ import { labelSpot } from '../render/labelSpot';
 import type { AssetObject } from './types';
 
 const zone = ASSET_BY_KEY['custom-zone'];
-const obj = (extra: Partial<AssetObject> = {}): AssetObject => ({
-  id: 'z', kind: 'asset', assetKey: 'custom-zone', layerId: 'l', x: 0, y: 0, width: 220, height: 130, rotation: 0, label: 'Service', ...extra,
-}) as AssetObject;
+const obj = (extra: Partial<AssetObject> = {}): AssetObject =>
+  ({
+    id: 'z',
+    kind: 'asset',
+    assetKey: 'custom-zone',
+    layerId: 'l',
+    x: 0,
+    y: 0,
+    width: 220,
+    height: 130,
+    rotation: 0,
+    label: 'Service',
+    ...extra,
+  }) as AssetObject;
 const circle = (svg: string) => {
   const m = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/.exec(svg)!;
   return { cx: Number(m[1]), cy: Number(m[2]), r: Number(m[3]) };
@@ -19,7 +30,10 @@ describe('label layout', () => {
     expect(cleanLabelLayout({ text: { x: '1"/>', y: 0 }, symbolScale: 1 })).toBeUndefined();
     expect(cleanLabelLayout('nope')).toBeUndefined();
     expect(patchLabelLayout({ textScale: 2 }, { textScale: 1 })).toBeUndefined();
-    expect(patchLabelLayout({ textScale: 2 }, { symbol: { x: 0.1, y: 0.2 } })).toEqual({ textScale: 2, symbol: { x: 0.1, y: 0.2 } });
+    expect(patchLabelLayout({ textScale: 2 }, { symbol: { x: 0.1, y: 0.2 } })).toEqual({
+      textScale: 2,
+      symbol: { x: 0.1, y: 0.2 },
+    });
   });
 
   it('moves and resizes the zone symbol', () => {

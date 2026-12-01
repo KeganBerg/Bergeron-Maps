@@ -2,9 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { contact } from '../../worker/index.js';
 
-const form = { Name: 'Pat', Company: 'Company', 'Work email': 'pat@example.com', Industry: 'Valet', 'Number of sites': '1', 'Anything else': '<b>hi</b>', Page: 'https://bergeronmaps.com/' };
+const form = {
+  Name: 'Pat',
+  Company: 'Company',
+  'Work email': 'pat@example.com',
+  Industry: 'Valet',
+  'Number of sites': '1',
+  'Anything else': '<b>hi</b>',
+  Page: 'https://bergeronmaps.com/',
+};
 const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
-  new Request('https://bergeronmaps.com/api/contact', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  new Request('https://bergeronmaps.com/api/contact', {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
 const ok = () => vi.fn(async () => new Response('{}', { status: 200 }));
 const env = { RESEND_API_KEY: 're_test' };
 
@@ -18,7 +30,11 @@ describe('POST /api/contact', () => {
     expect(url).toBe('https://api.resend.com/emails');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer re_test');
     const mail = JSON.parse(String(init.body));
-    expect(mail).toMatchObject({ to: ['bergeronmaps@gmail.com'], reply_to: 'pat@example.com', subject: 'New map request: Company' });
+    expect(mail).toMatchObject({
+      to: ['bergeronmaps@gmail.com'],
+      reply_to: 'pat@example.com',
+      subject: 'New map request: Company',
+    });
     expect(mail.from).toContain('@bergeronmaps.com');
     expect(mail.html).toContain('&lt;b&gt;hi&lt;/b&gt;');
     expect(mail.html).not.toContain('<b>hi</b>');
@@ -43,7 +59,11 @@ describe('POST /api/contact', () => {
     expect(mail.text).not.toMatch(/Not given|\(nothing\)/);
   });
   it('accepts the preview and local addresses', async () => {
-    for (const o of ['https://pr-7-bergeron-maps.bergeronmaps.workers.dev', 'http://localhost:5173', 'https://www.bergeronmaps.com'])
+    for (const o of [
+      'https://pr-7-bergeron-maps.bergeronmaps.workers.dev',
+      'http://localhost:5173',
+      'https://www.bergeronmaps.com',
+    ])
       expect((await contact(post(form, o), env, ok())).status).toBe(200);
   });
   it('refuses other sites, other methods, junk and missing details without sending', async () => {
@@ -65,7 +85,15 @@ describe('POST /api/contact', () => {
   });
   it('says it failed when the key is missing or Resend refuses', async () => {
     expect((await contact(post(form), {}, ok())).status).toBe(503);
-    expect((await contact(post(form), env, vi.fn(async () => new Response('', { status: 422 })))).status).toBe(502);
+    expect(
+      (
+        await contact(
+          post(form),
+          env,
+          vi.fn(async () => new Response('', { status: 422 })),
+        )
+      ).status,
+    ).toBe(502);
   });
 });
 
@@ -78,7 +106,11 @@ describe('POST /api/access', () => {
   const other = { id: 'aaaaaaaa-0000-0000-0000-000000000002', name: 'Other Site', slug: 'other' };
   const aEnv = { RESEND_API_KEY: 're_test', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon' };
   const req = (body: unknown, headers: Record<string, string> = { authorization: 'Bearer user-jwt' }) =>
-    new Request('https://bergeronmaps.com/api/access', { method: 'POST', headers: { origin: 'https://bergeronmaps.com', ...headers }, body: JSON.stringify(body) });
+    new Request('https://bergeronmaps.com/api/access', {
+      method: 'POST',
+      headers: { origin: 'https://bergeronmaps.com', ...headers },
+      body: JSON.stringify(body),
+    });
   /** A fake Supabase + Resend: list_members answers `members` (or refuses), and every call is recorded. */
   const fake = (members: unknown[] | null) => {
     const calls: { url: string; init: RequestInit }[] = [];
@@ -125,7 +157,15 @@ describe('POST /api/access', () => {
   it('stops a visitor who sends too many access emails at once, before any email goes out', async () => {
     const { fn, calls } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: [site.id] }]);
     const seen: string[] = [];
-    const limited = { ...aEnv, API_LIMIT_PER_VISITOR: { limit: async ({ key }: { key: string }) => { seen.push(key); return { success: false }; } } };
+    const limited = {
+      ...aEnv,
+      API_LIMIT_PER_VISITOR: {
+        limit: async ({ key }: { key: string }) => {
+          seen.push(key);
+          return { success: false };
+        },
+      },
+    };
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect((await access(req({ company, email: 'pat@example.com' }), limited, fn)).status).toBe(429);
     expect(seen[0]).toMatch(/^access:/);
@@ -134,7 +174,19 @@ describe('POST /api/access', () => {
   it('refuses without a sign-in, from other sites, with bad input or when not set up', async () => {
     const { fn, calls } = fake([]);
     expect((await access(req({ company, email: 'p@e.co' }, {}), aEnv, fn)).status).toBe(401);
-    expect((await access(new Request('https://bergeronmaps.com/api/access', { method: 'POST', headers: { origin: 'https://evil.example', authorization: 'Bearer t' }, body: '{}' }), aEnv, fn)).status).toBe(403);
+    expect(
+      (
+        await access(
+          new Request('https://bergeronmaps.com/api/access', {
+            method: 'POST',
+            headers: { origin: 'https://evil.example', authorization: 'Bearer t' },
+            body: '{}',
+          }),
+          aEnv,
+          fn,
+        )
+      ).status,
+    ).toBe(403);
     expect((await access(req({ company: 'not-a-uuid', email: 'p@e.co' }), aEnv, fn)).status).toBe(400);
     expect((await access(req({ company, email: 'nope' }), aEnv, fn)).status).toBe(400);
     expect((await access(req({ company, email: 'p@e.co' }), { ...aEnv, RESEND_API_KEY: '' }, fn)).status).toBe(503);
@@ -148,19 +200,35 @@ describe('POST /api/access', () => {
       r.headers.set('cf-connecting-ip', ip);
       return r;
     };
-    const daily = (answer: unknown, status = 200) => vi.fn(async (url: string) =>
-      url.includes('take_form_send') ? new Response(JSON.stringify(answer), { status }) : new Response('{}', { status: 200 }));
+    const daily = (answer: unknown, status = 200) =>
+      vi.fn(async (url: string) =>
+        url.includes('take_form_send')
+          ? new Response(JSON.stringify(answer), { status })
+          : new Response('{}', { status: 200 }),
+      );
     const dbEnv = { ...env, SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
 
     it('counts each visitor by address and all visitors together, per minute', async () => {
-      const perVisitor = limiter(true), all = limiter(true);
-      expect((await contact(withIp('203.0.113.9'), { ...env, FORM_LIMIT_PER_VISITOR: perVisitor, FORM_LIMIT_ALL: all }, ok())).status).toBe(200);
+      const perVisitor = limiter(true),
+        all = limiter(true);
+      expect(
+        (
+          await contact(
+            withIp('203.0.113.9'),
+            { ...env, FORM_LIMIT_PER_VISITOR: perVisitor, FORM_LIMIT_ALL: all },
+            ok(),
+          )
+        ).status,
+      ).toBe(200);
       expect(perVisitor.limit).toHaveBeenCalledWith({ key: 'contact:203.0.113.9' });
       expect(all.limit).toHaveBeenCalledWith({ key: 'contact' });
     });
 
     it('sends nothing when a visitor or everyone together is over the per-minute limit', async () => {
-      for (const limits of [{ FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) }, { FORM_LIMIT_PER_VISITOR: limiter(true), FORM_LIMIT_ALL: limiter(false) }]) {
+      for (const limits of [
+        { FORM_LIMIT_PER_VISITOR: limiter(false), FORM_LIMIT_ALL: limiter(true) },
+        { FORM_LIMIT_PER_VISITOR: limiter(true), FORM_LIMIT_ALL: limiter(false) },
+      ]) {
         const send = ok();
         const res = await contact(withIp('203.0.113.9'), { ...env, ...limits }, send);
         expect(res.status).toBe(429);
@@ -182,7 +250,10 @@ describe('POST /api/access', () => {
     it('sends while the day still has room', async () => {
       const send = daily(true);
       expect((await contact(post(form), dbEnv, send)).status).toBe(200);
-      expect(send.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(['https://db.example/rest/v1/rpc/take_form_send', 'https://api.resend.com/emails']);
+      expect(send.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual([
+        'https://db.example/rest/v1/rpc/take_form_send',
+        'https://api.resend.com/emails',
+      ]);
     });
 
     it('lets the lead through when the daily count cannot be checked', async () => {

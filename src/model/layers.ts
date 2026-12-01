@@ -58,7 +58,12 @@ export function roleForObject(o: Pick<MapObject, 'kind'> & { assetKey?: string }
  * above or below `anchor`, or on top of that layer when there is no anchor.
  * The moved objects keep their order relative to each other. Mutates `floor`.
  */
-export function placeObjects(floor: Floor, ids: string[], layerId: string, anchor: { id: string; side: 'above' | 'below' } | null): boolean {
+export function placeObjects(
+  floor: Floor,
+  ids: string[],
+  layerId: string,
+  anchor: { id: string; side: 'above' | 'below' } | null,
+): boolean {
   const sel = new Set(ids);
   if (anchor && sel.has(anchor.id)) return false;
   if (!floor.layers.some((l) => l.id === layerId)) return false;
@@ -75,7 +80,9 @@ export function placeObjects(floor: Floor, ids: string[], layerId: string, ancho
   if (at < 0) {
     // Top of the layer: just after its current topmost object (or at the end).
     let last = -1;
-    rest.forEach((o, i) => { if (o.layerId === layerId) last = i; });
+    rest.forEach((o, i) => {
+      if (o.layerId === layerId) last = i;
+    });
     at = last >= 0 ? last + 1 : rest.length;
   }
   rest.splice(at, 0, ...moving);

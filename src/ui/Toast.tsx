@@ -19,11 +19,20 @@ export function Toast({ note, onClose }: { note: string | null; onClose: () => v
   }, [note, held]);
   if (!note) return null;
   return (
-    <div className="toast" role="status" data-testid="toast"
-      onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+    <div
+      className="toast"
+      role="status"
+      data-testid="toast"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
       <Icon name="check" size={18} className="toast-icon" />
       <span className="toast-text">{note}</span>
-      <button className="icon-btn toast-close" onClick={onClose} aria-label="Close notice"><Icon name="close" size={16} /></button>
+      <button className="icon-btn toast-close" onClick={onClose} aria-label="Close notice">
+        <Icon name="close" size={16} />
+      </button>
     </div>
   );
 }

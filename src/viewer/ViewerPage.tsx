@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Layer, Stage } from 'react-konva';
 import { searchMap, type SearchHit } from '../model/search';
-import { buildingOf, buildingTitle, floorGroup, floorTitle, interiorFloors } from '../model/interiors';
+import { buildingOf, buildingTitle, floorGroup, floorTitle } from '../model/interiors';
 import { InteriorMarkers } from '../render/InteriorMarkers';
 import type { MapDocument, MapObject } from '../model/types';
 import { clampScale, fitViewport, floorBounds } from '../render/viewport';
@@ -9,13 +9,22 @@ import { navigate } from '../router';
 import type { MapRepository } from '../storage/repository';
 import { Icon } from '../ui/icons';
 import { floorVars } from '../theme';
-import { findRoute, isBig, placeLabel, type Route } from '../model/route';
+import { isBig, placeLabel } from '../model/route';
 import { HereMarker, RouteOverlay } from './RouteOverlay';
 import { SideViewSheet } from './SideView';
 import { useLatestPublished } from './useLatestPublished';
 import { sideView } from '../model/sideView';
-import { shareLink, viewerAnnouncement, atHint, boxOf, describe, fromHint, linkTo, searchSummary, useSettled } from './viewerHelpers';
-import { type Directions, type Goal, type Start, redoDirections, sheetRoom } from './directionsTypes';
+import {
+  shareLink,
+  viewerAnnouncement,
+  atHint,
+  describe,
+  fromHint,
+  linkTo,
+  searchSummary,
+  useSettled,
+} from './viewerHelpers';
+import { type Directions, type Start, redoDirections } from './directionsTypes';
 import { useLanguageInfo, useT } from '../i18n/useLanguage';
 import { FloorList } from './FloorList';
 import { DirectionsSheet } from './DirectionsSheet';
@@ -26,20 +35,28 @@ import { InfoCard } from './InfoCard';
 import { FloorBar } from './FloorBar';
 import { useViewerPanZoom } from './useViewerPanZoom';
 import { useFloorPrint } from './useFloorPrint';
-import { ViewerHeader } from './ViewerHeader';
+import { PreviewBanner, PrintTitle, ViewerHeader } from './ViewerHeader';
+import { keptInView, useCardRoom, useKeepAskedPlaceInView, ViewerMessage } from './viewerLayout';
+import { buildingMoves, directionsActions, type FocusTarget } from './directionsActions';
 import Konva from 'konva';
 import '../render/konvaSetup';
 export { searchSummary } from './viewerHelpers';
 
 const ROADLIKE = /road|lane|drive|walk|sidewalk|path|zone|area|grass|crosswalk/;
 
-
 /**
  * The employee view: read-only, phone-first, uses exactly the same map data
  * as the editor. Pan by dragging, pinch or scroll to zoom, tap to identify.
  */
-export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
-  mapId: string; repo: MapRepository; preview: boolean;
+export function ViewerPage({
+  mapId,
+  repo,
+  preview,
+  backTo = '/',
+}: {
+  mapId: string;
+  repo: MapRepository;
+  preview: boolean;
   /** Where the back button goes; null hides it (a public link to a site's only map). */
   backTo?: string | null;
 }) {
@@ -68,7 +85,7 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
   const [shared, setShared] = useState(false);
   // Where keyboard focus goes after the next render: the panel that just replaced the
   // button that was pressed (a result, a start place), so focus never drops to the page.
-  const moveFocus = useRef<'card' | 'sheet' | 'directions' | 'list' | 'list-button' | 'side' | 'side-button' | 'search' | null>(null);
+  const moveFocus = useRef<FocusTarget | null>(null);
   /** Focus is going back to the search box after a card closed: don't pop the old results open again. */
   const quietFocus = useRef(false);
   /** Read out when a floor button (or a route step) changes the floor on screen. */
@@ -89,14 +106,22 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
     const want = moveFocus.current;
     if (!want) return;
     const box = boxRef.current;
-    const el = want === 'card' ? box?.querySelector<HTMLElement>('.info-card')
-      : want === 'sheet' ? box?.querySelector<HTMLElement>('.dir-banner button, .dir-sheet')
-      : want === 'list' ? box?.querySelector<HTMLElement>('.floor-list')
-      : want === 'list-button' ? document.querySelector<HTMLElement>('[data-testid="list-toggle"]')
-      : want === 'side' ? box?.querySelector<HTMLElement>('.side-view')
-      : want === 'side-button' ? document.querySelector<HTMLElement>('[data-testid="side-view-toggle"]')
-      : want === 'search' ? document.querySelector<HTMLElement>('[data-testid="viewer-search"]')
-      : box?.querySelector<HTMLElement>('[data-testid="directions"]');
+    const el =
+      want === 'card'
+        ? box?.querySelector<HTMLElement>('.info-card')
+        : want === 'sheet'
+          ? box?.querySelector<HTMLElement>('.dir-banner button, .dir-sheet')
+          : want === 'list'
+            ? box?.querySelector<HTMLElement>('.floor-list')
+            : want === 'list-button'
+              ? document.querySelector<HTMLElement>('[data-testid="list-toggle"]')
+              : want === 'side'
+                ? box?.querySelector<HTMLElement>('.side-view')
+                : want === 'side-button'
+                  ? document.querySelector<HTMLElement>('[data-testid="side-view-toggle"]')
+                  : want === 'search'
+                    ? document.querySelector<HTMLElement>('[data-testid="viewer-search"]')
+                    : box?.querySelector<HTMLElement>('[data-testid="directions"]');
     if (!el) return;
     moveFocus.current = null;
     if (want === 'search') quietFocus.current = true;
@@ -139,7 +164,7 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
         if (!prev || (prev.publishedAt ?? prev.updatedAt) === (d.publishedAt ?? d.updatedAt)) return;
         sayFloor(tRef.current.mapUpdated);
         const all = d.floors.flatMap((f) => f.objects);
-        setTapped((x) => (x ? all.find((o) => o.id === x.id) ?? null : x));
+        setTapped((x) => (x ? (all.find((o) => o.id === x.id) ?? null) : x));
         setFocus((f) => (f && d.floors.find((x) => x.id === f.floorId)?.objects.some((o) => o.id === f.id) ? f : null));
         setDir((cur) => redoDirections(d, cur, avoidRef.current, tRef.current.words));
       },
@@ -148,7 +173,9 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
   };
   useEffect(load, [mapId, repo]);
   // Another language picked: the directions on screen are reworded.
-  useEffect(() => { if (docRef.current) setDir((cur) => redoDirections(docRef.current!, cur, avoidRef.current, t.words)); }, [t]);
+  useEffect(() => {
+    if (docRef.current) setDir((cur) => redoDirections(docRef.current!, cur, avoidRef.current, t.words));
+  }, [t]);
   useLatestPublished({ mapId, repo, preview, docRef, load });
 
   // Measured before the first paint (layout effect), so a big map isn't drawn once at a
@@ -213,34 +240,13 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
     }
   }, [doc, measured, size]);
 
-  // Asking "where are you starting from?" opens a panel over the map: keep the place being
-  // asked about in view, above the panel on a phone, or beside it on a wide screen.
-  useLayoutEffect(() => {
-    if (dir?.stage !== 'pick' || !doc) return;
-    const box = boxRef.current;
-    const sheet = box?.querySelector('.dir-sheet');
-    const o = doc.floors.find((f) => f.id === dir.goal.floorId && f.id === floorId)?.objects.find((x) => x.id === dir.goal.objectId);
-    if (!box || !sheet || !o) return;
-    const b = box.getBoundingClientRect();
-    const sh = sheet.getBoundingClientRect();
-    const v = viewRef.current;
-    const r = (Math.max(o.width, o.height) / 2) * v.scale + 16;
-    const sx = v.x + o.x * v.scale;
-    const sy = v.y + o.y * v.scale;
-    const top = sh.top - b.top;
-    const left = sh.left - b.left;
-    const right = sh.right - b.left;
-    if (!(sx + r > left && sx - r < right && sy + r > top)) return;
-    const beside = sh.width < b.width * 0.6;
-    const next = beside ? { ...v, x: v.x + (right + (b.width - right) / 2 - sx) } : { ...v, y: v.y + (top / 2 - sy) };
-    viewRef.current = next;
-    setView(next);
-  }, [dir?.stage, floorId]);
+  useKeepAskedPlaceInView({ dir, doc, floorId, boxRef, viewRef, setView });
 
-  const share = (o: MapObject) => shareLink(linkTo(o.id), describe(o, doc!, t).title, () => {
-    setShared(true);
-    setTimeout(() => setShared(false), 2500);
-  });
+  const share = (o: MapObject) =>
+    shareLink(linkTo(o.id), describe(o, doc!, t).title, () => {
+      setShared(true);
+      setTimeout(() => setShared(false), 2500);
+    });
 
   const submitSearch = () => {
     const exact = hits.filter((h) => h.exact);
@@ -251,55 +257,15 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
     else setShowResults(true);
   };
 
-  // Room the info card takes at the bottom of the map: a guess until the card has been shown,
-  // then its real height (it varies with the buttons). Once the card is on screen, measure it:
-  // the map button sits just above it on a phone, and if the space turned out to be under it,
-  // slide the map a little more.
-  const cardRoom = useRef(160);
-  const reKeep = useRef<(id: string) => void>(() => {});
-  const tappedId = tapped?.id;
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    const card = box?.querySelector<HTMLElement>('.info-card');
-    if (!box || !card || !tappedId) return;
-    const b = box.getBoundingClientRect();
-    const c = card.getBoundingClientRect();
-    const room = Math.round(b.bottom - c.top) + 12;
-    box.style.setProperty('--sheet-room', `${room}px`);
-    // A card beside the map (wide screens) doesn't cover the middle of it.
-    if (c.width > b.width * 0.6 && room !== cardRoom.current) {
-      cardRoom.current = room;
-      reKeep.current(tappedId);
-    }
-  }, [tappedId]);
-  if (error)
-    return (
-      <div className="page-message" lang={lang.htmlLang}>
-        <p>{t[error]}</p>
-        <button className="btn primary" onClick={load}>{t.tryAgain}</button>
-        {backTo !== null && <button className="btn" onClick={() => navigate(backTo)}>{t.allMaps}</button>}
-      </div>
-    );
-  if (!doc || !floor) return <div className="page-message" lang={lang.htmlLang}><p>{t.loadingMap}</p></div>;
+  const { cardRoom, reKeep } = useCardRoom(boxRef, tapped?.id);
+  if (error) return <ViewerMessage text={t[error]} retry={load} backTo={backTo} />;
+  if (!doc || !floor) return <ViewerMessage text={t.loadingMap} />;
 
   const keepInView = (o: MapObject) => {
-    // Room the info card takes at the bottom of the map, so a tapped space never hides under it.
-    const CARD_ROOM = cardRoom.current;
-    const v = viewRef.current;
-    const sx = v.x + o.x * v.scale;
-    const sy = v.y + o.y * v.scale;
-    const r = (Math.max(o.width, o.height) / 2) * v.scale + 12;
-    let dx = 0;
-    let dy = 0;
-    if (sx - r < 0) dx = r - sx;
-    else if (sx + r > size.width) dx = size.width - (sx + r);
-    if (sy + r > size.height - CARD_ROOM) dy = size.height - CARD_ROOM - (sy + r);
-    else if (sy - r < 0) dy = r - sy;
-    if (dx || dy) {
-      const next = { ...v, x: v.x + dx, y: v.y + dy };
-      viewRef.current = next;
-      setView(next);
-    }
+    const next = keptInView(o, viewRef.current, size, cardRoom.current);
+    if (!next) return;
+    viewRef.current = next;
+    setView(next);
   };
 
   reKeep.current = (id: string) => {
@@ -309,9 +275,10 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
 
   const focused = focus && focus.floorId === floor.id ? floor.objects.find((o) => o.id === focus.id) : undefined;
   // While the results list is open, outline every match on this floor so typing "1" shows where the 1s are.
-  const matches = showResults && query.trim()
-    ? hits.filter((h) => h.floorId === floor.id && h.object.id !== focused?.id).map((h) => h.object)
-    : [];
+  const matches =
+    showResults && query.trim()
+      ? hits.filter((h) => h.floorId === floor.id && h.object.id !== focused?.id).map((h) => h.object)
+      : [];
   const info = tapped ? describe(tapped, doc, t) : null;
   const tappedFloor = tapped && doc.floors.find((f) => f.objects.some((o) => o.id === tapped.id));
   const inside = buildingOf(doc, floor);
@@ -323,93 +290,48 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
   const here = hereId ? floor.objects.find((o) => o.id === hereId) : undefined;
   const routeFloors = new Set(route ? [...route.legs.map((l) => l.floorId), ...route.steps.map((s) => s.floorId)] : []);
 
-  const announcement = viewerAnnouncement({ t, doc, floor, groupSize: group.length, sideOpen, dir, listOpen,
-    searching: showResults && !!query.trim(), searchSaid, info, tappedFloor });
+  const announcement = viewerAnnouncement({
+    t,
+    doc,
+    floor,
+    groupSize: group.length,
+    sideOpen,
+    dir,
+    listOpen,
+    searching: showResults && !!query.trim(),
+    searchSaid,
+    info,
+    tappedFloor,
+  });
 
-  const goInside = (buildingId: string) => {
-    const first = interiorFloors(doc, buildingId)[0];
-    if (!first) return;
-    outside.current = viewRef.current;
-    setTapped(null);
-    setFocus(null);
-    setFloorId(first.id);
-  };
-  const goOutside = () => {
-    if (!inside) return;
-    const b = inside.building;
-    setFloorId(inside.floor.id);
-    setTapped(b);
-    setFocus({ id: b.id, floorId: inside.floor.id });
-    if (outside.current) {
-      lastFit.current = `${inside.floor.id}:${size.width}x${size.height}`;
-      setView(outside.current);
-      outside.current = null;
-    }
-  };
+  const { goInside, goOutside } = buildingMoves({
+    doc,
+    inside,
+    outside,
+    viewRef,
+    lastFit,
+    size,
+    setView,
+    setFloorId,
+    setTapped,
+    setFocus,
+  });
 
-  // ------------------------------------------------------------ directions
-
-  /** Shows one floor of the route, zoomed to fit above the directions panel. */
-  const showFloorOfRoute = (route: Route, floorId: string) => {
-    const f = doc.floors.find((x) => x.id === floorId);
-    if (!f) return;
-    setFloorId(floorId);
-    lastFit.current = `${floorId}:${size.width}x${size.height}`;
-    const pts = route.legs.filter((l) => l.floorId === floorId).flatMap((l) => l.points);
-    const box = pts.length ? boxOf(pts) : floorBounds(f);
-    const room = { width: size.width, height: Math.max(160, size.height - sheetRoom(size.height)) };
-    const v = fitViewport(box && { x: box.x - 30, y: box.y - 30, width: box.width + 60, height: box.height + 60 }, room, 24);
-    const next = { ...v, scale: Math.min(v.scale, 2.5) };
-    // fitViewport centers in the room above the panel; recenter for the capped scale.
-    if (box) {
-      next.x = room.width / 2 - (box.x + box.width / 2) * next.scale;
-      next.y = room.height / 2 - (box.y + box.height / 2) * next.scale;
-    }
-    viewRef.current = next;
-    setView(next);
-  };
-
-  const runRoute = (goal: Goal, start: Start, avoid = avoidStairs) => {
-    // The Avoid stairs box stays in place (and keeps focus) while the route is redrawn.
-    if (!(document.activeElement instanceof HTMLInputElement)) moveFocus.current = 'sheet';
-    setDir({ stage: 'busy', goal, start });
-    setFocus({ id: goal.objectId, floorId: goal.floorId });
-    // Let the "Finding the way" panel paint before the search runs.
-    setTimeout(() => {
-      const r = findRoute(doc, start, goal, { avoidStairs: avoid, words: t.words });
-      if (moveFocus.current === null && !(document.activeElement instanceof HTMLInputElement)) moveFocus.current = 'sheet';
-      if (!r.ok) return setDir({ stage: 'none', goal, start, reason: r.reason });
-      setDir({ stage: 'route', goal, start, route: r.route });
-      showFloorOfRoute(r.route, r.route.legs[0]?.floorId ?? r.route.steps[0]?.floorId ?? start.floorId);
-    }, 30);
-  };
-
-  const startDirections = (o: MapObject) => {
-    const f = doc.floors.find((x) => x.objects.includes(o));
-    if (!f) return;
-    const goal: Goal = { floorId: f.id, objectId: o.id, x: o.x, y: o.y, name: placeLabel(o, t.words) };
-    const hint = fromHint();
-    const hf = hint ? doc.floors.find((x) => x.objects.some((y) => y.id === hint)) : undefined;
-    const ho = hf?.objects.find((y) => y.id === hint);
-    if (hf && ho && ho.id !== o.id) return runRoute(goal, { floorId: hf.id, objectId: ho.id, x: ho.x, y: ho.y, name: placeLabel(ho, t.words) });
-    moveFocus.current = 'sheet';
-    setDir({ stage: 'pick', goal });
-  };
-
-  const endDirections = () => {
-    const goal = dir?.goal;
-    moveFocus.current = 'directions';
-    setDir(null);
-    if (goal) {
-      const f = doc.floors.find((x) => x.id === goal.floorId);
-      const o = f?.objects.find((x) => x.id === goal.objectId);
-      if (f && o) {
-        setFloorId(f.id);
-        setTapped(o);
-        setFocus({ id: o.id, floorId: f.id });
-      }
-    }
-  };
+  const { runRoute, startDirections, endDirections, showFloorOfRoute } = directionsActions({
+    doc,
+    size,
+    words: t.words,
+    avoidStairs,
+    dir,
+    setDir,
+    setFloorId,
+    setFocus,
+    setTapped,
+    setView,
+    viewRef,
+    lastFit,
+    moveFocus,
+  });
 
   const onTap = (e: Konva.KonvaEventObject<Event>) => {
     if (mapMoved()) return; // the end of a drag or pinch, not a tap
@@ -420,9 +342,10 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
       const p = e.target.getStage()!.getRelativePointerPosition();
       if (!p) return;
       // A tap on a road, a lot or a building means "here", not "the whole thing".
-      const start: Start = o && o.id !== dir.goal.objectId && !isBig(o) && !(o.kind === 'asset' && ROADLIKE.test(o.assetKey))
-        ? { floorId: floor.id, objectId: o.id, x: o.x, y: o.y, name: placeLabel(o, t.words) }
-        : { floorId: floor.id, x: p.x, y: p.y, name: t.words.spot };
+      const start: Start =
+        o && o.id !== dir.goal.objectId && !isBig(o) && !(o.kind === 'asset' && ROADLIKE.test(o.assetKey))
+          ? { floorId: floor.id, objectId: o.id, x: o.x, y: o.y, name: placeLabel(o, t.words) }
+          : { floorId: floor.id, x: p.x, y: p.y, name: t.words.spot };
       runRoute(dir.goal, start);
       return;
     }
@@ -435,9 +358,20 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
 
   // Escape backs out one step: tap mode to the list of places, directions to the place, the card to the map.
   onEscape.current = () => {
-    if (sideOpen) { moveFocus.current = 'side-button'; setSideOpen(false); return true; }
-    if (dir?.stage === 'tap') { moveFocus.current = 'sheet'; setDir({ stage: 'pick', goal: dir.goal }); return true; }
-    if (dir) { endDirections(); return true; }
+    if (sideOpen) {
+      moveFocus.current = 'side-button';
+      setSideOpen(false);
+      return true;
+    }
+    if (dir?.stage === 'tap') {
+      moveFocus.current = 'sheet';
+      setDir({ stage: 'pick', goal: dir.goal });
+      return true;
+    }
+    if (dir) {
+      endDirections();
+      return true;
+    }
     if (tapped) {
       // Focus was on the card (or on nothing): give it to the search box rather than drop it to the page.
       const at = document.activeElement;
@@ -451,54 +385,75 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
 
   return (
     <main className="viewer" lang={lang.htmlLang} style={floorVars(group.indexOf(floor))}>
-      {preview && (
-        <div className="preview-banner">
-          {t.previewBanner} <button className="link" onClick={() => navigate(`/edit/${doc.id}`)}>{t.backToEditing}</button>
-        </div>
-      )}
-      <div className="print-only viewer-print" ref={printRef} aria-hidden="true">
-        <style />
-        <h1>{doc.name}, {floorTitle(doc, floor, t.words)}</h1>
-      </div>
-      <ViewerHeader mapName={doc.name} floorName={floorTitle(doc, floor, t.words)} updatedAt={doc.publishedAt ?? doc.updatedAt}
-        preview={preview} listOpen={listOpen} onRefresh={load}
-        onBack={preview || backTo !== null ? () => navigate(preview ? `/edit/${doc.id}` : backTo ?? '/') : undefined}
-        onToggleList={() => { moveFocus.current = listOpen ? null : 'list'; setListOpen(!listOpen); if (!listOpen) { setDir(null); setTapped(null); setFocus(null); } }} />
+      {preview && <PreviewBanner mapId={doc.id} />}
+      <PrintTitle printRef={printRef} title={`${doc.name}, ${floorTitle(doc, floor, t.words)}`} />
+      <ViewerHeader
+        mapName={doc.name}
+        floorName={floorTitle(doc, floor, t.words)}
+        updatedAt={doc.publishedAt ?? doc.updatedAt}
+        preview={preview}
+        listOpen={listOpen}
+        onRefresh={load}
+        onBack={preview || backTo !== null ? () => navigate(preview ? `/edit/${doc.id}` : (backTo ?? '/')) : undefined}
+        onToggleList={() => {
+          moveFocus.current = listOpen ? null : 'list';
+          setListOpen(!listOpen);
+          if (!listOpen) {
+            setDir(null);
+            setTapped(null);
+            setFocus(null);
+          }
+        }}
+      />
 
-      <SearchBox query={query} setQuery={setQuery} showResults={showResults} setShowResults={setShowResults}
-        hits={hits} goTo={goTo} submitSearch={submitSearch} quietFocus={quietFocus} />
+      <SearchBox
+        query={query}
+        setQuery={setQuery}
+        showResults={showResults}
+        setShowResults={setShowResults}
+        hits={hits}
+        goTo={goTo}
+        submitSearch={submitSearch}
+        quietFocus={quietFocus}
+      />
 
       <div className="viewer-canvas" ref={boxRef} onClick={() => setShowResults(false)}>
         {/* The drawing itself can't be read aloud; search and the panels below say what's selected. */}
         <div role="img" aria-label={t.mapOf(floorTitle(doc, floor, t.words))}>
-        <Stage
-          visible={measured}
-          width={size.width}
-          height={size.height}
-          x={view.x}
-          y={view.y}
-          scaleX={view.scale}
-          scaleY={view.scale}
-          // One handler for mouse, pen and finger. Listening to both click and tap
-          // counted a finger tap twice: the tap, then the browser's copy-cat mouse
-          // click a moment later. If the map slid in between (to keep the tapped
-          // space clear of the card), that second click landed on the neighbor.
-          onPointerClick={onTap}
-        >
-          <Layer ref={mapLayer}>
-            <ViewerFloor floor={floor} focusedId={focused?.id} />
-            <MapHighlights matches={matches} focused={focused} view={view} />
-            {!floor.interiorOf && <InteriorMarkers objects={floor.objects} ids={interiorIds} scale={view.scale} />}
-            {here && !route && <HereMarker x={here.x} y={here.y} scale={view.scale} label={t.youAreHere} />}
-          </Layer>
-          {/* The route draws itself in over about a second. On its own layer, each frame of that
+          <Stage
+            visible={measured}
+            width={size.width}
+            height={size.height}
+            x={view.x}
+            y={view.y}
+            scaleX={view.scale}
+            scaleY={view.scale}
+            // One handler for mouse, pen and finger. Listening to both click and tap
+            // counted a finger tap twice: the tap, then the browser's copy-cat mouse
+            // click a moment later. If the map slid in between (to keep the tapped
+            // space clear of the card), that second click landed on the neighbor.
+            onPointerClick={onTap}
+          >
+            <Layer ref={mapLayer}>
+              <ViewerFloor floor={floor} focusedId={focused?.id} />
+              <MapHighlights matches={matches} focused={focused} view={view} />
+              {!floor.interiorOf && <InteriorMarkers objects={floor.objects} ids={interiorIds} scale={view.scale} />}
+              {here && !route && <HereMarker x={here.x} y={here.y} scale={view.scale} label={t.youAreHere} />}
+            </Layer>
+            {/* The route draws itself in over about a second. On its own layer, each frame of that
               redraws just the line, not the whole floor (thousands of spaces on a big garage). */}
-          <Layer listening={false}>
-            {route && <RouteOverlay route={route} floorId={floor.id} scale={view.scale} />}
-          </Layer>
-        </Stage>
+            <Layer listening={false}>
+              {route && <RouteOverlay route={route} floorId={floor.id} scale={view.scale} />}
+            </Layer>
+          </Stage>
         </div>
-        <button className="fab" onClick={resetView} aria-label={t.showWholeFloor} title={t.showWholeFloor} data-testid="reset-view">
+        <button
+          className="fab"
+          onClick={resetView}
+          aria-label={t.showWholeFloor}
+          title={t.showWholeFloor}
+          data-testid="reset-view"
+        >
           <Icon name="fit" />
         </button>
         {sideOpen && group.length > 1 && (
@@ -519,28 +474,60 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
               if (route) return showFloorOfRoute(route, fid);
               setFloorId(fid);
               // The space found stays picked when its own floor is opened.
-              if (tappedFloor?.id !== fid) { setTapped(null); setFocus(null); }
+              if (tappedFloor?.id !== fid) {
+                setTapped(null);
+                setFocus(null);
+              }
             }}
-            onClose={() => { moveFocus.current = 'side-button'; setSideOpen(false); }}
+            onClose={() => {
+              moveFocus.current = 'side-button';
+              setSideOpen(false);
+            }}
           />
         )}
         {listOpen && !dir && !sideOpen && (
-          <FloorList doc={doc} floor={floor}
-            onPick={(o, title) => goTo({ floorId: floor.id, floorName: floorTitle(doc, floor, t.words), object: o, title, exact: true })}
-            onClose={() => { moveFocus.current = 'list-button'; setListOpen(false); }} />
+          <FloorList
+            doc={doc}
+            floor={floor}
+            onPick={(o, title) =>
+              goTo({ floorId: floor.id, floorName: floorTitle(doc, floor, t.words), object: o, title, exact: true })
+            }
+            onClose={() => {
+              moveFocus.current = 'list-button';
+              setListOpen(false);
+            }}
+          />
         )}
         {info && tapped && !dir && !listOpen && !sideOpen && (
-          <InfoCard title={info.title} detail={info.detail} floorName={tappedFloor ? floorTitle(doc, tappedFloor, t.words) : undefined}
-            showSwatch={!!tappedFloor && group.length > 1} canGoIn={canGoIn} shared={shared}
-            onClose={() => { moveFocus.current = 'search'; setTapped(null); setFocus(null); }}
+          <InfoCard
+            title={info.title}
+            detail={info.detail}
+            floorName={tappedFloor ? floorTitle(doc, tappedFloor, t.words) : undefined}
+            showSwatch={!!tappedFloor && group.length > 1}
+            canGoIn={canGoIn}
+            shared={shared}
+            onClose={() => {
+              moveFocus.current = 'search';
+              setTapped(null);
+              setFocus(null);
+            }}
             onGoInside={() => goInside(tapped.id)}
             onDirections={() => startDirections(tapped)}
-            onShare={() => void share(tapped)} />
+            onShare={() => void share(tapped)}
+          />
         )}
         {dir?.stage === 'tap' && !sideOpen && (
           <div className="dir-banner dir-sheet" data-testid="dir-tap-banner">
             <span>{t.tapNow}</span>
-            <button className="btn" onClick={() => { moveFocus.current = 'sheet'; setDir({ stage: 'pick', goal: dir.goal }); }}>{t.cancel}</button>
+            <button
+              className="btn"
+              onClick={() => {
+                moveFocus.current = 'sheet';
+                setDir({ stage: 'pick', goal: dir.goal });
+              }}
+            >
+              {t.cancel}
+            </button>
           </div>
         )}
         {dir && dir.stage !== 'tap' && !sideOpen && (
@@ -550,8 +537,14 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
             floorId={floor.id}
             avoidStairs={avoidStairs}
             onPick={(start) => runRoute(dir.goal, start)}
-            onTapMode={() => { moveFocus.current = 'sheet'; setDir({ stage: 'tap', goal: dir.goal }); }}
-            onChangeStart={() => { moveFocus.current = 'sheet'; setDir({ stage: 'pick', goal: dir.goal }); }}
+            onTapMode={() => {
+              moveFocus.current = 'sheet';
+              setDir({ stage: 'tap', goal: dir.goal });
+            }}
+            onChangeStart={() => {
+              moveFocus.current = 'sheet';
+              setDir({ stage: 'pick', goal: dir.goal });
+            }}
             onStep={(fid) => {
               if (!route) return;
               const f = doc.floors.find((x) => x.id === fid);
@@ -569,7 +562,12 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
 
       {/* One floor and nothing to go back out to: the header already names it, so no bar. */}
       {(inside || group.length > 1) && (
-        <FloorBar floor={floor} group={group} inside={inside} sideOpen={sideOpen} routeFloors={routeFloors}
+        <FloorBar
+          floor={floor}
+          group={group}
+          inside={inside}
+          sideOpen={sideOpen}
+          routeFloors={routeFloors}
           onOutside={goOutside}
           onToggleSide={() => {
             moveFocus.current = sideOpen ? 'side-button' : 'side';
@@ -580,11 +578,19 @@ export function ViewerPage({ mapId, repo, preview, backTo = '/' }: {
             sayFloor((routeFloors.has(f.id) ? t.floorShownWithRoute : t.floorShown)(floorTitle(doc, f, t.words)));
             if (dir?.stage === 'route') return showFloorOfRoute(dir.route, f.id);
             setFloorId(f.id);
-            if (!dir) { setTapped(null); setFocus(null); }
-          }} />
+            if (!dir) {
+              setTapped(null);
+              setFocus(null);
+            }
+          }}
+        />
       )}
-      <p className="sr-only" role="status" aria-live="polite" data-testid="viewer-announce">{announcement}</p>
-      <p className="sr-only" role="status" aria-live="polite" data-testid="viewer-floor-announce">{floorNote}</p>
+      <p className="sr-only" role="status" aria-live="polite" data-testid="viewer-announce">
+        {announcement}
+      </p>
+      <p className="sr-only" role="status" aria-live="polite" data-testid="viewer-floor-announce">
+        {floorNote}
+      </p>
     </main>
   );
 }

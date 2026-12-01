@@ -12,7 +12,8 @@ import { useEditor } from './store';
 export const canBend = (o: MapObject | undefined): o is AssetObject =>
   !!o && o.kind === 'asset' && !o.imageSrc && !o.locked && ASSET_BY_KEY[o.assetKey]?.outline === 'arc';
 
-export const bandOf = (o: AssetObject) => bandWidth({ width: o.width, height: o.height, band: o.band ?? ASSET_BY_KEY[o.assetKey]?.band, curve: o.curve });
+export const bandOf = (o: AssetObject) =>
+  bandWidth({ width: o.width, height: o.height, band: o.band ?? ASSET_BY_KEY[o.assetKey]?.band, curve: o.curve });
 
 /**
  * Handles for bending a curved piece to match the photo under it: a square at
@@ -64,19 +65,53 @@ export function CurveHandles({ o, scale, coarse }: { o: AssetObject; scale: numb
   const handle = (k: number) => {
     const [x, y] = pts[k];
     const common = {
-      x, y, draggable: true, name: 'curve-handle', stroke: MAP_PALETTE.selection, strokeWidth: sw, fill: '#ffffff',
-      onDragStart: begin, onDragMove: move(k), onDragEnd: end,
-      onMouseEnter: (e: Konva.KonvaEventObject<MouseEvent>) => { e.target.getStage()!.container().style.cursor = 'move'; },
-      onMouseLeave: (e: Konva.KonvaEventObject<MouseEvent>) => { e.target.getStage()!.container().style.cursor = ''; },
+      x,
+      y,
+      draggable: true,
+      name: 'curve-handle',
+      stroke: MAP_PALETTE.selection,
+      strokeWidth: sw,
+      fill: '#ffffff',
+      onDragStart: begin,
+      onDragMove: move(k),
+      onDragEnd: end,
+      onMouseEnter: (e: Konva.KonvaEventObject<MouseEvent>) => {
+        e.target.getStage()!.container().style.cursor = 'move';
+      },
+      onMouseLeave: (e: Konva.KonvaEventObject<MouseEvent>) => {
+        e.target.getStage()!.container().style.cursor = '';
+      },
     };
-    return k === 0 || k === 3
-      ? <Rect key={k} {...common} width={r * 1.8} height={r * 1.8} offsetX={r * 0.9} offsetY={r * 0.9} cornerRadius={2 / scale} />
-      : <Circle key={k} {...common} radius={r} fill={MAP_PALETTE.selection} stroke="#ffffff" />;
+    return k === 0 || k === 3 ? (
+      <Rect
+        key={k}
+        {...common}
+        width={r * 1.8}
+        height={r * 1.8}
+        offsetX={r * 0.9}
+        offsetY={r * 0.9}
+        cornerRadius={2 / scale}
+      />
+    ) : (
+      <Circle key={k} {...common} radius={r} fill={MAP_PALETTE.selection} stroke="#ffffff" />
+    );
   };
   return (
     <Group name="curve-handles">
-      <Line points={[...pts[0], ...pts[1]]} stroke={MAP_PALETTE.selection} strokeWidth={sw} dash={[5 / scale, 4 / scale]} listening={false} />
-      <Line points={[...pts[3], ...pts[2]]} stroke={MAP_PALETTE.selection} strokeWidth={sw} dash={[5 / scale, 4 / scale]} listening={false} />
+      <Line
+        points={[...pts[0], ...pts[1]]}
+        stroke={MAP_PALETTE.selection}
+        strokeWidth={sw}
+        dash={[5 / scale, 4 / scale]}
+        listening={false}
+      />
+      <Line
+        points={[...pts[3], ...pts[2]]}
+        stroke={MAP_PALETTE.selection}
+        strokeWidth={sw}
+        dash={[5 / scale, 4 / scale]}
+        listening={false}
+      />
       {[1, 2, 0, 3].map(handle)}
     </Group>
   );

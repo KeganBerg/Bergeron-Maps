@@ -56,10 +56,17 @@ export function FloorTabs() {
     <nav className={`floor-tabs${inside ? ' inside' : ''}`} aria-label="Floors">
       {inside && (
         <div className="building-crumb">
-          <button className="btn" onClick={() => st().exitBuilding()} data-testid="exit-building" title={`Back to ${inside.floor.name}`}>
+          <button
+            className="btn"
+            onClick={() => st().exitBuilding()}
+            data-testid="exit-building"
+            title={`Back to ${inside.floor.name}`}
+          >
             <Icon name="back" size={16} /> {inside.floor.name}
           </button>
-          <span className="crumb-name" data-testid="building-crumb">{buildingName(inside.building)}</span>
+          <span className="crumb-name" data-testid="building-crumb">
+            {buildingName(inside.building)}
+          </span>
         </div>
       )}
       <div className="tabs-scroll">
@@ -80,8 +87,15 @@ export function FloorTabs() {
               title="Double-click to rename. Right-click for more."
             >
               {renaming === f.id ? (
-                <CommitInput value={f.name} autoFocus maxLength={40} className="tab-input"
-                  onCommit={(v) => st().renameFloor(f.id, v)} onBlur={() => setRenaming(null)} data-testid="floor-rename" />
+                <CommitInput
+                  value={f.name}
+                  autoFocus
+                  maxLength={40}
+                  className="tab-input"
+                  onCommit={(v) => st().renameFloor(f.id, v)}
+                  onBlur={() => setRenaming(null)}
+                  data-testid="floor-rename"
+                />
               ) : (
                 // A real button, so the floor can be reached with Tab and opened with Enter or Space.
                 <button type="button" className="floor-tab-name" aria-pressed={active}>
@@ -90,10 +104,19 @@ export function FloorTabs() {
                 </button>
               )}
               {active && renaming !== f.id && (
-                <button className="icon-btn tiny" title="Floor options" aria-label={`Options for ${f.name}`} aria-haspopup="menu" aria-expanded={menu?.id === f.id}
+                <button
+                  className="icon-btn tiny"
+                  title="Floor options"
+                  aria-label={`Options for ${f.name}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.id === f.id}
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => { e.stopPropagation(); openMenu(f.id, e.currentTarget.parentElement!); }}
-                  data-testid="floor-menu">
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openMenu(f.id, e.currentTarget.parentElement!);
+                  }}
+                  data-testid="floor-menu"
+                >
                   <Icon name="more" size={14} />
                 </button>
               )}
@@ -106,14 +129,64 @@ export function FloorTabs() {
       </button>
 
       {menu && (
-        <div className="menu" style={{ left: menu.x, bottom: window.innerHeight - menu.y + 4 }} onPointerDown={(e) => e.stopPropagation()} role="menu" aria-label="Floor options" ref={menuRef}>
-          <button role="menuitem" onClick={() => { setRenaming(menu.id); setMenu(null); }}>Rename</button>
-          <button role="menuitem" onClick={() => { st().duplicateFloor(menu.id); setMenu(null); }} data-testid="floor-duplicate">Duplicate floor</button>
-          <button role="menuitem" disabled={idx(menu.id) === 0} onClick={() => { st().moveFloor(menu.id, -1); setMenu(null); }}>Move left</button>
-          <button role="menuitem" disabled={idx(menu.id) === group.length - 1} onClick={() => { st().moveFloor(menu.id, 1); setMenu(null); }}>Move right</button>
+        <div
+          className="menu"
+          style={{ left: menu.x, bottom: window.innerHeight - menu.y + 4 }}
+          onPointerDown={(e) => e.stopPropagation()}
+          role="menu"
+          aria-label="Floor options"
+          ref={menuRef}
+        >
+          <button
+            role="menuitem"
+            onClick={() => {
+              setRenaming(menu.id);
+              setMenu(null);
+            }}
+          >
+            Rename
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              st().duplicateFloor(menu.id);
+              setMenu(null);
+            }}
+            data-testid="floor-duplicate"
+          >
+            Duplicate floor
+          </button>
+          <button
+            role="menuitem"
+            disabled={idx(menu.id) === 0}
+            onClick={() => {
+              st().moveFloor(menu.id, -1);
+              setMenu(null);
+            }}
+          >
+            Move left
+          </button>
+          <button
+            role="menuitem"
+            disabled={idx(menu.id) === group.length - 1}
+            onClick={() => {
+              st().moveFloor(menu.id, 1);
+              setMenu(null);
+            }}
+          >
+            Move right
+          </button>
           <hr />
-          <button role="menuitem" className="danger-text" disabled={lastSite}
-            onClick={() => { setDeleting(group[idx(menu.id)]); setMenu(null); }} data-testid="floor-delete">
+          <button
+            role="menuitem"
+            className="danger-text"
+            disabled={lastSite}
+            onClick={() => {
+              setDeleting(group[idx(menu.id)]);
+              setMenu(null);
+            }}
+            data-testid="floor-delete"
+          >
             {inside && group.length <= 1 ? 'Delete floor plan…' : 'Delete floor…'}
           </button>
         </div>
@@ -124,11 +197,15 @@ export function FloorTabs() {
           danger
           confirmLabel="Delete floor"
           onCancel={() => setDeleting(null)}
-          onConfirm={() => { st().deleteFloor(deleting.id); setDeleting(null); }}
+          onConfirm={() => {
+            st().deleteFloor(deleting.id);
+            setDeleting(null);
+          }}
           message={
             <p>
               This removes the floor and its {deleting.objects.length} object(s) from the map
-              {!deleting.interiorOf && doc.floors.some((f) => f.interiorOf && deleting.objects.some((o) => o.id === f.interiorOf))
+              {!deleting.interiorOf &&
+              doc.floors.some((f) => f.interiorOf && deleting.objects.some((o) => o.id === f.interiorOf))
                 ? ', along with the floor plans of the buildings on it'
                 : ''}
               . You can undo with Ctrl+Z, or restore it later from version history.

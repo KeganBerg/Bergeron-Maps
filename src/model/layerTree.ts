@@ -51,4 +51,3 @@ export function layerItems(floor: Floor, layerId: string, openRows: ReadonlySet<
 }
 
 export const itemIds = (it: TreeItem): string[] => (it.kind === 'row' ? it.ids : [it.o.id]);
-

@@ -36,8 +36,13 @@ test('Request Manager Status: the employee asks, the account lead approves in on
   await lead.getByTestId('nav-team').click();
   await expect(lead.getByTestId('manager-requests')).toContainText(USERS.employee.email);
   await lead.getByTestId(`approve-${USERS.employee.email}`).click();
-  await expect(lead.getByRole('status')).toContainText(`${USERS.employee.email} is now the site manager of ${SITE_A.name}`);
-  expect(sb2.members.find((m) => m.user_id === USERS.employee.id)).toMatchObject({ role: 'manager', facility_ids: [SITE_A.id] });
+  await expect(lead.getByRole('status')).toContainText(
+    `${USERS.employee.email} is now the site manager of ${SITE_A.name}`,
+  );
+  expect(sb2.members.find((m) => m.user_id === USERS.employee.id)).toMatchObject({
+    role: 'manager',
+    facility_ids: [SITE_A.id],
+  });
   await expect(lead.getByTestId('manager-requests')).toHaveCount(0);
 });
 
@@ -58,8 +63,24 @@ test('a public map opens from the site link with no sign-in; private maps do not
   const pub = createMap('Visitor map');
   const priv = createMap('Staff map');
   sb.maps.push(
-    { id: 'a0000000-0000-4000-8000-000000000001', company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Visitor map', draft: pub as never, revision: 1, slot: 1 },
-    { id: 'a0000000-0000-4000-8000-000000000002', company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Staff map', draft: priv as never, revision: 1, slot: 2 },
+    {
+      id: 'a0000000-0000-4000-8000-000000000001',
+      company_id: COMPANY.id,
+      facility_id: SITE_A.id,
+      name: 'Visitor map',
+      draft: pub as never,
+      revision: 1,
+      slot: 1,
+    },
+    {
+      id: 'a0000000-0000-4000-8000-000000000002',
+      company_id: COMPANY.id,
+      facility_id: SITE_A.id,
+      name: 'Staff map',
+      draft: priv as never,
+      revision: 1,
+      slot: 2,
+    },
   );
   sb.published.set('a0000000-0000-4000-8000-000000000001', { isPublic: true });
   sb.published.set('a0000000-0000-4000-8000-000000000002', { isPublic: false });
@@ -74,7 +95,15 @@ test('a public map opens from the site link with no sign-in; private maps do not
 
 test('a manager makes a published map public and gets its link', async ({ page }) => {
   const sb = new MockSupabase(page);
-  sb.maps.push({ id: 'a0000000-0000-4000-8000-000000000003', company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Garage', draft: createMap('Garage') as never, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: 'a0000000-0000-4000-8000-000000000003',
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Garage',
+    draft: createMap('Garage') as never,
+    revision: 1,
+    slot: 1,
+  });
   sb.published.set('a0000000-0000-4000-8000-000000000003', { isPublic: false });
   await sb.install(USERS.siteManager);
   await page.goto('/');
@@ -110,7 +139,15 @@ test('an admin sets up a company from a contract and deletes one by typing its n
 
 test('a site that still has maps cannot be deleted; the admin is told how to clear it', async ({ page }) => {
   const sb = new MockSupabase(page);
-  sb.maps.push({ id: 'a0000000-0000-4000-8000-000000000004', company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Garage', draft: createMap('Garage') as never, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: 'a0000000-0000-4000-8000-000000000004',
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Garage',
+    draft: createMap('Garage') as never,
+    revision: 1,
+    slot: 1,
+  });
   await sb.install(USERS.admin);
   await page.goto('/#/admin');
   await page.getByTestId(`more-site-${SITE_A.name}`).click();
@@ -134,7 +171,9 @@ test('an admin removes a person; they are signed out', async ({ page }) => {
   expect(sb.signedOut).toEqual([USERS.employee.id]);
 });
 
-test('a site manager reaches My Locations from the account menu and joins another site with a code', async ({ page }) => {
+test('a site manager reaches My Locations from the account menu and joins another site with a code', async ({
+  page,
+}) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.siteManager);
   await page.goto('/');

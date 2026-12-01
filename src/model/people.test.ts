@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { filterPeople, personAccess, personSites, type Person } from './people';
 
-const sites = [{ id: 'a', name: 'Site Name' }, { id: 'b', name: 'North Garage' }];
+const sites = [
+  { id: 'a', name: 'Site Name' },
+  { id: 'b', name: 'North Garage' },
+];
 const lead: Person = { email: 'lead@company.com', role: 'owner', facility_ids: null, pending: false };
 const regional: Person = { email: 'reg@company.com', role: 'manager', facility_ids: null, pending: false };
 const manager: Person = { email: 'sam@company.com', role: 'manager', facility_ids: ['b'], pending: true };

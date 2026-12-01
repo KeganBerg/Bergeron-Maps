@@ -7,7 +7,11 @@ import { es } from './es';
 import { zh } from './zh';
 
 /** The map logic speaks the reader's language when the viewer passes its words. Names typed on the map stay as typed. */
-const place = (doc: ReturnType<typeof createQuickLot>, floor: number, find: (o: { name?: string; label?: string; kind: string }) => boolean) => {
+const place = (
+  doc: ReturnType<typeof createQuickLot>,
+  floor: number,
+  find: (o: { name?: string; label?: string; kind: string }) => boolean,
+) => {
   const f = doc.floors[floor];
   const o = f.objects.find(find)!;
   return { floorId: f.id, objectId: o.id, x: o.x, y: o.y };
@@ -30,7 +34,11 @@ describe('map words in another language', () => {
 
   it('keeps English as the default, with the same tag the map always showed', () => {
     const doc = createQuickLot('Garage', { floors: 2, rows: 2, spacesPerRow: 6, accessible: 0 });
-    const r = findRoute(doc, place(doc, 0, (o) => o.name === 'Entrance'), place(doc, 1, (o) => o.kind === 'space' && o.label === '2B3'));
+    const r = findRoute(
+      doc,
+      place(doc, 0, (o) => o.name === 'Entrance'),
+      place(doc, 1, (o) => o.kind === 'space' && o.label === '2B3'),
+    );
     expect(r.ok && r.route.steps.find((s) => s.kind !== 'walk')?.tag).toBe('Up to Floor 2');
   });
 
@@ -38,7 +46,10 @@ describe('map words in another language', () => {
     const doc = createQuickLot('Lot', { floors: 2, rows: 2, spacesPerRow: 4, accessible: 0 });
     const elevator = doc.floors[0].objects.find((o) => o.kind === 'asset' && o.assetKey === 'elevator')!;
     expect(elevator).toBeDefined();
-    if (elevator.kind === 'asset') { elevator.name = ''; elevator.label = ''; }
+    if (elevator.kind === 'asset') {
+      elevator.name = '';
+      elevator.label = '';
+    }
     expect(startPlaces(doc, zh.words).find((p) => p.obj.id === elevator.id)?.name).toBe('电梯');
     expect(searchMap(doc, 'elevador', es.words).some((h) => h.object.id === elevator.id)).toBe(true);
     expect(searchMap(doc, '1A1', es.words)[0]?.title).toBe('Espacio 1A1');
@@ -73,7 +84,9 @@ describe('joining pieces of text', () => {
 describe('building names', () => {
   it('calls an unnamed building by its kind, in the reader’s language', async () => {
     const { buildingTitle } = await import('../model/interiors');
-    const b = { kind: 'asset', assetKey: 'service-department', name: '', label: '' } as unknown as Parameters<typeof buildingTitle>[0];
+    const b = { kind: 'asset', assetKey: 'service-department', name: '', label: '' } as unknown as Parameters<
+      typeof buildingTitle
+    >[0];
     expect(buildingTitle(b)).toBe('Service department');
     expect(buildingTitle(b, es.words)).toBe('Departamento de servicio');
     expect(buildingTitle({ ...b, name: 'Shop B' })).toBe('Shop B');

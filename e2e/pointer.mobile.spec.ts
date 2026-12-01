@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { editorSelection, seedLot, settle, spaceBox } from './pointer-helpers';
 
-test('viewer: a finger tap counts once, even when the browser follows it with a copy-cat mouse click', async ({ page }) => {
+test('viewer: a finger tap counts once, even when the browser follows it with a copy-cat mouse click', async ({
+  page,
+}) => {
   const id = await seedLot(page, { rows: 4, spacesPerRow: 10 });
   await page.goto(`/#/view/${id}`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Pointer Lot');
@@ -14,7 +16,8 @@ test('viewer: a finger tap counts once, even when the browser follows it with a 
   const b4 = (await spaceBox(page, 'B4'))!;
   await page.evaluate(({ x, y }) => {
     const el = document.elementFromPoint(x, y)!;
-    for (const t of ['mousedown', 'mouseup', 'click']) el.dispatchEvent(new MouseEvent(t, { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    for (const t of ['mousedown', 'mouseup', 'click'])
+      el.dispatchEvent(new MouseEvent(t, { clientX: x, clientY: y, bubbles: true, cancelable: true }));
   }, b4);
   await page.waitForTimeout(200);
   await expect(page.getByTestId('info-card').locator('strong')).toHaveText('Space B3');
@@ -26,7 +29,10 @@ test('viewer: a finger tap counts once, even when the browser follows it with a 
   }
 });
 
-test('editor: tap picks a row, double tap picks one space, tapping others moves the selection, drag moves it', async ({ page, context }) => {
+test('editor: tap picks a row, double tap picks one space, tapping others moves the selection, drag moves it', async ({
+  page,
+  context,
+}) => {
   const id = await seedLot(page, { rows: 4, spacesPerRow: 8 });
   await page.goto(`/#/edit/${id}`);
   await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();

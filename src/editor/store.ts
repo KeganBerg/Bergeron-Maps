@@ -95,14 +95,17 @@ export const useEditor = create<EditorStore>()((set, get) => {
     const before = from?.floors.find((f) => f.id === floor.id);
     const was = new Map(before?.objects.map((o) => [o.id, o]));
     // Compared by value: a step can rebuild objects it didn't really change.
-    const same = (a: MapObject | undefined, b: MapObject) => a === b || (!!a && JSON.stringify(a) === JSON.stringify(b));
-    const touched = before && before !== floor ? floor.objects.filter((o) => !same(was.get(o.id), o)).map((o) => o.id) : [];
+    const same = (a: MapObject | undefined, b: MapObject) =>
+      a === b || (!!a && JSON.stringify(a) === JSON.stringify(b));
+    const touched =
+      before && before !== floor ? floor.objects.filter((o) => !same(was.get(o.id), o)).map((o) => o.id) : [];
     const touchedEditable = touched.length ? editableIds(floor, touched) : [];
     return {
       floorId: floor.id,
       selection: touchedEditable.length ? touchedEditable : s.selection.filter((id) => live.has(id)),
       enteredRowId: s.enteredRowId && floor.rows[s.enteredRowId] ? s.enteredRowId : null,
-      activeLayer: s.activeLayer !== 'auto' && !floor.layers.some((l) => l.id === s.activeLayer) ? 'auto' : s.activeLayer,
+      activeLayer:
+        s.activeLayer !== 'auto' && !floor.layers.some((l) => l.id === s.activeLayer) ? 'auto' : s.activeLayer,
     };
   };
 
@@ -110,7 +113,8 @@ export const useEditor = create<EditorStore>()((set, get) => {
   const expandRows = (floor: Floor, ids: string[]): string[] => {
     const { enteredRowId } = get();
     const rowIds = new Set<string>();
-    for (const o of floor.objects) if (ids.includes(o.id) && o.kind === 'space' && o.rowId && o.rowId !== enteredRowId) rowIds.add(o.rowId);
+    for (const o of floor.objects)
+      if (ids.includes(o.id) && o.kind === 'space' && o.rowId && o.rowId !== enteredRowId) rowIds.add(o.rowId);
     if (rowIds.size === 0) return ids;
     const out = new Set(ids);
     for (const o of floor.objects) if (o.kind === 'space' && o.rowId && rowIds.has(o.rowId)) out.add(o.id);
@@ -125,7 +129,9 @@ export const useEditor = create<EditorStore>()((set, get) => {
     const { floorId } = get();
     const here = to.floors.find((f) => f.id === floorId);
     if (here && here === from.floors.find((f) => f.id === floorId)) {
-      const changed = to.floors.find((f) => f !== from.floors.find((x) => x.id === f.id) && from.floors.some((x) => x.id === f.id));
+      const changed = to.floors.find(
+        (f) => f !== from.floors.find((x) => x.id === f.id) && from.floors.some((x) => x.id === f.id),
+      );
       if (changed) {
         set({ floorId: changed.id, selection: [], enteredRowId: null, activeLayer: 'auto' });
         notify({ tone: 'info', message: `${verb} a change on “${changed.name}”.` });
@@ -159,10 +165,11 @@ export const useEditor = create<EditorStore>()((set, get) => {
   const nextName = (doc: MapDocument, prefix: string): string => {
     const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (\\d+)$`);
     let max = 0;
-    for (const f of doc.floors) for (const o of f.objects) {
-      const m = o.name ? re.exec(o.name) : null;
-      if (m) max = Math.max(max, parseInt(m[1], 10));
-    }
+    for (const f of doc.floors)
+      for (const o of f.objects) {
+        const m = o.name ? re.exec(o.name) : null;
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      }
     return `${prefix} ${max + 1}`;
   };
 
@@ -181,14 +188,21 @@ export const useEditor = create<EditorStore>()((set, get) => {
       dy = c.y - (clip.box.y + clip.box.height / 2) + PASTE_STEP * (step - 1);
     }
     const result = preparePaste(floor, clip, dx, dy, (o) =>
-      resolveTargetLayer(floor, activeLayer, roleForObject(o, o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey]?.layer : undefined)),
+      resolveTargetLayer(
+        floor,
+        activeLayer,
+        roleForObject(o, o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey]?.layer : undefined),
+      ),
     );
     // Copies of named things ("Stairway 3") get the next free number, so names stay unique for search and tap-to-identify.
     const taken = new Set<string>();
     for (const fl of doc.floors) for (const o of fl.objects) if (o.name) taken.add(o.name);
     for (const o of result.objects) {
       const m = o.kind !== 'space' && o.name ? /^(.*\S) (\d+)$/.exec(o.name) : null;
-      if (!m || !taken.has(o.name!)) { if (o.name) taken.add(o.name); continue; }
+      if (!m || !taken.has(o.name!)) {
+        if (o.name) taken.add(o.name);
+        continue;
+      }
       let n = parseInt(nextName(doc, m[1]).slice(m[1].length + 1), 10);
       while (taken.has(`${m[1]} ${n}`)) n++;
       o.name = `${m[1]} ${n}`;
@@ -210,7 +224,20 @@ export const useEditor = create<EditorStore>()((set, get) => {
     }
   };
 
-  const kit: StoreKit = { set, get, commit, sanitize, keepConflict, expandRows, viewCenter, viewBox, notify, remember, nextName, pasteClip };
+  const kit: StoreKit = {
+    set,
+    get,
+    commit,
+    sanitize,
+    keepConflict,
+    expandRows,
+    viewCenter,
+    viewBox,
+    notify,
+    remember,
+    nextName,
+    pasteClip,
+  };
 
   return {
     ...initialState,
@@ -238,7 +265,9 @@ export const useEditor = create<EditorStore>()((set, get) => {
         past: opts?.keepHistory && s.doc ? [...s.past, s.doc] : opts?.keepHistory ? s.past : [],
         future: opts?.keepHistory ? [] : [],
         editSeq: s.editSeq + 1,
-        ...(opts?.markSaved ? { savedSeq: s.editSeq + 1, saveStatus: 'saved' as const } : { saveStatus: keepConflict(s.saveStatus) }),
+        ...(opts?.markSaved
+          ? { savedSeq: s.editSeq + 1, saveStatus: 'saved' as const }
+          : { saveStatus: keepConflict(s.saveStatus) }),
       });
     },
 
@@ -278,7 +307,13 @@ export const useEditor = create<EditorStore>()((set, get) => {
       if (!past.length || !doc || gestureBase) return;
       const prev = past[past.length - 1];
       showChangedFloor(doc, prev, 'Undid');
-      set((s) => ({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], editSeq: s.editSeq + 1, saveStatus: keepConflict(s.saveStatus) }));
+      set((s) => ({
+        doc: prev,
+        past: past.slice(0, -1),
+        future: [doc, ...future],
+        editSeq: s.editSeq + 1,
+        saveStatus: keepConflict(s.saveStatus),
+      }));
       set(sanitize(prev, doc));
     },
     redo() {
@@ -286,7 +321,13 @@ export const useEditor = create<EditorStore>()((set, get) => {
       if (!future.length || !doc || gestureBase) return;
       const next = future[0];
       showChangedFloor(doc, next, 'Redid');
-      set((s) => ({ doc: next, past: [...past, doc], future: future.slice(1), editSeq: s.editSeq + 1, saveStatus: keepConflict(s.saveStatus) }));
+      set((s) => ({
+        doc: next,
+        past: [...past, doc],
+        future: future.slice(1),
+        editSeq: s.editSeq + 1,
+        saveStatus: keepConflict(s.saveStatus),
+      }));
       set(sanitize(next, doc));
     },
 
@@ -338,14 +379,26 @@ export const useEditor = create<EditorStore>()((set, get) => {
     selectAll() {
       const floor = currentFloor(get());
       if (!floor) return;
-      set({ selection: editableIds(floor, floor.objects.map((o) => o.id)), enteredRowId: null });
+      set({
+        selection: editableIds(
+          floor,
+          floor.objects.map((o) => o.id),
+        ),
+        enteredRowId: null,
+      });
     },
     selectSameType(id) {
       const floor = currentFloor(get());
       const o = floor?.objects.find((x) => x.id === id);
       if (!floor || !o) return;
       const key = typeKey(o);
-      set({ selection: editableIds(floor, floor.objects.filter((x) => typeKey(x) === key).map((x) => x.id)), enteredRowId: null });
+      set({
+        selection: editableIds(
+          floor,
+          floor.objects.filter((x) => typeKey(x) === key).map((x) => x.id),
+        ),
+        enteredRowId: null,
+      });
     },
     clearSelection() {
       set({ selection: [], enteredRowId: null });
@@ -360,7 +413,6 @@ export const useEditor = create<EditorStore>()((set, get) => {
       const ids = editableIds(floor, expandRows(floor, hits));
       set({ selection: additive ? [...new Set([...get().selection, ...ids])] : ids });
     },
-
 
     setSaveState({ status, savedSeq, error, revision, conflict }) {
       set((s) => ({

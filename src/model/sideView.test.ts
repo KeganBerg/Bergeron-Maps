@@ -39,7 +39,11 @@ describe('side view of the floors', () => {
     const doc = createQuickLot('Garage', { floors: 3, rows: 4, spacesPerRow: 10, accessible: 0 });
     const a = doc.floors[0].objects.find((o) => o.name === 'Entrance')!;
     const b = doc.floors[2].objects.find((o) => o.kind === 'space')!;
-    const r = findRoute(doc, { floorId: doc.floors[0].id, objectId: a.id, x: a.x, y: a.y }, { floorId: doc.floors[2].id, objectId: b.id, x: b.x, y: b.y });
+    const r = findRoute(
+      doc,
+      { floorId: doc.floors[0].id, objectId: a.id, x: a.x, y: a.y },
+      { floorId: doc.floors[2].id, objectId: b.id, x: b.x, y: b.y },
+    );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const m = sideView(doc, doc.floors, { route: r.route, focusId: b.id });

@@ -22,7 +22,12 @@ async function readQr(page: Page, png: Buffer): Promise<string | null> {
 }
 
 const hereMarkers = (page: Page) =>
-  page.evaluate(() => (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva.stages[0].find('.here-marker').length);
+  page.evaluate(
+    () =>
+      (window as unknown as { Konva: { stages: { find: (s: string) => unknown[] }[] } }).Konva.stages[0].find(
+        '.here-marker',
+      ).length,
+  );
 
 async function openSignFor(page: Page, mapId: string, floor: string, name: string) {
   await page.goto(`/#/edit/${mapId}`);

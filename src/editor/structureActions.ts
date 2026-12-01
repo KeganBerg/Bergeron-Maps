@@ -1,7 +1,15 @@
 import { ASSET_BY_KEY, canHaveInterior } from '../assets/library';
 import { createFloor, nextFloorName } from '../model/factory';
 import { copyName, duplicateFloor, duplicateFloorWithIds, removeFloorReferences } from '../model/floors';
-import { buildingOf, copyInteriors, createInteriorFloor, floorGroup, interiorFloors, interiorsOfObjects, siteFloors } from '../model/interiors';
+import {
+  buildingOf,
+  copyInteriors,
+  createInteriorFloor,
+  floorGroup,
+  interiorFloors,
+  interiorsOfObjects,
+  siteFloors,
+} from '../model/interiors';
 import { fitViewport, floorBounds } from '../render/viewport';
 import { newId } from '../model/ids';
 import { deleteLayer, shiftLayer } from '../model/layers';
@@ -67,7 +75,9 @@ export const structureActions = ({ set, get, commit, sanitize, notify }: StoreKi
       const target = doc?.floors.find((f) => f.id === id);
       if (!doc || !target || !name.trim()) return;
       // Floors are told apart by name (tabs, the viewer's floor list, "Connects to").
-      const clash = floorGroup(doc, target).find((f) => f.id !== id && f.name.trim().toLowerCase() === name.trim().toLowerCase());
+      const clash = floorGroup(doc, target).find(
+        (f) => f.id !== id && f.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      );
       if (clash) {
         notify({ tone: 'warning', message: `There is already a floor called “${clash.name}”. Pick another name.` });
         return;
@@ -115,7 +125,15 @@ export const structureActions = ({ set, get, commit, sanitize, notify }: StoreKi
       const group = floorGroup(doc, target);
       const gi = group.indexOf(target);
       // Deleting a site floor also deletes the floor plans of the buildings on it.
-      const gone = new Set([id, ...(target.interiorOf ? [] : interiorsOfObjects(doc, target.objects.map((o) => o.id)))]);
+      const gone = new Set([
+        id,
+        ...(target.interiorOf
+          ? []
+          : interiorsOfObjects(
+              doc,
+              target.objects.map((o) => o.id),
+            )),
+      ]);
       commit((d) => {
         d.floors = d.floors.filter((f) => !gone.has(f.id));
         for (const g of gone) removeFloorReferences(d as MapDocument, g);

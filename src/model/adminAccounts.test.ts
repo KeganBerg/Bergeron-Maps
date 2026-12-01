@@ -1,23 +1,62 @@
 import { describe, expect, it } from 'vitest';
-import { accessText, accountTotals, adminPane, companySummary, describeHit, hitTitle, mapState, searchAccounts, type AdminCompany, type AdminMap } from './adminAccounts';
+import {
+  accessText,
+  accountTotals,
+  adminPane,
+  companySummary,
+  describeHit,
+  hitTitle,
+  mapState,
+  searchAccounts,
+  type AdminCompany,
+  type AdminMap,
+} from './adminAccounts';
 
-const site = (id: string, name: string, maps = 0) => ({ id, name, slug: name.toLowerCase().replace(/ /g, '-'), address: null, maps, published: 0 });
+const site = (id: string, name: string, maps = 0) => ({
+  id,
+  name,
+  slug: name.toLowerCase().replace(/ /g, '-'),
+  address: null,
+  maps,
+  published: 0,
+});
 const A: AdminCompany = {
-  id: 'a', name: 'Company', created_at: '2026-11-01T00:00:00Z',
+  id: 'a',
+  name: 'Company',
+  created_at: '2026-11-01T00:00:00Z',
   sites: [site('s1', 'Site Name', 2), site('s2', 'North Garage', 1)],
   people: [
     { email: 'lead@company.com', role: 'owner', facility_ids: null, pending: false, last_sign_in: null },
     { email: 'sam@company.com', role: 'manager', facility_ids: ['s2'], pending: true, last_sign_in: null },
   ],
 };
-const B: AdminCompany = { id: 'b', name: 'Other Company', created_at: '2026-11-02T00:00:00Z', sites: [site('s3', 'Lot')], people: [] };
+const B: AdminCompany = {
+  id: 'b',
+  name: 'Other Company',
+  created_at: '2026-11-02T00:00:00Z',
+  sites: [site('s3', 'Lot')],
+  people: [],
+};
 const map = (over: Partial<AdminMap>): AdminMap => ({
-  id: 'abcdef12-0000', name: 'Main lot', company_id: 'a', facility_id: 's1', updated_at: '2026-11-03T00:00:00Z', deleted_at: null, revision: 2, published_maps: null, ...over,
+  id: 'abcdef12-0000',
+  name: 'Main lot',
+  company_id: 'a',
+  facility_id: 's1',
+  updated_at: '2026-11-03T00:00:00Z',
+  deleted_at: null,
+  revision: 2,
+  published_maps: null,
+  ...over,
 });
 
 describe('searchAccounts', () => {
   it('finds companies, sites (by name or link), people and maps', () => {
-    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual(['ca', 'palead@company.com', 'pasam@company.com', 'cb']);
+    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual([
+      'ca',
+      'palead@company.com',
+      'pasam@company.com',
+      'cb',
+    ]);
     expect(searchAccounts('north-garage', [A, B], []).map((h) => h.kind)).toEqual(['site']);
     expect(searchAccounts('main', [A, B], [map({})])[0]).toMatchObject({ kind: 'map', site: { name: 'Site Name' } });
   });
@@ -53,7 +92,11 @@ describe('adminPane', () => {
     expect(adminPane([A, B], q('tool=backups'))).toEqual({ kind: 'tool', tool: 'backups', chosen: true });
   });
   it('falls back to the first company, or to setup when there are none', () => {
-    expect(adminPane([A, B], q('company=gone'))).toMatchObject({ kind: 'company', company: { id: 'a' }, chosen: false });
+    expect(adminPane([A, B], q('company=gone'))).toMatchObject({
+      kind: 'company',
+      company: { id: 'a' },
+      chosen: false,
+    });
     expect(adminPane([A, B], q('tool=nonsense'))).toMatchObject({ kind: 'company', chosen: false });
     expect(adminPane([], q(''))).toEqual({ kind: 'tool', tool: 'setup', chosen: false });
   });

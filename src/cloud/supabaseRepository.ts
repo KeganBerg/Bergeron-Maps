@@ -34,7 +34,8 @@ interface MapRow {
 }
 
 /** Everything about a map except its drawing. */
-const META_COLUMNS = 'id, name, revision, created_at, updated_at, deleted_at, facility_id, slot, is_public, facilities(name, slug), published_maps(published_at, revision)';
+const META_COLUMNS =
+  'id, name, revision, created_at, updated_at, deleted_at, facility_id, slot, is_public, facilities(name, slug), published_maps(published_at, revision)';
 const MAP_COLUMNS = `${META_COLUMNS}, draft`;
 /** For lists: the database counts floors and spaces, so whole maps aren't downloaded just to show two numbers. */
 const LIST_COLUMNS = `${META_COLUMNS}, floor_count, space_count`;
@@ -57,16 +58,31 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
  * changed" rather than an error, so say so instead of pretending it worked.
  */
 function changed(r: { data: unknown[] | null; error: { message: string } | null }): void {
-  if (!check(r)?.length) throw new Error('That didn’t go through. The map may have been changed or removed, or you no longer have access to it.');
+  if (!check(r)?.length)
+    throw new Error(
+      'That didn’t go through. The map may have been changed or removed, or you no longer have access to it.',
+    );
 }
 
 /** The stored document, with the server's id, name and revision as the source of truth. */
-function toDoc(row: Pick<MapRow, 'id' | 'name' | 'revision' | 'created_at' | 'updated_at'> & { draft: MapDocument }): MapDocument {
-  return migrateDocument({ ...row.draft, id: row.id, name: row.name, revision: row.revision, createdAt: row.created_at, updatedAt: row.updated_at });
+function toDoc(
+  row: Pick<MapRow, 'id' | 'name' | 'revision' | 'created_at' | 'updated_at'> & { draft: MapDocument },
+): MapDocument {
+  return migrateDocument({
+    ...row.draft,
+    id: row.id,
+    name: row.name,
+    revision: row.revision,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
 }
 
 /** Counts from the database when it sent them, otherwise from the drawing (older databases). */
-function counts(row: { floor_count?: number | null; space_count?: number | null }, doc: { floors?: unknown } | undefined) {
+function counts(
+  row: { floor_count?: number | null; space_count?: number | null },
+  doc: { floors?: unknown } | undefined,
+) {
   const floors = doc && Array.isArray(doc.floors) ? (doc as Pick<MapDocument, 'floors'>) : null;
   return {
     floorCount: row.floor_count ?? (floors ? countFloors(floors) : 0),
@@ -77,11 +93,15 @@ function counts(row: { floor_count?: number | null; space_count?: number | null 
 function toSummary(row: MapRow): MapSummary {
   const pub = row.published_maps;
   return {
-    ...summaryOf({ id: row.id, name: row.name, revision: row.revision, updatedAt: row.updated_at, ...counts(row, row.draft) }, row.deleted_at ?? undefined, {
-      site: row.facilities?.name,
-      publish: pub ? { publishedAt: pub.published_at, publishedRevision: pub.revision } : undefined,
-      slot: row.slot,
-    }),
+    ...summaryOf(
+      { id: row.id, name: row.name, revision: row.revision, updatedAt: row.updated_at, ...counts(row, row.draft) },
+      row.deleted_at ?? undefined,
+      {
+        site: row.facilities?.name,
+        publish: pub ? { publishedAt: pub.published_at, publishedRevision: pub.revision } : undefined,
+        slot: row.slot,
+      },
+    ),
     isPublic: row.is_public,
     siteSlug: row.facilities?.slug,
   };
@@ -96,7 +116,9 @@ let countsMissing = false;
 const MISSING_COUNTS = /floor_count|space_count|level_count/i;
 
 /** Runs a list query with the counting columns, or without them on a database that lacks them. */
-export async function withCounts<T>(run: (counts: boolean) => PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+export async function withCounts<T>(
+  run: (counts: boolean) => PromiseLike<{ data: T; error: { message: string } | null }>,
+): Promise<T> {
   if (!countsMissing) {
     const r = await run(true);
     if (!r.error) return r.data;
@@ -115,7 +137,11 @@ export const resetCountsCheck = () => {
  * row-level security, so a person only ever reaches the sites they were given.
  */
 export class SupabaseRepository implements MapRepository {
-  constructor(private readonly db: Db, readonly companyId: string, private readonly onlySite?: string) {}
+  constructor(
+    private readonly db: Db,
+    readonly companyId: string,
+    private readonly onlySite?: string,
+  ) {}
 
   /** Puts a picture in the company's file storage and gives back its address (cloud/mapImages.ts). */
   storeImage(src: string): Promise<string> {
@@ -124,7 +150,10 @@ export class SupabaseRepository implements MapRepository {
 
   private async rows(deleted: boolean): Promise<MapRow[]> {
     return (await withCounts((light) => {
-      let q = this.db.from('maps').select(light ? LIST_COLUMNS : MAP_COLUMNS).eq('company_id', this.companyId);
+      let q = this.db
+        .from('maps')
+        .select(light ? LIST_COLUMNS : MAP_COLUMNS)
+        .eq('company_id', this.companyId);
       q = deleted ? q.not('deleted_at', 'is', null) : q.is('deleted_at', null);
       if (this.onlySite) q = q.eq('facility_id', this.onlySite);
       return q.order('updated_at', { ascending: false });
@@ -142,19 +171,31 @@ export class SupabaseRepository implements MapRepository {
   /** What an employee can open: published maps of the sites they belong to. */
   async listPublishedMaps(): Promise<MapSummary[]> {
     const rows = (await withCounts((light) => {
-      let q = this.db.from('published_maps')
+      let q = this.db
+        .from('published_maps')
         .select(`map_id, name, revision, published_at, facilities(name), ${light ? 'floor_count, space_count' : 'doc'}`)
         .eq('company_id', this.companyId);
       if (this.onlySite) q = q.eq('facility_id', this.onlySite);
       return q.order('name');
     })) as unknown as {
-      map_id: string; name: string; doc?: MapDocument; floor_count?: number; space_count?: number; revision: number; published_at: string; facilities: { name: string } | null;
+      map_id: string;
+      name: string;
+      doc?: MapDocument;
+      floor_count?: number;
+      space_count?: number;
+      revision: number;
+      published_at: string;
+      facilities: { name: string } | null;
     }[];
     return rows.map((r) =>
-      summaryOf({ id: r.map_id, name: r.name, revision: r.revision, updatedAt: r.published_at, ...counts(r, r.doc) }, undefined, {
-        site: r.facilities?.name,
-        publish: { publishedAt: r.published_at, publishedRevision: r.revision },
-      }),
+      summaryOf(
+        { id: r.map_id, name: r.name, revision: r.revision, updatedAt: r.published_at, ...counts(r, r.doc) },
+        undefined,
+        {
+          site: r.facilities?.name,
+          publish: { publishedAt: r.published_at, publishedRevision: r.revision },
+        },
+      ),
     );
   }
 
@@ -166,12 +207,16 @@ export class SupabaseRepository implements MapRepository {
   }
 
   async getMap(id: string): Promise<MapDocument | null> {
-    const row = check(await this.db.from('maps').select(MAP_COLUMNS).eq('id', id).is('deleted_at', null).maybeSingle()) as (MapRow & { draft: MapDocument }) | null;
+    const row = check(
+      await this.db.from('maps').select(MAP_COLUMNS).eq('id', id).is('deleted_at', null).maybeSingle(),
+    ) as (MapRow & { draft: MapDocument }) | null;
     return row ? toDoc(row) : null;
   }
 
   async getRevision(id: string): Promise<number | null> {
-    const row = check(await this.db.from('maps').select('revision').eq('id', id).is('deleted_at', null).maybeSingle()) as { revision: number } | null;
+    const row = check(
+      await this.db.from('maps').select('revision').eq('id', id).is('deleted_at', null).maybeSingle(),
+    ) as { revision: number } | null;
     return row ? row.revision : null;
   }
 
@@ -180,11 +225,22 @@ export class SupabaseRepository implements MapRepository {
     const site = name.trim();
     // Two sites can share a name, so take the oldest rather than failing on "multiple rows".
     const found = check(
-      await this.db.from('facilities').select('id').eq('company_id', this.companyId).eq('name', site).order('created_at').limit(1),
+      await this.db
+        .from('facilities')
+        .select('id')
+        .eq('company_id', this.companyId)
+        .eq('name', site)
+        .order('created_at')
+        .limit(1),
     ) as { id: string }[];
     if (found.length) return found[0].id;
     const r = await this.db.from('facilities').insert({ company_id: this.companyId, name: site }).select('id').single();
-    if (r.error) throw new Error(/row-level security/i.test(r.error.message) ? `You can’t add a new site. Pick one of your sites or ask your admin to add “${site}”.` : r.error.message);
+    if (r.error)
+      throw new Error(
+        /row-level security/i.test(r.error.message)
+          ? `You can’t add a new site. Pick one of your sites or ask your admin to add “${site}”.`
+          : r.error.message,
+      );
     return (r.data as { id: string }).id;
   }
 
@@ -197,7 +253,11 @@ export class SupabaseRepository implements MapRepository {
     const draft = { ...doc, id };
     // The new row comes back without its drawing: it is the one just sent.
     const row = check(
-      await this.db.from('maps').insert({ id, facility_id, name: doc.name, draft, slot: slot ?? null }).select(META_COLUMNS).single(),
+      await this.db
+        .from('maps')
+        .insert({ id, facility_id, name: doc.name, draft, slot: slot ?? null })
+        .select(META_COLUMNS)
+        .single(),
     ) as unknown as MapRow;
     return toDoc({ ...row, draft: structuredClone(draft) });
   }
@@ -209,15 +269,30 @@ export class SupabaseRepository implements MapRepository {
     // Only the new revision and times come back, not the whole drawing just sent (autosave runs
     // after every change, so echoing a big map back doubled what each save moved).
     const r = check(
-      await this.db.from('maps').update({ name: doc.name, draft: doc }).eq('id', doc.id).eq('revision', baseRevision).is('deleted_at', null).select('id, name, revision, created_at, updated_at'),
+      await this.db
+        .from('maps')
+        .update({ name: doc.name, draft: doc })
+        .eq('id', doc.id)
+        .eq('revision', baseRevision)
+        .is('deleted_at', null)
+        .select('id, name, revision, created_at, updated_at'),
     ) as unknown as Pick<MapRow, 'id' | 'name' | 'revision' | 'created_at' | 'updated_at'>[];
     if (r.length) {
       const row = r[0];
-      return { ...doc, id: row.id, name: row.name, revision: row.revision, createdAt: row.created_at, updatedAt: row.updated_at };
+      return {
+        ...doc,
+        id: row.id,
+        name: row.name,
+        revision: row.revision,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
     }
     const current = await this.getMap(doc.id);
     if (!current)
-      throw new MapGoneError('This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.');
+      throw new MapGoneError(
+        'This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+      );
     throw new ConflictError(current);
   }
 
@@ -243,18 +318,25 @@ export class SupabaseRepository implements MapRepository {
   }
 
   async getPublishInfo(id: string): Promise<PublishInfo | null> {
-    const r = check(await this.db.from('published_maps').select('published_at, revision').eq('map_id', id).maybeSingle()) as
-      | { published_at: string; revision: number }
-      | null;
+    const r = check(
+      await this.db.from('published_maps').select('published_at, revision').eq('map_id', id).maybeSingle(),
+    ) as { published_at: string; revision: number } | null;
     return r ? { publishedAt: r.published_at, publishedRevision: r.revision } : null;
   }
 
   async getPublishedMap(id: string): Promise<(MapDocument & { publishedAt: string }) | null> {
-    const r = check(await this.db.from('published_maps').select('map_id, name, doc, revision, published_at').eq('map_id', id).maybeSingle()) as
-      | { map_id: string; name: string; doc: MapDocument; revision: number; published_at: string }
-      | null;
+    const r = check(
+      await this.db
+        .from('published_maps')
+        .select('map_id, name, doc, revision, published_at')
+        .eq('map_id', id)
+        .maybeSingle(),
+    ) as { map_id: string; name: string; doc: MapDocument; revision: number; published_at: string } | null;
     if (!r) return null;
-    return { ...migrateDocument({ ...r.doc, id: r.map_id, name: r.name, revision: r.revision, updatedAt: r.published_at }), publishedAt: r.published_at };
+    return {
+      ...migrateDocument({ ...r.doc, id: r.map_id, name: r.name, revision: r.revision, updatedAt: r.published_at }),
+      publishedAt: r.published_at,
+    };
   }
 
   async trashMap(id: string): Promise<void> {
@@ -283,18 +365,40 @@ export class SupabaseRepository implements MapRepository {
         .select('id, map_id, created_at, reason, label, revision')
         .single(),
     ) as { id: string; map_id: string; created_at: string; reason: VersionReason; label: string; revision: number };
-    return { id: row.id, mapId: row.map_id, createdAt: row.created_at, reason: row.reason, label: row.label, revision: row.revision };
+    return {
+      id: row.id,
+      mapId: row.map_id,
+      createdAt: row.created_at,
+      reason: row.reason,
+      label: row.label,
+      revision: row.revision,
+    };
   }
 
   async listVersions(mapId: string): Promise<VersionMeta[]> {
     const rows = check(
-      await this.db.from('map_versions').select('id, map_id, created_at, reason, label, revision').eq('map_id', mapId).order('created_at', { ascending: false }).limit(200),
+      await this.db
+        .from('map_versions')
+        .select('id, map_id, created_at, reason, label, revision')
+        .eq('map_id', mapId)
+        .order('created_at', { ascending: false })
+        .limit(200),
     ) as { id: string; map_id: string; created_at: string; reason: VersionReason; label: string; revision: number }[];
-    return rows.map((r) => ({ id: r.id, mapId: r.map_id, createdAt: r.created_at, reason: r.reason, label: r.label, revision: r.revision }));
+    return rows.map((r) => ({
+      id: r.id,
+      mapId: r.map_id,
+      createdAt: r.created_at,
+      reason: r.reason,
+      label: r.label,
+      revision: r.revision,
+    }));
   }
 
   async getVersion(versionId: string): Promise<MapDocument | null> {
-    const r = check(await this.db.from('map_versions').select('map_id, doc').eq('id', versionId).maybeSingle()) as { map_id: string; doc: MapDocument } | null;
+    const r = check(await this.db.from('map_versions').select('map_id, doc').eq('id', versionId).maybeSingle()) as {
+      map_id: string;
+      doc: MapDocument;
+    } | null;
     return r ? migrateDocument({ ...r.doc, id: r.map_id }) : null;
   }
 }

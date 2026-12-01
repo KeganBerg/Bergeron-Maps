@@ -15,7 +15,9 @@ test('phone: the card keeps Close at the top right and Share beside Directions',
   expect(share.x).toBeGreaterThan(dirs.x + dirs.width);
 });
 
-test('phone: the card is a bottom sheet with a big Directions button, and the map button sits above it', async ({ page }) => {
+test('phone: the card is a bottom sheet with a big Directions button, and the map button sits above it', async ({
+  page,
+}) => {
   const { id } = await seedGarage(page, 'Sheet Garage');
   await page.goto(`/#/view/${id}`);
   await findSpace(page, '1D3');
@@ -30,10 +32,24 @@ test('phone: the card is a bottom sheet with a big Directions button, and the ma
   expect(dirs.height).toBeGreaterThanOrEqual(48);
   expect(dirs.width).toBeGreaterThan(card.width * 0.6);
   // "Show whole floor" never overlaps the card.
-  await expect.poll(async () => { const f = (await page.getByTestId('reset-view').boundingBox())!; return f.y + f.height; }).toBeLessThanOrEqual(card.y - 4);
+  await expect
+    .poll(async () => {
+      const f = (await page.getByTestId('reset-view').boundingBox())!;
+      return f.y + f.height;
+    })
+    .toBeLessThanOrEqual(card.y - 4);
   // The space itself stays above the card.
   const ring = await page.evaluate(() => {
-    const K = (window as unknown as { Konva: { stages: { findOne: (s: string) => { getClientRect: () => { y: number; height: number } } | undefined; container: () => HTMLElement }[] } }).Konva;
+    const K = (
+      window as unknown as {
+        Konva: {
+          stages: {
+            findOne: (s: string) => { getClientRect: () => { y: number; height: number } } | undefined;
+            container: () => HTMLElement;
+          }[];
+        };
+      }
+    ).Konva;
     const s = K.stages[0];
     const r = s.findOne('.focus-ring')!.getClientRect();
     return r.y + r.height + s.container().getBoundingClientRect().top;
