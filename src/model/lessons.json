@@ -71,5 +71,19 @@
       "Give a manager access with their work email.",
       "Remove someone who leaves."
     ]
+  },
+  {
+    "slug": "find-any-object-with-search",
+    "title": "Find any object with search",
+    "minutes": 1,
+    "topics": [
+      "editor"
+    ],
+    "summary": "Use the search box in the editor to find an object and add it to your map.",
+    "learn": [
+      "Search by name, or by another word for the same thing.",
+      "Click an object to add it, then drag it into place.",
+      "Star the objects you use most."
+    ]
   }
 ]

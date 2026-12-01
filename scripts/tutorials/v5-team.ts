@@ -4,6 +4,7 @@ export const video: Video = {
   id: 'v5-team',
   number: 5,
   title: 'Get your team on the map',
+  end: 'Your map is built, published, and your team is on it.',
   // The map from the earlier videos, published.
   setup: (server) => addGarage(server, true),
   beats: [

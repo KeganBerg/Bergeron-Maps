@@ -21,6 +21,7 @@ describe('training lessons', () => {
       'build-a-lot-in-four-answers',
       'trace-your-sketch-or-site-plan',
       'publish-and-preview',
+      'find-any-object-with-search',
     ]);
   });
 

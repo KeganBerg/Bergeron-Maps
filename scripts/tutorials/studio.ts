@@ -41,6 +41,8 @@ export interface Video {
   title: string;
   /** The title of the video that comes next, for the closing card. */
   next?: string;
+  /** The closing card's line when no video comes next. */
+  end?: string;
   /** Starts on the marketing site, signed out (default: the app, signed in as the account lead). */
   signedOut?: boolean;
   /** Page the video starts on (default /app/). */
