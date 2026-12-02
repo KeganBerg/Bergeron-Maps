@@ -68,10 +68,11 @@ the live Supabase project. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#datab
 - [Requirements matrix](docs/REQUIREMENTS.md): every product requirement, where it lives and how it's tested
 - [Hosting](docs/HOSTING.md), [domain](docs/DOMAIN.md), [monitoring](docs/MONITORING.md), [recovery runbook](docs/RECOVERY.md), [emails](docs/EMAIL.md)
 - [Typography](docs/TYPOGRAPHY.md), [asset style](docs/ASSET_STYLE.md), [asset licenses](docs/ASSET_LICENSES.md), [accessibility](docs/ACCESSIBILITY.md)
-- [Site claims checklist](docs/SITE_CLAIMS.md), [load test](docs/LOAD_TEST.md), [languages](docs/LANGUAGES.md)
+- [Site claims checklist](docs/SITE_CLAIMS.md), [load test](docs/LOAD_TEST.md), [languages](docs/LANGUAGES.md), [reading sketch photos](docs/SKETCH_READING.md)
 
 ## Using the editor
 
+- **New map:** Build it for me (answer four numbers), From a photo of your sketch (read into a draft whose counts you check first; see [docs/SKETCH_READING.md](docs/SKETCH_READING.md)), or Start blank.
 - **Rows of spaces:** "Draw a row of spaces", then drag across the map; or "Add row by number". Pick the count, prefix and starting number. Click a row to select it and change its settings later. Double-click a space to edit just that one.
 - **Landmarks:** search or browse the library on the left; click to add, or drag onto the map.
 - **Floors:** tabs along the bottom. Double-click to rename, right-click (or ⋯) to duplicate, reorder or delete.

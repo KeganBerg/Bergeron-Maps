@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Group, Layer, Stage } from 'react-konva';
+import { useMemo, useRef, useState } from 'react';
+import { useSketchReading } from '../cloud/sketchApi';
 import { createMap } from '../model/factory';
 import {
   clampQuickLot,
@@ -9,77 +9,13 @@ import {
   quickLotTotal,
   type QuickLotSpec,
 } from '../model/quickLot';
+import { createSketchMap, sketchTotal, type SketchPage } from '../model/sketchLayout';
 import type { MapDocument } from '../model/types';
-import { LayerObjects } from '../render/MapObjects';
-import { fitViewport, floorBounds } from '../render/viewport';
-import { floorVars } from '../theme';
 import { Dialog } from '../ui/Dialog';
+import { LotPreview } from './LotPreview';
+import { SketchPhotoMode } from './SketchPhotoMode';
 import { setStartPhoto } from '../editor/startPhoto';
 import { MAX_IMAGE_BYTES } from '../editor/imageStore';
-
-/**
- * Live preview of the level the manager is about to get, drawn with the same
- * renderer as the editor and the phone viewer, so it looks exactly like the
- * finished map. Levels can be flipped through with the floor buttons.
- */
-function LotPreview({ doc }: { doc: MapDocument }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const [index, setIndex] = useState(0);
-  const floor = doc.floors[Math.min(index, doc.floors.length - 1)];
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const view = fitViewport(floorBounds(floor), size, 14);
-  return (
-    <div className="lot-preview">
-      <div className="lot-sketch" ref={boxRef} data-testid="quick-preview">
-        {size.width > 0 && (
-          <Stage
-            width={size.width}
-            height={size.height}
-            x={view.x}
-            y={view.y}
-            scaleX={view.scale}
-            scaleY={view.scale}
-            listening={false}
-          >
-            <Layer>
-              {floor.layers.map((l) => (
-                <Group key={l.id}>
-                  <LayerObjects objects={floor.objects.filter((o) => o.layerId === l.id)} curbs={floor.objects} />
-                </Group>
-              ))}
-            </Layer>
-          </Stage>
-        )}
-      </div>
-      {doc.floors.length > 1 && (
-        <div className="lot-floors" role="group" aria-label="Preview a floor">
-          {doc.floors.map((f, i) => (
-            <button
-              key={f.id}
-              type="button"
-              className={f.id === floor.id ? 'active' : ''}
-              aria-pressed={f.id === floor.id}
-              style={floorVars(i)}
-              onClick={() => setIndex(i)}
-            >
-              {f.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 
@@ -100,7 +36,8 @@ const FIELDS: { key: keyof QuickLotSpec; label: string; hint: string }[] = [
 
 /**
  * New map, built for the busy manager: answer four numbers and get a full,
- * numbered layout to adjust, or start from an empty canvas.
+ * numbered layout to adjust, have a photo of the paper sketch read into a draft
+ * (or just laid under the map to draw over), or start from an empty canvas.
  */
 export function NewMapDialog({
   site,
@@ -116,6 +53,12 @@ export function NewMapDialog({
   // "Draw over a photo of your sketch": the photo goes under the new map when the editor opens it.
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState('');
+  // "From a photo of your sketch": the sketch is read into a draft map, when the server can read it.
+  const canRead = useSketchReading();
+  const [drawOver, setDrawOver] = useState(false);
+  const [pages, setPages] = useState<SketchPage[]>([]);
+  const readMode = mode === 'photo' && canRead && !drawOver;
+  const sketchSpaces = useMemo(() => sketchTotal(pages), [pages]);
   // A double-click (or Enter then a click) must not create the map twice and use up two slots.
   const busy = useRef(false);
   const [creating, setCreating] = useState(false);
@@ -139,7 +82,7 @@ export function NewMapDialog({
 
   // A new site needs a real name; otherwise empty "Untitled site" entries pile up on the home page.
   const needsName = !site && !name.trim();
-  const needsPhoto = mode === 'photo' && !photo;
+  const needsPhoto = readMode ? sketchSpaces === 0 : mode === 'photo' && !photo;
   const pickPhoto = (file: File | undefined) => {
     const problem = file ? photoProblem(file) : '';
     setPhotoError(problem);
@@ -151,9 +94,10 @@ export function NewMapDialog({
     busy.current = true;
     setCreating(true);
     try {
-      setStartPhoto(mode === 'photo' ? photo : null);
+      setStartPhoto(mode === 'photo' && !readMode ? photo : null);
+      const title = name.trim() || fallback;
       await onCreate(
-        mode === 'quick' ? createQuickLot(name.trim() || fallback, spec) : createMap(name.trim() || fallback),
+        mode === 'quick' ? createQuickLot(title, spec) : readMode ? createSketchMap(title, pages) : createMap(title),
         site,
       );
     } finally {
@@ -181,9 +125,11 @@ export function NewMapDialog({
           >
             {mode === 'quick'
               ? `Create map with ${total} spaces`
-              : mode === 'photo'
-                ? 'Create map and add photo'
-                : 'Create blank map'}
+              : readMode
+                ? `Create map with ${sketchSpaces} spaces`
+                : mode === 'photo'
+                  ? 'Create map and add photo'
+                  : 'Create blank map'}
           </button>
         </>
       }
@@ -227,8 +173,8 @@ export function NewMapDialog({
             onClick={() => setMode('photo')}
             data-testid="mode-photo"
           >
-            <strong>Draw over a photo</strong>
-            <span>Your sketch goes under the map</span>
+            <strong>{canRead ? 'From a photo of your sketch' : 'Draw over a photo'}</strong>
+            <span>{canRead ? 'We read it and draw a draft' : 'Your sketch goes under the map'}</span>
           </button>
           <button
             type="button"
@@ -272,7 +218,10 @@ export function NewMapDialog({
             </figure>
           </div>
         )}
-        {mode === 'photo' && (
+        {readMode && (
+          <SketchPhotoMode name={name} pages={pages} onPages={setPages} onDrawInstead={() => setDrawOver(true)} />
+        )}
+        {mode === 'photo' && !readMode && (
           <div className="photo-start">
             <label className="btn">
               {photo ? 'Choose another photo' : 'Choose a photo'}
@@ -303,6 +252,11 @@ export function NewMapDialog({
                 a drawn one.
               </li>
             </ul>
+            {canRead && (
+              <button type="button" className="link small" onClick={() => setDrawOver(false)}>
+                Have the sketch read for you instead
+              </button>
+            )}
           </div>
         )}
         <button type="submit" hidden />

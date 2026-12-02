@@ -5,6 +5,7 @@
 //   POST /api/checkout and /api/stripe-webhook  Get Your Map Now payments (worker/stripe.js),
 //                      which also open and pause accounts (worker/accounts.js).
 //   POST /api/billing and /api/billing-portal  the account lead's Billing page (worker/billing.js).
+//   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
 // Once a day it also emails grace-period reminders (worker/grace.js).
 // Every other request goes straight to the static files.
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
@@ -15,6 +16,7 @@ import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
 import { billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
+import { readSketch } from './sketch.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
 
@@ -28,6 +30,7 @@ export default {
     if (url.pathname === '/api/stripe-webhook') return stripeWebhook(request, env);
     if (url.pathname === '/api/billing') return billing(request, env);
     if (url.pathname === '/api/billing-portal') return billingPortal(request, env);
+    if (url.pathname === '/api/sketch') return readSketch(request, env);
     return env.ASSETS.fetch(request);
   },
   // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment.
