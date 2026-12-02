@@ -20,6 +20,7 @@
     "loadtest:browser": "node scripts/loadtest/bench.mjs loadtest-out"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@supabase/auth-js": "^2.118.0",
     "@supabase/postgrest-js": "^2.118.0",
     "clipper-lib": "^6.4.2",

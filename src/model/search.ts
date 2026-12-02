@@ -17,6 +17,23 @@ export const normalizeQuery = (s: string) => s.toUpperCase().replace(/[\s\-_.]/g
 export const MAX_HITS = 30;
 
 /**
+ * Lower case with accents dropped, so "bano" finds "Baño" and "thang may" finds
+ * "Thang máy": people often type without accents on a phone keyboard. Vietnamese
+ * đ is its own letter, not d with a mark, so it is mapped by hand.
+ */
+export const foldAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+
+/** "Space B16", "Espacio B16" or "车位B16" searches for B16: the reader may type the word the card shows. */
+function withoutSpaceWord(query: string, words: MapWords): string {
+  const q = foldAccents(query).trim();
+  const prefixes = [ENGLISH.space('\u0000'), words.space('\u0000')].map((p) =>
+    foldAccents(p.split('\u0000')[0]).trim(),
+  );
+  for (const p of prefixes) if (p && q.startsWith(p) && q.length > p.length) return q.slice(p.length);
+  return query;
+}
+
+/**
  * A bare number finds the spaces with that number after their prefix, so
  * "12" finds F1 12, F2 12… on a garage whose spaces carry a floor prefix.
  */
@@ -32,9 +49,9 @@ const numberOnly = (label: string, q: string) => {
  * Hidden layers are skipped so viewers never land on something they can't see.
  */
 export function searchMap(doc: MapDocument, query: string, words: MapWords = ENGLISH): SearchHit[] {
-  const q = normalizeQuery(query);
+  const q = normalizeQuery(withoutSpaceWord(query, words));
   if (!q) return [];
-  const terms = query.toLowerCase().trim().split(/\s+/);
+  const terms = foldAccents(query).trim().split(/\s+/);
   const exact: SearchHit[] = [];
   const byNumber: SearchHit[] = [];
   const partial: SearchHit[] = [];
@@ -71,11 +88,11 @@ export function searchMap(doc: MapDocument, query: string, words: MapWords = ENG
           o.kind === 'text'
             ? o.text
             : [o.name, o.label, ASSET_BY_KEY[o.assetKey]?.name, local].filter(Boolean).join(' ');
-        const hay = name.toLowerCase();
+        const hay = foldAccents(name);
         if (terms.every((w) => hay.includes(w))) {
           const title =
             o.kind === 'text' ? o.text : o.name || o.label || local || ASSET_BY_KEY[o.assetKey]?.name || words.place;
-          const isExact = title.toLowerCase() === query.toLowerCase().trim();
+          const isExact = foldAccents(title) === foldAccents(query).trim();
           (isExact ? exact : partial).push({ floorId: f.id, floorName, object: o, title, exact: isExact });
         }
       }

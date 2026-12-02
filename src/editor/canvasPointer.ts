@@ -1,5 +1,7 @@
 import Konva from 'konva';
 import { boxContains, objectBox, normalizeRotation, unionBoxes } from '../model/geometry';
+import { snapEdges, type Placement } from '../model/edgeSnap';
+import { edgeTargets } from './edgeTargets';
 import { snapMove, snapToGrid, type Guide } from '../model/snapping';
 import { simplifyStroke, toLocal } from '../model/shape';
 import { DEFAULT_ROW } from '../model/rows';
@@ -33,6 +35,8 @@ export type Gesture =
       startPos: Map<string, { x: number; y: number }>;
       box: Box;
       others: Box[];
+      /** Small drags: the dragged pieces and their neighbours, for snapping turned edges flush (edgeSnap.ts). */
+      edges?: { moving: Placement[]; others: Placement[] };
       started: boolean;
       additiveClickId?: string;
       /** Pressed on top of a selected object: a click (no drag) picks this object instead. */
@@ -291,6 +295,7 @@ export function canvasPointerHandlers(ctx: PointerContext) {
           startPos: new Map(moving.map((o) => [o.id, { x: o.x, y: o.y }])),
           box: unionBoxes(moving.map(objectBox))!,
           others: f.objects.filter((o) => !selSet.has(o.id) && !o.hidden && usable.has(o.layerId)).map(objectBox),
+          edges: edgeTargets(moving, f.objects, (o) => !selSet.has(o.id) && !o.hidden && usable.has(o.layerId)),
           started: false,
           clickId: id ?? undefined,
           altCopy: evt.altKey,
@@ -313,6 +318,7 @@ export function canvasPointerHandlers(ctx: PointerContext) {
         startPos: new Map(moving.map((o) => [o.id, { x: o.x, y: o.y }])),
         box: unionBoxes(moving.map(objectBox))!,
         others: f.objects.filter((o) => !selSet.has(o.id) && !o.hidden && !hidden.has(o.layerId)).map(objectBox),
+        edges: edgeTargets(moving, f.objects, (o) => !selSet.has(o.id) && !o.hidden && !hidden.has(o.layerId)),
         started: false,
         additiveClickId: additive && wasSelected ? id : undefined,
         altCopy: evt.altKey,
@@ -389,10 +395,14 @@ export function canvasPointerHandlers(ctx: PointerContext) {
             if (g.startPos.has(n.id()) && !g.nodes.has(n.id())) g.nodes.set(n.id(), n);
         }
       }
-      const snap = snapMove(st.snapMode, g.box, rawDx, rawDy, g.others, {
-        threshold: 6 / viewport.scale,
-        gridSize,
-      });
+      const threshold = 6 / viewport.scale;
+      // Turned pieces snap edge to edge first; otherwise their square boxes line up.
+      const edge =
+        st.snapMode === 'smart' && g.edges ? snapEdges(g.edges.moving, g.edges.others, rawDx, rawDy, threshold) : null;
+      const snap = edge
+        ? { dx: edge.dx, dy: edge.dy, guides: [] }
+        : snapMove(st.snapMode, g.box, rawDx, rawDy, g.others, { threshold, gridSize });
+      const turn = edge?.turn ?? 0;
       setGuides(snap.guides);
       if (g.nodes) {
         g.last = { dx: snap.dx, dy: snap.dy };
@@ -409,6 +419,8 @@ export function canvasPointerHandlers(ctx: PointerContext) {
           if (s) {
             o.x = s.x + snap.dx;
             o.y = s.y + snap.dy;
+            // Only a single piece is ever turned, back to where it started when the snap lets go.
+            if (g.edges?.moving.length === 1) o.rotation = normalizeRotation(g.edges.moving[0].rotation + turn);
           }
         }
       });

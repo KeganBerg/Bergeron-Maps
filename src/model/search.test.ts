@@ -142,3 +142,23 @@ describe('per-floor space numbers', () => {
     expect(searchMap(doc, '1').map((h) => h.title)[0]).toBe('Space 1B1');
   });
 });
+
+describe('searching in the reader’s language', () => {
+  it('finds a place typed without accents, the way people type on a phone', async () => {
+    const { vi } = await import('../i18n/vi');
+    const { es } = await import('../i18n/es');
+    expect(searchMap(garage(), 'cau thang', vi.words)[0]?.title).toBe('Stairway 17');
+    expect(searchMap(garage(), 'escalera', es.words)[0]?.title).toBe('Stairway 17');
+    expect(searchMap(garage(), 'ESCALÉRA', es.words)[0]?.title).toBe('Stairway 17');
+  });
+
+  it('finds a space when the word the card shows is typed in front of it', async () => {
+    const { es } = await import('../i18n/es');
+    const { zh } = await import('../i18n/zh');
+    const { vi } = await import('../i18n/vi');
+    expect(searchMap(garage(), 'Space B16')[0]?.title).toBe('Space B16');
+    expect(searchMap(garage(), 'espacio b16', es.words)[0]?.title).toBe('Espacio B16');
+    expect(searchMap(garage(), '车位B16', zh.words)[0]?.title).toBe('车位 B16');
+    expect(searchMap(garage(), 'cho dau B16', vi.words)[0]?.title).toBe('Chỗ đậu B16');
+  });
+});
