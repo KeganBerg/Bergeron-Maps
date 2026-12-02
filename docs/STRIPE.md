@@ -114,8 +114,8 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
    - Name **Map subscription**, recurring price **$500.00 USD monthly**. Copy its price ID too.
 3. **Restricted key.** Developers → API keys → **Create restricted key**, name it "bergeronmaps.com
    website". Set **Checkout Sessions: Write**, **Customers: Write**, **Subscriptions: Read**,
-   **Invoices: Read**, **Products: Read** and **Prices: Read**; leave everything else at None. (Customers and
-   Subscriptions are for referral codes and credits; Invoices for the pay link in reminders.) Create it and keep the `rk_test_…` value on screen for step 5.
+   **Invoices: Read**, **Products: Read**, **Prices: Read** and **Customer portal: Write**; leave everything else at None. (Customers and
+   Subscriptions are for referral codes, credits and the app's Billing page; Invoices for the pay link in reminders; Customer portal for the Billing page's "Change card or see invoices" button.) Create it and keep the `rk_test_…` value on screen for step 5.
 4. **Webhook.** Developers → Webhooks → **Add destination** → your account → choose these events:
    the nine in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
    reveal the **Signing secret** (`whsec_…`).
@@ -156,3 +156,18 @@ Stripe has no monthly fee. Each payment pays Stripe's processing fee (cards abou
 $73 on a $2,500 setup; US bank payments (ACH) 0.8% capped at $5), and Stripe Billing adds a small
 percentage on subscription charges. Check stripe.com/pricing for today's numbers. Turning on US bank
 account payments in Settings → Payment methods saves most of the card fee on large setup payments.
+
+## Billing page in the app
+
+The account lead of a company opened by an order gets **Billing** in the app's side bar (`src/cloud/BillingPage.tsx`).
+It shows the plan (locations, monthly total, next payment, or the free first month) read from Stripe each time
+through `POST /api/billing` (`worker/billing.js`), and a **Change card or see invoices** button that opens Stripe's
+customer portal (`POST /api/billing-portal`), which comes back to the Billing page. Card details never pass
+through Bergeron Maps. Managers and employees never see it.
+
+It is hidden until live payments are on: with a live key it shows only once `CHECKOUT_LIVE` is `"true"`. With a test
+key it shows for companies opened by a test purchase, so it can be tried first. Before going live:
+
+1. Add **Customer portal: Write** to the restricted key (step 3), for both the test and the live key.
+2. Settings → Billing → **Customer portal**: turn on updating the payment method, invoice history and cancelling,
+   and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.

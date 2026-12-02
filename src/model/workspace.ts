@@ -3,7 +3,7 @@
  * the full side bar on the Maps and Sites & people pages and the narrow icon rail beside the map
  * editor, so a customer moves between their maps, their people and the editor in one place.
  */
-export type SectionKey = 'maps' | 'team' | 'admin' | 'training';
+export type SectionKey = 'maps' | 'team' | 'billing' | 'admin' | 'training';
 
 export interface Section {
   key: SectionKey;
@@ -21,10 +21,13 @@ export interface Section {
 export function workspaceSections({
   editor,
   setupDue,
+  billing = false,
   isAdmin,
 }: {
   editor: boolean;
   setupDue: boolean;
+  /** The account lead of a company opened by an order, once live payments are on (worker/billing.js). */
+  billing?: boolean;
   isAdmin: boolean;
 }): Section[] {
   const list: Section[] = [];
@@ -36,6 +39,7 @@ export function workspaceSections({
         : { key: 'maps', to: '/', label: 'Maps', icon: 'map', short: 'Maps' },
     );
     list.push({ key: 'team', to: '/team', label: 'Sites & people', icon: 'people', short: 'People' });
+    if (billing) list.push({ key: 'billing', to: '/billing', label: 'Billing', icon: 'card', short: 'Billing' });
   }
   if (isAdmin) list.push({ key: 'admin', to: '/admin', label: 'All accounts', icon: 'accounts', short: 'Accounts' });
   // Bergeron Maps University: for the people who build and manage maps, not for employees.
@@ -46,5 +50,5 @@ export function workspaceSections({
 
 /** Which section a route belongs to. Editing a map counts as Maps, so that item stays lit beside the editor. */
 export function sectionOf(route: string | undefined): SectionKey {
-  return route === 'admin' || route === 'team' || route === 'training' ? route : 'maps';
+  return route === 'admin' || route === 'team' || route === 'billing' || route === 'training' ? route : 'maps';
 }

@@ -1133,3 +1133,16 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .lesson-steps .btn { text-decoration: none; }
 .lesson-words p { margin: 0 0 10px; }
 .training-help p { margin: 0; }
+
+/* Billing (account lead only): the plan in a few labelled lines, then Stripe's own page. */
+.billing-card { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
+.billing-status { margin: 0; }
+.billing-status.attention { color: var(--danger); font-weight: var(--fw-semibold); }
+.billing-rows { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.billing-rows > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.billing-rows dt { color: var(--muted); }
+.billing-rows dd { margin: 0; font-weight: var(--fw-semibold); }
+.billing-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.billing-actions p { margin: 0; }
+.home-main > p.billing-help { margin-top: 16px; text-align: left; }
+@media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }

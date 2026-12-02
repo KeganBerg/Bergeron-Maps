@@ -17,6 +17,14 @@ describe('workspace sections', () => {
     });
   });
 
+  it('adds Billing for the account lead once payments are live', () => {
+    const keys = (billing: boolean) =>
+      workspaceSections({ editor: true, setupDue: false, billing, isAdmin: false }).map((s) => s.key);
+    expect(keys(true)).toEqual(['maps', 'team', 'billing', 'training']);
+    expect(keys(false)).toEqual(['maps', 'team', 'training']);
+    expect(sectionOf('billing')).toBe('billing');
+  });
+
   it('adds All accounts for Bergeron Maps admins only', () => {
     expect(workspaceSections({ editor: false, setupDue: false, isAdmin: true }).map((s) => s.key)).toEqual([
       'admin',
