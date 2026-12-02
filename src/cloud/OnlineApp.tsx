@@ -15,9 +15,9 @@ import { canEdit, canManageCompany, useSession } from './session';
 import { SignInPage, takeReturnRoute } from './SignInPage';
 import { useHandoffState } from './linkHandoff';
 import { SupabaseRepository } from './supabaseRepository';
+import { useSiteLink } from './useSiteLink';
 
 const COMPANY_KEY = 'bm.company';
-const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations', 'billing', 'training']);
 const readCompany = () => {
   try {
     return localStorage.getItem(COMPANY_KEY);
@@ -62,43 +62,22 @@ export function OnlineApp() {
     if (s.isAdmin && (hash === '' || hash === '/')) navigate('/admin');
   }, [s.loading, !!s.session]);
 
-  // Site links: #/harbor-hotel (custom name) or #/site/<id>. Either way the
-  // site is looked up through row-level security, so it only resolves for
-  // people who were given access.
-  const linkKey = parts[0] === 'site' ? parts[1] : parts[0] && !RESERVED.has(parts[0]) ? parts[0] : undefined;
-  const [site, setSite] = useState<{ key: string; id: string | null; companyId?: string; failed?: boolean } | null>(
-    null,
-  );
-  const [siteTry, setSiteTry] = useState(0);
-  useEffect(() => {
-    if (!linkKey || !s.session || s.loading) return;
-    let alive = true;
-    const byId = parts[0] === 'site';
-    supabase!
-      .from('facilities')
-      .select('id, company_id')
-      .eq(byId ? 'id' : 'slug', byId ? linkKey : linkKey.toLowerCase())
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!alive) return;
-        const row = data as { id: string; company_id: string } | null;
-        // A lookup that failed (no connection) must not read as "this link isn't yours".
-        setSite({ key: linkKey, id: row?.id ?? null, companyId: row?.company_id, failed: !!error });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [linkKey, !!s.session, s.loading, siteTry]);
-  const resolving = !!linkKey && site?.key !== linkKey;
-  const siteParam = linkKey && site?.key === linkKey ? (site.id ?? undefined) : undefined;
+  const {
+    linkKey,
+    resolving,
+    siteId: siteParam,
+    companyId: siteCompany,
+    failed: siteFailed,
+    retry,
+  } = useSiteLink(parts, !!s.session && !s.loading);
   const membership = useMemo(() => {
     if (!s.memberships.length) return undefined;
-    if (siteParam && site?.companyId) {
-      const bySite = s.memberships.find((m) => m.companyId === site.companyId);
+    if (siteParam && siteCompany) {
+      const bySite = s.memberships.find((m) => m.companyId === siteCompany);
       if (bySite) return bySite;
     }
     return s.memberships.find((m) => m.companyId === companyId) ?? s.memberships[0];
-  }, [s.memberships, companyId, siteParam, site]);
+  }, [s.memberships, companyId, siteParam, siteCompany]);
   const repo = useMemo(
     () => (membership ? new SupabaseRepository(supabase!, membership.companyId, siteParam) : null),
     [membership, siteParam],
@@ -248,17 +227,11 @@ export function OnlineApp() {
       />
     );
 
-  if (linkKey && !siteParam && site?.failed)
+  if (linkKey && !siteParam && siteFailed)
     return (
       <div className="page-message" role="alert">
         <p>This site link couldn’t be opened. Check your connection and try again.</p>
-        <button
-          className="btn"
-          onClick={() => {
-            setSite(null);
-            setSiteTry((t) => t + 1);
-          }}
-        >
+        <button className="btn" onClick={retry}>
           Try again
         </button>
       </div>
