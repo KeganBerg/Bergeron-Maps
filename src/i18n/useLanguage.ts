@@ -6,12 +6,14 @@ import { vi } from './vi';
 import { zh } from './zh';
 import { zhHant } from './zhHant';
 import { fr } from './fr';
+import { ht } from './ht';
+import { pt } from './pt';
 import { type LanguageCode, languageOf, matchLanguage, pickLanguage } from './languages';
 
 /** The reader's language for the viewer, public links and sign-in, kept on this device. */
 const KEY = 'bm.language';
 
-export const MESSAGES: Record<LanguageCode, Messages> = { en, es, zh, 'zh-Hant': zhHant, tl, vi, fr };
+export const MESSAGES: Record<LanguageCode, Messages> = { en, es, zh, 'zh-Hant': zhHant, tl, vi, fr, ht, pt };
 
 // Guarded: the site's build scripts draw some viewer parts in Node, with no window.
 const inBrowser = typeof window !== 'undefined';

@@ -29,8 +29,8 @@ export const fr: Messages = {
     accessible: 'Accessible',
     goesTo: (floors) => `Mène à\u00a0: ${floors}`,
     walkTo: (place) => `Marchez jusqu’à ${place}`,
-    goInside: (b) => `Entrez dans le bâtiment ${b}`,
-    leave: (b) => `Quittez le bâtiment ${b}`,
+    goInside: (b) => `Entrez\u00a0: ${b}`,
+    leave: (b) => `Sortez\u00a0: ${b}`,
     take: (name) => `Prenez ${name}`,
     takeTo: (name, way, floor) =>
       way === 'up'

@@ -3,7 +3,8 @@
 The map viewer, public map links and the sign-in page come in the five languages most spoken at
 home in the US (Census Bureau, American Community Survey): English, Spanish, Chinese (simplified
 characters), Tagalog and Vietnamese, plus Traditional Chinese (for readers from Taiwan and Hong
-Kong) and French. Many of the people who use the viewer every day (valets,
+Kong), French, and the next two most spoken in Florida, where the first customers are: Haitian
+Creole and (Brazilian) Portuguese. Many of the people who use the viewer every day (valets,
 attendants, security) read another language first.
 
 ## How it works
@@ -50,7 +51,7 @@ English and new to apps.
 
 The Spanish, Chinese, Tagalog and Vietnamese text was machine-drafted, then given a second review
 pass for grammar, plurals and consistent terms (2026-11-25), and several more audits since.
-Traditional Chinese and French were added on 2026-12-02. Software can't promise native-level
+Traditional Chinese and French were added on 2026-12-02, Haitian Creole and Portuguese the same day. Software can't promise native-level
 accuracy, so each language needs a professional native speaker's sign-off before it is promised to
 customers. The review sheets (one spreadsheet per language: English beside the translation, with
 where each line appears, an OK column, a correction column and a sign-off block) are in the project
@@ -67,3 +68,8 @@ Points worth a reviewer's attention:
   "電單車" for motorcycle, "大堂" for lobby).
 - French: North American (Canadian) usage most US French speakers know ("stationnement", "courriel",
   "autobus", "pi" for feet), always "vous", no-break spaces before ":" "?" "!" and inside « ».
+- Haitian Creole: the standard spelling taught in Haitian schools, "plas" for a parking space,
+  "etaj" for a floor. Machine translation is weaker for Haitian Creole than for the others, so this
+  review matters most. Browsers have no Haitian dates, so dates show the French way ("2 déc.").
+- Portuguese: Brazilian usage ("vaga", "andar", "e-mail", "você"). Names from the map follow "até"
+  or a colon, because a name's gender (for "no", "do", "ao") isn't known.
