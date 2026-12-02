@@ -162,6 +162,7 @@ test.describe('opening another role’s page by its link', () => {
     await sb.install(USERS.admin);
     await page.goto('/#/admin');
     await expect(page.getByText('Other Company').first()).toBeVisible();
+    await page.getByTestId(`admin-pick-${COMPANY.name}`).click();
     await expect(page.getByText(USERS.employee.email).first()).toBeVisible();
     await page.getByTestId('nav-team').click();
     await expect(page.getByText(SITE_A.code)).toBeVisible();

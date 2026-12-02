@@ -6,7 +6,7 @@ import { COMPANY, MockSupabase, SITE_A, SITE_B, USERS } from './mock-supabase';
 test('an admin renames a company and a site from All accounts', async ({ page }) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.admin);
-  await page.goto('/#/admin');
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
   await page.getByTestId(`rename-company-${COMPANY.name}`).click();
   await page.getByTestId('rename-company-input').fill('  Harbor   Parking ');
   await page.getByRole('button', { name: 'Save' }).click();
