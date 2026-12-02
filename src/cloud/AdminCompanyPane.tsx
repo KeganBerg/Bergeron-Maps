@@ -5,7 +5,7 @@ import { MoreMenu } from '../ui/MoreMenu';
 import { supabase } from './client';
 import { RenameForm } from './rename';
 import { siteLink } from './TeamPage';
-import { siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
+import { openMapChoices, siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
 
 export const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
@@ -29,8 +29,8 @@ export function AdminCompanyPane({
   onRemovePerson,
 }: {
   company: AdminCompany;
-  /** Every company's maps, for the map names and flags under each site (model/siteReview.ts). */
-  maps: ReviewMap[];
+  /** Every company's maps, for the map names and flags under each site and its Open map choices (model/siteReview.ts). */
+  maps: (ReviewMap & { id: string })[];
   /** The signed-in admin, who can't remove themselves. */
   email: string;
   /** True while a backup or picture move runs; backup buttons wait for it. */
@@ -242,6 +242,11 @@ export function AdminCompanyPane({
                     label={`More for ${s.name}`}
                     testId={`more-site-${s.name}`}
                     items={[
+                      ...openMapChoices(s.id, maps).map((m) => ({
+                        label: m.label,
+                        onClick: () => onOpen(c.id, `/edit/${m.mapId}`),
+                        testId: `open-map-${s.name}-${m.mapId}`,
+                      })),
                       {
                         label: 'Rename',
                         onClick: () => setRenaming({ kind: 'site', id: s.id }),

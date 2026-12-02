@@ -21,3 +21,18 @@ export function siteReview(site: { id: string; published: number }, maps: Review
   const flag = site.published >= 2 ? 'Two live maps: check they show the same location' : null;
   return { mapNames, flag };
 }
+
+/**
+ * The "Open map" choices in a site's More menu on All accounts: one "Open map" when the site has a
+ * single map, otherwise one "Open <name>" per map, A to Z. Maps in Recently deleted are left out.
+ */
+export function openMapChoices(
+  siteId: string,
+  maps: (ReviewMap & { id: string })[],
+): { mapId: string; label: string }[] {
+  const mine = maps
+    .filter((m) => m.facility_id === siteId && !m.deleted_at)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  if (mine.length === 1) return [{ mapId: mine[0].id, label: 'Open map' }];
+  return mine.map((m) => ({ mapId: m.id, label: `Open ${m.name}` }));
+}

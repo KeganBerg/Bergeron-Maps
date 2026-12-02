@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { Icon } from '../ui/icons';
 import { supabase } from './client';
 import type { Membership } from './session';
+import { useDismiss } from '../ui/useDismiss';
 
 /** How often this device opened each company, for the switcher's most-used list (model/companySwitch.ts). */
 const USES_KEY = 'bm.company-uses';
@@ -70,8 +71,15 @@ export function AccountMenu({
     many && find.trim()
       ? searchCompanies(memberships, find)
       : quickCompanies(memberships, open ? readUses() : {}, current?.companyId);
+  // A press anywhere else closes it; Escape closes it and puts the keyboard back on the button.
+  const wrap = useDismiss<HTMLDivElement>(open, () => {
+    setOpen(false);
+    setFind('');
+    if (wrap.current?.contains(document.activeElement))
+      wrap.current.querySelector<HTMLElement>('.account-btn')?.focus();
+  });
   return (
-    <div className="account">
+    <div className="account" ref={wrap}>
       <button
         className="btn account-btn"
         onClick={() => setOpen((o) => !o)}

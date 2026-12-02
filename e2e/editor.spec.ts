@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickCanvas, drawRow, newMap, waitSaved, addFromLibrary } from './helpers';
+import { clickCanvas, drawRow, newMap, waitSaved, addFromLibrary, setSnap } from './helpers';
 
 test('manager creates a numbered row, copies and pastes it, renumbers and undoes', async ({ page }) => {
   await newMap(page, 'Harbor Hotel');
@@ -148,8 +148,8 @@ test('text labels and smart snapping modes are available', async ({ page }) => {
   await page.getByTestId('text-value').fill('Section A');
   await page.getByTestId('text-value').press('Enter');
   await expect(page.getByTestId('selected-name')).toHaveText('Section A');
-  await page.getByTestId('snap-mode').selectOption('free');
-  await page.getByTestId('snap-mode').selectOption('grid');
+  await setSnap(page, 'free');
+  await setSnap(page, 'grid');
   await expect(page.getByLabel('Grid size')).toBeVisible();
 });
 
