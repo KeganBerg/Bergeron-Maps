@@ -57,6 +57,8 @@ Last updated: 2026-11-24. Rows marked Tested are covered by automated tests that
 | 5.1 | Smart alignment guides for edges, centers, rows, equal spacing; align/distribute tools | `model/snapping.ts`, guides drawn in CanvasStage | unit: snapping.test, align.test | Tested |
 | 5.2-a | Smart (default), Grid (configurable), Free modes; quick switching | TopBar snap selector, grid size field; remembered per browser | unit: snapping.test; e2e | Tested |
 | 5.2-b | Free Placement applies no hidden alignment | `snapMove('free')` returns the raw move; rotation snaps also off | unit: snapping.test | Tested |
+| 5.3 | Turned pieces (a slanted road, a median along it) snap edge to edge in Smart mode: dragged flush onto a neighbour's real edge, then slid flush to a second edge across it; a single piece up to 4 degrees off is turned to match | `model/edgeSnap.ts`, which pieces count in `editor/edgeTargets.ts` (ground pieces and spaces, not trees or signs), used by the move gesture in `editor/canvasPointer.ts` | unit: edgeSnap.test; e2e: edge-snap.spec | Tested |
+| 5.4 | Ground pieces join into one environment: grass, sidewalks and paved areas stop flush against the road, crosswalk, parking row or other surface beside them (gaps up to 12 px filled, slight overlaps into a road trimmed), and a road's edge line stops where it opens into an asphalt area | `model/flushFill.ts` (`gapFill`, `thinOverlaps`), applied in `render/mergePlan.ts`; join test map `boulevard` in `scripts/asset-audit/scenes.ts` | unit: flushFill.test, flushJoins.test | Tested |
 
 ## Part 6: Layers
 

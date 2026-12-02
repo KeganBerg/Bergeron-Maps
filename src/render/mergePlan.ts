@@ -36,6 +36,7 @@ import {
 import { curveEnds, curveLine, curvePx } from '../model/curve';
 import type { AssetObject, MapObject } from '../model/types';
 import { MERGE_DECOR, MERGE_TEXTURE } from './mergeTextures';
+import { FLUSH_GAP, gapFill, thinOverlaps } from '../model/flushFill';
 
 /** Geometry for an object inside a merge: hedges merge as rounded strips. */
 export function mergeSourceFor(def: AssetDef | undefined, o: AssetObject) {
@@ -196,6 +197,23 @@ function curbRings(curbs: MapObject[]): Ring[] {
 /** How close (map px) road paint may come to a parking row before the row takes over as the edge. */
 const CURB_REACH = ROAD_EDGE.inset + ROAD_EDGE.width + 1.5;
 
+/** Lot surfaces (asphalt areas) grown like parking rows: a road running into one has no edge line across the opening. */
+function pavedRings(objects: MapObject[]): Ring[] {
+  const rings = objects.flatMap((o) => {
+    const g = groundOf(o);
+    return g && PAVED.has(g.key) ? g.rings : [];
+  });
+  // Reaching across the gap a lot surface is grown over to meet the road (flushFill.ts).
+  return rings.length ? growRings(unionRings(rings), CURB_REACH + FLUSH_GAP) : [];
+}
+
+/** Every road's finished surface: merged roads as merged, lone road pieces as placed. */
+function roadSurface(leads: Map<string, MergeCluster>, pieces: AssetObject[]): Ring[] {
+  const merged = [...leads.values()].filter((c) => c.key === 'road');
+  const inMerge = new Set(merged.flatMap((c) => c.members.map((m) => m.id)));
+  return [...merged.flatMap((c) => c.rings), ...pieces.filter((o) => !inMerge.has(o.id)).flatMap(worldOutline)];
+}
+
 /** Stop bars stop short of the road's edge lines; where a row is the edge instead, they run on to meet it. */
 function stopsToCurb(stops: Ring[], curb: Ring[]): Ring[] {
   if (!curb.length) return stops;
@@ -208,6 +226,38 @@ function stopsToCurb(stops: Ring[], curb: Ring[]): Ring[] {
     const b = insideRings(curb, x2, y2) ? [x2 + ux * reach, y2 + uy * reach] : [x2, y2];
     return [...a, ...b];
   });
+}
+
+/**
+ * Ground surfaces that grow across thin gaps to meet the road, crosswalk,
+ * parking row or other surface beside them (see flushFill.ts). Roads keep
+ * their own outline: they are what the others line up to.
+ */
+const FLUSH = new Set(['grass', 'sidewalk', 'concrete', 'asphalt', 'gravel', 'dirt']);
+
+/** Lot surfaces a road may open into: its edge line stops where it runs into one. */
+const PAVED = new Set(['asphalt']);
+
+/**
+ * A ground piece's surface kind (its merge key) and world outline, or null for
+ * anything a surface should not line up to (trees, signs, zones, pictures).
+ * Only merging pieces count, as only they make the layer re-merge when they move.
+ * Parking spaces count: grass runs up to the end of a row.
+ */
+function groundOf(o: MapObject): { key: string; rings: Ring[] } | null {
+  if (o.kind === 'space') {
+    const r = [
+      ...toWorld(o, 0, 0),
+      ...toWorld(o, o.width, 0),
+      ...toWorld(o, o.width, o.height),
+      ...toWorld(o, 0, o.height),
+    ];
+    return { key: 'space', rings: [r] };
+  }
+  if (o.kind !== 'asset' || o.imageSrc) return null;
+  const def = ASSET_BY_KEY[o.assetKey];
+  const key = def && o.merge !== false ? mergeKey(def) : undefined;
+  return key ? { key, rings: worldOutline(o) } : null;
 }
 
 export function mergePlan(
@@ -232,8 +282,16 @@ export function mergePlan(
   const clips = new Map<string, Ring[]>();
   const shifts = new Map<string, number>();
   let curb: Ring[] | null = null;
+  // Where road edge lines stop: parking rows and lot surfaces beside the road.
+  let paved: Ring[] | null = null;
+  // Every ground piece on the layer (see groundOf), for flush fills.
+  const ground = [...objects, ...curbs].flatMap((o) => groundOf(o) ?? []);
+  // Ground surfaces (FLUSH), with the strips that would carry them across gaps, finished once the roads are.
+  const flushes: { cluster: MergeCluster; fill: Ring[]; mode: MergedMode }[] = [];
+  const othersThan = (key: string) => ground.filter((g) => g.key !== key).flatMap((g) => g.rings);
   for (const [key, objs] of byKey) {
-    if (objs.length < 2) continue;
+    const flush = FLUSH.has(key);
+    if (objs.length < 2 && !flush) continue;
     const road = key === 'road';
     const pieces = road ? objs.map(roadPiece) : [];
     const joints = road ? roadJoints(pieces) : [];
@@ -258,10 +316,16 @@ export function mergePlan(
       : MERGE_TEXTURE[key] || MERGE_DECOR[key] || key === 'hedge'
         ? 'ghost'
         : 'fill';
+    const neighbours = flush ? othersThan(key) : [];
     for (const c of clusters) {
-      if (c.members.length < 2) continue;
       const members = c.members.map((i) => objs[i]);
       const cluster: MergeCluster = { key, members, rings: c.rings };
+      if (flush) {
+        // Pieces stopping just short of a road or crosswalk are grown to meet it, once the roads are done.
+        flushes.push({ cluster, fill: gapFill(c.rings, neighbours), mode });
+        continue;
+      }
+      if (c.members.length < 2) continue;
       if (road) {
         const ps = c.members.map((i) => pieces[i]);
         // Joints and joined ends, numbered within this cluster.
@@ -271,6 +335,7 @@ export function mergePlan(
           .map((j) => ({ ...j, a: at.get(j.a)!, b: at.get(j.b)! }));
         const raw = bends!.trim.length ? subtractRings(c.rings, bends!.trim) : c.rings;
         curb ??= curbRings(curbs);
+        paved ??= [...curb, ...pavedRings(objects)];
         const junctions = roadJunctions(ps, raw, jointEnds(js));
 
         // Inside corners of junctions and bends are rounded, like a kerb.
@@ -295,7 +360,7 @@ export function mergePlan(
         cluster.rings = cleanRings(cluster.rings);
         const inBend = jointEnds(js);
         const open = ps.flatMap((p, k) => p.ends.filter((_, e) => !inBend.has(`${k}:${e}`)).map((e) => e.seg));
-        cluster.lines = linesOutside(insetLines(cluster.rings, open, ROAD_EDGE.inset), curb);
+        cluster.lines = linesOutside(insetLines(cluster.rings, open, ROAD_EDGE.inset), paved);
         cluster.stops = stopsToCurb(junctions.stops, curb);
         cluster.centers = roadCenterLines(ps, js, junctions);
         for (const m of members) if (CENTER_LINE.has(m.assetKey)) modes.set(m.id, 'ghost');
@@ -305,6 +370,23 @@ export function mergePlan(
       }
       leads.set(members[0].id, cluster);
       for (const m of members) if (!modes.has(m.id)) modes.set(m.id, mode);
+    }
+  }
+  // Surfaces meet the finished road outline, whose inside corners were rounded after the fills were found.
+  const roads = roadSurface(leads, byKey.get('road') ?? []);
+  for (const { cluster, fill, mode } of flushes) {
+    // Shrunk and grown back by a pixel, so no hairline is left where a strip met a rounded corner.
+    const strips = fill.length ? growRings(growRings(subtractRings(fill, roads), -1), 1) : [];
+    const grown = strips.length ? unionRings([...cluster.rings, ...strips]) : cluster.rings;
+    // And pieces laid a few pixels into the road are trimmed back to its edge.
+    const trim = thinOverlaps(grown, roads);
+    if (cluster.members.length < 2 && !strips.length && !trim.length) continue;
+    cluster.rings = trim.length ? subtractRings(grown, trim) : grown;
+    leads.set(cluster.members[0].id, cluster);
+    for (const m of cluster.members) {
+      modes.set(m.id, mode);
+      // A piece drawing itself inside the merge stops where it was trimmed, too.
+      if (trim.length && mode === 'fill') clips.set(m.id, ringsToLocal(m, cluster.rings));
     }
   }
   return { leads, modes, clips, shifts };

@@ -231,7 +231,8 @@ function movedRoom(obj: AssetObject): { fitW: number; fitH: number } {
  * shape paints it), 'fill' = its own drawing without a border, clipped to its
  * outline (the merged shape paints the one outline), 'marks' = only its
  * paint marks, clipped to `markClip` (merged roads: the shared surface and
- * edge lines are painted once by the merged shape).
+ * edge lines are painted once by the merged shape). A 'fill' piece trimmed
+ * back to a road's edge is clipped to `markClip` too.
  */
 export const AssetShape = memo(function AssetShape({
   obj,
@@ -283,7 +284,7 @@ export const AssetShape = memo(function AssetShape({
   const photo = useImage(obj.imageSrc);
   const label = obj.labelHidden ? undefined : obj.label?.trim();
   const spot = label ? labelSpot(def, obj) : null;
-  const clipRings = mode === 'marks' && markClip ? markClip : rings;
+  const clipRings = (mode === 'marks' || mode === 'fill') && markClip ? markClip : rings;
   const clip = clipRings ? (ctx: Konva.Context) => traceRings(ctx, clipRings) : undefined;
   const sw = obj.strokeWidth ?? def?.strokeWidth ?? 0;
   return (

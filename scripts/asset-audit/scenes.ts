@@ -193,4 +193,48 @@ export function bend(): MapDocument {
   return d;
 }
 
-export const SCENES: Record<string, () => MapDocument> = { lot, garage, roads, quick, bend };
+/**
+ * A boulevard drawn over a photo, the way people build one by eye: pieces
+ * a few pixels apart or a few degrees off. A road slants in from above to a
+ * cross road, a tilted road runs along a sidewalk, two straight roads have
+ * planted medians between them, a crosswalk runs over all of it, and a lot
+ * surface sits beside the cross road.
+ */
+export function boulevard(): MapDocument {
+  const d = doc('Join test: boulevard');
+  const f = d.floors[0];
+  const L = 120;
+  const tilt = 4;
+  const t = (tilt * Math.PI) / 180;
+  // Cross road down the left, a lot surface 4 px off its side, and a road slanting in from above.
+  put(f, 'straight-road', 0, 400, { width: 1000, height: L, rotation: 90 });
+  box(f, 'asphalt-area', -420, 300, 356, 600);
+  put(f, 'straight-road', 190, -330, { width: 800, height: L, rotation: -65 });
+  // Tilted road with a sidewalk 3 px above it and a lawn above that.
+  const cx = 1030,
+    cy = 160 + 970 * Math.tan(t);
+  put(f, 'straight-road', cx, cy, { width: 1940, height: L, rotation: tilt });
+  put(f, 'sidewalk', cx + Math.sin(t) * 78, cy - Math.cos(t) * 78, { width: 1940, height: 30, rotation: tilt });
+  box(f, 'grass-area', 330, -40, 1300, 100);
+  // Median between the tilted road and the first straight road, laid level and
+  // trimmed by eye: 5 px under the tilted road's edge at its left end, 4 px
+  // above the straight road, and 5 px short of the crosswalk.
+  const top = (x: number) => cy + (x - cx) * Math.tan(t) + 60 / Math.cos(t) + 5;
+  put(f, 'grass-area', 783, (top(66) + 376) / 2, {
+    width: 1429,
+    height: 376 - top(66),
+    cuts: [[0, 0, 1, 0, 1, (top(1495) - top(66)) / (376 - top(66))]],
+  });
+  // Two straight roads joining the cross road, with a planted median between them.
+  box(f, 'straight-road', 60, 380, 1940, L);
+  box(f, 'straight-road', 60, 620, 1940, L);
+  box(f, 'grass-divider', 66, 504, 1429, 112);
+  box(f, 'grass-area', 1566, 503, 434, 114);
+  for (let x = 120; x < 1980; x += 150) put(f, 'tree', x, 560 + ((x / 150) % 2) * 14);
+  // Crosswalk over the roads and medians.
+  box(f, 'crosswalk', 1500, 200, 60, 540);
+  row(f, 'B', 36, 120, 740 + 45);
+  return d;
+}
+
+export const SCENES: Record<string, () => MapDocument> = { lot, garage, roads, quick, bend, boulevard };
