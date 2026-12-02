@@ -195,27 +195,87 @@ describe('adding pictures to file storage', () => {
     ).rejects.toThrow(/row-level security/);
   });
 
-  it('never lets anyone replace a stored picture, and only admins list or delete them', async () => {
+  it('never lets anyone replace a stored picture, and only admins delete them', async () => {
     const name = file(w.company);
     await addFile(w.lead, name);
     expect(
       await as(w.lead, `update storage.objects set name = name where name = $1 returning id`, [name]),
     ).toHaveLength(0);
-    expect(await as(w.lead, `select name from storage.objects where name = $1`, [name])).toHaveLength(0);
     expect(await as(w.lead, `delete from storage.objects where name = $1 returning id`, [name])).toHaveLength(0);
     expect(await as(w.staff, `select name from storage.objects where name = $1`, [name])).toHaveLength(1);
     expect(await as(w.staff, `delete from storage.objects where name = $1 returning id`, [name])).toHaveLength(1);
   });
 
-  it('makes the bucket public, limited to raster pictures of up to 20 MB', async () => {
+  it('keeps the bucket private, limited to raster pictures of up to 20 MB', async () => {
     const [b] = (
       await db.query(`select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'map-images'`)
     ).rows;
     expect(b).toEqual({
-      public: true,
+      public: false,
       file_size_limit: '20971520',
       allowed_mime_types: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
     });
+  });
+});
+
+describe('who can open a stored picture (step 26)', () => {
+  /** Rows a person may read, which is what Supabase checks before it signs a link to the file. */
+  const canOpen = async (who: string | null, name: string) =>
+    (await as(who, `select name from storage.objects where bucket_id = 'map-images' and name = $1`, [name])).length ===
+    1;
+  /** A stored picture used as the background of the published map (with or without a public link). */
+  async function publishedPicture(isPublic: boolean) {
+    const name = file(w.company);
+    await addFile(w.lead, name);
+    const url = `https://abcd.supabase.co/storage/v1/object/public/map-images/${name}`;
+    await as(w.lead, 'update maps set draft = $2, is_public = $3 where id = $1', [w.map, mapDoc(url, SVG), isPublic]);
+    await as(w.lead, 'select public.publish_map($1)', [w.map]);
+    return name;
+  }
+
+  it('owners, managers and admins open any picture of their company; other companies cannot', async () => {
+    const name = file(w.company);
+    await addFile(w.lead, name);
+    expect(await canOpen(w.lead, name)).toBe(true);
+    expect(await canOpen(w.siteLead, name)).toBe(true);
+    expect(await canOpen(w.staff, name)).toBe(true);
+    expect(await canOpen(w.outsider, name)).toBe(false);
+    expect(await canOpen(null, name)).toBe(false);
+    // Not in a published map, so employees can't open it either.
+    expect(await canOpen(w.employee, name)).toBe(false);
+  });
+
+  it('employees open pictures in their site’s published map; visitors only once the map is public', async () => {
+    const name = await publishedPicture(false);
+    expect(await canOpen(w.employee, name)).toBe(true);
+    expect(await canOpen(w.outsider, name)).toBe(false);
+    expect(await canOpen(null, name)).toBe(false);
+    await as(w.lead, 'update maps set is_public = true where id = $1', [w.map]);
+    expect(await canOpen(null, name)).toBe(true);
+    expect(await canOpen(w.outsider, name)).toBe(true);
+  });
+
+  it('a public picture goes dark when the map goes private, is taken offline, or the company is paused', async () => {
+    const name = await publishedPicture(true);
+    expect(await canOpen(null, name)).toBe(true);
+    await as(w.lead, 'update maps set is_public = false where id = $1', [w.map]);
+    expect(await canOpen(null, name)).toBe(false);
+    await as(w.lead, 'update maps set is_public = true where id = $1', [w.map]);
+    await db.query('update companies set paused_at = now() where id = $1', [w.company]);
+    expect(await canOpen(null, name)).toBe(false);
+    await db.query('update companies set paused_at = null where id = $1', [w.company]);
+    await as(w.lead, 'select public.unpublish_map($1)', [w.map]);
+    expect(await canOpen(null, name)).toBe(false);
+  });
+
+  it('a public map can’t be used to open another company’s picture', async () => {
+    const theirs = file(w.other);
+    await addFile(w.staff, theirs);
+    const url = `https://abcd.supabase.co/storage/v1/object/public/map-images/${theirs}`;
+    await as(w.lead, 'update maps set draft = $2, is_public = true where id = $1', [w.map, mapDoc(url, SVG)]);
+    await as(w.lead, 'select public.publish_map($1)', [w.map]);
+    expect(await canOpen(null, theirs)).toBe(false);
+    expect(await canOpen(w.lead, theirs)).toBe(false);
   });
 });
 

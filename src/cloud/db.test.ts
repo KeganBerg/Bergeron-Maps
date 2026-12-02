@@ -75,4 +75,37 @@ describe('createDb', () => {
       'https://abcd.supabase.co/storage/v1/object/public/map-images/co/abc.png',
     );
   });
+
+  it('asks file storage for signed links in one request, and leaves out files it refused', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+        return new Response(
+          JSON.stringify([
+            { path: 'co/a.png', signedURL: '/object/sign/map-images/co/a.png?token=t1', error: null },
+            {
+              path: 'co/b.png',
+              signedURL: null,
+              error: 'Either the object does not exist or you do not have access to it',
+            },
+          ]),
+          { status: 200 },
+        );
+      }),
+    );
+    const db = createDb('https://abcd.supabase.co', 'anon-key', opts);
+    expect(await db.storage.signedUrls('map-images', [], 60)).toEqual(new Map());
+    const links = await db.storage.signedUrls('map-images', ['co/a.png', 'co/b.png'], 3600);
+    expect(calls).toEqual([
+      {
+        url: 'https://abcd.supabase.co/storage/v1/object/sign/map-images',
+        body: { expiresIn: 3600, paths: ['co/a.png', 'co/b.png'] },
+      },
+    ]);
+    expect([...links]).toEqual([
+      ['co/a.png', 'https://abcd.supabase.co/storage/v1/object/sign/map-images/co/a.png?token=t1'],
+    ]);
+  });
 });

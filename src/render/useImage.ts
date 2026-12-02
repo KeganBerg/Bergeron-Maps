@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { needsSigning, pictureUrl } from '../model/pictureLinks';
 
 const cache = new Map<string, HTMLImageElement>();
 const MAX_CACHE = 600;
@@ -22,8 +23,16 @@ export function useImage(src: string | undefined): HTMLImageElement | undefined 
       // Stored map pictures come from file storage; asking for them with CORS keeps
       // the canvas exportable (Save as picture / PDF) once they are drawn on it.
       if (/^https?:/.test(src)) img.crossOrigin = 'anonymous';
-      img.src = src;
       cache.set(src, img);
+      // Stored map pictures are private: they load through a short-lived signed link.
+      if (needsSigning(src)) {
+        const pending = img;
+        // A picture that couldn't be opened (offline, say) is tried again the next time it is shown.
+        pending.addEventListener('error', () => cache.get(src) === pending && cache.delete(src), { once: true });
+        void pictureUrl(src).then((url) => {
+          pending.src = url;
+        });
+      } else img.src = src;
     }
     const onLoad = () => force((n) => n + 1);
     img.addEventListener('load', onLoad);
