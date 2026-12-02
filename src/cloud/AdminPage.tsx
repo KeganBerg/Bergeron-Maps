@@ -166,7 +166,7 @@ export function AdminPage({
     void runPictureMoveOnce(supabase!);
   }, []);
 
-  const q = filter.trim().toLowerCase();
+  const q = filter.trim();
   const hits = q && data ? searchAccounts(q, data, maps) : [];
   const pane = data ? adminPane(data, query) : null;
   const shownId = pane?.kind === 'company' ? pane.company.id : null;
@@ -217,6 +217,7 @@ export function AdminPage({
               type="search"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
               placeholder="Search all accounts"
               aria-label="Search all accounts"
               data-testid="admin-search"
@@ -232,7 +233,9 @@ export function AdminPage({
             {q && data ? (
               <div className="search-results" role="region" aria-label="Search results" data-testid="admin-results">
                 {hits.length === 0 ? (
-                  <p className="muted small">Nothing matches “{filter.trim()}”.</p>
+                  <p className="muted small">
+                    Nothing matches “{q}”. Search looks at company, site and map names, site addresses and emails.
+                  </p>
                 ) : (
                   <ul>
                     {hits.slice(0, MAX_HITS).map((h) => (

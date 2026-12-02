@@ -1,4 +1,4 @@
-import { byName } from './adminAccounts';
+import { byName, fold } from './adminAccounts';
 
 /**
  * The account menu's company switcher. With a handful of companies it lists them all, A to Z.
@@ -28,9 +28,9 @@ export function quickCompanies<T extends Named>(list: T[], uses: CompanyUses, cu
 
 /** Companies whose name contains every word typed, A to Z. */
 export function searchCompanies<T extends Named>(list: T[], query: string): T[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(query).split(/\s+/).filter(Boolean);
   return list
-    .filter((m) => words.every((w) => m.companyName.toLowerCase().includes(w)))
+    .filter((m) => words.every((w) => fold(m.companyName).includes(w)))
     .sort((a, b) => byName(a.companyName, b.companyName));
 }
 

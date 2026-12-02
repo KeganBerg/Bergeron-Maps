@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_C, USERS } from './mock-supabase';
+import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_A, SITE_C, USERS } from './mock-supabase';
 
 /** All accounts is a list and detail page: companies on the left, the chosen one on the right; phones show one at a time. */
 
@@ -63,4 +63,45 @@ test('the companies list sorts A to Z by default, and the pick is remembered', a
   await page.getByTestId(`admin-pick-${COMPANY.name}`).click();
   await page.getByTestId(`edit-limit-${COMPANY.name}`).click();
   await expect(page.getByLabel('Sites in contract')).toBeVisible();
+});
+
+test('search finds sites and maps by any of their words, says what it looks at, and Escape clears it', async ({
+  page,
+}) => {
+  const sb = new MockSupabase(page);
+  sb.maps.push({
+    id: 'a1b2c3d4-0000-4000-8000-000000000099',
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Level 2',
+    draft: {},
+    revision: 1,
+    slot: 1,
+  });
+  await sb.install(USERS.admin);
+  await page.goto('/#/admin');
+  const search = page.getByTestId('admin-search');
+  const results = page.getByTestId('admin-results');
+
+  // A site, by its own name and its company's.
+  await search.fill('other site');
+  await expect(results.getByRole('button')).toHaveCount(1);
+  await expect(results.getByRole('button')).toContainText(SITE_C.name);
+
+  // A map, by its name plus the site it is on.
+  await search.fill('site name level');
+  await expect(results.getByRole('button')).toHaveCount(1);
+  await expect(results.getByRole('button')).toContainText('Level 2');
+  await expect(results.getByRole('button')).toContainText(`${COMPANY.name}, ${SITE_A.name}`);
+
+  // Companies come before people, whatever order the accounts load in.
+  await search.fill('COMPANY');
+  await expect(results.getByRole('button').first()).toContainText(COMPANY.name);
+
+  await search.fill('nobody here');
+  await expect(results).toContainText('Nothing matches “nobody here”. Search looks at company, site and map names');
+
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(page.getByTestId('admin-sort')).toBeVisible();
 });

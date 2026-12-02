@@ -64,30 +64,59 @@ export const KIND_LABEL: Record<Hit['kind'], string> = {
   map: 'Map',
 };
 
-/** Everything matching the query (already lower case), across every company: names, link names, emails and map ids. */
-export function searchAccounts(q: string, companies: AdminCompany[], maps: AdminMap[]): Hit[] {
-  const has = (s: string | null | undefined) => !!s && s.toLowerCase().includes(q);
+/** Text as search compares it: lower case, accents dropped, curly quotes straight, so "cafe" finds "Café" and Joe's finds Joe’s. */
+export const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .toLowerCase();
+
+const KIND_ORDER: Hit['kind'][] = ['company', 'site', 'person', 'map'];
+
+/**
+ * Everything matching the query, across every company: company, site and map names, site links and addresses,
+ * emails, and map ids (from six characters, so short queries stay readable). Every typed word must be found, and
+ * a hit's own text must hold at least one of them; the others may name its company or site, so "harbor north"
+ * finds Harbor Parking's North garage without listing every Harbor site. Results come grouped (companies, sites,
+ * people, maps), names that start with the query first, then A to Z.
+ */
+export function searchAccounts(query: string, companies: AdminCompany[], maps: AdminMap[]): Hit[] {
+  const q = fold(query.trim());
+  const words = q.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const joined = (parts: (string | null | undefined)[]) => fold(parts.filter(Boolean).join(' '));
+  const matches = (own: (string | null | undefined)[], around: (string | null | undefined)[] = []) => {
+    const o = joined(own);
+    const a = joined(around);
+    return words.some((w) => o.includes(w)) && words.every((w) => o.includes(w) || a.includes(w));
+  };
   const hits: Hit[] = [];
   const byId = new Map(companies.map((c) => [c.id, c]));
   for (const c of companies) {
-    if (has(c.name)) hits.push({ kind: 'company', key: `c${c.id}`, company: c });
+    if (matches([c.name])) hits.push({ kind: 'company', key: `c${c.id}`, company: c });
     for (const site of c.sites)
-      if (has(site.name) || has(site.slug)) hits.push({ kind: 'site', key: `s${site.id}`, company: c, site });
+      if (matches([site.name, site.slug, site.address], [c.name]))
+        hits.push({ kind: 'site', key: `s${site.id}`, company: c, site });
     for (const person of c.people)
-      if (has(person.email)) hits.push({ kind: 'person', key: `p${c.id}${person.email}`, company: c, person });
+      if (matches([person.email], [c.name]))
+        hits.push({ kind: 'person', key: `p${c.id}${person.email}`, company: c, person });
   }
   for (const map of maps) {
     const company = byId.get(map.company_id);
-    if (!company || !(has(map.name) || (q.length >= 6 && map.id.startsWith(q)))) continue;
-    hits.push({
-      kind: 'map',
-      key: `m${map.id}`,
-      company,
-      site: company.sites.find((s) => s.id === map.facility_id),
-      map,
-    });
+    if (!company) continue;
+    const site = company.sites.find((s) => s.id === map.facility_id);
+    if (!(matches([map.name], [company.name, site?.name]) || (q.length >= 6 && map.id.startsWith(q)))) continue;
+    hits.push({ kind: 'map', key: `m${map.id}`, company, site, map });
   }
-  return hits;
+  const starts = (h: Hit) => (fold(hitTitle(h)).startsWith(q) ? 0 : 1);
+  return hits.sort(
+    (a, b) =>
+      KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+      starts(a) - starts(b) ||
+      byName(hitTitle(a), hitTitle(b)) ||
+      byName(a.company.name, b.company.name),
+  );
 }
 
 export function mapState(m: AdminMap): string {
@@ -168,7 +197,11 @@ export function hitTitle(h: Hit): string {
 /** The line under a search hit that says where it is. */
 export function describeHit(h: Hit): string {
   if (h.kind === 'company') return companySummary(h.company);
-  if (h.kind === 'site') return `${h.company.name}, ${h.site.maps} ${h.site.maps === 1 ? 'map' : 'maps'}`;
+  if (h.kind === 'site') {
+    const maps = `${h.site.maps} ${h.site.maps === 1 ? 'map' : 'maps'}`;
+    // The address shows so a search by street or city says why the site came up.
+    return h.site.address ? `${h.company.name}, ${h.site.address}, ${maps}` : `${h.company.name}, ${maps}`;
+  }
   if (h.kind === 'person')
     return `${h.company.name}, ${accessText(h.person, h.company.sites)}${h.person.pending ? ' (hasn’t signed in yet)' : ''}`;
   return `${h.company.name}, ${h.site?.name ?? 'a site'}, ${mapState(h.map)}, edited ${shortDate(h.map.updated_at)}`;
