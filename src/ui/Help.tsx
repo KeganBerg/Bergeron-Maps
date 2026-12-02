@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LESSONS, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
+import { canOpenTicket, SupportTicketDialog } from '../cloud/SupportTicket';
 import { QUESTIONS } from '../model/questions';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Dialog } from './Dialog';
@@ -19,16 +20,23 @@ export function openHelp(topic?: LessonTopic) {
 /** Rendered once per page (in the app header, or beside the editor). */
 export function HelpHost({ onShortcuts }: { onShortcuts?: () => void }) {
   const [open, setOpen] = useState<{ topic?: LessonTopic } | null>(null);
+  const [ticket, setTicket] = useState(false);
   useEffect(() => {
     const show = (e: Event) => setOpen({ topic: (e as CustomEvent<LessonTopic | undefined>).detail });
     window.addEventListener(EVENT, show);
     return () => window.removeEventListener(EVENT, show);
   }, []);
   if (!open) return null;
+  const close = () => {
+    setOpen(null);
+    setTicket(false);
+  };
+  if (ticket) return <SupportTicketDialog onClose={close} onBack={() => setTicket(false)} />;
   return (
     <HelpDialog
       topic={open.topic}
-      onClose={() => setOpen(null)}
+      onClose={close}
+      onTicket={canOpenTicket() ? () => setTicket(true) : undefined}
       onShortcuts={
         onShortcuts &&
         (() => {
@@ -80,10 +88,13 @@ function HelpDialog({
   topic,
   onClose,
   onShortcuts,
+  onTicket,
 }: {
   topic?: LessonTopic;
   onClose: () => void;
   onShortcuts?: () => void;
+  /** Managers only: opens the support ticket form in place of this window. */
+  onTicket?: () => void;
 }) {
   // The videos for what the person is doing come first; the full course is one click away.
   const [all, setAll] = useState(!topic);
@@ -151,6 +162,11 @@ function HelpDialog({
             Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we&apos;ll walk you through it.
           </p>
+          {onTicket && (
+            <button className="btn primary help-ticket" onClick={onTicket} data-testid="help-ticket">
+              Open a support ticket
+            </button>
+          )}
         </section>
       </div>
     </Dialog>
