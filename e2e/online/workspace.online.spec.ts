@@ -103,9 +103,15 @@ test('training and help are in the side bar and the editor, with the videos for 
     revision: 1,
     slot: 1,
   });
+  const lessonCount = (JSON.parse(readFileSync('src/model/lessons.json', 'utf8')) as unknown[]).length;
+  // Two videos already watched: Training shows the rest as a red count.
+  sb.metadata.set(USERS.owner.id, {
+    training: { done: { 'sign-in-and-find-your-site': '2026-12-01', 'get-your-team-on-the-map': '2026-12-01' } },
+  });
   await sb.install(USERS.owner);
   await page.goto('/');
   await expect(page.getByTestId('nav-training')).toHaveAttribute('href', '#/training');
+  await expect(page.getByTestId('nav-training-left')).toHaveText(String(lessonCount - 2));
   await page.getByTestId('nav-help').click();
   const help = page.getByTestId('help-dialog');
   await expect(help).toContainText('(802) 578-3856');

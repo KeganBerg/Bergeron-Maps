@@ -4,6 +4,7 @@ import {
   doneCount,
   emptyProgress,
   finishedOn,
+  lessonsLeft,
   longDay,
   markDone,
   nextLesson,
@@ -47,9 +48,11 @@ describe('training progress', () => {
     p = markDone(markDone(p, LESSONS[0].slug, '2026-12-01'), LESSONS[2].slug, '2026-12-01');
     expect(nextLesson(p, LESSONS)).toBe(LESSONS[1]);
     expect(doneCount(p, LESSONS)).toBe(2);
+    expect(lessonsLeft(p, LESSONS)).toBe(LESSONS.length - 2);
     expect(finishedOn(p, LESSONS)).toBeNull();
     LESSONS.forEach((l, i) => (p = markDone(p, l.slug, `2026-12-0${i + 1}`)));
     expect(nextLesson(p, LESSONS)).toBeUndefined();
+    expect(lessonsLeft(p, LESSONS)).toBe(0);
     expect(finishedOn(p, LESSONS)).toBe(`2026-12-0${LESSONS.length}`);
   });
 
