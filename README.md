@@ -14,7 +14,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `src/model/` | Pure map logic with no UI: data types, rows and numbering, snapping, floors, search, walking directions. Most bugs and features start here. |
 | `src/editor/` | The desktop map editor: state and undo (`store.ts`), canvas, panels, autosave, keyboard. |
 | `src/viewer/` | The phone-first, read-only map employees and the public see. |
-| `src/i18n/` | The viewer, public links and sign-in in English, Spanish, Chinese, Tagalog and Vietnamese. See [docs/LANGUAGES.md](docs/LANGUAGES.md). |
+| `src/i18n/` | The viewer, public links and sign-in in English, Spanish, Chinese (Simplified and Traditional), Tagalog, Vietnamese and French. See [docs/LANGUAGES.md](docs/LANGUAGES.md). |
 | `src/cloud/` | Online mode: Supabase sign-in, saving, accounts and admin pages. |
 | `src/storage/` | The `MapRepository` interface and the browser-only (IndexedDB) version of it. |
 | `src/assets/` | The built-in symbol library (all original artwork, drawn in code). |
