@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/HomePage';
 import {
   COURSES,
@@ -47,6 +47,10 @@ export function TrainingPage({
   // A manager's video is not shown to employees, even from an old link: they get their own course.
   const lesson = found && (own === 'managers' || found.course === own) ? found : undefined;
   const course: CourseKey = own === 'employees' || part === 'employees' ? 'employees' : 'managers';
+  // The course fades in when a manager switches tabs, not when the page first opens (the page itself fades in then).
+  const [first] = useState(course);
+  const switched = useRef(false);
+  if (course !== first) switched.current = true;
   return (
     <div className="home">
       <AppHeader nav={nav}>{account}</AppHeader>
@@ -60,6 +64,7 @@ export function TrainingPage({
         ) : (
           <Course
             key={course}
+            switched={switched.current}
             course={course}
             questions={part === 'questions'}
             email={email}
@@ -74,8 +79,22 @@ export function TrainingPage({
 
 /** For managers: their own course and the employees' one, so they know what their team learns. */
 function CourseTabs({ current }: { current: CourseKey }) {
+  // One underline that slides from tab to tab: measured before paint, so it never jumps on first show.
+  const navRef = useRef<HTMLElement>(null);
+  const [line, setLine] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const on = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (on) setLine({ x: on.offsetLeft, w: on.offsetWidth });
+  }, [current]);
   return (
-    <nav className="course-tabs" aria-label="Courses">
+    <nav ref={navRef} className="course-tabs" aria-label="Courses">
+      {line && (
+        <span
+          className="course-tabs-line"
+          aria-hidden="true"
+          style={{ width: line.w, transform: `translateX(${line.x}px)` }}
+        />
+      )}
       {(['managers', 'employees'] as const).map((c) => (
         <a
           key={c}
@@ -96,6 +115,7 @@ function Course({
   email,
   company,
   forTeam,
+  switched,
 }: {
   course: CourseKey;
   questions: boolean;
@@ -103,6 +123,8 @@ function Course({
   company: string;
   /** A manager looking at the employees' course: it says so, and the certificate is still theirs to earn. */
   forTeam: boolean;
+  /** Shown after switching tabs, so it fades in instead of cutting. */
+  switched: boolean;
 }) {
   const lessons = courseLessons(course);
   const progress = useTrainingProgress();
@@ -114,7 +136,7 @@ function Course({
   const finished = finishedOn(progress, lessons);
   const done = doneCount(progress, lessons);
   return (
-    <>
+    <div className={switched ? 'course-view switched' : 'course-view'}>
       {finished ? (
         <Certificate email={email} company={company} day={finished} course={course} />
       ) : (
@@ -207,6 +229,6 @@ function Course({
         </div>
       </section>
       <GetHelp course={course} />
-    </>
+    </div>
   );
 }

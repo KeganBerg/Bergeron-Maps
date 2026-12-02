@@ -39,6 +39,15 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const [ended, setEnded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const checkRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  // When the course list is taller than the video it scrolls; keep this video's row in view without moving the page.
+  useEffect(() => {
+    const list = listRef.current;
+    const on = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (list && on && list.scrollHeight > list.clientHeight)
+      list.scrollTop +=
+        on.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - on.offsetHeight) / 2;
+  }, [lesson.slug]);
   const done = !!progress.done[lesson.slug];
 
   const watched = () => {
@@ -54,56 +63,59 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   };
 
   return (
-    <div className="lesson-layout">
-      <article className="lesson" data-testid="lesson-view">
+    // The parts sit straight in the grid, so the course beside the video can line up with its top and bottom.
+    <article className="lesson-layout" data-testid="lesson-view">
+      <header className="lesson-head">
         <h3>{lesson.title}</h3>
         <p className="lesson-meta muted">
           Video {index + 1} of {lessons.length}, {lessonLength(lesson)}
         </p>
-        <div className="lesson-player">
-          {/* The words are burned into the picture, so the video needs no separate captions track. */}
-          <video
-            ref={videoRef}
-            className="lesson-video"
-            controls
-            preload="metadata"
-            poster={files.thumb}
-            src={files.video}
-            onPlay={() => setEnded(false)}
-            onTimeUpdate={(e) => {
-              const v = e.currentTarget;
-              if (v.duration && v.currentTime / v.duration >= WATCHED) watched();
-            }}
-            onEnded={() => {
-              watched();
-              setEnded(true);
-            }}
-          />
-          {ended && (
-            <div className="lesson-end" data-testid="lesson-end">
-              <span className="done-mark big" aria-hidden="true">
-                <Icon name="check" size={22} />
-              </span>
-              <p className="lesson-end-title">Video done</p>
-              <div className="lesson-end-actions">
-                <button
-                  className="btn primary"
-                  onClick={() => checkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                >
-                  Take the quick check
-                </button>
-                <button className="btn" onClick={replay}>
-                  Watch again
-                </button>
-              </div>
-              {next && (
-                <a className="lesson-end-next" href={`#${lessonRoute(next)}`}>
-                  Up next: {next.title}
-                </a>
-              )}
+      </header>
+      <div className="lesson-player">
+        {/* The words are burned into the picture, so the video needs no separate captions track. */}
+        <video
+          ref={videoRef}
+          className="lesson-video"
+          controls
+          preload="metadata"
+          poster={files.thumb}
+          src={files.video}
+          onPlay={() => setEnded(false)}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget;
+            if (v.duration && v.currentTime / v.duration >= WATCHED) watched();
+          }}
+          onEnded={() => {
+            watched();
+            setEnded(true);
+          }}
+        />
+        {ended && (
+          <div className="lesson-end" data-testid="lesson-end">
+            <span className="done-mark big" aria-hidden="true">
+              <Icon name="check" size={22} />
+            </span>
+            <p className="lesson-end-title">Video done</p>
+            <div className="lesson-end-actions">
+              <button
+                className="btn primary"
+                onClick={() => checkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              >
+                Take the quick check
+              </button>
+              <button className="btn" onClick={replay}>
+                Watch again
+              </button>
             </div>
-          )}
-        </div>
+            {next && (
+              <a className="lesson-end-next" href={`#${lessonRoute(next)}`}>
+                Up next: {next.title}
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="lesson-body">
         <section className="lesson-learn">
           <h4>In this video</h4>
           <ul>
@@ -122,7 +134,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             ))}
           </details>
         )}
-      </article>
+      </div>
       <aside className="lesson-course" aria-labelledby="lesson-course-title">
         <div className="lesson-course-head">
           <h4 id="lesson-course-title">The course</h4>
@@ -131,7 +143,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           </a>
         </div>
         <CourseProgress progress={progress} lessons={lessons} />
-        <ol>
+        <ol ref={listRef}>
           {lessons.map((l, i) => (
             <li key={l.slug}>
               <a
@@ -150,7 +162,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         </ol>
       </aside>
       <GetHelp course={lesson.course} />
-    </div>
+    </article>
   );
 }
 
