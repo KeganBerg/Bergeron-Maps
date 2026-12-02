@@ -31,17 +31,16 @@ export function workspaceSections({
   isAdmin: boolean;
 }): Section[] {
   const list: Section[] = [];
+  // Kegan's order (2026-12-02): All accounts, Sites & people, Maps, Billing. A company still being set up
+  // opens on Company setup, so that comes first for its account lead.
+  if (isAdmin) list.push({ key: 'admin', to: '/admin', label: 'All accounts', icon: 'accounts', short: 'Accounts' });
   if (editor) {
+    const team: Section = { key: 'team', to: '/team', label: 'Sites & people', icon: 'people', short: 'People' };
     // A company opened by an online order is set up (names and addresses) before its maps.
-    list.push(
-      setupDue
-        ? { key: 'maps', to: '/', label: 'Company setup', icon: 'accounts', short: 'Setup' }
-        : { key: 'maps', to: '/', label: 'Maps', icon: 'map', short: 'Maps' },
-    );
-    list.push({ key: 'team', to: '/team', label: 'Sites & people', icon: 'people', short: 'People' });
+    if (setupDue) list.push({ key: 'maps', to: '/', label: 'Company setup', icon: 'accounts', short: 'Setup' }, team);
+    else list.push(team, { key: 'maps', to: '/', label: 'Maps', icon: 'map', short: 'Maps' });
     if (billing) list.push({ key: 'billing', to: '/billing', label: 'Billing', icon: 'card', short: 'Billing' });
   }
-  if (isAdmin) list.push({ key: 'admin', to: '/admin', label: 'All accounts', icon: 'accounts', short: 'Accounts' });
   // Bergeron Maps University: for the people who build and manage maps, not for employees.
   if (editor || isAdmin)
     list.push({ key: 'training', to: '/training', label: 'Training', icon: 'book', short: 'Training', foot: true });

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { sectionOf, workspaceSections } from './workspace';
 
 describe('workspace sections', () => {
-  it('gives people who edit maps their maps and their people', () => {
+  it('gives people who edit maps their people and their maps', () => {
     expect(workspaceSections({ editor: true, setupDue: false, isAdmin: false }).map((s) => s.label)).toEqual([
-      'Maps',
       'Sites & people',
+      'Maps',
       'Training',
     ]);
   });
@@ -20,9 +20,20 @@ describe('workspace sections', () => {
   it('adds Billing for the account lead once payments are live', () => {
     const keys = (billing: boolean) =>
       workspaceSections({ editor: true, setupDue: false, billing, isAdmin: false }).map((s) => s.key);
-    expect(keys(true)).toEqual(['maps', 'team', 'billing', 'training']);
-    expect(keys(false)).toEqual(['maps', 'team', 'training']);
+    expect(keys(true)).toEqual(['team', 'maps', 'billing', 'training']);
+    expect(keys(false)).toEqual(['team', 'maps', 'training']);
     expect(sectionOf('billing')).toBe('billing');
+  });
+
+  it('runs All accounts, Sites & people, Maps, Billing for an admin who leads a company', () => {
+    expect(
+      workspaceSections({ editor: true, setupDue: false, billing: true, isAdmin: true }).map((s) => s.label),
+    ).toEqual(['All accounts', 'Sites & people', 'Maps', 'Billing', 'Training']);
+    expect(workspaceSections({ editor: true, setupDue: true, isAdmin: false }).map((s) => s.label)).toEqual([
+      'Company setup',
+      'Sites & people',
+      'Training',
+    ]);
   });
 
   it('adds All accounts for Bergeron Maps admins only', () => {

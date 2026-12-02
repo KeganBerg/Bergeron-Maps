@@ -666,7 +666,8 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
   .home:has(> .app-nav) > main { overflow-y: auto; }
   .app-nav { flex-direction: column; gap: 2px; padding: 16px 12px; background: var(--panel); color: var(--text); border-bottom: 0; border-right: 1px solid var(--border); overflow-y: auto; }
   .app-nav .nav-tab { flex: none; justify-content: flex-start; gap: 12px; padding: 9px 12px; border: 0; border-radius: 6px; opacity: 1; color: var(--muted); font-size: var(--fs-base); }
-  .app-nav .nav-tab:hover { background: var(--hover); color: var(--text); }
+  /* Hover only darkens the words, so the page you are on stays the one lit item. */
+  .app-nav .nav-tab:hover { color: var(--text); }
   .app-nav .nav-tab.on { background: var(--hover); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
   .app-nav .nav-count { margin-left: auto; }
 }
