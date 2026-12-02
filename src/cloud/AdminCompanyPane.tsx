@@ -106,16 +106,19 @@ export function AdminCompanyPane({
               );
             }}
           >
-            <input
-              type="number"
-              min={1}
-              autoFocus
-              value={editing.value}
-              onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-              aria-label="Sites in contract"
-              placeholder="No limit"
-              data-testid="limit-input"
-            />
+            {/* The number of sites (locations) the company paid for: it can't add more than this. Empty means no limit. */}
+            <label className="limit-label">
+              Sites in contract
+              <input
+                type="number"
+                min={1}
+                autoFocus
+                value={editing.value}
+                onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                placeholder="No limit"
+                data-testid="limit-input"
+              />
+            </label>
             <button className="btn small primary">Save</button>
             <button type="button" className="btn small" onClick={() => setEditing(null)}>
               Cancel
