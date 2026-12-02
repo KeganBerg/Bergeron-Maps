@@ -69,6 +69,6 @@ records from `docs/DOMAIN.md`.
 
 ### D. After a week with no problems
 
-15. github.com/KeganBerg/Bergeron-Maps → **Settings → Pages** → unpublish. Claude then removes
-    `.github/workflows/pages.yml`. Old `keganberg.github.io/Bergeron-Maps/` links stop redirecting at that
+15. github.com/KeganBerg/Bergeron-Maps → **Settings → Pages** → unpublish. Done 2026-12-02, and
+    `.github/workflows/pages.yml` was removed. Old `keganberg.github.io/Bergeron-Maps/` links stop redirecting at that
     point; bergeronmaps.com links are unaffected.

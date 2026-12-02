@@ -1,7 +1,7 @@
 # Pointing bergeronmaps.com at the site
 
-> The site is moving to Cloudflare: see `docs/HOSTING.md`. This page describes the GitHub Pages setup,
-> which stays in place until that move is finished, and is the way back if the move has to be undone.
+> Retired: the site runs on Cloudflare (see `docs/HOSTING.md`), and GitHub Pages and its workflow were
+> removed on 2026-12-02. This page is kept only as a record of the old setup.
 
 The GitHub Pages deployment (`.github/workflows/pages.yml`) publishes:
 

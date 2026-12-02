@@ -1,10 +1,11 @@
 /**
  * The languages the map viewer speaks: the five most spoken at home in the US
  * (Census Bureau, American Community Survey): English, Spanish, Chinese,
- * Tagalog and Vietnamese. Each is listed by its own name, so people can find
+ * Tagalog and Vietnamese, plus Traditional Chinese (for readers from Taiwan
+ * and Hong Kong) and French. Each is listed by its own name, so people can find
  * theirs without reading English.
  */
-export type LanguageCode = 'en' | 'es' | 'zh' | 'tl' | 'vi';
+export type LanguageCode = 'en' | 'es' | 'zh' | 'zh-Hant' | 'tl' | 'vi' | 'fr';
 
 export interface Language {
   code: LanguageCode;
@@ -22,19 +23,30 @@ export const LANGUAGES: Language[] = [
   { code: 'en', native: 'English', english: 'English', htmlLang: 'en', locale: 'en-US' },
   { code: 'es', native: 'Español', english: 'Spanish', htmlLang: 'es', locale: 'es-US' },
   // Simplified characters, the form most US Chinese readers are taught today.
-  { code: 'zh', native: '简体中文', english: 'Chinese', htmlLang: 'zh-Hans', locale: 'zh-CN' },
+  { code: 'zh', native: '简体中文', english: 'Simplified Chinese', htmlLang: 'zh-Hans', locale: 'zh-CN' },
+  { code: 'zh-Hant', native: '繁體中文', english: 'Traditional Chinese', htmlLang: 'zh-Hant', locale: 'zh-TW' },
   { code: 'tl', native: 'Tagalog', english: 'Tagalog', htmlLang: 'tl', locale: 'fil-PH' },
   { code: 'vi', native: 'Tiếng Việt', english: 'Vietnamese', htmlLang: 'vi', locale: 'vi-VN' },
+  { code: 'fr', native: 'Français', english: 'French', htmlLang: 'fr', locale: 'fr-CA' },
 ];
 
 export const languageOf = (code: LanguageCode): Language => LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
 
 const isCode = (s: string): s is LanguageCode => LANGUAGES.some((l) => l.code === s);
 
-/** "es-MX" to "es", "fil" to "tl", "zh-TW" to "zh". Undefined when it isn't one of ours. */
+/**
+ * "es-MX" to "es", "fil" to "tl", "fr-CA" to "fr". Chinese goes to Traditional
+ * for a Traditional script or a place that writes it (Taiwan, Hong Kong, Macau),
+ * and to Simplified otherwise. Undefined when it isn't one of ours.
+ */
 export function matchLanguage(tag: string | null | undefined): LanguageCode | undefined {
-  const base = (tag ?? '').trim().toLowerCase().split(/[-_]/)[0];
+  const parts = (tag ?? '').trim().toLowerCase().split(/[-_]/);
+  const base = parts[0];
   if (base === 'fil') return 'tl';
+  if (base === 'zh') {
+    if (parts.includes('hant') || parts.some((p) => ['tw', 'hk', 'mo'].includes(p))) return 'zh-Hant';
+    return 'zh';
+  }
   return isCode(base) ? base : undefined;
 }
 

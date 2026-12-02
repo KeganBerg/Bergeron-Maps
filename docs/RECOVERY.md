@@ -127,7 +127,7 @@ This is what the 2026-11-19 drill rehearsed. Budget about an hour.
    - Emails: SMTP settings and email wording, if they had been changed in the old project.
    - Hooks (optional, as before): Custom Access Token → `public.block_password_sign_in`.
 6. **Point the app at the new project.** Project Settings → API: copy the Project URL and the `anon` public key.
-   Put them in `.github/workflows/cloudflare.yml` and `.github/workflows/pages.yml` (`VITE_SUPABASE_URL`,
+   Put them in `.github/workflows/cloudflare.yml` (`VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY`), and in `.github/workflows/uptime.yml`, and merge. The site
    redeploys in a few minutes. (Claude can do this step.)
 7. **Restore the data.** Open bergeronmaps.com/app, sign in as an admin (this creates your sign-in in the new

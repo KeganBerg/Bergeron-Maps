@@ -11,8 +11,15 @@ export interface SearchHit {
   exact: boolean;
 }
 
-/** "b-16", "B 16" and "B16" all match space B16. */
-export const normalizeQuery = (s: string) => s.toUpperCase().replace(/[\s\-_.]/g, '');
+/**
+ * "b-16", "B 16" and "B16" all match space B16. NFKC turns the wide letters a
+ * Chinese keyboard types ("Ｂ１６") into plain ones.
+ */
+export const normalizeQuery = (s: string) =>
+  s
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[\s\-_.]/g, '');
 
 export const MAX_HITS = 30;
 
@@ -21,7 +28,8 @@ export const MAX_HITS = 30;
  * "Thang máy": people often type without accents on a phone keyboard. Vietnamese
  * đ is its own letter, not d with a mark, so it is mapped by hand.
  */
-export const foldAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+export const foldAccents = (s: string) =>
+  s.normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
 
 /** "Space B16", "Espacio B16" or "车位B16" searches for B16: the reader may type the word the card shows. */
 function withoutSpaceWord(query: string, words: MapWords): string {
@@ -31,6 +39,22 @@ function withoutSpaceWord(query: string, words: MapWords): string {
   );
   for (const p of prefixes) if (p && q.startsWith(p) && q.length > p.length) return q.slice(p.length);
   return query;
+}
+
+/** A word matches when the place's names contain it, or contain it without a plural s ("stairs", "escaleras"). */
+const hasWord = (hay: string, w: string) =>
+  hay.includes(w) || (w.length > 4 && w.endsWith('s') && hay.includes(w.slice(0, -1)));
+
+/** Words people type to find accessible spaces, in English and the reader's language. */
+function asksForAccessible(query: string, words: MapWords): boolean {
+  const q = foldAccents(query).trim();
+  const cjk = /[\u3400-\u9fff]/.test(q);
+  if (q.length < (cjk ? 2 : 3)) return false;
+  if (['ada', 'handicap', 'handicapped', 'wheelchair', 'disabled'].includes(q)) return true;
+  return [ENGLISH.accessible, words.accessible].some((a) => {
+    const word = foldAccents(a);
+    return word.includes(q) || q.includes(word);
+  });
 }
 
 /**
@@ -55,6 +79,7 @@ export function searchMap(doc: MapDocument, query: string, words: MapWords = ENG
   const exact: SearchHit[] = [];
   const byNumber: SearchHit[] = [];
   const partial: SearchHit[] = [];
+  const accessible = asksForAccessible(query, words);
   for (const f of doc.floors) {
     const floorName = floorTitle(doc, f, words);
     const hidden = new Set(f.layers.filter((l) => !l.visible).map((l) => l.id));
@@ -81,15 +106,19 @@ export function searchMap(doc: MapDocument, query: string, words: MapWords = ENG
         )
           byNumber.push({ ...hit, exact: true });
         else if (id.startsWith(q) || (tail !== id && tail.startsWith(q))) partial.push({ ...hit, exact: false });
+        else if (accessible && o.accessible) partial.push({ ...hit, exact: false });
       } else {
-        // A symbol is found by its English name and by its name in the reader's language.
+        // A symbol is found by its English name and keywords, and by its name (and other common names) in the reader's language.
         const local = o.kind === 'asset' ? words.symbol(o.assetKey) : undefined;
+        const asset = o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
         const name =
           o.kind === 'text'
             ? o.text
-            : [o.name, o.label, ASSET_BY_KEY[o.assetKey]?.name, local].filter(Boolean).join(' ');
+            : [o.name, o.label, asset?.name, ...(asset?.keywords ?? []), local, words.searchAlso?.(o.assetKey)]
+                .filter(Boolean)
+                .join(' ');
         const hay = foldAccents(name);
-        if (terms.every((w) => hay.includes(w))) {
+        if (terms.every((w) => hasWord(hay, w))) {
           const title =
             o.kind === 'text' ? o.text : o.name || o.label || local || ASSET_BY_KEY[o.assetKey]?.name || words.place;
           const isExact = foldAccents(title) === foldAccents(query).trim();
