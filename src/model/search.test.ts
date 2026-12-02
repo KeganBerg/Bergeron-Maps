@@ -223,4 +223,24 @@ describe('searching the way people really type', () => {
     expect(searchMap(garage(), 'escalier', ht.words).map((h) => h.object.id)).toEqual(['st']);
     expect(searchMap(garage(), 'eskalye', ht.words).map((h) => h.object.id)).toEqual(['st']);
   });
+
+  it('ignores small words like "the", "la" or "yo", and finds a space by another word for it', async () => {
+    const { es } = await import('../i18n/es');
+    const { fr } = await import('../i18n/fr');
+    const { pt } = await import('../i18n/pt');
+    const { ht } = await import('../i18n/ht');
+    const ids = (q: string, w?: typeof es.words) => searchMap(garage(), q, w).map((h) => h.object.id);
+    expect(ids('the stairs')).toEqual(['st']);
+    expect(ids('las escaleras', es.words)).toEqual(['st']);
+    expect(ids('l’escalier', fr.words)).toEqual(['st']);
+    expect(ids('eskalye yo', ht.words)).toEqual(['st']);
+    expect(searchMap(garage(), 'cajón B16', es.words)[0]?.title).toBe('Espacio B16');
+    expect(searchMap(garage(), 'a vaga B16', pt.words)[0]?.title).toBe('Vaga B16');
+    expect(searchMap(garage(), 'spot B16')[0]?.title).toBe('Space B16');
+  });
+
+  it('matches the start of a word, so a few letters inside another word find nothing', () => {
+    expect(searchMap(garage(), 'stair').map((h) => h.object.id)).toEqual(['st']);
+    expect(searchMap(garage(), 'airway')).toEqual([]);
+  });
 });

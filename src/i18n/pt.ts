@@ -21,6 +21,8 @@ const feet = (n: number) => `${n} ${n === 1 ? 'pé' : 'pés'}`;
 export const pt: Messages = {
   words: {
     space: (label) => `Vaga ${label}`,
+    spaceAlso: ['lugar', 'espaço'],
+    searchSkip: ['o', 'a', 'os', 'as', 'um', 'uma', 'do', 'da'],
     noNumber: '(sem número)',
     spot: 'o ponto que você escolheu',
     symbol: (key) => SYMBOLS[key],

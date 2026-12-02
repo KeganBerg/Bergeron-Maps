@@ -17,6 +17,8 @@ const span = (a: string, b: string) => (a === b ? a : `${a} jiska ${b}`);
 export const ht: Messages = {
   words: {
     space: (label) => `Plas ${label}`,
+    spaceAlso: ['espas'],
+    searchSkip: ['la', 'a', 'an', 'lan', 'nan', 'yo'],
     noNumber: '(san nimewo)',
     spot: 'kote ou chwazi a',
     symbol: (key) => SYMBOLS[key],

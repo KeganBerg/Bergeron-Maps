@@ -22,6 +22,8 @@ const one = (n: number) => n < 2;
 export const fr: Messages = {
   words: {
     space: (label) => `Place ${label}`,
+    spaceAlso: ['espace', 'stationnement'],
+    searchSkip: ['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du'],
     noNumber: '(sans numéro)',
     spot: 'l’endroit choisi',
     symbol: (key) => SYMBOLS[key],

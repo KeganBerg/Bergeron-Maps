@@ -31,24 +31,55 @@ export const MAX_HITS = 30;
 export const foldAccents = (s: string) =>
   s.normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
 
-/** "Space B16", "Espacio B16" or "车位B16" searches for B16: the reader may type the word the card shows. */
+const isCjk = (s: string) => /[\u3400-\u9fff]/.test(s);
+
+/**
+ * The query without small words like "the", "el" or "yo", in English and the
+ * reader's language, so "the elevator" and "l’ascenseur" find the elevator. The
+ * query is kept as typed when it is nothing but small words.
+ */
+function withoutSmallWords(query: string, words: MapWords): string {
+  const skip = new Set([...(ENGLISH.searchSkip ?? []), ...(words.searchSkip ?? [])].map(foldAccents));
+  const kept = query
+    .trim()
+    .split(/[\s'’]+/)
+    .filter((w) => !skip.has(foldAccents(w)));
+  return kept.length ? kept.join(' ') : query;
+}
+
+/** "Space B16", "Espacio B16" or "车位B16" searches for B16: the reader may type the word the card shows, or another word for a space. */
 function withoutSpaceWord(query: string, words: MapWords): string {
   const q = foldAccents(query).trim();
-  const prefixes = [ENGLISH.space('\u0000'), words.space('\u0000')].map((p) =>
-    foldAccents(p.split('\u0000')[0]).trim(),
-  );
+  const prefixes = [
+    ENGLISH.space('\u0000'),
+    words.space('\u0000'),
+    ...(ENGLISH.spaceAlso ?? []),
+    ...(words.spaceAlso ?? []),
+  ].map((p) => foldAccents(p.split('\u0000')[0]).trim());
   for (const p of prefixes) if (p && q.startsWith(p) && q.length > p.length) return q.slice(p.length);
   return query;
 }
 
-/** A word matches when the place's names contain it, or contain it without a plural s ("stairs", "escaleras"). */
-const hasWord = (hay: string, w: string) =>
-  hay.includes(w) || (w.length > 4 && w.endsWith('s') && hay.includes(w.slice(0, -1)));
+/**
+ * A word matches the start of a word in the place's names ("elev" finds Elevator, but
+ * "ra" doesn't find Entrance), also without a plural ending ("stairs", "escaleras",
+ * "elevadores"). Chinese has no spaces between words, so there any part matches.
+ */
+function hasWord(hay: string, w: string): boolean {
+  const forms = [w];
+  if (w.length > 4 && w.endsWith('s')) forms.push(w.slice(0, -1));
+  if (w.length > 5 && w.endsWith('es')) forms.push(w.slice(0, -2));
+  return forms.some((f) =>
+    isCjk(f)
+      ? hay.includes(f)
+      : new RegExp(`(?:^|[^\\p{L}\\p{N}])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(hay),
+  );
+}
 
 /** Words people type to find accessible spaces, in English and the reader's language. */
 function asksForAccessible(query: string, words: MapWords): boolean {
   const q = foldAccents(query).trim();
-  const cjk = /[\u3400-\u9fff]/.test(q);
+  const cjk = isCjk(q);
   if (q.length < (cjk ? 2 : 3)) return false;
   // One word must match a whole word typed ("ada" is inside "escada"); a phrase may sit anywhere in the query.
   const typed = q.split(/\s+/);
@@ -77,10 +108,13 @@ const numberOnly = (label: string, q: string) => {
  * start with the query) and landmarks by name or label, across every floor.
  * Hidden layers are skipped so viewers never land on something they can't see.
  */
-export function searchMap(doc: MapDocument, query: string, words: MapWords = ENGLISH): SearchHit[] {
+export function searchMap(doc: MapDocument, typed: string, words: MapWords = ENGLISH): SearchHit[] {
+  const query = withoutSmallWords(typed, words);
   const q = normalizeQuery(withoutSpaceWord(query, words));
   if (!q) return [];
-  const terms = foldAccents(query).trim().split(/\s+/);
+  const terms = foldAccents(query)
+    .trim()
+    .split(/[\s'’]+/);
   const exact: SearchHit[] = [];
   const byNumber: SearchHit[] = [];
   const partial: SearchHit[] = [];

@@ -27,6 +27,7 @@ const span = (a: string, b: string) => (a === b ? a : z`${a}至${b}`);
 export const zh: Messages = {
   words: {
     space: (label) => z`车位${label}`,
+    spaceAlso: ['停车位', '车位', '位'],
     noNumber: '（无编号）',
     spot: '您选择的位置',
     symbol: (key) => SYMBOLS[key],

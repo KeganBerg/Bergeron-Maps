@@ -14,6 +14,8 @@ const span = (a: string, b: string) => (a === b ? a : `${a} a ${b}`);
 export const es: Messages = {
   words: {
     space: (label) => `Espacio ${label}`,
+    spaceAlso: ['lugar', 'cajón', 'cajon', 'puesto'],
+    searchSkip: ['el', 'la', 'los', 'las', 'un', 'una', 'al', 'del'],
     noNumber: '(sin número)',
     spot: 'el lugar que eligió',
     symbol: (key) => SYMBOLS[key],

@@ -14,9 +14,13 @@ const span = (a: string, b: string) => (a === b ? a : `${a} đến ${b}`);
 export const vi: Messages = {
   words: {
     space: (label) => `Chỗ đậu ${label}`,
+    spaceAlso: ['chỗ'],
+    searchSkip: ['cái', 'các'],
     noNumber: '(chưa có số)',
     spot: 'vị trí bạn đã chọn',
     symbol: (key) => SYMBOLS[key],
+    // "Cầu thang bộ" (walking stairs) tells stairs from an escalator.
+    searchAlso: (key) => (key === 'stairs' ? 'Cầu thang bộ' : undefined),
     place: 'Địa điểm',
     accessible: 'Cho người khuyết tật',
     accessibleAlso: ['khuyết tật', 'xe lăn'],
