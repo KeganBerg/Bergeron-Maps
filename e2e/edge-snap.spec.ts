@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newMap } from './helpers';
+import { newMap, setSnap } from './helpers';
 
 /** Places a road turned 5 degrees and a grass divider a few pixels below it, turned 3 degrees. */
 async function layOut(page: Page) {
@@ -46,7 +46,7 @@ function gapBelowRoad(page: Page, road: string, median: string) {
 
 test('a dragged median turns and snaps flush against a slanted road', async ({ page }) => {
   await newMap(page, 'Edge Snap Test');
-  await page.getByTestId('snap-mode').selectOption('smart');
+  await setSnap(page, 'smart');
   const { road, median, screen } = await layOut(page);
   const c = (await page.getByTestId('canvas').boundingBox())!;
   // Drag the divider a little up toward the road, ending still a couple of pixels off.
@@ -66,7 +66,7 @@ test('a dragged median turns and snaps flush against a slanted road', async ({ p
 
 test('free snapping leaves a dragged median exactly where it is dropped', async ({ page }) => {
   await newMap(page, 'Edge Snap Free Test');
-  await page.getByTestId('snap-mode').selectOption('free');
+  await setSnap(page, 'free');
   const { road, median, screen } = await layOut(page);
   const c = (await page.getByTestId('canvas').boundingBox())!;
   await page.mouse.move(c.x + screen.x, c.y + screen.y);
