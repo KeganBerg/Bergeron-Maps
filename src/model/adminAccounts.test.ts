@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  sortCompanies,
+  type CompanyOrder,
   accessText,
   accountTotals,
   adminPane,
@@ -110,5 +112,38 @@ describe('search hit text', () => {
     const [m] = searchAccounts('main', [A], [map({})]);
     expect(hitTitle(m)).toBe('Main lot');
     expect(describeHit(m)).toMatch(/^Company, Site Name, Draft, not published, edited /);
+  });
+});
+
+describe('company order on All accounts', () => {
+  const list = [
+    { name: 'harbor Parking', created_at: '2026-11-02T00:00:00Z' },
+    { name: 'Company', created_at: '2026-12-01T00:00:00Z' },
+    { name: 'Site 10', created_at: '2026-11-20T00:00:00Z' },
+    { name: 'Site 2', created_at: '2026-11-25T00:00:00Z' },
+    { name: 'Company', created_at: '2026-11-30T00:00:00Z' },
+  ];
+  const names = (order: CompanyOrder) =>
+    sortCompanies(list, order).map((c) => `${c.name} ${c.created_at.slice(5, 10)}`);
+
+  it('sorts A to Z ignoring case, with numbers in counting order', () => {
+    expect(names('az')).toEqual([
+      'Company 12-01',
+      'Company 11-30',
+      'harbor Parking 11-02',
+      'Site 2 11-25',
+      'Site 10 11-20',
+    ]);
+    expect(names('za')[0]).toBe('Site 10 11-20');
+  });
+
+  it('sorts by when the company was opened', () => {
+    expect(names('newest')[0]).toBe('Company 12-01');
+    expect(names('oldest')[0]).toBe('harbor Parking 11-02');
+  });
+
+  it('leaves the original list alone', () => {
+    sortCompanies(list, 'za');
+    expect(list[0].name).toBe('harbor Parking');
   });
 });

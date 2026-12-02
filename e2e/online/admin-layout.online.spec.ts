@@ -46,3 +46,21 @@ test('a phone shows the list first, then one company with a way back', async ({ 
   // Nothing on the page is wider than the phone.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('the companies list sorts A to Z by default, and the pick is remembered', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.admin);
+  await page.goto('/#/admin');
+  const picks = page.locator('.admin-companies[aria-label="Companies"] li strong');
+  await expect(picks).toHaveText([COMPANY.name, OTHER_COMPANY.name]);
+  await page.getByTestId('admin-sort').selectOption('za');
+  await expect(picks).toHaveText([OTHER_COMPANY.name, COMPANY.name]);
+  await page.reload();
+  await expect(page.getByTestId('admin-sort')).toHaveValue('za');
+  await expect(picks).toHaveText([OTHER_COMPANY.name, COMPANY.name]);
+
+  // The contract limit says what the number is.
+  await page.getByTestId(`admin-pick-${COMPANY.name}`).click();
+  await page.getByTestId(`edit-limit-${COMPANY.name}`).click();
+  await expect(page.getByLabel('Sites in contract')).toBeVisible();
+});

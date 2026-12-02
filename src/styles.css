@@ -1116,3 +1116,8 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-actions p { margin: 0; }
 .home-main > p.billing-help { margin-top: 16px; text-align: left; }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* All accounts: the Companies heading with its sort menu beside it. */
+.admin-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.admin-list-head select { font-size: var(--fs-sm); padding: 2px 6px; }
+.admin-contract .limit-label { display: inline-flex; align-items: center; gap: 6px; }

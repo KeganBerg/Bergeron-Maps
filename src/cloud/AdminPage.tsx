@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../home/HomePage';
 import {
+  COMPANY_ORDERS,
+  sortCompanies,
+  type CompanyOrder,
   accountTotals,
   adminPane,
   companySummary,
@@ -30,6 +33,18 @@ const MAX_HITS = 50;
 /** What the page last showed (per signed-in admin), so coming back to All accounts draws at once while it reloads. */
 const lastSeen = new Map<string, { data: AdminCompany[]; maps: AdminMap[] }>();
 const TOOL_LABEL: Record<AdminTool, string> = { setup: 'Set up a company', backups: 'Backups' };
+
+/** The companies list order this admin last picked, kept in this browser. */
+const ORDER_KEY = 'bm.admin-order';
+function readOrder(): CompanyOrder {
+  try {
+    const o = localStorage.getItem(ORDER_KEY);
+    if (COMPANY_ORDERS.some((x) => x.key === o)) return o as CompanyOrder;
+  } catch {
+    /* no storage: the default */
+  }
+  return 'az';
+}
 
 /** Saves text as a file in the browser's downloads. */
 function saveFile(name: string, text: string) {
@@ -72,6 +87,15 @@ export function AdminPage({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
+  const [order, setOrder] = useState<CompanyOrder>(readOrder);
+  const changeOrder = (o: CompanyOrder) => {
+    setOrder(o);
+    try {
+      localStorage.setItem(ORDER_KEY, o);
+    } catch {
+      /* kept for this visit only */
+    }
+  };
   const [deletingSite, setDeletingSite] = useState<{ company: AdminCompany; site: AdminSite } | null>(null);
   const [deletingCompany, setDeletingCompany] = useState<AdminCompany | null>(null);
   const [confirmName, setConfirmName] = useState('');
@@ -237,29 +261,44 @@ export function AdminPage({
               </div>
             ) : (
               <nav className="admin-companies" aria-label="Companies">
-                <h3>Companies</h3>
+                <div className="admin-list-head">
+                  <h3>Companies</h3>
+                  <select
+                    value={order}
+                    onChange={(e) => changeOrder(e.target.value as CompanyOrder)}
+                    aria-label="Sort companies"
+                    data-testid="admin-sort"
+                  >
+                    {COMPANY_ORDERS.map((o) => (
+                      <option key={o.key} value={o.key}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {data === null && !error && <p className="muted small">Loading…</p>}
                 {data?.length === 0 && <p className="muted small">No companies yet.</p>}
                 <ul>
-                  {data?.map((c) => (
-                    <li key={c.id}>
-                      <a
-                        href={`#/admin?company=${c.id}`}
-                        className={shownId === c.id ? 'on' : undefined}
-                        aria-current={shownId === c.id ? 'page' : undefined}
-                        onClick={clear}
-                        data-testid={`admin-pick-${c.name}`}
-                      >
-                        <strong>{c.name}</strong>
-                        <span className="muted small">{companySummary(c)}</span>
-                        {!!c.requests?.length && (
-                          <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
-                            {c.requests.length}
-                          </span>
-                        )}
-                      </a>
-                    </li>
-                  ))}
+                  {data &&
+                    sortCompanies(data, order).map((c) => (
+                      <li key={c.id}>
+                        <a
+                          href={`#/admin?company=${c.id}`}
+                          className={shownId === c.id ? 'on' : undefined}
+                          aria-current={shownId === c.id ? 'page' : undefined}
+                          onClick={clear}
+                          data-testid={`admin-pick-${c.name}`}
+                        >
+                          <strong>{c.name}</strong>
+                          <span className="muted small">{companySummary(c)}</span>
+                          {!!c.requests?.length && (
+                            <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
+                              {c.requests.length}
+                            </span>
+                          )}
+                        </a>
+                      </li>
+                    ))}
                 </ul>
               </nav>
             )}

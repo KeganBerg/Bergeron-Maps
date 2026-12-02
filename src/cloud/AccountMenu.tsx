@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { byName } from '../model/adminAccounts';
 import { navigate } from '../router';
 import { supabase } from './client';
 import type { Membership } from './session';
@@ -66,20 +67,22 @@ export function AccountMenu({
               <p className="menu-kind">
                 <span className="kind-tag">Company</span> Switch company
               </p>
-              {memberships.map((m) => (
-                <button
-                  key={m.companyId}
-                  role="menuitem"
-                  className={m.companyId === current?.companyId ? 'on' : ''}
-                  aria-current={m.companyId === current?.companyId ? 'true' : undefined}
-                  onClick={() => {
-                    onSwitch?.(m.companyId);
-                    setOpen(false);
-                  }}
-                >
-                  {m.companyName}
-                </button>
-              ))}
+              {[...memberships]
+                .sort((a, b) => byName(a.companyName, b.companyName))
+                .map((m) => (
+                  <button
+                    key={m.companyId}
+                    role="menuitem"
+                    className={m.companyId === current?.companyId ? 'on' : ''}
+                    aria-current={m.companyId === current?.companyId ? 'true' : undefined}
+                    onClick={() => {
+                      onSwitch?.(m.companyId);
+                      setOpen(false);
+                    }}
+                  >
+                    {m.companyName}
+                  </button>
+                ))}
             </div>
           ) : (
             current && (

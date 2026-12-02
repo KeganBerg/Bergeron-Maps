@@ -171,3 +171,27 @@ export function describeHit(h: Hit): string {
     return `${h.company.name}, ${accessText(h.person, h.company.sites)}${h.person.pending ? ' (hasn’t signed in yet)' : ''}`;
   return `${h.company.name}, ${h.site?.name ?? 'a site'}, ${mapState(h.map)}, edited ${shortDate(h.map.updated_at)}`;
 }
+
+/** How All accounts orders its companies list. A to Z is the default. */
+export type CompanyOrder = 'az' | 'za' | 'newest' | 'oldest';
+export const COMPANY_ORDERS: { key: CompanyOrder; label: string }[] = [
+  { key: 'az', label: 'A to Z' },
+  { key: 'za', label: 'Z to A' },
+  { key: 'newest', label: 'Newest first' },
+  { key: 'oldest', label: 'Oldest first' },
+];
+
+/** Names the way people read them: case ignored, "Site 2" before "Site 10". */
+export const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true });
+
+/** A sorted copy. Companies with the same name keep the newest first, so a fresh test account is easy to find. */
+export function sortCompanies<T extends { name: string; created_at: string }>(list: T[], order: CompanyOrder): T[] {
+  const newest = (a: T, b: T) => b.created_at.localeCompare(a.created_at);
+  const compare: Record<CompanyOrder, (a: T, b: T) => number> = {
+    az: (a, b) => byName(a.name, b.name) || newest(a, b),
+    za: (a, b) => byName(b.name, a.name) || newest(a, b),
+    newest,
+    oldest: (a, b) => -newest(a, b),
+  };
+  return [...list].sort(compare[order]);
+}
