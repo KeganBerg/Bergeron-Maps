@@ -19,6 +19,7 @@ export const vi: Messages = {
     symbol: (key) => SYMBOLS[key],
     place: 'Địa điểm',
     accessible: 'Cho người khuyết tật',
+    accessibleAlso: ['khuyết tật', 'xe lăn'],
     goesTo: (floors) => `Đi đến ${floors}`,
     walkTo: (place) => `Đi bộ đến ${place}`,
     goInside: (b) => `Đi vào ${b}`,

@@ -32,6 +32,7 @@ export const zh: Messages = {
     symbol: (key) => SYMBOLS[key],
     place: '地点',
     accessible: '无障碍',
+    accessibleAlso: ['残疾', '残障', '轮椅'],
     goesTo: (floors) => z`通往${floors}`,
     walkTo: (place) => z`步行至${place}`,
     goInside: (b) => z`进入${b}`,

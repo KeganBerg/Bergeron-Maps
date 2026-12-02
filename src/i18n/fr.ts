@@ -27,6 +27,7 @@ export const fr: Messages = {
     symbol: (key) => SYMBOLS[key],
     place: 'Lieu',
     accessible: 'Accessible',
+    accessibleAlso: ['handicapé', 'handicapés', 'handicap', 'PMR', 'fauteuil roulant'],
     goesTo: (floors) => `Mène à\u00a0: ${floors}`,
     walkTo: (place) => `Marchez jusqu’à ${place}`,
     goInside: (b) => `Entrez\u00a0: ${b}`,

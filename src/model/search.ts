@@ -50,7 +50,12 @@ function asksForAccessible(query: string, words: MapWords): boolean {
   const q = foldAccents(query).trim();
   const cjk = /[\u3400-\u9fff]/.test(q);
   if (q.length < (cjk ? 2 : 3)) return false;
-  if (['ada', 'handicap', 'handicapped', 'wheelchair', 'disabled'].includes(q)) return true;
+  // One word must match a whole word typed ("ada" is inside "escada"); a phrase may sit anywhere in the query.
+  const typed = q.split(/\s+/);
+  const also = ['ada', 'handicap', 'handicapped', 'wheelchair', 'disabled', ...(words.accessibleAlso ?? [])].map(
+    foldAccents,
+  );
+  if (also.some((w) => (cjk || w.includes(' ') ? q.includes(w) : typed.includes(w)))) return true;
   return [ENGLISH.accessible, words.accessible].some((a) => {
     const word = foldAccents(a);
     return word.includes(q) || q.includes(word);

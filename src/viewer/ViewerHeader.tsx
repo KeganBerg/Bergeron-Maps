@@ -29,7 +29,7 @@ export function ViewerHeader({
   onRefresh: () => void;
 }) {
   const t = useT();
-  const { locale } = useLanguageInfo();
+  const language = useLanguageInfo();
   return (
     <header className="viewer-header">
       {onBack && (
@@ -40,7 +40,7 @@ export function ViewerHeader({
       <div className="titles">
         <h1 data-testid="viewer-facility">{mapName}</h1>
         <span className="muted small">
-          {(preview ? t.draftWhen : t.updatedWhen)(floorName, ago(updatedAt, locale))}
+          {(preview ? t.draftWhen : t.updatedWhen)(floorName, ago(updatedAt, language))}
         </span>
       </div>
       <button

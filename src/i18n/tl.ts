@@ -20,6 +20,7 @@ export const tl: Messages = {
     symbol: (key) => SYMBOLS[key],
     place: 'Lugar',
     accessible: 'Para sa may kapansanan',
+    accessibleAlso: ['PWD', 'kapansanan', 'wheelchair'],
     goesTo: (floors) => `Papunta sa ${floors}`,
     walkTo: (place) => `Maglakad papunta sa ${place}`,
     goInside: (b) => `Pumasok sa ${b}`,

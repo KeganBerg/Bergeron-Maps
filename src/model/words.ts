@@ -26,6 +26,8 @@ export interface MapWords {
   /** A place with no name and no known kind. */
   place: string;
   accessible: string;
+  /** Other words people type to find accessible spaces in this language, like "PWD" in Tagalog. */
+  accessibleAlso?: string[];
   /** "Goes to Floor 2, Floor 3" (the floor names are already joined with commas). */
   goesTo: (floors: string) => string;
   walkTo: (place: string) => string;

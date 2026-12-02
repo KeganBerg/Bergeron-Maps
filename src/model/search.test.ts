@@ -187,6 +187,9 @@ describe('searching the way people really type', () => {
   it('lists the accessible spaces when someone asks for them, in any language', async () => {
     const { zh } = await import('../i18n/zh');
     const { vi } = await import('../i18n/vi');
+    const { tl } = await import('../i18n/tl');
+    const { pt } = await import('../i18n/pt');
+    const { ht } = await import('../i18n/ht');
     const doc = garage();
     const space = doc.floors[0].objects.find((o) => o.kind === 'space' && o.label === 'B3')!;
     if (space.kind === 'space') space.accessible = true;
@@ -195,10 +198,29 @@ describe('searching the way people really type', () => {
       ['ADA', undefined],
       ['无障碍', zh.words],
       ['khuyet tat', vi.words],
+      ['PWD', tl.words],
+      ['deficiente', pt.words],
+      ['vaga PCD', pt.words],
+      ['cadeira de rodas', pt.words],
+      ['andikape', ht.words],
     ] as const)
       expect(
         searchMap(doc, q, w).map((h) => h.object.id),
         q,
       ).toEqual([space.id]);
+  });
+
+  it('does not mistake a word that only contains "ADA" for a request for accessible spaces', async () => {
+    const { pt } = await import('../i18n/pt');
+    const doc = garage();
+    const space = doc.floors[0].objects.find((o) => o.kind === 'space' && o.label === 'B3')!;
+    if (space.kind === 'space') space.accessible = true;
+    expect(searchMap(doc, 'escada', pt.words).map((h) => h.object.id)).toEqual(['st']);
+  });
+
+  it('finds a place by its French name for a Haitian Creole reader', async () => {
+    const { ht } = await import('../i18n/ht');
+    expect(searchMap(garage(), 'escalier', ht.words).map((h) => h.object.id)).toEqual(['st']);
+    expect(searchMap(garage(), 'eskalye', ht.words).map((h) => h.object.id)).toEqual(['st']);
   });
 });

@@ -18,6 +18,8 @@ export interface Language {
   htmlLang: string;
   /** For dates and numbers. */
   locale: string;
+  /** Month names, for a language browsers can't write dates in. */
+  months?: readonly string[];
 }
 
 export const LANGUAGES: Language[] = [
@@ -29,8 +31,15 @@ export const LANGUAGES: Language[] = [
   { code: 'tl', native: 'Tagalog', english: 'Tagalog', htmlLang: 'tl', locale: 'fil-PH' },
   { code: 'vi', native: 'Tiếng Việt', english: 'Vietnamese', htmlLang: 'vi', locale: 'vi-VN' },
   { code: 'fr', native: 'Français', english: 'French', htmlLang: 'fr', locale: 'fr-CA' },
-  // Browsers have no Haitian Creole dates, and Haitian month names follow French ones.
-  { code: 'ht', native: 'Kreyòl ayisyen', english: 'Haitian Creole', htmlLang: 'ht', locale: 'fr-HT' },
+  // Browsers have no Haitian Creole dates: the French order with Haitian month names.
+  {
+    code: 'ht',
+    native: 'Kreyòl ayisyen',
+    english: 'Haitian Creole',
+    htmlLang: 'ht',
+    locale: 'fr-HT',
+    months: ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'],
+  },
   { code: 'pt', native: 'Português', english: 'Portuguese', htmlLang: 'pt-BR', locale: 'pt-BR' },
 ];
 

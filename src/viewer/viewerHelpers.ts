@@ -1,4 +1,5 @@
 /** Small helpers for the viewer: link hints in the address, describing a picked object, search and screen reader text, sharing. */
+import type { Language } from '../i18n/languages';
 import { useEffect, useState } from 'react';
 import { ASSET_BY_KEY } from '../assets/library';
 import type { Messages } from '../i18n/en';
@@ -26,8 +27,17 @@ export function linkTo(objectId: string): string {
   return `${window.location.origin}${window.location.pathname}${route}?at=${encodeURIComponent(objectId)}`;
 }
 
-export const ago = (iso: string, locale?: string) =>
-  new Date(iso).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** "Dec 2, 2:05 PM" in the reader's language, with our own month names where browsers have none (Haitian Creole). */
+export function ago(iso: string, lang?: Pick<Language, 'locale' | 'months'>): string {
+  const date = new Date(iso);
+  const parts = new Intl.DateTimeFormat(lang?.locale, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).formatToParts(date);
+  return parts.map((p) => (p.type === 'month' && lang?.months ? lang.months[date.getMonth()] : p.value)).join('');
+}
 
 export function describe(o: MapObject, doc: MapDocument, t: Messages): { title: string; detail?: string } {
   const d = describeObject(o, doc, t);
