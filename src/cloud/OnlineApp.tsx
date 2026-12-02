@@ -1,6 +1,6 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useState } from 'react';
-import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage } from '../lazyPages';
+import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage, TrainingPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
 import { sectionOf, workspaceSections } from '../model/workspace';
@@ -14,7 +14,7 @@ import { SignInPage, takeReturnRoute } from './SignInPage';
 import { SupabaseRepository } from './supabaseRepository';
 
 const COMPANY_KEY = 'bm.company';
-const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations']);
+const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations', 'training']);
 const readCompany = () => {
   try {
     return localStorage.getItem(COMPANY_KEY);
@@ -174,6 +174,9 @@ export function OnlineApp() {
     />
   );
   if (parts[0] === 'locations') return locations;
+  // Training (Bergeron Maps University) is for the people who build and manage maps.
+  if (parts[0] === 'training' && sections.some((x) => x.key === 'training'))
+    return <TrainingPage nav={nav} account={accountMenu} part={parts[1]} />;
   if (s.isAdmin && (parts[0] === 'admin' || !membership))
     return (
       <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />

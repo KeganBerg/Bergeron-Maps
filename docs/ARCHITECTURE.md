@@ -37,9 +37,9 @@ supabase/
   migrations/ The database schema, in order (source of truth)
   tests/      Database tests against a real Postgres
 e2e/          Playwright tests (e2e/online/: online mode against a mock Supabase)
-site/         Marketing site, and Bergeron Maps University (site/university/: training videos,
-              common questions, help) written by scripts/site-university.mjs from the lesson
-              list in src/model/lessons.json, which the app's "Watch how" links and Help read too
+site/         Marketing site. Bergeron Maps University is not here: it is Training inside the
+              app (src/cloud/TrainingPage.tsx, videos in public/training/, lesson list in
+              src/model/lessons.json, questions in src/model/questions.ts)
 docs/         Architecture, runbooks, rules
 ```
 
