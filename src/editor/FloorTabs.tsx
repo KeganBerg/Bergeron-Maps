@@ -6,16 +6,20 @@ import { Icon } from '../ui/icons';
 import { buildingName, buildingOf, floorGroup } from '../model/interiors';
 import { currentFloor, useEditor } from './store';
 import { floorVars } from '../theme';
+import { useMenuPlacement } from '../ui/useMenuPlacement';
 
 export function FloorTabs() {
   const doc = useEditor((s) => s.doc)!;
   const floorId = useEditor((s) => s.floorId);
   const st = useEditor.getState;
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ id: string } | null>(null);
   const [deleting, setDeleting] = useState<Floor | null>(null);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  // The floor's tab: its menu opens above it (the tabs sit at the bottom of the window), kept on screen.
+  const tabRef = useRef<HTMLElement | null>(null);
+  const place = useMenuPlacement(!!menu, tabRef, menuRef);
   useEffect(() => {
     if (!menu) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -43,8 +47,8 @@ export function FloorTabs() {
   }, [menu]);
 
   const openMenu = (id: string, el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    setMenu({ id, x: r.left, y: r.top });
+    tabRef.current = el;
+    setMenu({ id });
   };
   const cur = currentFloor({ doc, floorId })!;
   const inside = buildingOf(doc, cur);
@@ -130,8 +134,8 @@ export function FloorTabs() {
 
       {menu && (
         <div
-          className="menu"
-          style={{ left: menu.x, bottom: window.innerHeight - menu.y + 4 }}
+          className="menu floor-menu"
+          style={place}
           onPointerDown={(e) => e.stopPropagation()}
           role="menu"
           aria-label="Floor options"

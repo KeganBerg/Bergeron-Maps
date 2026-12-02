@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFromLibrary, newMap } from './helpers';
+import { addFromLibrary, newMap, setSnap } from './helpers';
 import {
   editorState,
   realClick,
@@ -58,7 +58,7 @@ test.describe('every action in sequence', () => {
 
   test('place, select, drag, resize, rotate, duplicate, delete, undo, redo', async ({ page }) => {
     await newMap(page, 'Sequence');
-    await page.getByTestId('snap-mode').selectOption('free');
+    await setSnap(page, 'free');
     const c = (await page.getByTestId('canvas').boundingBox())!;
     const P = (fx: number, fy: number) => ({ x: c.x + c.width * fx, y: c.y + c.height * fy });
 
@@ -243,7 +243,7 @@ test.describe('every action in sequence', () => {
 
   test('the same actions inside a building', async ({ page }) => {
     await newMap(page, 'Inside');
-    await page.getByTestId('snap-mode').selectOption('free');
+    await setSnap(page, 'free');
     await addFromLibrary(page, 'office-building');
     await page.getByTestId('enter-building').click();
     await expect(page.getByTestId('building-crumb')).toBeVisible();
