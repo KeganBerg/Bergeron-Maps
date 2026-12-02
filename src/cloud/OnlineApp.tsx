@@ -11,6 +11,7 @@ import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
 import { canEdit, canManageCompany, useSession } from './session';
 import { SignInPage, takeReturnRoute } from './SignInPage';
+import { useHandoffState } from './linkHandoff';
 import { SupabaseRepository } from './supabaseRepository';
 
 const COMPANY_KEY = 'bm.company';
@@ -31,10 +32,14 @@ export function OnlineApp() {
   const s = useSession();
   const { parts, query } = useRoute();
   const [companyId, setCompanyId] = useState(readCompany);
+  // A tab opened from the sign-in email that handed the link to the tab the person started in stays on
+  // the sign-in screen ("You're signed in"), even though it picks up the sign-in too.
+  const handingOver = useHandoffState() !== 'idle';
 
   // After the email link brings someone back, return them to where they started (e.g. their site link).
   useEffect(() => {
-    if (!s.session) return;
+    // The tab the person started in takes them back to where they were, not the tab the email opened.
+    if (!s.session || handingOver) return;
     const url = new URL(window.location.href);
     if (url.searchParams.has('code')) {
       url.searchParams.delete('code');
@@ -42,7 +47,7 @@ export function OnlineApp() {
     }
     const back = takeReturnRoute();
     if (back && back !== '/') navigate(back);
-  }, [!!s.session]);
+  }, [!!s.session, handingOver]);
 
   // Site links: #/harbor-hotel (custom name) or #/site/<id>. Either way the
   // site is looked up through row-level security, so it only resolves for
@@ -127,7 +132,7 @@ export function OnlineApp() {
     return () => clearTimeout(t);
   }, [mayEdit, s.isAdmin]);
 
-  if (!s.loading && !s.session) return <SignInPage siteLink={!!linkKey} />;
+  if (handingOver || (!s.loading && !s.session)) return <SignInPage siteLink={!!linkKey} />;
   if (s.loading || (resolving && s.memberships.length))
     return (
       <div className="page-message">

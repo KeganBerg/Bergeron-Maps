@@ -68,6 +68,10 @@ What the new emails fix:
   one-time link before the person clicked it. The new link opens the app and waits for **Finish signing
   in**, so a scan doesn't use it.
 - The link now works in any browser or device, not only the one that asked for it.
+- When the sign-in page that asked for the email is still open in the same browser, pressing the link
+  signs the person in back in that tab, with no extra press (`src/cloud/linkHandoff.ts`). The tab the
+  email opened says "You're signed in, you can close this tab". A scanner opens links in its own
+  browser, where no sign-in tab answers, so it still only reaches **Finish signing in**.
 - Each email also has a 6-digit code to type on the "Check your email" screen, for when the link won't open.
 - Our logo and name instead of Supabase's plain text, and no client names.
 

@@ -137,6 +137,10 @@ export const tl: Messages = {
 
   finishTitle: 'Tapusin ang pag-sign in',
   finishText: 'Mag-sign in sa Bergeron Maps sa device na ito.',
+  signedInTitle: 'Naka-sign in ka na',
+  signedInElsewhere:
+    'Bukas ang Bergeron Maps sa tab kung saan mo hiniling ang email. Puwede mo nang isara ang tab na ito.',
+  continueHere: 'Magpatuloy sa tab na ito',
   signingIn: 'Nagsa-sign in…',
   checkEmail: 'Tingnan ang iyong email',
   sentTo: ['Nagpadala kami ng link at code para mag-sign in sa ', '.'],

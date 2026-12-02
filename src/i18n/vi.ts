@@ -133,6 +133,9 @@ export const vi: Messages = {
 
   finishTitle: 'Hoàn tất đăng nhập',
   finishText: 'Đăng nhập Bergeron Maps trên thiết bị này.',
+  signedInTitle: 'Bạn đã đăng nhập',
+  signedInElsewhere: 'Bergeron Maps đang mở ở thẻ nơi bạn đã yêu cầu email. Bạn có thể đóng thẻ này.',
+  continueHere: 'Tiếp tục ở thẻ này',
   signingIn: 'Đang đăng nhập…',
   checkEmail: 'Hãy kiểm tra email',
   sentTo: ['Chúng tôi đã gửi liên kết và mã đăng nhập đến ', '.'],
