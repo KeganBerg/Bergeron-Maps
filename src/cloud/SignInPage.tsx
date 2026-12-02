@@ -143,7 +143,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   if (handoff === 'done') {
     return (
       <div className="home">
-        <AppHeader />
+        <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
         <main className="signin" lang={lang.htmlLang}>
           <div className="signin-card" data-testid="signin-elsewhere">
             <div className="signin-head">
@@ -163,7 +163,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
     const waiting = busy || handoff !== 'idle';
     return (
       <div className="home">
-        <AppHeader />
+        <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
         <main className="signin" lang={lang.htmlLang}>
           <div className="signin-card" data-testid="signin-finish">
             <div className="signin-head">
@@ -193,7 +193,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   const address = email.trim().toLowerCase();
   return (
     <div className="home">
-      <AppHeader />
+      <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
       <main className="signin" lang={lang.htmlLang}>
         {sent ? (
           <div
