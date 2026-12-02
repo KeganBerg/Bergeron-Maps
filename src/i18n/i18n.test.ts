@@ -61,8 +61,8 @@ function allTexts(t: Messages): { key: string; text: string; args: string[] }[] 
 
 describe('languages', () => {
   it('lists the five most spoken languages in the US, English first, then Traditional Chinese and French', () => {
-    expect(LANGUAGES.map((l) => l.code)).toEqual(['en', 'es', 'zh', 'zh-Hant', 'tl', 'vi', 'fr']);
-    expect(Object.keys(MESSAGES).sort()).toEqual(['en', 'es', 'fr', 'tl', 'vi', 'zh', 'zh-Hant']);
+    expect(LANGUAGES.map((l) => l.code)).toEqual(['en', 'es', 'zh', 'zh-Hant', 'tl', 'vi', 'fr', 'ht', 'pt']);
+    expect(Object.keys(MESSAGES).sort()).toEqual(['en', 'es', 'fr', 'ht', 'pt', 'tl', 'vi', 'zh', 'zh-Hant']);
   });
 
   it('starts in the link’s language, then the saved one, then the phone’s, then English', () => {
@@ -76,6 +76,9 @@ describe('languages', () => {
     expect(matchLanguage('fil-PH')).toBe('tl');
     expect(matchLanguage('vi_VN')).toBe('vi');
     expect(matchLanguage('fr-CA')).toBe('fr');
+    expect(matchLanguage('ht-HT')).toBe('ht');
+    expect(matchLanguage('pt-BR')).toBe('pt');
+    expect(matchLanguage('pt-PT')).toBe('pt');
     // Taiwan, Hong Kong and Macau write Traditional characters; Singapore and the mainland write Simplified.
     for (const tag of ['zh-TW', 'zh-HK', 'zh_MO', 'zh-Hant', 'zh-Hant-US'])
       expect(matchLanguage(tag), tag).toBe('zh-Hant');

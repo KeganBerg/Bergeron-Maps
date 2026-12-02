@@ -2,10 +2,11 @@
  * The languages the map viewer speaks: the five most spoken at home in the US
  * (Census Bureau, American Community Survey): English, Spanish, Chinese,
  * Tagalog and Vietnamese, plus Traditional Chinese (for readers from Taiwan
- * and Hong Kong) and French. Each is listed by its own name, so people can find
+ * and Hong Kong), French, and the next two most spoken in Florida, where the
+ * first customers are: Haitian Creole and (Brazilian) Portuguese. Each is listed by its own name, so people can find
  * theirs without reading English.
  */
-export type LanguageCode = 'en' | 'es' | 'zh' | 'zh-Hant' | 'tl' | 'vi' | 'fr';
+export type LanguageCode = 'en' | 'es' | 'zh' | 'zh-Hant' | 'tl' | 'vi' | 'fr' | 'ht' | 'pt';
 
 export interface Language {
   code: LanguageCode;
@@ -28,6 +29,9 @@ export const LANGUAGES: Language[] = [
   { code: 'tl', native: 'Tagalog', english: 'Tagalog', htmlLang: 'tl', locale: 'fil-PH' },
   { code: 'vi', native: 'Tiếng Việt', english: 'Vietnamese', htmlLang: 'vi', locale: 'vi-VN' },
   { code: 'fr', native: 'Français', english: 'French', htmlLang: 'fr', locale: 'fr-CA' },
+  // Browsers have no Haitian Creole dates, and Haitian month names follow French ones.
+  { code: 'ht', native: 'Kreyòl ayisyen', english: 'Haitian Creole', htmlLang: 'ht', locale: 'fr-HT' },
+  { code: 'pt', native: 'Português', english: 'Portuguese', htmlLang: 'pt-BR', locale: 'pt-BR' },
 ];
 
 export const languageOf = (code: LanguageCode): Language => LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
