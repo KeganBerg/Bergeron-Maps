@@ -21,20 +21,22 @@
       var scene = b.getAttribute('data-scene');
       if (!scene) return;
       var el = document.createElement('div');
-      el.className = 'hero-layer hero-alt';
+      // Same layout and size as the live garage: the map on the left, the phone on the right.
+      el.className = 'hero-layer grid items-start gap-6 p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_290px] lg:gap-8 lg:p-8';
       el.setAttribute('aria-hidden', 'true');
-      var src = 'img/industries/' + scene, name = b.getAttribute('data-project').replace(/^Sample /, 'a sample ').toLowerCase();
+      var src = 'img/industries/' + scene, project = b.getAttribute('data-project');
       el.innerHTML =
-        '<video class="shot" width="1600" height="1000" muted loop playsinline preload="none" src="' + src + '-editor.mp4" aria-label="Clip of the Bergeron Maps editor on ' + name + '"></video>' +
-        '<video class="shot shot-phone mx-auto w-full max-w-[230px] sm:max-w-[260px]" width="624" height="1248" muted loop playsinline preload="none" src="' + src + '-phone.mp4" aria-label="Clip of the same map on a phone: a search for ' + b.getAttribute('data-find') + '"></video>';
+        '<div><img class="hero-shot" src="' + src + '-map.webp" width="2000" height="1408" loading="lazy" decoding="async" alt="' + project + ', as the app draws it" />' +
+        '<p class="mt-3 text-sm text-white/60">' + project + ', drawn by the app. The phone shows the same map in use.</p></div>' +
+        '<div class="mx-auto w-full max-w-[230px] sm:max-w-[290px]"><video class="shot shot-phone w-full" width="624" height="1248" muted loop playsinline preload="none" src="' + src + '-phone.mp4" aria-label="Clip of the same map on a phone: a search for ' + b.getAttribute('data-find') + ', which lights up on the map"></video></div>';
       if (still) el.querySelectorAll('video').forEach(function (v) { v.controls = true; v.poster = v.src.replace('.mp4', '.webp'); v.preload = 'metadata'; });
       stage.appendChild(el);
-      layers[scene] = { el: el, videos: [].slice.call(el.querySelectorAll('video')),
+      layers[scene] = { el: el, img: el.querySelector('img'), videos: [].slice.call(el.querySelectorAll('video')),
         block: { project: b.getAttribute('data-project'), map: b.getAttribute('data-map'), count: b.getAttribute('data-count') } };
     });
     // Start fetching the clips as soon as the visitor shows interest in the picker.
     var warmed = false;
-    function warm() { if (warmed) return; warmed = true; Object.keys(layers).forEach(function (k) { layers[k].videos.forEach(function (v) { v.preload = 'auto'; }); }); }
+    function warm() { if (warmed) return; warmed = true; Object.keys(layers).forEach(function (k) { var L = layers[k]; if (L.img) L.img.loading = 'eager'; L.videos.forEach(function (v) { v.preload = 'auto'; }); }); }
     pick.addEventListener('pointerenter', warm); pick.addEventListener('focusin', warm); pick.addEventListener('touchstart', warm, { passive: true });
 
     function ready(v) {
@@ -49,7 +51,8 @@
       var L = layers[scene];
       wanted = scene;
       buttons.forEach(function (o) { o.setAttribute('aria-pressed', String(o.getAttribute('data-scene') === scene)); });
-      var prep = still ? Promise.resolve() : Promise.all(L.videos.map(ready)).then(function () {
+      var pic = L.img ? (L.img.loading = 'eager', L.img.decode ? L.img.decode().catch(function () {}) : Promise.resolve()) : Promise.resolve();
+      var prep = still ? pic : Promise.all(L.videos.map(ready).concat(pic)).then(function () {
         if (wanted !== scene) return;
         return Promise.all(L.videos.map(function (v) { v.currentTime = 0; var p = v.play(); return p && p.catch ? p.catch(function () {}) : null; }));
       });

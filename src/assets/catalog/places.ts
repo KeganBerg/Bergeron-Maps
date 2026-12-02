@@ -1,5 +1,5 @@
 import { category } from '../defs';
-import { along, badge, bay, building, hLine, raisedShadow, room, zone } from '../draw';
+import { along, badge, bay, building, hLine, raisedShadow, room, roomDoorway, zone } from '../draw';
 import { glyph } from '../glyphs';
 import { boxRect, F, FS, fitText, icon, P, r2, S, text, type DrawCtx } from '../style';
 
@@ -133,7 +133,7 @@ const BLD = { enterable: true, layer: 'structure' as const, fill: P.building, st
 const RM = { enterable: true, layer: 'structure' as const, fill: P.room, stroke: P.wall, strokeWidth: 3, labelPos: 'badge' as const, width: 160, height: 110 };
 const b = (key: string, name: string, g: string, color: string, keywords: string[] = []) => bd(key, name, { ...BLD, draw: building(g, color), label: name, keywords: ['building', ...keywords] });
 const r = (key: string, name: string, g: string, color: string, keywords: string[] = [], size: Partial<typeof RM> = {}) =>
-  bd(key, name, { ...RM, ...size, draw: room(g, color), label: name, keywords: ['room', 'department', ...keywords] });
+  bd(key, name, { ...RM, ...size, draw: room(g, color), doorway: roomDoorway, label: name, keywords: ['room', 'department', ...keywords] });
 
 const desk = (g: string, color: string, curved = false) => icon(70, 44, (c) => {
   const top = curved ? `<path d="M4 8 Q35 -2 66 8 V22 Q35 12 4 22 Z" ${FS(c)}/>` : `<path d="M4 6H66V20H18V36H4Z" ${FS(c)}/>`;

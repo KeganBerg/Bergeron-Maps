@@ -15,6 +15,8 @@ export const APP_PAGES: ReadonlySet<string> = new Set([
   'locations',
   'billing',
   'training',
+  'support',
+  'tickets',
 ]);
 
 /** Whether a site link name is free, i.e. not the address of an app page. */

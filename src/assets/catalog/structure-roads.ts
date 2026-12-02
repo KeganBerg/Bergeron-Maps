@@ -2,7 +2,7 @@ import { category } from '../defs';
 import { curveEnds, offsetLine } from '../../model/curve';
 import { curveOutline, insetLines, localOutline, partEnds, type OutlineKind, type Ring } from '../../model/shape';
 import { STOP_TRIM } from '../../model/roads';
-import { along, hatched, hLine, lane, laneArrow, pavementArrow, raisedShadow, room } from '../draw';
+import { along, hatched, hLine, lane, laneArrow, pavementArrow, raisedShadow, room, roomDoorway } from '../draw';
 import { boxRect, F, FS, icon, P, r2, shade, text, type DrawCtx, type DrawFn } from '../style';
 
 const s = category('Structural objects');
@@ -66,9 +66,9 @@ export const STRUCTURE = [
     enterable: true, width: 280, height: 180, layer: 'structure', fill: P.building, fillOpacity: 0, stroke: P.wall, strokeWidth: 4, keywords: ['footprint', 'perimeter', 'outline'],
     label: 'Building', labelPos: 'center', draw: (c) => boxRect(c),
   }),
-  s('utility-room', 'Utility room', { ...ROOM, draw: room('bolt'), width: 140, height: 100, label: 'Utility', keywords: ['electrical', 'meter'] }),
-  s('storage-room', 'Storage room', { ...ROOM, draw: room('storage'), width: 140, height: 100, label: 'Storage', keywords: ['closet', 'supply'] }),
-  s('mechanical-room', 'Mechanical room', { ...ROOM, draw: room('gear'), width: 140, height: 100, label: 'Mechanical', keywords: ['boiler', 'pump', 'equipment'] }),
+  s('utility-room', 'Utility room', { ...ROOM, draw: room('bolt'), doorway: roomDoorway, width: 140, height: 100, label: 'Utility', keywords: ['electrical', 'meter'] }),
+  s('storage-room', 'Storage room', { ...ROOM, draw: room('storage'), doorway: roomDoorway, width: 140, height: 100, label: 'Storage', keywords: ['closet', 'supply'] }),
+  s('mechanical-room', 'Mechanical room', { ...ROOM, draw: room('gear'), doorway: roomDoorway, width: 140, height: 100, label: 'Mechanical', keywords: ['boiler', 'pump', 'equipment'] }),
   s('hvac-unit', 'HVAC unit', { walk: 'block',
     width: 50, height: 50, layer: 'structure', fill: '#c8ced6', stroke: P.ink, strokeWidth: 1.2, keywords: ['air conditioner', 'ac', 'condenser', 'rooftop unit'], labelPos: 'below',
     draw: icon(50, 50, (c) => `${raisedShadow(3, 3, 44, 44, 3, 2)}<rect x="3" y="3" width="44" height="44" rx="3" ${FS(c)}/><circle cx="25" cy="25" r="16" fill="${P.steelDark}" fill-opacity="0.25" stroke="${P.ink}" stroke-width="1"/>${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="25" cy="25" r="${3 + i * 2.4}" fill="none" stroke="${P.ink}" stroke-opacity="0.35" stroke-width="0.7"/>`).join('')}<circle cx="25" cy="25" r="3" fill="${P.ink}"/>`),

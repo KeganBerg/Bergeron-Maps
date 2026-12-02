@@ -5,8 +5,8 @@
  * library already has (reception desk, restrooms, stairs, elevators, break
  * room...) are listed here through OFFICE_SHARED instead of being redrawn.
  */
-import { category, type AssetCategory } from '../defs';
-import { along, raisedShadow, room, zone } from '../draw';
+import { category, type AssetCategory, type Doorway } from '../defs';
+import { along, raisedShadow, room, roomDoorway, zone } from '../draw';
 import { boxRect, F, FS, icon, P, r2, S, shade, type DrawCtx, type DrawFn } from '../style';
 
 export const OFFICE: AssetCategory = 'Offices and interiors';
@@ -125,12 +125,19 @@ const plantTop = (cx: number, cy: number, r: number) =>
 
 // ---------------------------------------------------------------- walls, doors and windows
 
+/** Where the outside walls leave the main door gap: the middle of the bottom wall. */
+const outerDoorway = (w: number, _h: number, sw: number): Doorway | null => {
+  const width = Math.min(30, w * 0.2);
+  return sw > 0 ? { x: w / 2 - width / 2, width } : null;
+};
+
 /** The building's outside walls, with the main door gap at the bottom. */
 const outerWalls: DrawFn = (c) => {
   const i = c.sw / 2;
-  const dw = Math.min(30, c.w * 0.2);
-  const dx = c.w / 2 - dw / 2;
-  const gap = c.sw > 0
+  const door = outerDoorway(c.w, c.h, c.sw);
+  const dw = door?.width ?? 0;
+  const dx = door?.x ?? 0;
+  const gap = door
     ? `<rect x="${r2(dx)}" y="${r2(c.h - c.sw - 0.5)}" width="${r2(dw)}" height="${r2(c.sw + 1)}" fill="${c.fill}"/><path d="M${r2(dx)} ${r2(c.h - i)} h${r2(dw)}" stroke="${P.glassDark}" stroke-width="${r2(Math.max(1, c.sw * 0.35))}"/><path d="M${r2(dx)} ${r2(c.h - i)} a${r2(dw / 2)} ${r2(dw / 2)} 0 0 0 ${r2(dw / 2)} ${r2(dw / 2)} M${r2(dx + dw)} ${r2(c.h - i)} a${r2(dw / 2)} ${r2(dw / 2)} 0 0 1 ${r2(-dw / 2)} ${r2(dw / 2)}" fill="none" stroke="${P.inkSoft}" stroke-width="0.8" stroke-dasharray="2 2"/>`
     : '';
   return `<rect x="${r2(i)}" y="${r2(i)}" width="${r2(c.w - c.sw)}" height="${r2(c.h - c.sw)}" ${FS(c)}/>${gap}`;
@@ -148,14 +155,14 @@ const door = (double: boolean): DrawFn => icon(double ? 72 : 36, 36, (c) => {
 
 // ---------------------------------------------------------------- the catalog
 
-const ROOM = { layer: 'structure' as const, fill: P.room, stroke: P.wall, strokeWidth: 2, labelPos: 'badge' as const };
+const ROOM = { layer: 'structure' as const, fill: P.room, stroke: P.wall, strokeWidth: 2, labelPos: 'badge' as const, doorway: roomDoorway };
 const rm = (key: string, name: string, label: string, g: string, color: string, w: number, h: number, keywords: string[] = []) =>
   of(key, name, { ...ROOM, width: w, height: h, draw: room(g, color), label, keywords: ['room', 'office', ...keywords] });
 const FURN = { layer: 'landmarks' as const, labelPos: 'below' as const };
 
 export const OFFICES = [
   of('outer-walls', 'Outer walls', {
-    width: 600, height: 400, layer: 'structure', fill: P.room, stroke: P.wall, strokeWidth: 6, keywords: ['exterior walls', 'building shell', 'perimeter', 'floor plan', 'footprint'],
+    width: 600, height: 400, layer: 'structure', fill: P.room, stroke: P.wall, strokeWidth: 6, doorway: outerDoorway, keywords: ['exterior walls', 'building shell', 'perimeter', 'floor plan', 'footprint'],
     draw: outerWalls,
   }),
   of('interior-wall', 'Interior wall', { walk: 'block',

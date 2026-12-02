@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-219 objects, fingerprint c991f9021568
+248 objects, fingerprint f44244704246
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -14,7 +14,7 @@ constraint facilities.facilities_join_code_check 342d5842
 constraint facilities.facilities_join_code_key fc0bf15b 
 constraint facilities.facilities_name_check f42578d1 
 constraint facilities.facilities_pkey 4c6419b3 
-constraint facilities.facilities_slug_check 8a530503 
+constraint facilities.facilities_slug_check 9a7ef128 
 constraint facilities.facilities_slug_key 68739727 
 constraint form_sends.form_sends_form_check 21d44f33 
 constraint form_sends.form_sends_pkey e436ee5e 
@@ -64,6 +64,20 @@ constraint published_maps.published_maps_facility_id_fkey 6e5913b4
 constraint published_maps.published_maps_map_id_fkey dba32ac9 
 constraint published_maps.published_maps_pkey d49b11e4 
 constraint published_maps.published_maps_published_by_fkey f9035883 
+constraint support_messages.support_messages_author_fkey 1dccb022 
+constraint support_messages.support_messages_body_check 6a966aa7 
+constraint support_messages.support_messages_pkey 4c6419b3 
+constraint support_messages.support_messages_ticket_id_fkey 860c69f0 
+constraint support_tickets.support_tickets_company_id_fkey 328812a1 
+constraint support_tickets.support_tickets_created_by_fkey 3214344e 
+constraint support_tickets.support_tickets_number_check 9555e390 
+constraint support_tickets.support_tickets_number_key 9a4cea60 
+constraint support_tickets.support_tickets_pkey 4c6419b3 
+constraint support_tickets.support_tickets_site_id_fkey 2be36f75 
+constraint support_tickets.support_tickets_status_check 3f8b8df3 
+constraint support_tickets.support_tickets_subject_check c6af71fb 
+constraint support_tickets.support_tickets_topic_check f42125c5 
+constraint support_tickets.support_tickets_urgency_check 056e45e8 
 function add_contract_site(p_company uuid, p_name text, p_address text) 495ba539 authenticated
 function add_member(p_company uuid, p_email text, p_role member_role, p_facility_ids uuid[]) 85ef52fc authenticated
 function admin_copy_inline_image(p_kind text, p_id uuid, p_hash text) 0f28b7bf authenticated
@@ -90,6 +104,7 @@ function can_view_facility_row(p_company uuid, p_facility uuid) e5257ed6 authent
 function can_view_map_image(p_name text) 53f16549 anon,authenticated
 function cancel_invitation(p_company uuid, p_email text) b0eb697f authenticated
 function claim_invitations_for(p_user uuid, p_email text) f36caeb9 
+function close_support_ticket(p_ticket uuid) 3a64d38b authenticated
 function company_map_docs(p_company uuid) 02b1aa4a 
 function create_company(p_name text, p_facility_name text) 7f795f07 authenticated
 function decide_manager_request(p_request uuid, p_approve boolean) 4fa114b8 authenticated
@@ -119,18 +134,21 @@ function map_is_live(p_map uuid) 9ef6bc22 authenticated
 function maps_after_move() 430a7bda 
 function maps_assign_slot() 9c7f8258 
 function maps_before_write() deafe54c authenticated
+function mark_support_ticket_seen(p_ticket uuid) 0b715575 authenticated
 function move_member(p_company uuid, p_email text, p_from uuid, p_to uuid) 4aa0d718 authenticated
 function my_locations() f14a06f2 authenticated
 function my_membership(p_company uuid) bc894708 authenticated
 function my_paused_accounts() f40e97dd authenticated
 function new_join_code() 687d78f4 
 function on_auth_user_created() 625185a2 authenticated
+function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text) b556859a authenticated
 function provision_paid_account(p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer) 0a803f5c 
 function prune_auto_versions() d14d97a0 
 function publish_map(p_map uuid) 54ad0539 authenticated
 function purge_expired_trash() 01eb4274 
 function purge_old_versions() 3227040b 
 function remove_member(p_company uuid, p_user uuid) ccfdfee0 authenticated
+function reply_support_ticket(p_ticket uuid, p_body text) 2110ba5c authenticated
 function request_manager_access(p_facility uuid, p_note text) 3b15761c authenticated
 function rotate_join_code(p_facility uuid) 92489618 authenticated
 function set_account_paused(p_customer text, p_paused boolean) ef4f06ea 
@@ -141,8 +159,9 @@ function site_live_map_count(p_facility uuid, p_except uuid) e252063b
 function slugify(p text) bd8e2aba authenticated
 function space_count(m maps) 511d47c5 authenticated
 function space_count(p published_maps) 58e8ae71 authenticated
+function support_unread() 76e4a3f2 authenticated
 function take_form_send(p_form text, p_daily_limit integer) 5a66b30e 
-function unique_slug(p_name text, p_except uuid) 315e640e 
+function unique_slug(p_name text, p_except uuid) 81076c78 
 function unpublish_map(p_map uuid) 028034b2 authenticated
 index audit_log_company_id_created_at_idx 1efb4b6d 
 index audit_log_pkey 699c2e83 
@@ -177,6 +196,12 @@ index paused_memberships_user_id_idx da6981e5
 index platform_admins_pkey 12df5d77 
 index published_maps_company_id 62565497 
 index published_maps_pkey cb5e3b79 
+index support_messages_pkey 6afe5122 
+index support_messages_thread feed716c 
+index support_tickets_mine e0d26a7d 
+index support_tickets_number_key 3807f075 
+index support_tickets_pkey 643ed9df 
+index support_tickets_recent 0ca9e906 
 policy audit_log.audit_read 1f47789b 
 policy companies.companies_read e117602c 
 policy companies.companies_rename 4084ac9c 
@@ -194,6 +219,8 @@ policy maps.maps_read d25145f8
 policy maps.maps_update b6cd4fa3 
 policy memberships.memberships_read 416a3418 
 policy published_maps.published_read b6051c97 
+policy support_messages.support_messages_read df6da8b7 
+policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
 table companies 6fc5cb78 true
 table facilities 13a8527c true
@@ -208,6 +235,8 @@ table paused_invitations 2826f599 true
 table paused_memberships d80c1b71 true
 table platform_admins f26bdfe2 true
 table published_maps 56059395 true
+table support_messages ecfaaea5 true
+table support_tickets 16e14807 true
 trigger facilities.facilities_after_delete 287ec6c5 
 trigger facilities.facilities_before_insert 164348e4 
 trigger facilities.facilities_default_slug 56fe5ce5 
