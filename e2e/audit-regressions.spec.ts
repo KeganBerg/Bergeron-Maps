@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addFromLibrary, newMap } from './helpers';
+import { addFromLibrary, newMap, setSnap } from './helpers';
 import { spaceBox } from './pointer-helpers';
 import { editorState, realClick, realDrag, toScreen, type ObjInfo } from './real-input';
 
@@ -131,7 +131,7 @@ test('an employee typing just the number finds spaces numbered per floor ("F6 37
 
 test('inside a building, the resize handles resize instead of picking the outer walls', async ({ page }) => {
   await newMap(page, 'Walls');
-  await page.getByTestId('snap-mode').selectOption('free');
+  await setSnap(page, 'free');
   await addFromLibrary(page, 'office-building');
   await page.getByTestId('enter-building').click();
   await addFromLibrary(page, 'conference-table');

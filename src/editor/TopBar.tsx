@@ -1,14 +1,19 @@
 import { BrandMark } from '../ui/Brand';
-import { useEffect, useState } from 'react';
 import type { SnapMode } from '../model/snapping';
 import { CommitInput, toNumber } from '../ui/fields';
 import { openHelp } from '../ui/Help';
 import { Icon, type IconName } from '../ui/icons';
 import { modLabel } from './useKeyboard';
-import { mapFileName, serializeMapFile } from '../storage/mapFile';
-import { inlineImages } from '../cloud/mapImages';
+import { DropdownSelect, type DropdownOption } from '../ui/DropdownSelect';
+import { DownloadMenu } from './DownloadMenu';
 import { useEditor, type SaveStatus } from './store';
-import { downloadFloorImage, fitFloor, printFloor, zoomBy } from './view';
+import { fitFloor, zoomBy } from './view';
+
+const SNAP_OPTIONS: DropdownOption<SnapMode>[] = [
+  { value: 'smart', label: 'Smart' },
+  { value: 'grid', label: 'Grid' },
+  { value: 'free', label: 'Free' },
+];
 
 const STATUS: Record<SaveStatus, { text: string; tone: string }> = {
   saved: { text: 'Saved', tone: 'ok' },
@@ -88,45 +93,11 @@ export function TopBar({
   const st = useEditor.getState;
 
   const fit = fitFloor;
-  const [downloadMenu, setDownloadMenu] = useState<{ left: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!downloadMenu) return;
-    const close = (e: Event) =>
-      !(e.target as HTMLElement).closest?.('.download-menu, [data-testid="download-map"]') && setDownloadMenu(null);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setDownloadMenu(null);
-    window.addEventListener('pointerdown', close, true);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('pointerdown', close, true);
-      window.removeEventListener('keydown', esc);
-    };
-  }, [downloadMenu]);
   // Offline is said plainly (the reason is otherwise only in the tooltip, which phones never show).
   const info =
     status === 'failed' && /offline/i.test(error ?? '')
       ? { text: 'Offline, saves when back', tone: 'error' }
       : STATUS[status];
-  const download = async () => {
-    // Pictures kept in file storage go back inside the file, so it opens anywhere on its own.
-    let doc = st().doc!;
-    try {
-      doc = await inlineImages(doc);
-    } catch {
-      st().notify({
-        tone: 'error',
-        message:
-          'A picture in this map couldn’t be downloaded, so the map file wasn’t saved. Check your connection and try again.',
-      });
-      return;
-    }
-    const url = URL.createObjectURL(new Blob([serializeMapFile(doc)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = mapFileName(doc);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   return (
     <header className="topbar">
       <div className="group">
@@ -230,18 +201,20 @@ export function TopBar({
           testId="tool-cut-grid"
         />
         <span className="sep" />
-        <label className="snap" title="Smart: lines up with nearby objects. Grid: snaps to a grid. Free: no snapping.">
-          <span className="muted">Snap</span>
-          <select
+        {/* A span, not a label: a label around the list's button would click the button again on a pick. */}
+        <span className="snap">
+          <span className="muted" aria-hidden="true">
+            Snap
+          </span>
+          <DropdownSelect
             value={snapMode}
-            onChange={(e) => st().setSnapMode(e.target.value as SnapMode)}
-            data-testid="snap-mode"
-          >
-            <option value="smart">Smart</option>
-            <option value="grid">Grid</option>
-            <option value="free">Free</option>
-          </select>
-        </label>
+            options={SNAP_OPTIONS}
+            onChange={(v) => st().setSnapMode(v)}
+            label="Snap"
+            title="Smart: lines up with nearby objects. Grid: snaps to a grid. Free: no snapping."
+            testId="snap-mode"
+          />
+        </span>
         {snapMode === 'grid' && (
           <label className="snap" title="Grid size">
             <CommitInput
@@ -286,55 +259,7 @@ export function TopBar({
           testId="help"
         />
         <ToolButton icon="history" label="Version history" onClick={onHistory} testId="history" />
-        <button
-          className="btn small"
-          aria-haspopup="menu"
-          aria-expanded={!!downloadMenu}
-          data-testid="download-map"
-          title="Download a backup file of the map, save the floor as a picture, or print it"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            setDownloadMenu(
-              downloadMenu ? null : { left: Math.min(r.left, window.innerWidth - 240), top: r.bottom + 4 },
-            );
-          }}
-        >
-          Download
-        </button>
-        {downloadMenu && (
-          <div className="menu download-menu" role="menu" style={downloadMenu}>
-            <button
-              role="menuitem"
-              data-testid="download-file"
-              onClick={() => {
-                setDownloadMenu(null);
-                void download();
-              }}
-            >
-              <span>Map file (backup)</span>
-            </button>
-            <button
-              role="menuitem"
-              data-testid="download-image"
-              onClick={() => {
-                setDownloadMenu(null);
-                void downloadFloorImage();
-              }}
-            >
-              <span>This floor as an image (PNG)</span>
-            </button>
-            <button
-              role="menuitem"
-              data-testid="download-print"
-              onClick={() => {
-                setDownloadMenu(null);
-                void printFloor();
-              }}
-            >
-              <span>Print or save as PDF</span>
-            </button>
-          </div>
-        )}
+        <DownloadMenu />
         <button className="btn" onClick={onPreview} data-testid="preview">
           <Icon name="play" size={14} /> Preview
         </button>

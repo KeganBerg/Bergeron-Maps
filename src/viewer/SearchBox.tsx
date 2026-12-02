@@ -1,8 +1,12 @@
 import type { SearchHit } from '../model/search';
 import { Icon } from '../ui/icons';
 import { useT } from '../i18n/useLanguage';
+import { useDismiss } from '../ui/useDismiss';
 
-/** The viewer's search box and its list of results (arrow keys move through them, Escape closes). */
+/**
+ * The viewer's search box and its list of results (arrow keys move through them, Escape closes,
+ * and so does a press anywhere else on the page).
+ */
 export function SearchBox({
   query,
   setQuery,
@@ -24,8 +28,13 @@ export function SearchBox({
   quietFocus: React.MutableRefObject<boolean>;
 }) {
   const t = useT();
+  // Escape is handled below, where it also puts the keyboard back in the box.
+  const form = useDismiss<HTMLFormElement>(showResults && !!query.trim(), () => setShowResults(false), {
+    escape: false,
+  });
   return (
     <form
+      ref={form}
       className="viewer-search"
       role="search"
       onSubmit={(e) => {
