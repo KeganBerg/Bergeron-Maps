@@ -33,7 +33,7 @@ test('a company is backed up from the delete dialog, deleted, and restored from 
   const sb = new MockSupabase(page);
   withMap(sb);
   await sb.install(USERS.admin);
-  await page.goto('/#/admin');
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
 
   await page.getByTestId(`delete-company-${COMPANY.name}`).click();
   await expect(page.getByRole('dialog')).toContainText(`No backup of ${COMPANY.name} downloaded yet`);
