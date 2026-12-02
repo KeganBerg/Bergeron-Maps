@@ -16,7 +16,9 @@ let db: pg.Client;
 const root = join(__dirname, '..');
 const sqlFiles = [
   join(root, 'tests', 'supabase-shim.sql'),
-  ...readdirSync(join(root, 'migrations')).sort().map((f) => join(root, 'migrations', f)),
+  ...readdirSync(join(root, 'migrations'))
+    .sort()
+    .map((f) => join(root, 'migrations', f)),
 ];
 
 beforeAll(async () => {
@@ -38,7 +40,11 @@ afterAll(async () => {
   await admin?.end();
 });
 
-async function as<T extends pg.QueryResultRow = Record<string, unknown>>(who: string | null, sql: string, params: unknown[] = []): Promise<T[]> {
+async function as<T extends pg.QueryResultRow = Record<string, unknown>>(
+  who: string | null,
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   await db.query('begin');
   try {
     await db.query(`set local role ${who ? 'authenticated' : 'anon'}`);
@@ -59,8 +65,20 @@ async function user(email: string): Promise<string> {
 
 let seq = 0;
 let w: {
-  staff: string; lead: string; regional: string; siteManager: string; employee: string; outsider: string;
-  company: string; siteA: string; siteB: string; siteC: string; slugA: string; leadEmail: string; employeeEmail: string; managerEmail: string;
+  staff: string;
+  lead: string;
+  regional: string;
+  siteManager: string;
+  employee: string;
+  outsider: string;
+  company: string;
+  siteA: string;
+  siteB: string;
+  siteC: string;
+  slugA: string;
+  leadEmail: string;
+  employeeEmail: string;
+  managerEmail: string;
 };
 
 beforeEach(async () => {
@@ -76,32 +94,78 @@ beforeEach(async () => {
   const employee = await user(employeeEmail);
   const outsider = await user(`outsider${seq}@other.test`);
 
-  const [{ setup_company: company }] = await as<{ setup_company: string }>(staff,
-    `select public.setup_company('Company ${seq}', 'Site A', '100 Main St', $1, 3)`, [leadEmail]);
-  const [{ id: siteA, slug: slugA }] = await as<{ id: string; slug: string }>(staff, 'select id, slug from facilities where company_id = $1', [company]);
-  const [{ add_contract_site: siteB }] = await as<{ add_contract_site: string }>(staff, `select public.add_contract_site($1, 'Site B', '200 Main St')`, [company]);
-  const [{ add_contract_site: siteC }] = await as<{ add_contract_site: string }>(staff, `select public.add_contract_site($1, 'Site C', '300 Main St')`, [company]);
+  const [{ setup_company: company }] = await as<{ setup_company: string }>(
+    staff,
+    `select public.setup_company('Company ${seq}', 'Site A', '100 Main St', $1, 3)`,
+    [leadEmail],
+  );
+  const [{ id: siteA, slug: slugA }] = await as<{ id: string; slug: string }>(
+    staff,
+    'select id, slug from facilities where company_id = $1',
+    [company],
+  );
+  const [{ add_contract_site: siteB }] = await as<{ add_contract_site: string }>(
+    staff,
+    `select public.add_contract_site($1, 'Site B', '200 Main St')`,
+    [company],
+  );
+  const [{ add_contract_site: siteC }] = await as<{ add_contract_site: string }>(
+    staff,
+    `select public.add_contract_site($1, 'Site C', '300 Main St')`,
+    [company],
+  );
   await as(lead, `select public.add_member($1, $2, 'manager')`, [company, `regional${seq}@company.test`]);
   await as(lead, `select public.add_member($1, $2, 'manager', array[$3]::uuid[])`, [company, managerEmail, siteA]);
-  const [{ join_code: code }] = await db.query<{ join_code: string }>('select join_code from facilities where id = $1', [siteA]).then((r) => r.rows);
+  const [{ join_code: code }] = await db
+    .query<{ join_code: string }>('select join_code from facilities where id = $1', [siteA])
+    .then((r) => r.rows);
   await as(employee, 'select public.join_site($1)', [code]);
 
-  w = { staff, lead, regional, siteManager, employee, outsider, company, siteA, siteB, siteC, slugA, leadEmail, employeeEmail, managerEmail };
+  w = {
+    staff,
+    lead,
+    regional,
+    siteManager,
+    employee,
+    outsider,
+    company,
+    siteA,
+    siteB,
+    siteC,
+    slugA,
+    leadEmail,
+    employeeEmail,
+    managerEmail,
+  };
 });
 
-
-const code = async (site: string) => (await db.query<{ join_code: string }>('select join_code from facilities where id = $1', [site])).rows[0].join_code;
-const fails = async (p: Promise<unknown>, re: RegExp) => { await expect(p).rejects.toThrow(re); };
+const code = async (site: string) =>
+  (await db.query<{ join_code: string }>('select join_code from facilities where id = $1', [site])).rows[0].join_code;
+const fails = async (p: Promise<unknown>, re: RegExp) => {
+  await expect(p).rejects.toThrow(re);
+};
 
 const ids = async (who: string) =>
-  (await db.query<{ facility_ids: string[] | null; role: string }>('select role, facility_ids from memberships where user_id = $1', [who])).rows[0];
+  (
+    await db.query<{ facility_ids: string[] | null; role: string }>(
+      'select role, facility_ids from memberships where user_id = $1',
+      [who],
+    )
+  ).rows[0];
 
 describe('admins who also belong to a company', () => {
   it('keep every admin power there after joining one of its sites with a code', async () => {
     // Before the fix the code made the admin an employee, and Sites & people then refused them.
-    await db.query(`insert into memberships (company_id, user_id, role, facility_ids) values ($1, $2, 'employee', array[$3]::uuid[])`, [w.company, w.staff, w.siteB]);
+    await db.query(
+      `insert into memberships (company_id, user_id, role, facility_ids) values ($1, $2, 'employee', array[$3]::uuid[])`,
+      [w.company, w.staff, w.siteB],
+    );
     expect((await as(w.staff, 'select * from public.list_members($1)', [w.company])).length).toBeGreaterThan(3);
-    await as(w.staff, `select public.add_member($1, $2, 'manager', array[$3]::uuid[])`, [w.company, `new${seq}@company.test`, w.siteA]);
+    await as(w.staff, `select public.add_member($1, $2, 'manager', array[$3]::uuid[])`, [
+      w.company,
+      `new${seq}@company.test`,
+      w.siteA,
+    ]);
     await as(w.staff, 'select public.remove_member($1, $2)', [w.company, w.employee]);
     expect(await ids(w.employee)).toBeUndefined();
     await as(w.staff, 'select public.cancel_invitation($1, $2)', [w.company, `new${seq}@company.test`]);
@@ -117,7 +181,12 @@ describe('admins who also belong to a company', () => {
 
 describe('site managers removing an employee who works at other sites too', () => {
   beforeEach(async () => {
-    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3, $4]::uuid[])`, [w.company, w.employeeEmail, w.siteA, w.siteB]);
+    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3, $4]::uuid[])`, [
+      w.company,
+      w.employeeEmail,
+      w.siteA,
+      w.siteB,
+    ]);
   });
 
   it('takes away only the manager’s own sites; the employee keeps the rest and stays signed in', async () => {
@@ -126,8 +195,17 @@ describe('site managers removing an employee who works at other sites too', () =
     expect(await ids(w.employee)).toEqual({ role: 'employee', facility_ids: [w.siteB] });
     expect((await db.query('select 1 from auth.sessions where user_id = $1', [w.employee])).rows).toHaveLength(1);
     // Their maps at site A are gone for them; site B's are still there.
-    expect(await as(w.employee, 'select public.can_view_facility($1) as a, public.can_view_facility($2) as b', [w.siteA, w.siteB])).toEqual([{ a: false, b: true }]);
-    const [log] = await db.query<{ action: string }>(`select action from audit_log where company_id = $1 order by id desc limit 1`, [w.company]).then((r) => r.rows);
+    expect(
+      await as(w.employee, 'select public.can_view_facility($1) as a, public.can_view_facility($2) as b', [
+        w.siteA,
+        w.siteB,
+      ]),
+    ).toEqual([{ a: false, b: true }]);
+    const [log] = await db
+      .query<{
+        action: string;
+      }>(`select action from audit_log where company_id = $1 order by id desc limit 1`, [w.company])
+      .then((r) => r.rows);
     expect(log.action).toBe('member.removed_from_sites');
   });
 
@@ -135,36 +213,78 @@ describe('site managers removing an employee who works at other sites too', () =
     await as(w.employee, 'select public.request_manager_access($1)', [w.siteA]);
     await as(w.employee, 'select public.request_manager_access($1)', [w.siteB]);
     await as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, w.employee]);
-    const rows = (await db.query<{ facility_id: string; status: string }>('select facility_id, status from manager_requests where user_id = $1', [w.employee])).rows;
+    const rows = (
+      await db.query<{ facility_id: string; status: string }>(
+        'select facility_id, status from manager_requests where user_id = $1',
+        [w.employee],
+      )
+    ).rows;
     expect(rows.find((r) => r.facility_id === w.siteA)?.status).toBe('denied');
     expect(rows.find((r) => r.facility_id === w.siteB)?.status).toBe('pending');
   });
 
   it('still removes them completely when the manager’s sites are all they have', async () => {
-    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3]::uuid[])`, [w.company, w.employeeEmail, w.siteA]);
+    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3]::uuid[])`, [
+      w.company,
+      w.employeeEmail,
+      w.siteA,
+    ]);
     await as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, w.employee]);
     expect(await ids(w.employee)).toBeUndefined();
   });
 
   it('still cannot touch managers, people with every site, or people only at other sites', async () => {
     const other = await user(`otheremp${seq}@company.test`);
-    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3]::uuid[])`, [w.company, `otheremp${seq}@company.test`, w.siteB]);
-    await fails(as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, other]), /only remove employees at sites you manage/);
-    await fails(as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, w.regional]), /only remove employees at sites you manage/);
+    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3]::uuid[])`, [
+      w.company,
+      `otheremp${seq}@company.test`,
+      w.siteB,
+    ]);
+    await fails(
+      as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, other]),
+      /only remove employees at sites you manage/,
+    );
+    await fails(
+      as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, w.regional]),
+      /only remove employees at sites you manage/,
+    );
     await fails(as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, w.lead]), /Only an owner/);
-    await as(w.lead, `select public.add_member($1, $2, 'manager', array[$3, $4]::uuid[])`, [w.company, `co${seq}@company.test`, w.siteA, w.siteB]);
+    await as(w.lead, `select public.add_member($1, $2, 'manager', array[$3, $4]::uuid[])`, [
+      w.company,
+      `co${seq}@company.test`,
+      w.siteA,
+      w.siteB,
+    ]);
     const co = await user(`co2${seq}@company.test`);
-    await as(w.lead, `select public.add_member($1, $2, 'manager', array[$3, $4]::uuid[])`, [w.company, `co2${seq}@company.test`, w.siteA, w.siteB]);
-    await fails(as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, co]), /only remove employees at sites you manage/);
+    await as(w.lead, `select public.add_member($1, $2, 'manager', array[$3, $4]::uuid[])`, [
+      w.company,
+      `co2${seq}@company.test`,
+      w.siteA,
+      w.siteB,
+    ]);
+    await fails(
+      as(w.siteManager, 'select public.remove_member($1, $2)', [w.company, co]),
+      /only remove employees at sites you manage/,
+    );
     expect(await ids(other)).toEqual({ role: 'employee', facility_ids: [w.siteB] });
   });
 
   it('works the same for someone invited who hasn’t signed in yet', async () => {
     const email = `invited${seq}@company.test`;
-    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3, $4]::uuid[])`, [w.company, email, w.siteA, w.siteB]);
+    await as(w.lead, `select public.add_member($1, $2, 'employee', array[$3, $4]::uuid[])`, [
+      w.company,
+      email,
+      w.siteA,
+      w.siteB,
+    ]);
     await as(w.siteManager, 'select public.cancel_invitation($1, $2)', [w.company, email]);
-    expect((await db.query('select facility_ids from invitations where email = $1', [email])).rows).toEqual([{ facility_ids: [w.siteB] }]);
-    await fails(as(w.siteManager, 'select public.cancel_invitation($1, $2)', [w.company, email]), /only cancel invitations for your own sites/);
+    expect((await db.query('select facility_ids from invitations where email = $1', [email])).rows).toEqual([
+      { facility_ids: [w.siteB] },
+    ]);
+    await fails(
+      as(w.siteManager, 'select public.cancel_invitation($1, $2)', [w.company, email]),
+      /only cancel invitations for your own sites/,
+    );
   });
 });
 
@@ -172,7 +292,11 @@ describe('site link names and leaving', () => {
   it('“locations” is reserved, because it is the My Locations page', async () => {
     await fails(as(w.lead, `update facilities set slug = 'locations' where id = $1`, [w.siteA]), /check constraint/);
     await as(w.staff, 'select public.set_site_limit($1, null)', [w.company]);
-    const [{ add_contract_site: f }] = await as<{ add_contract_site: string }>(w.staff, `select public.add_contract_site($1, 'Locations', null)`, [w.company]);
+    const [{ add_contract_site: f }] = await as<{ add_contract_site: string }>(
+      w.staff,
+      `select public.add_contract_site($1, 'Locations', null)`,
+      [w.company],
+    );
     expect((await db.query('select slug from facilities where id = $1', [f])).rows[0].slug).toBe('locations-site');
   });
 

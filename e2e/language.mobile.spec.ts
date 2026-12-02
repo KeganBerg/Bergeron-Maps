@@ -14,7 +14,9 @@ async function seedLot(page: import('@playwright/test').Page) {
   });
 }
 
-test('an employee picks Spanish: search, the card and directions are in Spanish, and it stays after a reload', async ({ page }) => {
+test('an employee picks Spanish: search, the card and directions are in Spanish, and it stays after a reload', async ({
+  page,
+}) => {
   const id = await seedLot(page);
   await page.goto(`/#/view/${id}`);
   await expect(page.getByTestId('viewer-search')).toHaveAttribute('placeholder', 'Find a space, e.g. B16');

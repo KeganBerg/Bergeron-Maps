@@ -56,7 +56,16 @@ const SECTIONS: { title: string; rows: [string, string][] }[] = [
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="Keyboard shortcuts" onClose={onClose} wide footer={<button className="btn primary" onClick={onClose}>Done</button>}>
+    <Dialog
+      title="Keyboard shortcuts"
+      onClose={onClose}
+      wide
+      footer={
+        <button className="btn primary" onClick={onClose}>
+          Done
+        </button>
+      }
+    >
       <div className="shortcuts" data-testid="shortcuts">
         {SECTIONS.map((s) => (
           <section key={s.title}>
@@ -65,7 +74,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
               {s.rows.map(([what, keys]) => (
                 <div key={what}>
                   <dt>{what}</dt>
-                  <dd><kbd>{keys}</kbd></dd>
+                  <dd>
+                    <kbd>{keys}</kbd>
+                  </dd>
                 </div>
               ))}
             </dl>

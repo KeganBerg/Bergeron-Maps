@@ -6,7 +6,13 @@ import { COMPANY, MockSupabase, SITE_A, SITE_B, USERS } from './mock-supabase';
 
 test('an admin who also joined a company as an employee still manages it as an owner', async ({ page }) => {
   const sb = new MockSupabase(page);
-  sb.members.push({ user_id: USERS.admin.id, email: USERS.admin.email, company_id: COMPANY.id, role: 'employee', facility_ids: [SITE_B.id] });
+  sb.members.push({
+    user_id: USERS.admin.id,
+    email: USERS.admin.email,
+    company_id: COMPANY.id,
+    role: 'employee',
+    facility_ids: [SITE_B.id],
+  });
   await sb.install(USERS.admin);
   await page.goto('/#/team');
   await expect(page.getByTestId('nav-team')).toBeVisible();
@@ -48,7 +54,10 @@ test('making an employee a site manager elsewhere says what it replaces before c
   expect(sb.log.some((l) => l.startsWith('add_member'))).toBe(false);
   await dialog.getByRole('button', { name: 'Change access' }).click();
   await expect(page.getByRole('status')).toContainText(`access is now Site manager, ${SITE_B.name}`);
-  expect(sb.members.find((m) => m.email === USERS.employee.email)).toMatchObject({ role: 'manager', facility_ids: [SITE_B.id] });
+  expect(sb.members.find((m) => m.email === USERS.employee.email)).toMatchObject({
+    role: 'manager',
+    facility_ids: [SITE_B.id],
+  });
 });
 
 test('giving someone the access they already have changes nothing', async ({ page }) => {
@@ -61,7 +70,9 @@ test('giving someone the access they already have changes nothing', async ({ pag
   expect(sb.log.some((l) => l.startsWith('add_member'))).toBe(false);
 });
 
-test('a site manager sees Remove only where it works, and removing a shared employee keeps their other site', async ({ page }) => {
+test('a site manager sees Remove only where it works, and removing a shared employee keeps their other site', async ({
+  page,
+}) => {
   const sb = new MockSupabase(page);
   sb.members.find((m) => m.email === USERS.employee.email)!.facility_ids = [SITE_A.id, SITE_B.id];
   await sb.install(USERS.siteManager);
@@ -73,7 +84,9 @@ test('a site manager sees Remove only where it works, and removing a shared empl
   const remove = page.getByTestId(`remove-${USERS.employee.email}`);
   await expect(remove).toHaveText('Remove from my sites');
   await remove.click();
-  await expect(page.getByRole('dialog')).toContainText(`They lose access to ${SITE_A.name} right away. They keep their other sites.`);
+  await expect(page.getByRole('dialog')).toContainText(
+    `They lose access to ${SITE_A.name} right away. They keep their other sites.`,
+  );
   await page.getByRole('button', { name: 'Remove access' }).click();
   await expect(page.getByTestId(`person-${USERS.employee.email}`)).toHaveCount(0);
   expect(sb.members.find((m) => m.email === USERS.employee.email)?.facility_ids).toEqual([SITE_B.id]);
@@ -83,7 +96,15 @@ test('a site manager sees Remove only where it works, and removing a shared empl
 test('Copy public link shows only for a site with a public live map', async ({ page }) => {
   const sb = new MockSupabase(page);
   const doc = createMap('Garage');
-  sb.maps.push({ id: 'a0000000-0000-4000-8000-000000000001', company_id: COMPANY.id, facility_id: SITE_B.id, name: 'Garage', draft: doc as unknown as Record<string, unknown>, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: 'a0000000-0000-4000-8000-000000000001',
+    company_id: COMPANY.id,
+    facility_id: SITE_B.id,
+    name: 'Garage',
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
   sb.published.set('a0000000-0000-4000-8000-000000000001', { isPublic: true });
   await sb.install(USERS.owner);
   await page.goto('/#/team');

@@ -46,12 +46,18 @@ export function alignObjects(objects: MapObject[], op: AlignOp): Moves {
   const all = unionBoxes(us.map((u) => u.box))!;
   return apply(us, ({ box: b }) => {
     switch (op) {
-      case 'left': return { dx: all.x - b.x, dy: 0 };
-      case 'right': return { dx: all.x + all.width - (b.x + b.width), dy: 0 };
-      case 'hcenter': return { dx: all.x + all.width / 2 - (b.x + b.width / 2), dy: 0 };
-      case 'top': return { dx: 0, dy: all.y - b.y };
-      case 'bottom': return { dx: 0, dy: all.y + all.height - (b.y + b.height) };
-      case 'vcenter': return { dx: 0, dy: all.y + all.height / 2 - (b.y + b.height / 2) };
+      case 'left':
+        return { dx: all.x - b.x, dy: 0 };
+      case 'right':
+        return { dx: all.x + all.width - (b.x + b.width), dy: 0 };
+      case 'hcenter':
+        return { dx: all.x + all.width / 2 - (b.x + b.width / 2), dy: 0 };
+      case 'top':
+        return { dx: 0, dy: all.y - b.y };
+      case 'bottom':
+        return { dx: 0, dy: all.y + all.height - (b.y + b.height) };
+      case 'vcenter':
+        return { dx: 0, dy: all.y + all.height / 2 - (b.y + b.height / 2) };
     }
   });
 }

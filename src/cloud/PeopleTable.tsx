@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ACCESS_NAME, filterPeople, personAccess, personSites, type NamedSite, type Person, type PersonAccess } from '../model/people';
+import {
+  ACCESS_NAME,
+  filterPeople,
+  personAccess,
+  personSites,
+  type NamedSite,
+  type Person,
+  type PersonAccess,
+} from '../model/people';
 import { useMotion } from '../ui/motion';
 import { MoreMenu, type MoreItem } from '../ui/MoreMenu';
 
@@ -8,7 +16,12 @@ import { MoreMenu, type MoreItem } from '../ui/MoreMenu';
  * with filters by access and site. Each row's actions are in its More menu.
  * Narrow screens show each row as a small stacked block (styles.css).
  */
-export function PeopleTable<P extends Person>({ people, sites, find, actions }: {
+export function PeopleTable<P extends Person>({
+  people,
+  sites,
+  find,
+  actions,
+}: {
   people: P[] | null;
   sites: NamedSite[];
   /** The page's search box, already lower case. */
@@ -26,14 +39,32 @@ export function PeopleTable<P extends Person>({ people, sites, find, actions }: 
   return (
     <>
       <div className="table-filters">
-        <select value={access} onChange={(e) => setAccess(e.target.value as PersonAccess | '')} aria-label="Filter by access" data-testid="people-filter-access">
+        <select
+          value={access}
+          onChange={(e) => setAccess(e.target.value as PersonAccess | '')}
+          aria-label="Filter by access"
+          data-testid="people-filter-access"
+        >
           <option value="">All access</option>
-          {(Object.keys(ACCESS_NAME) as PersonAccess[]).map((a) => <option key={a} value={a}>{ACCESS_NAME[a]}</option>)}
+          {(Object.keys(ACCESS_NAME) as PersonAccess[]).map((a) => (
+            <option key={a} value={a}>
+              {ACCESS_NAME[a]}
+            </option>
+          ))}
         </select>
         {sites.length > 1 && (
-          <select value={siteId} onChange={(e) => setSiteId(e.target.value)} aria-label="Filter by site" data-testid="people-filter-site">
+          <select
+            value={siteId}
+            onChange={(e) => setSiteId(e.target.value)}
+            aria-label="Filter by site"
+            data-testid="people-filter-site"
+          >
             <option value="">All sites</option>
-            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {sites.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
           </select>
         )}
         <span className="muted small" data-testid="people-count">
@@ -42,11 +73,22 @@ export function PeopleTable<P extends Person>({ people, sites, find, actions }: 
       </div>
       <table className="data-table people-table" data-testid="people-table">
         <thead>
-          <tr><th scope="col">Person</th><th scope="col">Access</th><th scope="col">Sites</th><th scope="col"><span className="sr-only">Actions</span></th></tr>
+          <tr>
+            <th scope="col">Person</th>
+            <th scope="col">Access</th>
+            <th scope="col">Sites</th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
         </thead>
         <tbody ref={motion}>
           {shown.length === 0 && (
-            <tr><td colSpan={4} className="muted small">{filtered ? 'Nobody matches these filters.' : 'Nobody has access yet.'}</td></tr>
+            <tr>
+              <td colSpan={4} className="muted small">
+                {filtered ? 'Nobody matches these filters.' : 'Nobody has access yet.'}
+              </td>
+            </tr>
           )}
           {shown.map((p) => (
             <tr key={p.email} data-testid={`person-${p.email}`}>
@@ -58,7 +100,9 @@ export function PeopleTable<P extends Person>({ people, sites, find, actions }: 
               </td>
               <td data-label="Access">{ACCESS_NAME[personAccess(p)]}</td>
               <td data-label="Sites">{personSites(p, sites)}</td>
-              <td className="cell-actions"><MoreMenu label={`More for ${p.email}`} testId={`more-${p.email}`} items={actions(p)} /></td>
+              <td className="cell-actions">
+                <MoreMenu label={`More for ${p.email}`} testId={`more-${p.email}`} items={actions(p)} />
+              </td>
             </tr>
           ))}
         </tbody>

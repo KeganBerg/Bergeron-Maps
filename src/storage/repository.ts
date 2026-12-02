@@ -48,7 +48,9 @@ export class ConflictError extends Error {
 
 /** Thrown when saving a map that was deleted (for example in another tab) or that this account can no longer reach. */
 export class MapGoneError extends Error {
-  constructor(message = 'This map was deleted, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.') {
+  constructor(
+    message = 'This map was deleted, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+  ) {
     super(message);
     this.name = 'MapGoneError';
   }
@@ -149,7 +151,7 @@ export function summaryOf(
   extra: SummaryExtra = {},
 ): MapSummary {
   return {
-    slot: deletedAt ? undefined : extra.slot ?? undefined,
+    slot: deletedAt ? undefined : (extra.slot ?? undefined),
     site: extra.site?.trim() || m.name,
     revision: m.revision,
     publishedAt: extra.publish?.publishedAt,

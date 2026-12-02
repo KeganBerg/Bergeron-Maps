@@ -1,5 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { errorDetails, isStaleCodeError, reloadForNewVersion, reportError, routeShape, type ErrorReport } from '../errors/report';
+import {
+  errorDetails,
+  isStaleCodeError,
+  reloadForNewVersion,
+  reportError,
+  routeShape,
+  type ErrorReport,
+} from '../errors/report';
 
 /**
  * Last line of defence: if a screen hits an error while drawing (for example
@@ -7,7 +14,12 @@ import { errorDetails, isStaleCodeError, reloadForNewVersion, reportError, route
  * editor changes are copied to this browser when the editor closes, so
  * opening the map again offers to recover them.
  */
-interface State { error: Error | null; at: string; report: ErrorReport | null; copied: boolean }
+interface State {
+  error: Error | null;
+  at: string;
+  report: ErrorReport | null;
+  copied: boolean;
+}
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { error: null, at: '', report: null, copied: false };
@@ -37,13 +49,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   /** Going to another page clears the error, so the back button and links still work. */
   private onHash = () => {
-    if (this.state.error && window.location.hash !== this.state.at) this.setState({ error: null, at: '', report: null, copied: false });
+    if (this.state.error && window.location.hash !== this.state.at)
+      this.setState({ error: null, at: '', report: null, copied: false });
   };
 
   private copy = () => {
     const r = this.state.report;
     if (!r) return;
-    void navigator.clipboard?.writeText(errorDetails(r)).then(() => this.setState({ copied: true }), () => {});
+    void navigator.clipboard?.writeText(errorDetails(r)).then(
+      () => this.setState({ copied: true }),
+      () => {},
+    );
   };
 
   render() {
@@ -52,26 +68,49 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (isStaleCodeError(error))
       return (
         <div className="page-message" role="alert" data-testid="crash-update">
-          <p><strong>Bergeron Maps was just updated.</strong></p>
-          <p>Reload to get the latest version. Your saved work is safe, and changes that weren’t saved yet are kept in this browser.</p>
+          <p>
+            <strong>Bergeron Maps was just updated.</strong>
+          </p>
+          <p>
+            Reload to get the latest version. Your saved work is safe, and changes that weren’t saved yet are kept in
+            this browser.
+          </p>
           <div className="btn-row">
-            <button className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+            <button className="btn primary" onClick={() => window.location.reload()}>
+              Reload
+            </button>
           </div>
         </div>
       );
     return (
       <div className="page-message" role="alert" data-testid="crash">
-        <p><strong>Something went wrong showing this page.</strong></p>
-        <p>Your saved work is safe. If you had changes that weren’t saved yet, this browser kept a copy: open the map again to recover them.</p>
+        <p>
+          <strong>Something went wrong showing this page.</strong>
+        </p>
+        <p>
+          Your saved work is safe. If you had changes that weren’t saved yet, this browser kept a copy: open the map
+          again to recover them.
+        </p>
         {report && (
           <p className="muted" data-testid="crash-code">
             If it keeps happening, send us code <strong>{report.code}</strong>.{' '}
-            <button type="button" className="link" onClick={this.copy}>{copied ? 'Details copied' : 'Copy details'}</button>
+            <button type="button" className="link" onClick={this.copy}>
+              {copied ? 'Details copied' : 'Copy details'}
+            </button>
           </p>
         )}
         <div className="btn-row">
-          <button className="btn" onClick={() => window.location.reload()}>Reload</button>
-          <button className="btn primary" onClick={() => { window.location.hash = '/'; }}>Back to maps</button>
+          <button className="btn" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+          <button
+            className="btn primary"
+            onClick={() => {
+              window.location.hash = '/';
+            }}
+          >
+            Back to maps
+          </button>
         </div>
       </div>
     );

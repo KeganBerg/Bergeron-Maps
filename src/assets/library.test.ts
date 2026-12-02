@@ -1,12 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import { fitLabel, splitLabel } from '../render/fitLabel';
-import { ASSET_BY_KEY, ASSET_CATEGORIES, ASSET_GROUPS, ASSETS, assetPreviewUrl, assetsIn, isShapeable, mergeKey, renderAssetSvg, searchAssets } from './library';
+import {
+  ASSET_BY_KEY,
+  ASSET_CATEGORIES,
+  ASSET_GROUPS,
+  ASSETS,
+  assetPreviewUrl,
+  assetsIn,
+  isShapeable,
+  mergeKey,
+  renderAssetSvg,
+  searchAssets,
+} from './library';
 import { icon } from './style';
 
 /** Every key an earlier version of the app could have saved in a map. */
-const LEGACY_KEYS = ['wall', 'column', 'road', 'curb', 'ramp', 'stairs', 'elevator', 'walkway', 'entrance', 'exit', 'gate', 'barrier-arm',
-  'valet-booth', 'key-box', 'pay-station', 'ev-charger', 'office', 'arrow', 'accessible', 'fire-lane', 'stop-sign', 'no-parking', 'sign',
-  'hydrant', 'car', 'truck', 'tree', 'shrub', 'planter', 'building', 'light-pole', 'trash'];
+const LEGACY_KEYS = [
+  'wall',
+  'column',
+  'road',
+  'curb',
+  'ramp',
+  'stairs',
+  'elevator',
+  'walkway',
+  'entrance',
+  'exit',
+  'gate',
+  'barrier-arm',
+  'valet-booth',
+  'key-box',
+  'pay-station',
+  'ev-charger',
+  'office',
+  'arrow',
+  'accessible',
+  'fire-lane',
+  'stop-sign',
+  'no-parking',
+  'sign',
+  'hydrant',
+  'car',
+  'truck',
+  'tree',
+  'shrub',
+  'planter',
+  'building',
+  'light-pole',
+  'trash',
+];
 
 describe('asset library', () => {
   it('has unique keys', () => {
@@ -45,21 +87,36 @@ describe('asset library', () => {
   });
 
   it('applies the fill opacity and border the user picked', () => {
-    const svg = renderAssetSvg(ASSET_BY_KEY['valet-booth'], { width: 60, height: 50, fill: '#123456', fillOpacity: 0.4, stroke: '#abcdef', strokeWidth: 2 });
+    const svg = renderAssetSvg(ASSET_BY_KEY['valet-booth'], {
+      width: 60,
+      height: 50,
+      fill: '#123456',
+      fillOpacity: 0.4,
+      stroke: '#abcdef',
+      strokeWidth: 2,
+    });
     expect(svg).toContain('fill="#123456" fill-opacity="0.4"');
     expect(svg).toContain('stroke="#abcdef"');
     expect(renderAssetSvg(ASSET_BY_KEY.wall, { width: 100, height: 10, strokeWidth: 0 })).toContain('stroke="none"');
   });
 
   it('centres the turnaround lane line between the island and the outer edge', () => {
-    for (const [width, height, strokeWidth] of [[240, 240, 0], [400, 400, 0], [400, 240, 6], [120, 300, 3]]) {
+    for (const [width, height, strokeWidth] of [
+      [240, 240, 0],
+      [400, 400, 0],
+      [400, 240, 6],
+      [120, 300, 3],
+    ]) {
       const svg = renderAssetSvg(ASSET_BY_KEY.turnaround, { width, height, strokeWidth });
-      const circles = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+      const circles = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map((m) =>
+        m.slice(1).map(Number),
+      );
       expect(circles, `${width}x${height}`).toHaveLength(3);
       const [outer, island, lane] = circles;
       for (const c of [island, lane]) expect([c[0], c[1]]).toEqual([outer[0], outer[1]]);
       const r = Math.min(width, height) / 2;
-      const gapIn = lane[2] - (island[2] + 1), gapOut = (r - strokeWidth) - lane[2];
+      const gapIn = lane[2] - (island[2] + 1),
+        gapOut = r - strokeWidth - lane[2];
       expect(Math.abs(gapIn - gapOut), `${width}x${height}`).toBeLessThan(0.1);
     }
   });
@@ -109,8 +166,21 @@ describe('schools and campuses', () => {
     const school = assetsIn('Schools and campuses');
     const names = school.map((a) => a.name.toLowerCase());
     expect(new Set(names).size).toBe(names.length);
-    for (const k of ['stop-sign', 'crosswalk', 'hydrant', 'speed-bump', 'loading-dock', 'turnaround', 'bike-rack', 'school-bus', 'football-field']) {
-      expect(school.map((a) => a.key), k).toContain(k);
+    for (const k of [
+      'stop-sign',
+      'crosswalk',
+      'hydrant',
+      'speed-bump',
+      'loading-dock',
+      'turnaround',
+      'bike-rack',
+      'school-bus',
+      'football-field',
+    ]) {
+      expect(
+        school.map((a) => a.key),
+        k,
+      ).toContain(k);
     }
     // No two assets anywhere in the library share a name.
     const all = ASSETS.map((a) => a.name.toLowerCase());

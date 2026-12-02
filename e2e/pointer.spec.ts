@@ -11,8 +11,15 @@ async function closeCard(page: Page) {
 /** Space numbers whose middle is on screen right now. */
 function visibleSpaces(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    type N = { getClientRect: () => { x: number; y: number; width: number; height: number }; findOne: (s: string) => { text: () => string } | undefined };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[]; width: () => number; height: () => number }[] } }).Konva.stages[0];
+    type N = {
+      getClientRect: () => { x: number; y: number; width: number; height: number };
+      findOne: (s: string) => { text: () => string } | undefined;
+    };
+    const st = (
+      window as unknown as {
+        Konva: { stages: { find: (s: string) => N[]; width: () => number; height: () => number }[] };
+      }
+    ).Konva.stages[0];
     return st.find('.obj').flatMap((n) => {
       const t = n.findOne('Text')?.text();
       const r = n.getClientRect();
@@ -28,12 +35,20 @@ async function clickSpaces(page: Page, labels: string[]) {
   const misses: string[] = [];
   let tried = 0;
   for (const label of labels) {
-    for (const [fx, fy] of [[0, 0], [-0.38, 0], [0.38, 0], [0, -0.38], [0, 0.38]]) {
+    for (const [fx, fy] of [
+      [0, 0],
+      [-0.38, 0],
+      [0.38, 0],
+      [0, -0.38],
+      [0, 0.38],
+    ]) {
       const b = await spaceBox(page, label);
       if (!b || !b.inside) continue;
       tried++;
       await page.mouse.click(b.x + fx * b.w, b.y + fy * b.h);
-      const got = await card(page).textContent({ timeout: 1000 }).catch(() => 'nothing');
+      const got = await card(page)
+        .textContent({ timeout: 1000 })
+        .catch(() => 'nothing');
       if (got !== `Space ${label}`) misses.push(`${label} @${fx},${fy} → ${got}`);
       await closeCard(page);
     }
@@ -41,7 +56,10 @@ async function clickSpaces(page: Page, labels: string[]) {
   return { misses, tried };
 }
 
-for (const size of [{ width: 1400, height: 860 }, { width: 1024, height: 700 }]) {
+for (const size of [
+  { width: 1400, height: 860 },
+  { width: 1024, height: 700 },
+]) {
   test(`viewer: clicks land on the space under the mouse at every zoom (${size.width}px)`, async ({ page }) => {
     await page.setViewportSize(size);
     const id = await seedLot(page, { rows: 6, spacesPerRow: 30 });
@@ -106,13 +124,16 @@ test('editor: a just-placed building moves with one drag, and drags again after 
   await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
   await page.getByTestId('asset-search').fill('custom building');
   await page.getByTestId('asset-custom-building').first().click();
-  const where = () => page.evaluate(() => {
-    type N = { getClientRect: () => { x: number; y: number; width: number; height: number } };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }).Konva.stages[0];
-    const r = st.find('.obj')[0].getClientRect();
-    const b = st.container().getBoundingClientRect();
-    return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
-  });
+  const where = () =>
+    page.evaluate(() => {
+      type N = { getClientRect: () => { x: number; y: number; width: number; height: number } };
+      const st = (
+        window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }
+      ).Konva.stages[0];
+      const r = st.find('.obj')[0].getClientRect();
+      const b = st.container().getBoundingClientRect();
+      return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
+    });
   await expect.poll(async () => (await editorSelection(page)).length).toBe(1);
   const drag = async (dx: number, dy: number) => {
     const a = await where();
@@ -136,7 +157,9 @@ test('editor: a just-placed building moves with one drag, and drags again after 
   expect(Math.abs(second.dy - 40)).toBeLessThan(25);
 });
 
-test('editor: a click on a neighbor right next to the selection handles picks the neighbor; the handle middle still resizes', async ({ page }) => {
+test('editor: a click on a neighbor right next to the selection handles picks the neighbor; the handle middle still resizes', async ({
+  page,
+}) => {
   const id = await seedLot(page, { rows: 2, spacesPerRow: 10 });
   await page.goto(`/#/edit/${id}`);
   await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
@@ -146,13 +169,16 @@ test('editor: a click on a neighbor right next to the selection handles picks th
   await page.mouse.dblclick(a5.x, a5.y);
   await expect.poll(() => editorSelection(page)).toEqual(['A5']);
   // The middle of the handle as drawn (its position is the corner, which padding moves it away from).
-  const anchor = (name: string) => page.evaluate((name) => {
-    type A = { getClientRect: () => { x: number; y: number; width: number; height: number } };
-    const st = (window as unknown as { Konva: { stages: { findOne: (s: string) => A; container: () => HTMLElement }[] } }).Konva.stages[0];
-    const r = st.findOne(`.${name}`).getClientRect();
-    const b = st.container().getBoundingClientRect();
-    return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
-  }, name);
+  const anchor = (name: string) =>
+    page.evaluate((name) => {
+      type A = { getClientRect: () => { x: number; y: number; width: number; height: number } };
+      const st = (
+        window as unknown as { Konva: { stages: { findOne: (s: string) => A; container: () => HTMLElement }[] } }
+      ).Konva.stages[0];
+      const r = st.findOne(`.${name}`).getClientRect();
+      const b = st.container().getBoundingClientRect();
+      return { x: b.left + r.x + r.width / 2, y: b.top + r.y + r.height / 2 };
+    }, name);
   // Just outside the middle of the right-hand handle, toward A6's number.
   const mr = await anchor('middle-right');
   await page.mouse.click(mr.x + 5, mr.y);

@@ -12,8 +12,24 @@ const doc = { ...createQuickLot('Garage', { floors: 2, rows: 2, spacesPerRow: 6,
 const other = { ...createQuickLot('Surface lot', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 }), id: OTHER };
 
 function twoMaps(sb: MockSupabase, isPublic: boolean) {
-  sb.maps.push({ id: ID, company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Garage', draft: doc as never, revision: 1, slot: 1 });
-  sb.maps.push({ id: OTHER, company_id: COMPANY.id, facility_id: SITE_A.id, name: 'Surface lot', draft: other as never, revision: 1, slot: 2 });
+  sb.maps.push({
+    id: ID,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Garage',
+    draft: doc as never,
+    revision: 1,
+    slot: 1,
+  });
+  sb.maps.push({
+    id: OTHER,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Surface lot',
+    draft: other as never,
+    revision: 1,
+    slot: 2,
+  });
   sb.published.set(ID, { isPublic });
   sb.published.set(OTHER, { isPublic });
   return doc;

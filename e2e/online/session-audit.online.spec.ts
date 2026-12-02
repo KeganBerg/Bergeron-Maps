@@ -4,12 +4,17 @@ import { COMPANY, MockSupabase, SITE_A, USERS } from './mock-supabase';
 
 /** Second sign-in and access audit (2026-11-16): signing out, and access taken away while the app is open. */
 
-test('signing out ends only this device’s sign-in and forgets this device’s company and return page', async ({ page }) => {
+test('signing out ends only this device’s sign-in and forgets this device’s company and return page', async ({
+  page,
+}) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.owner);
   await page.goto('/');
   await expect(page.getByTestId('nav-team')).toBeVisible();
-  await page.evaluate(() => { localStorage.setItem('bm.company', 'c-x'); localStorage.setItem('bm.returnTo', '/team'); });
+  await page.evaluate(() => {
+    localStorage.setItem('bm.company', 'c-x');
+    localStorage.setItem('bm.returnTo', '/team');
+  });
   await page.getByTestId('account-menu').click();
   // The training hub opens in a new tab, so the map stays open here.
   const university = page.getByTestId('menu-university');
@@ -19,7 +24,13 @@ test('signing out ends only this device’s sign-in and forgets this device’s 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   const logout = sb.log.find((l) => l.includes('/auth/v1/logout'));
   expect(logout).toContain('scope=local');
-  await expect.poll(() => page.evaluate(() => [localStorage.getItem('bm.company'), localStorage.getItem('bm.returnTo')]).catch(() => 'reloading')).toEqual([null, null]);
+  await expect
+    .poll(() =>
+      page
+        .evaluate(() => [localStorage.getItem('bm.company'), localStorage.getItem('bm.returnTo')])
+        .catch(() => 'reloading'),
+    )
+    .toEqual([null, null]);
 });
 
 test('a manager whose access is removed while the maps page is open is moved off it', async ({ page }) => {
@@ -36,7 +47,15 @@ test('a manager whose access is removed while the maps page is open is moved off
 test('a manager demoted to employee while editing leaves the editor and keeps the unsaved change', async ({ page }) => {
   const sb = new MockSupabase(page);
   const doc = createMap('Level 1 lot');
-  sb.maps.push({ id: doc.id, company_id: COMPANY.id, facility_id: SITE_A.id, name: doc.name, draft: doc as unknown as Record<string, unknown>, revision: 1, slot: 1 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
   await sb.install(USERS.siteManager);
   await page.goto(`/#/edit/${doc.id}`);
   await expect(page.getByTestId('save-status')).toBeVisible();

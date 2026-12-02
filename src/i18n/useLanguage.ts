@@ -28,7 +28,7 @@ function savedLanguage(): string | null {
   }
 }
 
-const device = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language];
+const device = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]);
 const first = pickLanguage(linkLanguage(), inBrowser ? savedLanguage() : null, device);
 
 export const useLanguage = create<{ code: LanguageCode; setLanguage: (code: LanguageCode) => void }>((set) => ({

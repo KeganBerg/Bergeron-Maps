@@ -24,7 +24,12 @@ beforeAll(async () => {
   url.pathname = `/${dbName}`;
   db = new pg.Client({ connectionString: url.toString() });
   await db.connect();
-  for (const f of [join(root, 'tests', 'supabase-shim.sql'), ...readdirSync(join(root, 'migrations')).sort().map((f) => join(root, 'migrations', f))])
+  for (const f of [
+    join(root, 'tests', 'supabase-shim.sql'),
+    ...readdirSync(join(root, 'migrations'))
+      .sort()
+      .map((f) => join(root, 'migrations', f)),
+  ])
     await db.query(readFileSync(f, 'utf8'));
 });
 

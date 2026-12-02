@@ -19,7 +19,11 @@ const pretty = (name: string) => name.replace(/_/g, ' ');
  * Searchable grid of every Google Material symbol. Common parking and
  * facility symbols come first; typing searches all of them by name.
  */
-export function SymbolPicker({ current, onPick, onClose }: {
+export function SymbolPicker({
+  current,
+  onPick,
+  onClose,
+}: {
   current?: string;
   onPick: (s: MapSymbol) => void;
   onClose: () => void;
@@ -31,7 +35,10 @@ export function SymbolPicker({ current, onPick, onClose }: {
 
   useEffect(() => {
     let live = true;
-    loadSymbols().then((m) => live && setIcons(m), () => live && setError(true));
+    loadSymbols().then(
+      (m) => live && setIcons(m),
+      () => live && setError(true),
+    );
     return () => {
       live = false;
     };
@@ -39,13 +46,20 @@ export function SymbolPicker({ current, onPick, onClose }: {
 
   const names = useMemo(() => {
     if (!icons) return [];
-    const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean).map((t) => t.replace(/[^a-z0-9]/g, ''));
+    const terms = q
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) => t.replace(/[^a-z0-9]/g, ''));
     if (!terms.length) {
       const common = COMMON_SYMBOLS.filter((n) => icons[n]);
       const seen = new Set(common);
       return [...common, ...Object.keys(icons).filter((n) => !seen.has(n))];
     }
-    const hits = Object.keys(icons).filter((n) => terms.every((t) => n.replace(/_/g, '').includes(t) || n.split('_').some((w) => w.startsWith(t))));
+    const hits = Object.keys(icons).filter((n) =>
+      terms.every((t) => n.replace(/_/g, '').includes(t) || n.split('_').some((w) => w.startsWith(t))),
+    );
     // Exact and prefix matches first.
     const score = (n: string) => (n === q.trim().replace(/\s+/g, '_') ? 0 : n.startsWith(terms[0]) ? 1 : 2);
     hits.sort((a, b) => score(a) - score(b) || a.length - b.length || a.localeCompare(b));
@@ -71,7 +85,9 @@ export function SymbolPicker({ current, onPick, onClose }: {
       {icons && (
         <>
           <p className="hint">
-            {q ? `${names.length} match${names.length === 1 ? '' : 'es'}` : `${names.length} symbols from Google Material Symbols. Common ones first.`}
+            {q
+              ? `${names.length} match${names.length === 1 ? '' : 'es'}`
+              : `${names.length} symbols from Google Material Symbols. Common ones first.`}
           </p>
           <div className="symbol-grid" role="listbox" aria-label="Symbols">
             {names.slice(0, limit).map((n) => (
@@ -91,10 +107,14 @@ export function SymbolPicker({ current, onPick, onClose }: {
           </div>
           {names.length > limit && (
             <div className="btn-row">
-              <button className="btn small" onClick={() => setLimit((l) => l + PAGE * 2)}>Show more ({names.length - limit} left)</button>
+              <button className="btn small" onClick={() => setLimit((l) => l + PAGE * 2)}>
+                Show more ({names.length - limit} left)
+              </button>
             </div>
           )}
-          {q && names.length === 0 && <p className="hint">No symbol matches “{q}”. Try a simpler word, like “car” or “door”.</p>}
+          {q && names.length === 0 && (
+            <p className="hint">No symbol matches “{q}”. Try a simpler word, like “car” or “door”.</p>
+          )}
         </>
       )}
     </Dialog>

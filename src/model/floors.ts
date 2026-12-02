@@ -30,7 +30,11 @@ export function duplicateFloorWithIds(floor: Floor, name: string): { floor: Floo
   copy.rows = rows;
   const idMap = new Map<string, string>();
   copy.objects = copy.objects.map((o) => {
-    const n = { ...o, id: newId(o.kind === 'space' ? 'sp' : o.kind === 'asset' ? 'as' : 'tx'), layerId: layerMap.get(o.layerId) ?? o.layerId };
+    const n = {
+      ...o,
+      id: newId(o.kind === 'space' ? 'sp' : o.kind === 'asset' ? 'as' : 'tx'),
+      layerId: layerMap.get(o.layerId) ?? o.layerId,
+    };
     idMap.set(o.id, n.id);
     if (n.kind === 'space' && n.rowId) n.rowId = rowMap.get(n.rowId);
     return n;

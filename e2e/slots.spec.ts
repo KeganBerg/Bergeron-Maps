@@ -3,15 +3,18 @@ import { expect, test } from '@playwright/test';
 /** Seeds maps straight into the app's browser storage. */
 async function seed(page: import('@playwright/test').Page, site: string, names: string[], publish: number) {
   await page.goto('/');
-  await page.evaluate(async ({ site, names, publish }) => {
-    const { createQuickLot } = await import('/src/model/quickLot.ts');
-    const { QUICK_LOT_DEFAULTS } = await import('/src/model/quickLot.ts');
-    const { repository } = await import('/src/storage/indexedDbRepository.ts');
-    for (const [i, name] of names.entries()) {
-      const doc = await repository.createMap(createQuickLot(name, QUICK_LOT_DEFAULTS), site);
-      if (i < publish) await repository.publishMap(doc.id);
-    }
-  }, { site, names, publish });
+  await page.evaluate(
+    async ({ site, names, publish }) => {
+      const { createQuickLot } = await import('/src/model/quickLot.ts');
+      const { QUICK_LOT_DEFAULTS } = await import('/src/model/quickLot.ts');
+      const { repository } = await import('/src/storage/indexedDbRepository.ts');
+      for (const [i, name] of names.entries()) {
+        const doc = await repository.createMap(createQuickLot(name, QUICK_LOT_DEFAULTS), site);
+        if (i < publish) await repository.publishMap(doc.id);
+      }
+    },
+    { site, names, publish },
+  );
   await page.reload();
 }
 

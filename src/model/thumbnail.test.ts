@@ -18,7 +18,20 @@ describe('mapThumbnail', () => {
   });
   it('frames a turned shape by the box it fills', () => {
     const doc = createMap('One');
-    doc.floors[0].objects = [{ id: 'a', kind: 'asset', assetKey: 'custom-rect', layerId: 'l', x: 0, y: 0, width: 100, height: 10, rotation: 90, fill: '#123456' }];
+    doc.floors[0].objects = [
+      {
+        id: 'a',
+        kind: 'asset',
+        assetKey: 'custom-rect',
+        layerId: 'l',
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 10,
+        rotation: 90,
+        fill: '#123456',
+      },
+    ];
     const [, , w, h] = mapThumbnail(doc)!.viewBox;
     expect(h).toBeGreaterThan(w);
   });

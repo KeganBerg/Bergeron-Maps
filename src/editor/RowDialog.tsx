@@ -13,7 +13,11 @@ const ANGLES = [90, 75, 60, 45, 30];
  * Straight or angled stalls, and which way angled ones lean. Used by the
  * new-row dialog and by a selected row's settings.
  */
-export function AngleFields({ angle, lean, onChange }: {
+export function AngleFields({
+  angle,
+  lean,
+  onChange,
+}: {
   angle?: number;
   lean?: 'left' | 'right';
   onChange: (patch: Pick<RowSpec, 'angle' | 'lean'>) => void;
@@ -24,19 +28,30 @@ export function AngleFields({ angle, lean, onChange }: {
     <>
       <label>
         Space angle
-        <select value={String(shown)} data-testid="row-angle"
+        <select
+          value={String(shown)}
+          data-testid="row-angle"
           onChange={(e) => {
             const v = Number(e.target.value);
             onChange({ angle: v === 90 ? undefined : v, lean: v === 90 ? undefined : lean });
-          }}>
+          }}
+        >
           {!ANGLES.includes(shown) && <option value={String(shown)}>Angled {shown}°</option>}
-          {ANGLES.map((d) => <option key={d} value={String(d)}>{d === 90 ? 'Straight (90°)' : `Angled ${d}°`}</option>)}
+          {ANGLES.map((d) => (
+            <option key={d} value={String(d)}>
+              {d === 90 ? 'Straight (90°)' : `Angled ${d}°`}
+            </option>
+          ))}
         </select>
       </label>
       {a !== 90 && (
         <label>
           Lean
-          <select value={lean ?? 'right'} data-testid="row-lean" onChange={(e) => onChange({ angle, lean: e.target.value === 'left' ? 'left' : undefined })}>
+          <select
+            value={lean ?? 'right'}
+            data-testid="row-lean"
+            onChange={(e) => onChange({ angle, lean: e.target.value === 'left' ? 'left' : undefined })}
+          >
             <option value="right">Leans right ⁄</option>
             <option value="left">Leans left ∖</option>
           </select>
@@ -77,7 +92,8 @@ export function RowDialog() {
 
   const labels = rowLabels(form);
   const clashes = labels.filter((l) => existing.some((e) => e.trim().toUpperCase() === l.toUpperCase()));
-  const preview = labels.length <= 4 ? labels.join(', ') : `${labels.slice(0, 3).join(', ')}, … ${labels[labels.length - 1]}`;
+  const preview =
+    labels.length <= 4 ? labels.join(', ') : `${labels.slice(0, 3).join(', ')}, … ${labels[labels.length - 1]}`;
 
   const submit = () => {
     const { rotation, ...spec } = form;
@@ -90,7 +106,9 @@ export function RowDialog() {
       onClose={close}
       footer={
         <>
-          <button className="btn" onClick={close}>Cancel</button>
+          <button className="btn" onClick={close}>
+            Cancel
+          </button>
           <button className="btn primary" onClick={submit} data-testid="create-row">
             Create {form.count} space{form.count === 1 ? '' : 's'}
           </button>
@@ -106,20 +124,37 @@ export function RowDialog() {
       >
         <label>
           Number of spaces
-          <input type="number" min={1} max={500} value={form.count} autoFocus data-testid="row-count"
-            onChange={(e) => set('count', num(e.target.value, 1, 500, 1))} />
+          <input
+            type="number"
+            min={1}
+            max={500}
+            value={form.count}
+            autoFocus
+            data-testid="row-count"
+            onChange={(e) => set('count', num(e.target.value, 1, 500, 1))}
+          />
         </label>
         <label>
           Prefix
-          <input value={form.prefix} maxLength={12} placeholder="e.g. A or B-" data-testid="row-prefix" onChange={(e) => set('prefix', e.target.value)} />
+          <input
+            value={form.prefix}
+            maxLength={12}
+            placeholder="e.g. A or B-"
+            data-testid="row-prefix"
+            onChange={(e) => set('prefix', e.target.value)}
+          />
         </label>
         <label>
           Start at
-          <input type="number" value={form.start} data-testid="row-start"
+          <input
+            type="number"
+            value={form.start}
+            data-testid="row-start"
             onChange={(e) => {
               setStartTouched(true);
               set('start', Math.round(num(e.target.value, -9999, 99999, 1)));
-            }} />
+            }}
+          />
         </label>
         <label>
           Digits
@@ -139,7 +174,9 @@ export function RowDialog() {
             <label>
               Row direction
               <select value={String(form.rotation)} onChange={(e) => set('rotation', Number(e.target.value))}>
-                {![0, 90, 180, 270].includes(form.rotation) && <option value={form.rotation}>As drawn ({Math.round(form.rotation)}°)</option>}
+                {![0, 90, 180, 270].includes(form.rotation) && (
+                  <option value={form.rotation}>As drawn ({Math.round(form.rotation)}°)</option>
+                )}
                 <option value="0">Left to right</option>
                 <option value="180">Right to left</option>
                 <option value="90">Top to bottom</option>
@@ -148,19 +185,37 @@ export function RowDialog() {
             </label>
             <label>
               Space width
-              <input type="number" min={5} value={form.spaceWidth} onChange={(e) => set('spaceWidth', num(e.target.value, 5, 1000, 45))} />
+              <input
+                type="number"
+                min={5}
+                value={form.spaceWidth}
+                onChange={(e) => set('spaceWidth', num(e.target.value, 5, 1000, 45))}
+              />
             </label>
             <label>
               Space depth
-              <input type="number" min={5} value={form.spaceDepth} onChange={(e) => set('spaceDepth', num(e.target.value, 5, 1000, 90))} />
+              <input
+                type="number"
+                min={5}
+                value={form.spaceDepth}
+                onChange={(e) => set('spaceDepth', num(e.target.value, 5, 1000, 90))}
+              />
             </label>
             <label>
               Gap between spaces
-              <input type="number" min={0} value={form.gap} onChange={(e) => set('gap', num(e.target.value, 0, 500, 0))} />
+              <input
+                type="number"
+                min={0}
+                value={form.gap}
+                onChange={(e) => set('gap', num(e.target.value, 0, 500, 0))}
+              />
             </label>
             <label>
               Number position
-              <select value={form.labelPlacement} onChange={(e) => set('labelPlacement', e.target.value as LabelPlacement)}>
+              <select
+                value={form.labelPlacement}
+                onChange={(e) => set('labelPlacement', e.target.value as LabelPlacement)}
+              >
                 <option value="center">Center</option>
                 <option value="top">Top</option>
                 <option value="bottom">Bottom</option>
@@ -174,8 +229,12 @@ export function RowDialog() {
         )}
         <button type="submit" hidden />
       </form>
-      <button className="link" onClick={() => setMore((m) => !m)}>{more ? 'Fewer options' : 'More options (size, spacing, direction)'}</button>
-      <p className="preview" data-testid="row-preview">Spaces will be numbered <strong>{preview}</strong></p>
+      <button className="link" onClick={() => setMore((m) => !m)}>
+        {more ? 'Fewer options' : 'More options (size, spacing, direction)'}
+      </button>
+      <p className="preview" data-testid="row-preview">
+        Spaces will be numbered <strong>{preview}</strong>
+      </p>
       {clashes.length > 0 && (
         <p className="warning-text">
           {clashes.length} of these numbers already exist on this floor ({clashes.slice(0, 3).join(', ')}

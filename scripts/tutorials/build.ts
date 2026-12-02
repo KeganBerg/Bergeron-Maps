@@ -2,7 +2,8 @@
 // each step's start, burned-in captions, and a closing card. Also writes a .vtt caption file
 // (for YouTube) and a thumbnail. Run after record.rec.ts:
 //   npx vite-node scripts/tutorials/build.ts [video id ...]   (output: out/final/)
-// With --durations it only measures the narration (out/<id>/durations.json), which
+// With --silent it gives each line silence long enough to read its caption, for videos with no
+// voice yet. With --durations it only measures the narration (out/<id>/durations.json), which
 // record.rec.ts reads to keep each step on screen as long as its line lasts.
 import { chromium, type Browser } from 'playwright';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -192,10 +193,7 @@ async function cards(browser: Browser, video: Video) {
     await page.screenshot({ path: file });
   };
   const dir = join(OUT, video.id);
-  await card(
-    `<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`,
-    join(dir, 'card-start.png'),
-  );
+  await card(`<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`, join(dir, 'card-start.png'));
   await card(
     video.next
       ? `<p class="small">Next video</p><h1>${video.next}</h1>`
@@ -224,7 +222,9 @@ async function build(browser: Browser, video: Video) {
   // volume up during every pause and the next line comes in too loud, a pumping that sounds like buffering.
   const target = 'I=-16:TP=-1.5:LRA=11';
   const measured = JSON.parse(measure(voices, delays, mixed, target));
-  const mix = `${mixed},loudnorm=${target}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true[voice]`;
+  // A video with no voice yet (--silent) has nothing to measure, so it keeps its silence as it is.
+  const silent = !Number.isFinite(Number(measured.input_i));
+  const mix = silent ? `${mixed}[voice]` : `${mixed},loudnorm=${target}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true[voice]`;
   run([
     '-i',
     join(dir, 'screen.mp4'),
@@ -326,9 +326,28 @@ async function build(browser: Browser, video: Video) {
   console.log(name, seconds(join(FINAL, `${name}.mp4`)).toFixed(1), 's');
 }
 
+/**
+ * Before anyone has recorded the voice: gives each line the time a person needs to read its
+ * caption (about 2.4 words a second) as a stretch of silence, so a video can be built with
+ * captions only. A recorded voice replaces it later (see "Recording the voice yourself").
+ */
+function writeSilence(id: string) {
+  const lines = JSON.parse(readFileSync(join(OUT, id, 'lines.json'), 'utf8')) as Line[];
+  const durations = lines.map((l) => Math.max(2, l.caption.split(/\s+/).length / 2.4));
+  durations.forEach((d, i) => {
+    const out = join(OUT, id, 'voice-trimmed', `${String(i).padStart(2, '0')}.wav`);
+    mkdirSync(dirname(out), { recursive: true });
+    run(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', d.toFixed(2), out]);
+  });
+  writeFileSync(join(OUT, id, 'durations.json'), JSON.stringify(durations));
+  return durations;
+}
+
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const chosen = VIDEOS.filter((v) => !only.length || only.includes(v.id));
-if (process.argv.includes('--durations')) {
+if (process.argv.includes('--silent')) {
+  for (const v of chosen) console.log(v.id, writeSilence(v.id).map((d) => d.toFixed(1)).join(' '));
+} else if (process.argv.includes('--durations')) {
   for (const v of chosen)
     console.log(
       v.id,

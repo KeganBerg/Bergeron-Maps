@@ -4,8 +4,16 @@
  */
 export type PersonAccess = 'lead' | 'regional' | 'site-manager' | 'employee';
 
-export interface Person { email: string; role: 'owner' | 'manager' | 'employee'; facility_ids: string[] | null; pending: boolean }
-export interface NamedSite { id: string; name: string }
+export interface Person {
+  email: string;
+  role: 'owner' | 'manager' | 'employee';
+  facility_ids: string[] | null;
+  pending: boolean;
+}
+export interface NamedSite {
+  id: string;
+  name: string;
+}
 
 export const ACCESS_NAME: Record<PersonAccess, string> = {
   lead: 'Account lead',

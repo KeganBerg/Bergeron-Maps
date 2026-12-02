@@ -25,9 +25,27 @@ export function InteriorMarkers({ objects, ids, scale }: { objects: MapObject[];
           return (
             <Group key={o.id} x={o.x} y={o.y} rotation={o.rotation}>
               <Group x={o.width / 2 - pad - s / 2} y={-o.height / 2 + pad + s / 2} rotation={-o.rotation}>
-                <Rect x={-s / 2} y={-s / 2} width={s} height={s} cornerRadius={s * 0.2} fill="#ffffff" stroke={MAP_PALETTE.label} strokeWidth={s * 0.07} />
-                <Path data={ENTER_PATH} x={-s * 0.36} y={-s * 0.36} scaleX={(s * 0.72) / 24} scaleY={(s * 0.72) / 24}
-                  stroke={MAP_PALETTE.label} strokeWidth={2.2} lineCap="round" lineJoin="round" />
+                <Rect
+                  x={-s / 2}
+                  y={-s / 2}
+                  width={s}
+                  height={s}
+                  cornerRadius={s * 0.2}
+                  fill="#ffffff"
+                  stroke={MAP_PALETTE.label}
+                  strokeWidth={s * 0.07}
+                />
+                <Path
+                  data={ENTER_PATH}
+                  x={-s * 0.36}
+                  y={-s * 0.36}
+                  scaleX={(s * 0.72) / 24}
+                  scaleY={(s * 0.72) / 24}
+                  stroke={MAP_PALETTE.label}
+                  strokeWidth={2.2}
+                  lineCap="round"
+                  lineJoin="round"
+                />
               </Group>
             </Group>
           );

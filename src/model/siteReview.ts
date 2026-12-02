@@ -5,9 +5,16 @@
  * person has to look, using the map names. Sites from before the 1-live-map rule may still have 2
  * live maps, so those get a flag.
  */
-export interface ReviewMap { name: string; facility_id: string; deleted_at: string | null }
+export interface ReviewMap {
+  name: string;
+  facility_id: string;
+  deleted_at: string | null;
+}
 
-export interface SiteReview { mapNames: string[]; flag: string | null }
+export interface SiteReview {
+  mapNames: string[];
+  flag: string | null;
+}
 
 export function siteReview(site: { id: string; published: number }, maps: ReviewMap[]): SiteReview {
   const mapNames = maps.filter((m) => m.facility_id === site.id && !m.deleted_at).map((m) => m.name);

@@ -3,8 +3,16 @@ import type { MapDocument } from '../model/types';
 import type { MapRepository } from '../storage/repository';
 
 /** Moved out of ViewerPage.tsx to keep that file from growing (src/codeSize.test.ts). */
-export function useLatestPublished({ mapId, repo, preview, docRef, load }: {
-  mapId: string; repo: MapRepository; preview: boolean;
+export function useLatestPublished({
+  mapId,
+  repo,
+  preview,
+  docRef,
+  load,
+}: {
+  mapId: string;
+  repo: MapRepository;
+  preview: boolean;
   docRef: MutableRefObject<(MapDocument & { publishedAt?: string }) | null>;
   /** Downloads the map again and shows it. */
   load: () => void;
@@ -39,7 +47,9 @@ export function useLatestPublished({ mapId, repo, preview, docRef, load }: {
       }
     };
     const timer = window.setInterval(check, 60_000);
-    const onShow = () => { if (document.visibilityState === 'visible') void check(); };
+    const onShow = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('focus', onShow);
     return () => {

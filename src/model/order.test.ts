@@ -3,12 +3,22 @@ import { reorderObjects } from './order';
 import type { AssetObject, Floor } from './types';
 
 const obj = (id: string, layerId: string, x = 0): AssetObject => ({
-  id, layerId, kind: 'asset', assetKey: 'tree', x, y: 0, width: 50, height: 50, rotation: 0,
+  id,
+  layerId,
+  kind: 'asset',
+  assetKey: 'tree',
+  x,
+  y: 0,
+  width: 50,
+  height: 50,
+  rotation: 0,
 });
 
 function floor(objects: AssetObject[]): Floor {
   return {
-    id: 'f', name: 'F1', rows: {},
+    id: 'f',
+    name: 'F1',
+    rows: {},
     layers: [
       { id: 'low', name: 'Structure', visible: true, locked: false },
       { id: 'mid', name: 'Spaces', visible: true, locked: false },

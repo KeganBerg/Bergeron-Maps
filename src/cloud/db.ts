@@ -32,7 +32,16 @@ export interface Storage {
   remove(bucket: string, paths: string[]): Promise<void>;
 }
 
-export function createDb(url: string, key: string, auth: { flowType: 'pkce' | 'implicit'; persistSession: boolean; autoRefreshToken: boolean; detectSessionInUrl: boolean }): Db {
+export function createDb(
+  url: string,
+  key: string,
+  auth: {
+    flowType: 'pkce' | 'implicit';
+    persistSession: boolean;
+    autoRefreshToken: boolean;
+    detectSessionInUrl: boolean;
+  },
+): Db {
   const base = new URL(url.trim().endsWith('/') ? url.trim() : url.trim() + '/');
   const headers = { 'X-Client-Info': 'bergeron-maps' };
   const authClient = new AuthClient({
@@ -57,7 +66,9 @@ export function createDb(url: string, key: string, auth: { flowType: 'pkce' | 'i
     auth: authClient,
     from: rest.from.bind(rest) as PostgrestClient['from'],
     rpc: rest.rpc.bind(rest) as PostgrestClient['rpc'],
-    storage: storageClient(new URL('storage/v1/', base).href, (input, init) => fetchWithAuth(input, { ...init, headers: { ...headers, ...(init?.headers as Record<string, string>) } })),
+    storage: storageClient(new URL('storage/v1/', base).href, (input, init) =>
+      fetchWithAuth(input, { ...init, headers: { ...headers, ...(init?.headers as Record<string, string>) } }),
+    ),
   };
 }
 

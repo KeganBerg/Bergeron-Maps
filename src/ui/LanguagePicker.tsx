@@ -16,9 +16,17 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   return (
     <label className={`lang-picker${compact ? ' compact' : ''}`} title={label}>
       <Icon name="globe" size={18} />
-      {!compact && <span className="lang-name" aria-hidden="true">{lang.native}</span>}
-      <select value={lang.code} aria-label={label} data-testid="language-picker"
-        onChange={(e) => setLanguage(e.target.value as LanguageCode)}>
+      {!compact && (
+        <span className="lang-name" aria-hidden="true">
+          {lang.native}
+        </span>
+      )}
+      <select
+        value={lang.code}
+        aria-label={label}
+        data-testid="language-picker"
+        onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+      >
         {LANGUAGES.map((l) => (
           <option key={l.code} value={l.code} lang={l.htmlLang}>
             {l.code === 'en' ? l.native : `${l.native} (${l.english})`}

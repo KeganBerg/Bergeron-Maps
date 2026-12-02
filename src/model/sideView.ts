@@ -78,7 +78,11 @@ export function stackFloors(group: Floor[]): Floor[] {
   return [...below, ...group.filter((f) => !isBasement(f.name))];
 }
 
-export function sideView(doc: MapDocument, group: Floor[], opts: { focusId?: string; focusTitle?: string; route?: Route | null; words?: MapWords } = {}): SideViewModel {
+export function sideView(
+  doc: MapDocument,
+  group: Floor[],
+  opts: { focusId?: string; focusTitle?: string; route?: Route | null; words?: MapWords } = {},
+): SideViewModel {
   const stack = stackFloors(group);
   const levelOf = new Map(stack.map((f, i) => [f.id, i]));
 
@@ -92,7 +96,10 @@ export function sideView(doc: MapDocument, group: Floor[], opts: { focusId?: str
       lo = Math.min(lo, a);
       hi = Math.max(hi, b);
     }
-  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  if (!isFinite(lo)) {
+    lo = 0;
+    hi = 1;
+  }
   const w = Math.max(1, hi - lo);
   const fx = (x: number) => Math.min(1, Math.max(0, (x - lo) / w));
 
@@ -105,7 +112,14 @@ export function sideView(doc: MapDocument, group: Floor[], opts: { focusId?: str
       if (last && r[0] <= last[1] + 0.02) last[1] = Math.max(last[1], r[1]);
       else parked.push([...r]);
     }
-    return { id: f.id, name: f.name, colorIndex: group.indexOf(f), below: isBasement(f.name), spaces: spaces.length, parked };
+    return {
+      id: f.id,
+      name: f.name,
+      colorIndex: group.indexOf(f),
+      below: isBasement(f.name),
+      spaces: spaces.length,
+      parked,
+    };
   });
 
   // Connectors. The same ramp or shaft is drawn on each floor it serves; merge the copies.
@@ -116,24 +130,42 @@ export function sideView(doc: MapDocument, group: Floor[], opts: { focusId?: str
       if (!isConnector(o) || o.hidden) continue;
       const kind = connectorKind(o.assetKey);
       if (kind === 'walkway' || kind === 'inside' || kind === 'outside') continue;
-      const levels = [here, ...reaches(doc, f, o).map((t) => levelOf.get(t.id)).filter((l): l is number => l !== undefined)];
+      const levels = [
+        here,
+        ...reaches(doc, f, o)
+          .map((t) => levelOf.get(t.id))
+          .filter((l): l is number => l !== undefined),
+      ];
       if (levels.length < 2) continue;
       let [x0, x1] = span(o).map(fx);
       // Something seen end-on (a ramp running north to south) still needs to show.
       const min = kind === 'ramp' ? 0.08 : 0.025;
-      if (x1 - x0 < min) { const c = (x0 + x1) / 2; x0 = Math.max(0, c - min / 2); x1 = Math.min(1, c + min / 2); }
+      if (x1 - x0 < min) {
+        const c = (x0 + x1) / 2;
+        x0 = Math.max(0, c - min / 2);
+        x1 = Math.min(1, c + min / 2);
+      }
       const name = o.name?.trim() || o.label?.trim() || '';
-      const pairs: [number, number][] = kind === 'ramp'
-        // A ramp climbs one floor at a time to each floor it reaches.
-        ? levels.slice(1).map((l) => [Math.min(here, l), Math.max(here, l)])
-        : [[Math.min(...levels), Math.max(...levels)]];
+      const pairs: [number, number][] =
+        kind === 'ramp'
+          ? // A ramp climbs one floor at a time to each floor it reaches.
+            levels.slice(1).map((l) => [Math.min(here, l), Math.max(here, l)])
+          : [[Math.min(...levels), Math.max(...levels)]];
       for (const [from, to] of pairs) {
-        const same = links.find((l) => l.kind === kind && l.x0 < x1 + 0.01 && x0 < l.x1 + 0.01
-          && (kind === 'ramp' ? l.from === from && l.to === to : l.from <= to && from <= l.to));
+        const same = links.find(
+          (l) =>
+            l.kind === kind &&
+            l.x0 < x1 + 0.01 &&
+            x0 < l.x1 + 0.01 &&
+            (kind === 'ramp' ? l.from === from && l.to === to : l.from <= to && from <= l.to),
+        );
         if (same) {
           same.from = Math.min(same.from, from);
           same.to = Math.max(same.to, to);
-          if (kind !== 'ramp') { same.x0 = Math.min(same.x0, x0); same.x1 = Math.max(same.x1, x1); }
+          if (kind !== 'ramp') {
+            same.x0 = Math.min(same.x0, x0);
+            same.x1 = Math.max(same.x1, x1);
+          }
           if (!same.name) same.name = name;
         } else links.push({ kind, x0, x1, from, to, name });
       }
@@ -154,7 +186,10 @@ export function sideView(doc: MapDocument, group: Floor[], opts: { focusId?: str
         if (c === o || !isConnector(c) || c.hidden || !c.name?.trim()) continue;
         // People on foot head for stairs and elevators, so a ramp only counts when nothing else is near.
         const d = Math.hypot(c.x - o.x, c.y - o.y) * (connectorKind(c.assetKey) === 'ramp' ? 3 : 1);
-        if (d < best) { best = d; near = c.name.trim(); }
+        if (d < best) {
+          best = d;
+          near = c.name.trim();
+        }
       }
       const title = (o.kind === 'space' ? o.label : '') || opts.focusTitle || o.name || '';
       model.mark = {

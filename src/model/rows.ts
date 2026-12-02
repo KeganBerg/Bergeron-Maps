@@ -34,13 +34,26 @@ export const rowAngle = (spec: Pick<RowSpec, 'angle'>) => {
  */
 export function rowGeometry(spec: Pick<RowSpec, 'spaceWidth' | 'spaceDepth' | 'gap' | 'angle' | 'lean'>) {
   const a = rowAngle(spec);
-  if (a === 90) return { angled: false, along: spec.spaceWidth, skew: 0, width: spec.spaceWidth, pitch: spec.spaceWidth + spec.gap };
+  if (a === 90)
+    return {
+      angled: false,
+      along: spec.spaceWidth,
+      skew: 0,
+      width: spec.spaceWidth,
+      pitch: spec.spaceWidth + spec.gap,
+    };
   const r = (a * Math.PI) / 180;
   const along = spec.spaceWidth / Math.sin(r);
   const k = spec.spaceDepth / Math.tan(r);
   const skew = spec.lean === 'left' ? -k : k;
   const round = (n: number) => Math.round(n * 100) / 100;
-  return { angled: true, along: round(along), skew: round(skew), width: round(along + k), pitch: round(along) + spec.gap };
+  return {
+    angled: true,
+    along: round(along),
+    skew: round(skew),
+    width: round(along + k),
+    pitch: round(along) + spec.gap,
+  };
 }
 
 /**
@@ -52,7 +65,12 @@ export function angledSpecFrom(width: number, height: number, skew: number) {
   const along = Math.max(1, width - k);
   const angle = k < 0.01 ? 90 : (Math.atan2(height, k) * 180) / Math.PI;
   const r = (angle * Math.PI) / 180;
-  return { spaceWidth: Math.round(along * Math.sin(r) * 10) / 10, spaceDepth: Math.round(height * 10) / 10, angle: Math.round(angle * 10) / 10, along };
+  return {
+    spaceWidth: Math.round(along * Math.sin(r) * 10) / 10,
+    spaceDepth: Math.round(height * 10) / 10,
+    angle: Math.round(angle * 10) / 10,
+    along,
+  };
 }
 
 /** Anchor of a row = center of its first space + the row's rotation. */
@@ -128,9 +146,11 @@ export function regenerateRow(floor: Floor, rowId: string, patch: Partial<Omit<R
       s.accessible = prev.accessible;
       s.layerId = prev.layerId;
       if (!s.skew && prev.variant && prev.variant !== 'angled') s.variant = prev.variant;
-      for (const k of ['hidden', 'locked', 'name'] as const) if (prev[k] !== undefined) (s as unknown as Record<string, unknown>)[k] = prev[k];
+      for (const k of ['hidden', 'locked', 'name'] as const)
+        if (prev[k] !== undefined) (s as unknown as Record<string, unknown>)[k] = prev[k];
     }
-    for (const k of ['stroke', 'strokeWidth', 'fillOpacity', 'labelScale'] as const) if (like[k] !== undefined) (s as unknown as Record<string, unknown>)[k] = like[k];
+    for (const k of ['stroke', 'strokeWidth', 'fillOpacity', 'labelScale'] as const)
+      if (like[k] !== undefined) (s as unknown as Record<string, unknown>)[k] = like[k];
   });
   // Replace the old spaces at the position of the first one in z-order.
   const firstIdx = floor.objects.findIndex((o) => o.id === first.id);

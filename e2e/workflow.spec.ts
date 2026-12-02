@@ -18,8 +18,13 @@ async function rowOf(page: Page, from: [number, number], to: [number, number], p
 /** Screen center of the viewer object whose label is `text`. */
 async function viewerSpot(page: Page, text: string) {
   return page.evaluate((t) => {
-    type N = { getClientRect: () => { x: number; y: number; width: number; height: number }; findOne: (s: string) => { text: () => string } | undefined };
-    const st = (window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }).Konva.stages[0];
+    type N = {
+      getClientRect: () => { x: number; y: number; width: number; height: number };
+      findOne: (s: string) => { text: () => string } | undefined;
+    };
+    const st = (
+      window as unknown as { Konva: { stages: { find: (s: string) => N[]; container: () => HTMLElement }[] } }
+    ).Konva.stages[0];
     const g = st.find('.obj').find((n) => n.findOne('Text')?.text().replace(/\n/g, '') === t);
     if (!g) return null;
     const r = g.getClientRect();
@@ -28,7 +33,11 @@ async function viewerSpot(page: Page, text: string) {
   }, text);
 }
 
-test('draw a lot from blank, publish it, and use it as an employee on a phone', async ({ page, browser, browserName }) => {
+test('draw a lot from blank, publish it, and use it as an employee on a phone', async ({
+  page,
+  browser,
+  browserName,
+}) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await newMap(page, 'Riverside Lot');
@@ -61,7 +70,11 @@ test('draw a lot from blank, publish it, and use it as an employee on a phone', 
   // The employee's phone: real touch, a phone-sized screen.
   test.skip(browserName !== 'chromium', 'phone part sends touch through Chrome DevTools');
   const state = await page.context().storageState({ indexedDB: true });
-  const phone = await browser.newContext({ ...devices['Pixel 7'], storageState: state, baseURL: test.info().project.use.baseURL });
+  const phone = await browser.newContext({
+    ...devices['Pixel 7'],
+    storageState: state,
+    baseURL: test.info().project.use.baseURL,
+  });
   const p = await phone.newPage();
   await p.goto(`/#/view/${id}`);
   await expect(p.getByTestId('viewer-facility')).toHaveText('Riverside Lot');

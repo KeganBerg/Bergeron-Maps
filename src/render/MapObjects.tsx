@@ -2,19 +2,17 @@ import { Fragment, memo, useMemo } from 'react';
 import type Konva from 'konva';
 import { Group, Image as KImage, Line, Rect, Shape, Text } from 'react-konva';
 import { spaceMarks, spaceOutline, spaceSkew } from '../assets/catalog/spaces';
-import { hedgeClumps, hedgeDetail, type Clump } from '../assets/catalog/outdoor-signs';
 import { ASSET_BY_KEY, isShapeable, mergeKey, isUpsideDown, renderAssetSvg, svgDataUrl } from '../assets/library';
 import { isShaped, localOutline, maxCorner, traceRings, type Ring } from '../model/shape';
-import { STOP_LINE } from '../model/roads';
-import { P, svgDoc, withAlpha } from '../assets/style';
+import { svgDoc, withAlpha } from '../assets/style';
 import type { AssetObject, BackgroundImage, MapObject, SpaceObject, SpaceVariant, TextObject } from '../model/types';
 import { useImage } from './useImage';
 import { fitLabel, LABEL_LINE_HEIGHT } from './fitLabel';
 import { MAP_PALETTE } from '../theme';
 import { SPACE_FILL } from '../model/rows';
 import { labelSpot } from './labelSpot';
-import { MERGE_DECOR, TILE_K, textureTile } from './mergeTextures';
-import { type MergeCluster, type MergedMode, ROAD_EDGE, mergePlan, mergeSourceFor } from './mergePlan';
+import { type MergedMode, mergePlan, mergeSourceFor } from './mergePlan';
+import { MergedShape } from './MergedShape';
 export { mergePlan } from './mergePlan';
 
 export const LABEL_FONT = MAP_PALETTE.font;
@@ -31,8 +29,27 @@ interface ObjProps {
  * `fitW`/`fitH` (the room the object leaves for it) it shrinks or breaks onto
  * two lines so it never spills into neighbouring objects.
  */
-function UprightLabel({ text, x, y, rotation, size, color = MAP_PALETTE.label, maxWidth, fitW, fitH, growDown }: {
-  text: string; x: number; y: number; rotation: number; size: number; color?: string; maxWidth: number; fitW?: number; fitH?: number;
+function UprightLabel({
+  text,
+  x,
+  y,
+  rotation,
+  size,
+  color = MAP_PALETTE.label,
+  maxWidth,
+  fitW,
+  fitH,
+  growDown,
+}: {
+  text: string;
+  x: number;
+  y: number;
+  rotation: number;
+  size: number;
+  color?: string;
+  maxWidth: number;
+  fitW?: number;
+  fitH?: number;
   /** `y` is the middle of the first line and extra lines go below it (a name under a badge). */
   growDown?: boolean;
 }) {
@@ -41,7 +58,9 @@ function UprightLabel({ text, x, y, rotation, size, color = MAP_PALETTE.label, m
   const body = fitted.lines.join('\n');
   const h = fs * LABEL_LINE_HEIGHT * fitted.lines.length;
   if (growDown) y += (h - fs * LABEL_LINE_HEIGHT) / 2;
-  const w = fitW ? Math.max(fitW, ...fitted.lines.map((l) => fs * l.length * 0.7)) : Math.max(maxWidth, fs * text.length * 0.7);
+  const w = fitW
+    ? Math.max(fitW, ...fitted.lines.map((l) => fs * l.length * 0.7))
+    : Math.max(maxWidth, fs * text.length * 0.7);
   return (
     <Text
       text={body}
@@ -71,7 +90,9 @@ export const LABEL_SCALE_MIN = 0.4;
 export const LABEL_SCALE_MAX = 3;
 export const labelScaleOf = (s: Pick<SpaceObject, 'labelScale'>) => {
   const v = s.labelScale;
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.max(LABEL_SCALE_MIN, Math.min(LABEL_SCALE_MAX, v)) : 1;
+  return typeof v === 'number' && Number.isFinite(v) && v > 0
+    ? Math.max(LABEL_SCALE_MIN, Math.min(LABEL_SCALE_MAX, v))
+    : 1;
 };
 
 /** Width of the stall itself: an angled space's box also holds its lean. */
@@ -118,7 +139,8 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
   // A bigger number may spill past the lines; a smaller one just shrinks.
   const grow = Math.max(1, scale);
   const labelRoomW = (stallWidth(obj) - aisle) * grow;
-  const labelRoomH = (obj.labelPlacement === 'center' && (variant === 'standard' || angled) ? obj.height : obj.height * 0.5) * grow;
+  const labelRoomH =
+    (obj.labelPlacement === 'center' && (variant === 'standard' || angled) ? obj.height : obj.height * 0.5) * grow;
   const rot = ((obj.rotation % 180) + 180) % 180;
   const sideways = rot > 45 && rot < 135;
   // An angled stall's middle shifts sideways with the height of the number.
@@ -136,7 +158,15 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
   };
   const outline = angled ? spaceOutline(variant, obj.width, obj.height, skew) : null;
   return (
-    <Group id={obj.id} name="obj" x={obj.x} y={obj.y} rotation={obj.rotation} offsetX={obj.width / 2} offsetY={obj.height / 2}>
+    <Group
+      id={obj.id}
+      name="obj"
+      x={obj.x}
+      y={obj.y}
+      rotation={obj.rotation}
+      offsetX={obj.width / 2}
+      offsetY={obj.height / 2}
+    >
       {outline ? (
         <>
           {/* Invisible copy keeps the whole stall clickable (even with a clear fill), and
@@ -150,18 +180,37 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
           <Line points={localOutline(obj)[0] ?? []} closed {...bodyProps} />
         </>
       ) : (
-        <Rect width={obj.width} height={obj.height} cornerRadius={Math.min(obj.corner ?? 0, maxCorner(obj))} {...bodyProps} />
+        <Rect
+          width={obj.width}
+          height={obj.height}
+          cornerRadius={Math.min(obj.corner ?? 0, maxCorner(obj))}
+          {...bodyProps}
+        />
       )}
-      {marksImg && <KImage image={marksImg} width={obj.width} height={obj.height} listening={false} perfectDrawEnabled={false} />}
-      <UprightLabel text={obj.label} x={lx} y={ly} rotation={obj.rotation} size={size} maxWidth={stallWidth(obj)}
-        fitW={sideways ? labelRoomH : labelRoomW} fitH={sideways ? labelRoomW : labelRoomH}
-        color={highlighted ? MAP_PALETTE.highlightLabel : MAP_PALETTE.label} />
+      {marksImg && (
+        <KImage image={marksImg} width={obj.width} height={obj.height} listening={false} perfectDrawEnabled={false} />
+      )}
+      <UprightLabel
+        text={obj.label}
+        x={lx}
+        y={ly}
+        rotation={obj.rotation}
+        size={size}
+        maxWidth={stallWidth(obj)}
+        fitW={sideways ? labelRoomH : labelRoomW}
+        fitH={sideways ? labelRoomW : labelRoomH}
+        color={highlighted ? MAP_PALETTE.highlightLabel : MAP_PALETTE.label}
+      />
     </Group>
   );
 });
 
 /** The room an inside label has, as seen upright on screen (a turned room swaps width and height). */
-function insideRoom(obj: AssetObject, y: number, underBadge: boolean): { fitW: number; fitH: number; growDown: boolean } {
+function insideRoom(
+  obj: AssetObject,
+  y: number,
+  underBadge: boolean,
+): { fitW: number; fitH: number; growDown: boolean } {
   const rot = ((obj.rotation % 180) + 180) % 180;
   const sideways = rot > 45 && rot < 135;
   const across = (sideways ? obj.height : obj.width) * 0.92;
@@ -184,8 +233,13 @@ function movedRoom(obj: AssetObject): { fitW: number; fitH: number } {
  * paint marks, clipped to `markClip` (merged roads: the shared surface and
  * edge lines are painted once by the merged shape).
  */
-export 
-const AssetShape = memo(function AssetShape({ obj, merged: mode, markClip, markShift, highlighted }: ObjProps & { obj: AssetObject; merged?: MergedMode; markClip?: Ring[]; markShift?: number }) {
+export const AssetShape = memo(function AssetShape({
+  obj,
+  merged: mode,
+  markClip,
+  markShift,
+  highlighted,
+}: ObjProps & { obj: AssetObject; merged?: MergedMode; markClip?: Ring[]; markShift?: number }) {
   const def = ASSET_BY_KEY[obj.assetKey];
   const src = mergeSourceFor(def, obj);
   const merged = mode === 'ghost';
@@ -198,9 +252,32 @@ const AssetShape = memo(function AssetShape({ obj, merged: mode, markClip, markS
   const upsideDown = isUpsideDown(obj.rotation);
   const markup = useMemo(
     // Shaped pieces draw their own border along the outline, so the box border is left off.
-    () => (def && !obj.imageSrc && !merged ? renderAssetSvg(def, shaped || mode ? { ...obj, strokeWidth: 0, marksOnly: mode === 'marks' } : obj) : null),
+    () =>
+      def && !obj.imageSrc && !merged
+        ? renderAssetSvg(def, shaped || mode ? { ...obj, strokeWidth: 0, marksOnly: mode === 'marks' } : obj)
+        : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [def, merged, shaped, mode, obj.band, obj.curve, obj.imageSrc, obj.width, obj.height, obj.fill, obj.fillOpacity, obj.stroke, obj.strokeWidth, obj.label, obj.symbol, obj.symbolHidden, obj.labelHidden, obj.labelLayout, upsideDown],
+    [
+      def,
+      merged,
+      shaped,
+      mode,
+      obj.band,
+      obj.curve,
+      obj.imageSrc,
+      obj.width,
+      obj.height,
+      obj.fill,
+      obj.fillOpacity,
+      obj.stroke,
+      obj.strokeWidth,
+      obj.label,
+      obj.symbol,
+      obj.symbolHidden,
+      obj.labelHidden,
+      obj.labelLayout,
+      upsideDown,
+    ],
   );
   const drawn = useSvgImage(markup);
   const photo = useImage(obj.imageSrc);
@@ -210,18 +287,46 @@ const AssetShape = memo(function AssetShape({ obj, merged: mode, markClip, markS
   const clip = clipRings ? (ctx: Konva.Context) => traceRings(ctx, clipRings) : undefined;
   const sw = obj.strokeWidth ?? def?.strokeWidth ?? 0;
   return (
-    <Group id={obj.id} name="obj" x={obj.x} y={obj.y} rotation={obj.rotation} offsetX={obj.width / 2} offsetY={obj.height / 2}>
+    <Group
+      id={obj.id}
+      name="obj"
+      x={obj.x}
+      y={obj.y}
+      rotation={obj.rotation}
+      offsetX={obj.width / 2}
+      offsetY={obj.height / 2}
+    >
       <Group clipFunc={clip}>
         <Rect width={obj.width} height={obj.height} fill="rgba(0,0,0,0.001)" />
         {merged ? null : obj.imageSrc ? (
           <>
-            {photo && <KImage image={photo} width={obj.width} height={obj.height} opacity={obj.fillOpacity ?? 1} perfectDrawEnabled={false} />}
+            {photo && (
+              <KImage
+                image={photo}
+                width={obj.width}
+                height={obj.height}
+                opacity={obj.fillOpacity ?? 1}
+                perfectDrawEnabled={false}
+              />
+            )}
             {(obj.strokeWidth ?? 0) > 0 && (
-              <Rect width={obj.width} height={obj.height} stroke={obj.stroke ?? '#27313d'} strokeWidth={obj.strokeWidth} listening={false} />
+              <Rect
+                width={obj.width}
+                height={obj.height}
+                stroke={obj.stroke ?? '#27313d'}
+                strokeWidth={obj.strokeWidth}
+                listening={false}
+              />
             )}
           </>
         ) : drawn ? (
-          <KImage image={drawn} y={mode === 'marks' ? markShift ?? 0 : 0} width={obj.width} height={obj.height} perfectDrawEnabled={false} />
+          <KImage
+            image={drawn}
+            y={mode === 'marks' ? (markShift ?? 0) : 0}
+            width={obj.width}
+            height={obj.height}
+            perfectDrawEnabled={false}
+          />
         ) : !def ? (
           <Rect width={obj.width} height={obj.height} fill="#f3f4f6" stroke="#9ca3af" dash={[4, 3]} />
         ) : null}
@@ -241,7 +346,15 @@ const AssetShape = memo(function AssetShape({ obj, merged: mode, markClip, markS
         />
       )}
       {rings && highlighted && (
-        <Shape sceneFunc={(ctx, shape) => { traceRings(ctx, rings); ctx.strokeShape(shape); }} stroke={MAP_PALETTE.ring} strokeWidth={4} listening={false} />
+        <Shape
+          sceneFunc={(ctx, shape) => {
+            traceRings(ctx, rings);
+            ctx.strokeShape(shape);
+          }}
+          stroke={MAP_PALETTE.ring}
+          strokeWidth={4}
+          listening={false}
+        />
       )}
       {label && spot && (
         <UprightLabel
@@ -261,148 +374,17 @@ const AssetShape = memo(function AssetShape({ obj, merged: mode, markClip, markS
   );
 });
 
-const MergedShape = function MergedShape({ cluster }: { cluster: MergeCluster }) {
-  const { key, rings } = cluster;
-  const lead = cluster.members[0];
-  const def = ASSET_BY_KEY[lead.assetKey];
-  const fill = withAlpha(lead.fill ?? def?.fill ?? P.grass, lead.fillOpacity ?? def?.fillOpacity ?? 1);
-  const edge = lead.strokeWidth ?? def?.strokeWidth ?? 0;
-  const edgeColor = lead.stroke ?? def?.stroke ?? P.concreteEdge;
-  return (
-    <Shape
-      listening={false}
-      perfectDrawEnabled={false}
-      sceneFunc={(kctx) => {
-        const ctx = kctx._context;
-        traceRings(ctx, rings);
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        if (cluster.lines) {
-          // A road: one surface, then one pair of edge lines that turn every corner.
-          ctx.fillStyle = fill;
-          ctx.fill();
-          ctx.beginPath();
-          for (const l of cluster.lines) {
-            ctx.moveTo(l[0], l[1]);
-            for (let i = 2; i < l.length; i += 2) ctx.lineTo(l[i], l[i + 1]);
-          }
-          ctx.lineCap = 'butt';
-          ctx.lineJoin = 'round';
-          ctx.lineWidth = ROAD_EDGE.width;
-          ctx.strokeStyle = P.paint;
-          ctx.stroke();
-          if (cluster.stops?.length) {
-            ctx.beginPath();
-            for (const l of cluster.stops) {
-              ctx.moveTo(l[0], l[1]);
-              ctx.lineTo(l[2], l[3]);
-            }
-            ctx.lineWidth = STOP_LINE.width;
-            ctx.stroke();
-          }
-          if (cluster.centers?.length) {
-            ctx.beginPath();
-            for (const l of cluster.centers) {
-              ctx.moveTo(l[0], l[1]);
-              for (let i = 2; i < l.length; i += 2) ctx.lineTo(l[i], l[i + 1]);
-            }
-            ctx.lineWidth = 1.6;
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = P.paintYellow;
-            ctx.stroke();
-          }
-          return;
-        }
-        if (key === 'hedge') {
-          // The same shrub clumps as a single hedge, for every piece: shadows, then
-          // one outline around all of them (stroked at double width, its inner half
-          // covered by the fill), then the leaf shading, so a merged hedge still reads
-          // as a row of bushes instead of a flat strip.
-          const each = (paint: (m: AssetObject, k: Clump) => void) => {
-            for (const m of cluster.members) {
-              ctx.save();
-              ctx.translate(m.x, m.y);
-              ctx.rotate((m.rotation * Math.PI) / 180);
-              ctx.translate(-m.width / 2, -m.height / 2);
-              for (const k of hedgeClumps(m.width, m.height)) paint(m, k);
-              ctx.restore();
-            }
-          };
-          const blob = (dx: number, dy: number) => (_: AssetObject, k: Clump) => ctx.ellipse(k.cx + dx, k.cy + dy, k.rx, k.ry, 0, 0, Math.PI * 2);
-          const pass = (dx: number, dy: number) => {
-            ctx.beginPath();
-            each((m, k) => {
-              ctx.moveTo(k.cx + dx + k.rx, k.cy + dy);
-              blob(dx, dy)(m, k);
-            });
-          };
-          ctx.setLineDash([]);
-          pass(1.5, 2);
-          ctx.fillStyle = P.shadow;
-          ctx.fill();
-          pass(0, 0);
-          if (edge > 0) {
-            ctx.lineWidth = edge * 2;
-            ctx.strokeStyle = edgeColor;
-            ctx.stroke();
-          }
-          ctx.fillStyle = fill;
-          ctx.fill();
-          each((_, k) => {
-            for (const e of hedgeDetail(k)) {
-              ctx.beginPath();
-              ctx.ellipse(e.cx, e.cy, e.rx, e.ry, 0, 0, Math.PI * 2);
-              ctx.globalAlpha = e.alpha;
-              ctx.fillStyle = e.color;
-              ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-          });
-          return;
-        }
-        // The border is stroked first at double width and the fill then covers its
-        // inner half, so the one border runs only around the outside of the merged shape.
-        if (edge > 0) {
-          ctx.lineWidth = edge * 2;
-          ctx.strokeStyle = edgeColor;
-          if (def?.dashed) ctx.setLineDash([edge * 4, edge * 2.5]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        ctx.fillStyle = fill;
-        ctx.fill();
-        const tile = textureTile(key);
-        const pattern = tile && ctx.createPattern(tile, 'repeat');
-        if (pattern) {
-          pattern.setTransform?.(new DOMMatrix().scale(1 / TILE_K));
-          ctx.fillStyle = pattern;
-          ctx.fill();
-        }
-        const decor = MERGE_DECOR[key];
-        if (decor) {
-          ctx.save();
-          ctx.clip();
-          for (const m of cluster.members) {
-            ctx.save();
-            ctx.translate(m.x, m.y);
-            ctx.rotate((m.rotation * Math.PI) / 180);
-            ctx.translate(-m.width / 2, -m.height / 2);
-            decor(ctx, m.width, m.height);
-            ctx.restore();
-          }
-          ctx.restore();
-        }
-      }}
-    />
-  );
-};
-
 /**
  * Everything on one layer, in drawing order. Pieces that merge are drawn as
  * one shape where their bottom-most piece sits; each piece still gets its own
  * invisible outline for clicking, selecting and labels.
  */
-export function LayerObjects({ objects: all, curbs, objProps, honorLocks }: {
+export function LayerObjects({
+  objects: all,
+  curbs,
+  objProps,
+  honorLocks,
+}: {
   objects: MapObject[];
   /** The floor's parking spaces (on any layer): road paint gives way to rows beside it. */
   curbs?: MapObject[];
@@ -414,10 +396,34 @@ export function LayerObjects({ objects: all, curbs, objProps, honorLocks }: {
   const objects = useMemo(() => (all.some((o) => o.hidden) ? all.filter((o) => !o.hidden) : all), [all]);
   // Re-merge only when a mergeable piece changes, not on every pan, zoom or unrelated edit.
   const signature = JSON.stringify(
-    objects.map((o) => (o.kind === 'asset' && ASSET_BY_KEY[o.assetKey] && mergeKey(ASSET_BY_KEY[o.assetKey]!) ? [o.id, o.x, o.y, o.width, o.height, o.rotation, o.corner, o.bevel, o.band, o.cuts, o.blend, o.merge, o.fill, o.fillOpacity, o.stroke, o.strokeWidth] : 0)),
+    objects.map((o) =>
+      o.kind === 'asset' && ASSET_BY_KEY[o.assetKey] && mergeKey(ASSET_BY_KEY[o.assetKey]!)
+        ? [
+            o.id,
+            o.x,
+            o.y,
+            o.width,
+            o.height,
+            o.rotation,
+            o.corner,
+            o.bevel,
+            o.band,
+            o.cuts,
+            o.blend,
+            o.merge,
+            o.fill,
+            o.fillOpacity,
+            o.stroke,
+            o.strokeWidth,
+          ]
+        : 0,
+    ),
   );
   const merging = signature.includes('"');
-  const curbSig = merging && curbs ? JSON.stringify(curbs.map((o) => (o.kind === 'space' ? [o.x, o.y, o.width, o.height, o.rotation] : 0))) : '';
+  const curbSig =
+    merging && curbs
+      ? JSON.stringify(curbs.map((o) => (o.kind === 'space' ? [o.x, o.y, o.width, o.height, o.rotation] : 0)))
+      : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const { leads, modes, clips, shifts } = useMemo(() => mergePlan(objects, curbs), [signature, curbSig]);
   return (
@@ -425,7 +431,18 @@ export function LayerObjects({ objects: all, curbs, objProps, honorLocks }: {
       {objects.map((o) => {
         const lead = leads.get(o.id);
         const props = objProps?.(o) ?? {};
-        const shape = o.kind === 'asset' ? <AssetShape obj={o} {...props} merged={modes.get(o.id)} markClip={clips.get(o.id)} markShift={shifts.get(o.id)} /> : <MapObjectShape obj={o} {...props} />;
+        const shape =
+          o.kind === 'asset' ? (
+            <AssetShape
+              obj={o}
+              {...props}
+              merged={modes.get(o.id)}
+              markClip={clips.get(o.id)}
+              markShift={shifts.get(o.id)}
+            />
+          ) : (
+            <MapObjectShape obj={o} {...props} />
+          );
         return (
           <Fragment key={o.id}>
             {lead && <MergedShape cluster={lead} />}
@@ -441,13 +458,21 @@ const TextShape = memo(function TextShape({ obj }: ObjProps & { obj: TextObject 
   const sw = obj.strokeWidth ?? 0;
   const hasBox = !!obj.fill || sw > 0;
   return (
-    <Group id={obj.id} name="obj" x={obj.x} y={obj.y} rotation={obj.rotation} offsetX={obj.width / 2} offsetY={obj.height / 2}>
+    <Group
+      id={obj.id}
+      name="obj"
+      x={obj.x}
+      y={obj.y}
+      rotation={obj.rotation}
+      offsetX={obj.width / 2}
+      offsetY={obj.height / 2}
+    >
       <Rect
         width={obj.width}
         height={obj.height}
         cornerRadius={hasBox ? 3 : 0}
         fill={obj.fill ? withAlpha(obj.fill, obj.fillOpacity ?? 1) : 'rgba(0,0,0,0.001)'}
-        stroke={sw > 0 ? obj.stroke ?? '#27313d' : undefined}
+        stroke={sw > 0 ? (obj.stroke ?? '#27313d') : undefined}
         strokeWidth={sw}
         strokeEnabled={sw > 0}
       />
@@ -476,7 +501,12 @@ export function MapObjectShape(props: ObjProps) {
   return <TextShape {...props} obj={obj} />;
 }
 
-export function BackgroundShape({ bg, listening, draggable, onMoved }: {
+export function BackgroundShape({
+  bg,
+  listening,
+  draggable,
+  onMoved,
+}: {
   bg: BackgroundImage;
   listening: boolean;
   draggable?: boolean;

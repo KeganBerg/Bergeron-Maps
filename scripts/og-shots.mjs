@@ -9,13 +9,26 @@ import { chromium } from 'playwright';
 import { INDUSTRIES } from './site-pages.mjs';
 
 const ROOT = 'site';
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+const TYPES = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+};
 
 const server = createServer((req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   let file = join(ROOT, path);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  if (!existsSync(file)) { res.writeHead(404); res.end(); return; }
+  if (!existsSync(file)) {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
   res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
   res.end(readFileSync(file));
 });
@@ -23,10 +36,17 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const page = await browser.newPage({
+  viewport: { width: 1200, height: 630 },
+  deviceScaleFactor: 1,
+  reducedMotion: 'reduce',
+});
 mkdirSync(join(ROOT, 'img/og'), { recursive: true });
 
-const shots = [{ path: '', out: 'img/og.png' }, ...INDUSTRIES.map((i) => ({ path: `industries/${i.slug}/`, out: `img/og/${i.slug}.png` }))];
+const shots = [
+  { path: '', out: 'img/og.png' },
+  ...INDUSTRIES.map((i) => ({ path: `industries/${i.slug}/`, out: `img/og/${i.slug}.png` })),
+];
 for (const s of shots) {
   await page.goto(base + s.path, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);

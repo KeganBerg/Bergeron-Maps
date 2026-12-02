@@ -4,7 +4,23 @@
  * from shape.ts.
  */
 import ClipperLib from 'clipper-lib';
-import { ALIGN_TOLERANCE, DEFAULT_BLEND, FILL_SLIVERS, type IntPath, type Placed, type Ring, SCALE, type ShapeSource, boolean, cutRings, fromInt, localOutline, offset, toInt, toWorld } from './shape';
+import {
+  ALIGN_TOLERANCE,
+  DEFAULT_BLEND,
+  FILL_SLIVERS,
+  type IntPath,
+  type Placed,
+  type Ring,
+  SCALE,
+  type ShapeSource,
+  boolean,
+  cutRings,
+  fromInt,
+  localOutline,
+  offset,
+  toInt,
+  toWorld,
+} from './shape';
 
 const ringToWorld = (o: Placed, r: Ring): Ring => {
   const out: Ring = [];
@@ -19,26 +35,35 @@ export interface MergeMember extends Placed, ShapeSource {
 }
 
 const areaOf = (paths: IntPath[]) => paths.reduce((s, p) => s + ClipperLib.Clipper.Area(p), 0) / (SCALE * SCALE);
-const overlaps = (a: IntPath[], b: IntPath[]) => Math.abs(areaOf(boolean(a, b, ClipperLib.ClipType.ctIntersection))) > 0.01;
+const overlaps = (a: IntPath[], b: IntPath[]) =>
+  Math.abs(areaOf(boolean(a, b, ClipperLib.ClipType.ctIntersection))) > 0.01;
 
-interface IntBox { x1: number; y1: number; x2: number; y2: number }
+interface IntBox {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 function boundsOf(paths: IntPath[]): IntBox {
   const b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
-  for (const p of paths) for (const pt of p) {
-    if (pt.X < b.x1) b.x1 = pt.X;
-    if (pt.Y < b.y1) b.y1 = pt.Y;
-    if (pt.X > b.x2) b.x2 = pt.X;
-    if (pt.Y > b.y2) b.y2 = pt.Y;
-  }
+  for (const p of paths)
+    for (const pt of p) {
+      if (pt.X < b.x1) b.x1 = pt.X;
+      if (pt.Y < b.y1) b.y1 = pt.Y;
+      if (pt.X > b.x2) b.x2 = pt.X;
+      if (pt.Y > b.y2) b.y2 = pt.Y;
+    }
   return b;
 }
-const boxesNear = (a: IntBox, b: IntBox, d: number) => a.x1 - d <= b.x2 && b.x1 - d <= a.x2 && a.y1 - d <= b.y2 && b.y1 - d <= a.y2;
+const boxesNear = (a: IntBox, b: IntBox, d: number) =>
+  a.x1 - d <= b.x2 && b.x1 - d <= a.x2 && a.y1 - d <= b.y2 && b.y1 - d <= a.y2;
 
 /** Groups indices into connected sets, where `linked(i, j)` says two items join. */
 function components(n: number, linked: (i: number, j: number) => boolean): number[][] {
   const parent = [...Array(n).keys()];
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (find(i) !== find(j) && linked(i, j)) parent[find(i)] = find(j);
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) if (find(i) !== find(j) && linked(i, j)) parent[find(i)] = find(j);
   const out = new Map<number, number[]>();
   for (let i = 0; i < n; i++) out.set(find(i), [...(out.get(find(i)) ?? []), i]);
   return [...out.values()];
@@ -62,14 +87,19 @@ export interface MergedCluster {
 export function mergeClusters(members: MergeMember[]): MergedCluster[] {
   if (!members.length) return [];
   const shapes = members.map((m) =>
-    boolean([...localOutline(m, false).map((r) => toInt(ringToWorld(m, r))), ...(m.extra ?? []).map(toInt)], [], ClipperLib.ClipType.ctUnion),
+    boolean(
+      [...localOutline(m, false).map((r) => toInt(ringToWorld(m, r))), ...(m.extra ?? []).map(toInt)],
+      [],
+      ClipperLib.ClipType.ctUnion,
+    ),
   );
   const blendOf = (m: MergeMember) => Math.max(0, m.blend ?? DEFAULT_BLEND);
   const boxes = shapes.map(boundsOf);
   // Grown a hair so pieces that share an edge exactly count as touching.
   const touch = shapes.map((p) => offset(p, 0.5, ClipperLib.JoinType.jtMiter));
   const grown = shapes.map((p, i) => offset(p, blendOf(members[i]) / 2 + 0.5, ClipperLib.JoinType.jtRound));
-  const near = (i: number, j: number) => boxesNear(boxes[i], boxes[j], (Math.max(blendOf(members[i]), blendOf(members[j])) + 2) * SCALE);
+  const near = (i: number, j: number) =>
+    boxesNear(boxes[i], boxes[j], (Math.max(blendOf(members[i]), blendOf(members[j])) + 2) * SCALE);
   const clusters = components(members.length, (i, j) => near(i, j) && overlaps(grown[i], grown[j]));
 
   return clusters.map((idx) => {
@@ -85,8 +115,15 @@ export function mergeClusters(members: MergeMember[]): MergedCluster[] {
     const blend = Math.max(...idx.map((i) => blendOf(members[i])));
     if (idx.length > 1 && blend > 0) {
       // Solid parts: pieces that actually overlap or touch.
-      const solid = components(idx.length, (a, b) => near(idx[a], idx[b]) && overlaps(touch[idx[a]], touch[idx[b]])).map((c) =>
-        boolean(c.flatMap((k) => shapes[idx[k]]), [], ClipperLib.ClipType.ctUnion),
+      const solid = components(
+        idx.length,
+        (a, b) => near(idx[a], idx[b]) && overlaps(touch[idx[a]], touch[idx[b]]),
+      ).map((c) =>
+        boolean(
+          c.flatMap((k) => shapes[idx[k]]),
+          [],
+          ClipperLib.ClipType.ctUnion,
+        ),
       );
       if (solid.length > 1) {
         const j = ClipperLib.JoinType.jtRound;
@@ -109,7 +146,6 @@ export function mergeClusters(members: MergeMember[]): MergedCluster[] {
 export function mergeOutlines(members: MergeMember[]): Ring[] {
   return mergeClusters(members).flatMap((c) => c.rings);
 }
-
 
 /**
  * Pieces placed by hand rarely line up to the pixel, and a 1-2 px offset
