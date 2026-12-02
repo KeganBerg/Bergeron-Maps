@@ -1,9 +1,34 @@
 import { useState } from 'react';
-import { byName } from '../model/adminAccounts';
+import {
+  countUse,
+  quickCompanies,
+  searchCompanies,
+  SWITCH_LIST_ALL_UP_TO,
+  type CompanyUses,
+} from '../model/companySwitch';
 import { navigate } from '../router';
 import { Icon } from '../ui/icons';
 import { supabase } from './client';
 import type { Membership } from './session';
+
+/** How often this device opened each company, for the switcher's most-used list (model/companySwitch.ts). */
+const USES_KEY = 'bm.company-uses';
+function readUses(): CompanyUses {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(USES_KEY) || '{}');
+    return v && typeof v === 'object' ? (v as CompanyUses) : {};
+  } catch {
+    return {};
+  }
+}
+/** Called whenever someone opens a company (the switcher, or Open maps on All accounts). */
+export function recordCompanyUse(companyId: string) {
+  try {
+    localStorage.setItem(USES_KEY, JSON.stringify(countUse(readUses(), companyId)));
+  } catch {
+    /* no storage: the list just stays A to Z */
+  }
+}
 
 /**
  * Signs out of this device only (supabase-js signs out everywhere by default,
@@ -16,6 +41,7 @@ export async function signOutHere() {
   try {
     localStorage.removeItem('bm.company');
     localStorage.removeItem('bm.returnTo');
+    localStorage.removeItem(USES_KEY);
   } catch {
     /* nothing stored */
   }
@@ -23,9 +49,9 @@ export async function signOutHere() {
 }
 
 /**
- * Signed-in email, company switcher (for people in several companies) and sign out.
- * The button is labeled "Company" so its name isn't mistaken for a site name
- * (people often name both alike, such as "Test Company 1" and "Test Site 1").
+ * The header button (the open company's name) and its menu: the signed-in email, a company
+ * switcher for people in several companies (model/companySwitch.ts), My Locations, Training and
+ * sign out.
  */
 export function AccountMenu({
   email,
@@ -39,6 +65,12 @@ export function AccountMenu({
   onSwitch?: (companyId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [find, setFind] = useState('');
+  const many = memberships.length > SWITCH_LIST_ALL_UP_TO;
+  const shown =
+    many && find.trim()
+      ? searchCompanies(memberships, find)
+      : quickCompanies(memberships, open ? readUses() : {}, current?.companyId);
   return (
     <div className="account">
       <button
@@ -62,27 +94,40 @@ export function AccountMenu({
           </p>
           {memberships.length > 1 && (
             <div className="menu-group" data-testid="menu-companies">
-              <p className="menu-label muted small">Switch company</p>
-              {[...memberships]
-                .sort((a, b) => byName(a.companyName, b.companyName))
-                .map((m) => {
-                  const on = m.companyId === current?.companyId;
-                  return (
-                    <button
-                      key={m.companyId}
-                      role="menuitem"
-                      className="menu-row"
-                      aria-current={on ? 'true' : undefined}
-                      onClick={() => {
-                        onSwitch?.(m.companyId);
-                        setOpen(false);
-                      }}
-                    >
-                      <span className="menu-row-text">{m.companyName}</span>
-                      {on && <Icon name="check" size={16} className="menu-check" />}
-                    </button>
-                  );
-                })}
+              {many && (
+                <input
+                  type="search"
+                  className="menu-search"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                  placeholder={`Search ${memberships.length} companies`}
+                  aria-label="Search companies"
+                  data-testid="menu-company-search"
+                />
+              )}
+              <p className="menu-label muted small">{many && !find.trim() ? 'Most used' : 'Switch company'}</p>
+              {many && find.trim() && shown.length === 0 && (
+                <p className="muted small">No company matches “{find.trim()}”.</p>
+              )}
+              {shown.map((m) => {
+                const on = m.companyId === current?.companyId;
+                return (
+                  <button
+                    key={m.companyId}
+                    role="menuitem"
+                    className="menu-row"
+                    aria-current={on ? 'true' : undefined}
+                    onClick={() => {
+                      onSwitch?.(m.companyId);
+                      setOpen(false);
+                      setFind('');
+                    }}
+                  >
+                    <span className="menu-row-text">{m.companyName}</span>
+                    {on && <Icon name="check" size={16} className="menu-check" />}
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className="menu-group">

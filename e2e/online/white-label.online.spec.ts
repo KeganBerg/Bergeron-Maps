@@ -218,3 +218,31 @@ test('with more than one company, the menu lists them A to Z with a check on the
   await rows.nth(1).click();
   await expect(page.getByTestId('account-menu')).toHaveText(OTHER_COMPANY.name);
 });
+
+test('with many companies, the menu shows the most used three and searches the rest', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const names = ['Airport Garage', 'Beach Deck', 'City Lots', 'Harbor Parking', 'Mall Garage', 'Uptown'];
+  names.forEach((name, i) => {
+    const id = `c0000000-0000-4000-8000-00000000010${i}`;
+    sb.companies.push({ id, name } as typeof COMPANY);
+    sb.members.push({
+      user_id: USERS.owner.id,
+      email: USERS.owner.email,
+      company_id: id,
+      role: 'owner',
+      facility_ids: null,
+    });
+  });
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('account-menu').click();
+  const rows = page.getByTestId('menu-companies').getByRole('menuitem');
+  await expect(rows).toHaveCount(3);
+  await page.getByTestId('menu-company-search').fill('garage');
+  await expect(rows).toHaveText(['Airport Garage', 'Mall Garage']);
+  await rows.nth(1).click();
+  await expect(page.getByTestId('account-menu')).toHaveText('Mall Garage');
+  // Opened once, it now leads the most-used list.
+  await page.getByTestId('account-menu').click();
+  await expect(rows.first()).toHaveText('Mall Garage');
+});

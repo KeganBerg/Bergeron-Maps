@@ -1128,3 +1128,4 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .account-menu .menu-row .menu-check { color: var(--primary); }
 .account-menu .menu-group { padding-top: 6px; border-top: 1px solid var(--border); border-bottom: 0; margin: 0 0 6px; }
 .account-menu .menu-group + button { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; padding-top: 10px; }
+.account-menu .menu-search { margin: 4px 0 2px; width: 100%; box-sizing: border-box; }
