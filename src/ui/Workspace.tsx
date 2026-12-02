@@ -13,10 +13,13 @@ export function WorkspaceNav({
   sections,
   current,
   requests = 0,
+  trainingLeft = 0,
 }: {
   sections: Section[];
   current: SectionKey;
   requests?: number;
+  /** Training videos this person has not finished yet. */
+  trainingLeft?: number;
 }) {
   // Red counts: replies from our team on Help and support; for our team, tickets waiting on Support tickets.
   const { replies, waiting } = useSupportCounts();
@@ -44,6 +47,15 @@ export function WorkspaceNav({
           aria-label={`${waiting} ${waiting === 1 ? 'ticket' : 'tickets'} waiting for a reply`}
         >
           {badgeCount(waiting)}
+        </span>
+      )}
+      {s.key === 'training' && trainingLeft > 0 && (
+        <span
+          className="nav-count"
+          aria-label={`${trainingLeft} training ${trainingLeft === 1 ? 'video' : 'videos'} left to watch`}
+          data-testid="nav-training-left"
+        >
+          {trainingLeft}
         </span>
       )}
     </a>

@@ -50,6 +50,9 @@ export function recordCheck(p: TrainingProgress, slug: string, right: number, da
 
 export const doneCount = (p: TrainingProgress, lessons: Lesson[]) => lessons.filter((l) => p.done[l.slug]).length;
 
+/** Videos not yet finished: the red count on Training in the side bar (ui/Workspace.tsx). */
+export const lessonsLeft = (p: TrainingProgress, lessons: Lesson[]) => lessons.length - doneCount(p, lessons);
+
 /** The video to watch next: the first one in course order not yet finished, or none when all are. */
 export const nextLesson = (p: TrainingProgress, lessons: Lesson[]) => lessons.find((l) => !p.done[l.slug]);
 

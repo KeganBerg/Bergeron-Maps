@@ -18,6 +18,9 @@ import { QuickSwitcher } from './QuickSwitcher';
 import { canEdit, canManageCompany, useSession } from './session';
 import { SignInPage, takeReturnRoute } from './SignInPage';
 import { useHandoffState } from './linkHandoff';
+import { useTrainingProgress } from './trainingStore';
+import { LESSONS } from '../model/lessons';
+import { lessonsLeft } from '../model/trainingProgress';
 import { SupabaseRepository } from './supabaseRepository';
 import { useSiteLink } from './useSiteLink';
 
@@ -96,6 +99,8 @@ export function OnlineApp() {
 
   // Open manager requests, shown on the Sites & people tab for the people who can answer them.
   const [requests, setRequests] = useState(0);
+  // Videos left to watch, shown as a count on Training in the side bar.
+  const training = useTrainingProgress();
   const [requestsTick, setRequestsTick] = useState(0);
   const answersRequests = !!membership && canManageCompany(membership);
   useEffect(() => {
@@ -192,7 +197,12 @@ export function OnlineApp() {
       isAdmin: s.isAdmin,
     });
     const nav = sections.length ? (
-      <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} />
+      <WorkspaceNav
+        sections={sections}
+        current={sectionOf(parts[0])}
+        requests={requests}
+        trainingLeft={lessonsLeft(training, LESSONS)}
+      />
     ) : undefined;
 
     // Every site this person joined, in any company, and the place to join another with a code.
