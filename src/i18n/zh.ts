@@ -151,6 +151,9 @@ export const zh: Messages = {
 
   finishTitle: '完成登录',
   finishText: '在此设备上登录 Bergeron Maps。',
+  signedInTitle: '您已登录',
+  signedInElsewhere: 'Bergeron Maps 已在您请求邮件的标签页中打开。您可以关闭此标签页。',
+  continueHere: '在此标签页继续',
   signingIn: '正在登录…',
   checkEmail: '请查收邮件',
   sentTo: ['我们已将登录链接和验证码发送至 ', '。'],

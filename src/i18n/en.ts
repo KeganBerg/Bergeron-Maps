@@ -125,6 +125,9 @@ export const en = {
   // Sign-in
   finishTitle: 'Finish signing in',
   finishText: 'Sign in to Bergeron Maps on this device.',
+  signedInTitle: 'You’re signed in',
+  signedInElsewhere: 'Bergeron Maps is open in the tab where you asked for the email. You can close this tab.',
+  continueHere: 'Continue in this tab',
   signingIn: 'Signing in…',
   checkEmail: 'Check your email',
   /** Split around the email address, which is shown in bold between the two parts. */

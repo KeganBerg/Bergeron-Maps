@@ -55,19 +55,26 @@ let emailLink = takeEmailLinkFromUrl();
 /** A sign-in link from our email that is waiting for the person to press Finish signing in. */
 export const pendingEmailLink = () => emailLink;
 
+/** The link was handed to another tab (cloud/linkHandoff.ts), which used it. */
+export const forgetEmailLink = () => {
+  emailLink = null;
+};
+
 /** Uses the sign-in link from the email. On success the session appears and the app moves on. */
 export async function finishEmailLink(): Promise<SignInProblem | null> {
-  if (!supabase || !emailLink) return LINK_PROBLEM;
-  const { tokenHash, type } = emailLink;
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-  if (!error) {
-    emailLink = null;
-    return null;
-  }
-  const problem = verifyProblem(error, 'link');
+  if (!emailLink) return LINK_PROBLEM;
+  const problem = await signInWithEmailLink(emailLink);
   // Offline: keep the link so Finish signing in can be pressed again.
-  if (problem.kind !== 'offline') emailLink = null;
+  if (problem?.kind !== 'offline') emailLink = null;
   return problem;
+}
+
+/** Signs in with a link's token, here or for a tab the email opened (cloud/linkHandoff.ts). */
+export async function signInWithEmailLink(link: { tokenHash: string; type: string }): Promise<SignInProblem | null> {
+  if (!supabase) return { kind: 'unavailable' };
+  const type = EMAIL_LINK_TYPES.find((t) => t === link.type) ?? 'email';
+  const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type });
+  return error ? verifyProblem(error, 'link') : null;
 }
 
 /** The code printed in the sign-in email, typed on the “Check your email” screen. */
