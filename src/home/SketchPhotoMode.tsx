@@ -1,0 +1,188 @@
+import { produce } from 'immer';
+import { useMemo, useState } from 'react';
+import { readSketchPhoto } from '../cloud/sketchApi';
+import { createSketchMap, type SketchPage } from '../model/sketchLayout';
+import { SKETCH_LIMITS } from '../model/sketchReading';
+import { Icon } from '../ui/icons';
+import { LotPreview } from './LotPreview';
+
+/** Photos one new map may be read from: a few pages of sketches, not a whole notebook. */
+export const MAX_SKETCH_PHOTOS = 6;
+
+/**
+ * "From a photo of your sketch": the manager picks one photo per page of sketches, the app has
+ * them read (src/cloud/sketchApi.ts), and shows the draft map beside every row it found, so each
+ * count can be checked against the paper before the map is made. Anything the reader could not
+ * read for sure is listed under "Check these".
+ */
+export function SketchPhotoMode({
+  name,
+  pages,
+  onPages,
+  onDrawInstead,
+}: {
+  name: string;
+  pages: SketchPage[];
+  onPages: (pages: SketchPage[]) => void;
+  onDrawInstead: () => void;
+}) {
+  const [reading, setReading] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const draft = useMemo(() => (pages.length ? createSketchMap(name || 'Preview', pages) : null), [name, pages]);
+
+  const pick = async (files: File[]) => {
+    setError('');
+    const room = MAX_SKETCH_PHOTOS - pages.length - reading.length;
+    const chosen = files.slice(0, Math.max(0, room));
+    if (files.length > chosen.length) setError(`Up to ${MAX_SKETCH_PHOTOS} photos for one map.`);
+    setReading((r) => [...r, ...chosen.map((f) => f.name)]);
+    let next = pages;
+    for (const file of chosen) {
+      try {
+        next = [...next, await readSketchPhoto(file)];
+        onPages(next);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'The photo could not be read.');
+      } finally {
+        setReading((r) => r.filter((_, i) => i !== r.indexOf(file.name)));
+      }
+    }
+  };
+  const edit = (recipe: (draft: SketchPage[]) => void) => onPages(produce(pages, recipe));
+
+  return (
+    <div className="sketch-read">
+      <div className="photo-start">
+        <label className={`btn${pages.length ? '' : ' primary'}`}>
+          {pages.length ? 'Add a photo of another page' : 'Choose photos of your sketch'}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+            disabled={reading.length > 0 || pages.length >= MAX_SKETCH_PHOTOS}
+            onChange={(e) => {
+              void pick(Array.from(e.target.files ?? []));
+              e.target.value = '';
+            }}
+            data-testid="sketch-file"
+          />
+        </label>
+        {reading.length > 0 && (
+          <p className="muted" role="status" data-testid="sketch-reading">
+            Reading {reading.length === 1 ? 'your sketch' : `${reading.length} photos`}. This takes about a minute for
+            each photo.
+          </p>
+        )}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
+        {!pages.length && !reading.length && (
+          <ul className="photo-tips muted small">
+            <li>Take each photo from straight above, with the whole page in the picture and good light.</li>
+            <li>One photo for each page. A page may hold more than one floor.</li>
+            <li>
+              Write the number of spaces next to each row, such as &quot;23 spaces&quot;. The map is sized from them.
+            </li>
+            <li>You check every count before the map is made, and can change anything after.</li>
+          </ul>
+        )}
+        <button type="button" className="link small" onClick={onDrawInstead} data-testid="draw-instead">
+          Rather draw over the photo yourself?
+        </button>
+      </div>
+
+      {draft && (
+        <div className="quick-lot">
+          <figure className="quick-preview">
+            <LotPreview doc={draft} />
+            <figcaption>
+              Your photo is under the draft so you can compare. It stays on the map, faded, until you remove it.
+            </figcaption>
+          </figure>
+          <div className="sketch-check" data-testid="sketch-check">
+            {pages.map((page, p) =>
+              page.floors.map((floor, f) => (
+                <section key={`${p}-${f}`} className="sketch-floor">
+                  <label className="stack">
+                    Floor name
+                    <input
+                      value={floor.name}
+                      maxLength={40}
+                      onChange={(e) => edit((d) => void (d[p].floors[f].name = e.target.value))}
+                    />
+                  </label>
+                  <table className="sketch-rows">
+                    <thead>
+                      <tr>
+                        <th>Row</th>
+                        <th>Spaces</th>
+                        <th>
+                          <span className="sr-only">Remove</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {floor.rows.map((row, r) => (
+                        <tr key={r}>
+                          <td>
+                            {row.label}
+                            {!row.countWritten && (
+                              <span className="hint"> (counted from the drawing, please check)</span>
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              max={SKETCH_LIMITS.spacesPerRow}
+                              value={row.count ?? ''}
+                              placeholder="?"
+                              aria-label={`Spaces in ${row.label}`}
+                              onChange={(e) =>
+                                edit((d) => {
+                                  const n = Math.round(Number(e.target.value));
+                                  d[p].floors[f].rows[r].count =
+                                    e.target.value && n > 0 ? Math.min(n, SKETCH_LIMITS.spacesPerRow) : null;
+                                  d[p].floors[f].rows[r].countWritten = true;
+                                })
+                              }
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title="Remove this row"
+                              aria-label={`Remove ${row.label}`}
+                              onClick={() => edit((d) => void d[p].floors[f].rows.splice(r, 1))}
+                            >
+                              <Icon name="close" size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {floor.unsure.length > 0 && (
+                    <div className="sketch-unsure">
+                      <strong>Check these</strong>
+                      <ul>
+                        {floor.unsure.map((u, i) => (
+                          <li key={i}>{u}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              )),
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1146,3 +1146,16 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-actions p { margin: 0; }
 .home-main > p.billing-help { margin-top: 16px; text-align: left; }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
+/* "From a photo of your sketch" in the New map dialog (src/home/SketchPhotoMode.tsx). */
+.sketch-read { display: grid; gap: 14px; }
+.sketch-check { display: grid; gap: 14px; }
+.sketch-floor { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.sketch-floor:last-child { border-bottom: 0; }
+.sketch-rows { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.sketch-rows th { text-align: left; font-weight: var(--fw-semibold); color: var(--muted); padding: 2px 4px; }
+.sketch-rows td { padding: 3px 4px; vertical-align: middle; }
+.sketch-rows td:nth-child(2) { width: 84px; }
+.sketch-rows input { width: 72px; }
+.sketch-rows td:last-child { width: 32px; }
+.sketch-unsure { font-size: var(--fs-sm); background: var(--warning-soft, var(--hover)); border-radius: var(--radius, 6px); padding: 8px 10px; }
+.sketch-unsure ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
