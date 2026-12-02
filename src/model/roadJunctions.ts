@@ -123,7 +123,7 @@ function turned(pts: { nx: number; ny: number }[], i: number): boolean {
  * real street or a parking lot's main drive aisle. Where every arm has one
  * across from it (a crossroads), every arm stops.
  */
-function throughArms(runs: Sample[][], bendOf: (number | null)[] = []): boolean[] {
+function throughArms(runs: Sample[][], ownerOf: (number | null)[] = []): boolean[] {
   const info = runs.map((r) => {
     const a = r[0],
       b = r[r.length - 1];
@@ -144,14 +144,12 @@ function throughArms(runs: Sample[][], bendOf: (number | null)[] = []): boolean[
       return hi - lo > 0.5 * Math.min(p.hi - p.lo, q.hi - q.lo);
     }),
   );
-  // A road ending against the side of a bend: nothing lies straight across,
-  // but the bend itself carries on through the junction (both of its arms
-  // leave it), so the bend is the through road and only the other road stops.
-  if (!through.some(Boolean)) {
-    bendOf.forEach((b, i) => {
-      if (b !== null && bendOf.some((c, j) => j !== i && c === b)) through[i] = true;
-    });
-  }
+  // One piece leaving the junction by two arms carries on through it: a bend a
+  // road ends against, or a slanted road laid across the end of another (its
+  // arms need not lie straight across from each other). Only the others stop.
+  ownerOf.forEach((b, i) => {
+    if (b !== null && ownerOf.some((c, j) => j !== i && c === b)) through[i] = true;
+  });
   // Every arm has one across from it: a crossroads, where every arm stops.
   return through.every(Boolean) ? through.map(() => false) : through;
 }
@@ -261,15 +259,15 @@ export function roadJunctions(pieces: RoadPiece[], road: Ring[], joined: Set<str
   const each: Junctions['each'] = [];
   for (const ring of areas) {
     const runs = armRuns([ring], road, minW * 0.3);
-    // The bend (if any) each arm carries on into.
-    const bendOf = runs.map((run) => {
+    // The one piece (if just one) each arm carries on into.
+    const ownerOf = runs.map((run) => {
       const m = run[Math.floor(run.length / 2)];
       const owners = pieces.flatMap((p, i) =>
         [4, minW * 0.4].some((d) => insideRings(p.body, m.x + m.nx * d, m.y + m.ny * d)) ? [i] : [],
       );
-      return owners.length === 1 && !pieces[owners[0]].axis ? owners[0] : null;
+      return owners.length === 1 ? owners[0] : null;
     });
-    const through = throughArms(runs, bendOf);
+    const through = throughArms(runs, ownerOf);
     const pass = new Set<number>();
     runs.forEach((run, k) => {
       if (!through[k]) return;
