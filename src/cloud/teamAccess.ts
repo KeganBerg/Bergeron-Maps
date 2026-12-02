@@ -57,8 +57,8 @@ export const cleanSlug = (v: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 50);
-/** Link names the app itself uses (…/#/team, …/#/locations), so a site can't have them. Same list as the database. */
-export const RESERVED_SLUGS = new Set(['edit', 'view', 'team', 'site', 'admin', 'login', 'locations']);
+/** Link names the app itself uses (…/#/team, …/#/locations, …/#/billing), so a site can't have them. Same list as the database. */
+export const RESERVED_SLUGS = new Set(['edit', 'view', 'team', 'site', 'admin', 'login', 'locations', 'billing']);
 
 /** Higher means more access: employee, site manager, regional manager or account lead. */
 export const rank = (role: Role, ids: string[] | null) =>

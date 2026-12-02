@@ -300,6 +300,17 @@ describe('site link names and leaving', () => {
     expect((await db.query('select slug from facilities where id = $1', [f])).rows[0].slug).toBe('locations-site');
   });
 
+  it('“billing” is reserved too, because it is the account lead’s Billing page', async () => {
+    await fails(as(w.lead, `update facilities set slug = 'billing' where id = $1`, [w.siteA]), /check constraint/);
+    await as(w.staff, 'select public.set_site_limit($1, null)', [w.company]);
+    const [{ add_contract_site: f }] = await as<{ add_contract_site: string }>(
+      w.staff,
+      `select public.add_contract_site($1, 'Billing', null)`,
+      [w.company],
+    );
+    expect((await db.query('select slug from facilities where id = $1', [f])).rows[0].slug).toBe('billing-site');
+  });
+
   it('leaving a site you aren’t at changes nothing and logs nothing', async () => {
     const before = (await db.query('select count(*)::int n from audit_log')).rows[0].n;
     await as(w.employee, 'select public.leave_site($1)', [w.siteB]);

@@ -1,5 +1,5 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
@@ -7,6 +7,8 @@ import { sectionOf, workspaceSections } from '../model/workspace';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu } from './AccountMenu';
+import { useBilling } from './billing';
+import { BillingPage } from './BillingPage';
 import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
 import { canEdit, canManageCompany, useSession } from './session';
@@ -14,7 +16,7 @@ import { SignInPage, takeReturnRoute } from './SignInPage';
 import { SupabaseRepository } from './supabaseRepository';
 
 const COMPANY_KEY = 'bm.company';
-const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations']);
+const RESERVED = new Set(['edit', 'view', 'team', 'site', 'admin', 'locations', 'billing']);
 const readCompany = () => {
   try {
     return localStorage.getItem(COMPANY_KEY);
@@ -43,6 +45,17 @@ export function OnlineApp() {
     const back = takeReturnRoute();
     if (back && back !== '/') navigate(back);
   }, [!!s.session]);
+
+  // Bergeron Maps admins start on All accounts, their dashboard, not inside one of the companies
+  // they belong to (test purchases make them the account lead of placeholder companies). Only the
+  // first screen after the page opens; a link to somewhere else, or Maps clicked later, still works.
+  const landed = useRef(false);
+  useEffect(() => {
+    if (s.loading || !s.session || landed.current) return;
+    landed.current = true;
+    const hash = window.location.hash.replace(/^#/, '');
+    if (s.isAdmin && (hash === '' || hash === '/')) navigate('/admin');
+  }, [s.loading, !!s.session]);
 
   // Site links: #/harbor-hotel (custom name) or #/site/<id>. Either way the
   // site is looked up through row-level security, so it only resolves for
@@ -107,9 +120,17 @@ export function OnlineApp() {
   }, [answersRequests, membership?.companyId, parts[0], requestsTick]);
 
   // A company opened by an online order starts with a placeholder site: its account lead sets the
-  // company up (names and addresses) before anything else.
+  // company up (names and addresses) before anything else. Bergeron Maps admins never get this
+  // screen, even in a company they lead (a test purchase): they set companies up from All accounts.
   const [setupTick, setSetupTick] = useState(0);
-  const setupDue = useNeedsSetup(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam, setupTick);
+  const setupDue = useNeedsSetup(
+    membership?.companyId ?? null,
+    membership?.role === 'owner' && !siteParam && !s.isAdmin,
+    setupTick,
+  );
+
+  // Billing shows for the account lead of a company opened by an order, once live payments are on.
+  const billing = useBilling(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam);
 
   // Fetch the code for the tabs this person can open while they look at the current one.
   const mayEdit = !!membership && canEdit(membership);
@@ -157,7 +178,12 @@ export function OnlineApp() {
     <AccountMenu email={s.email ?? ''} memberships={s.memberships} current={membership} onSwitch={switchCompany} />
   );
   const editor = !!membership && canEdit(membership);
-  const sections = workspaceSections({ editor, setupDue: !!setupDue, isAdmin: s.isAdmin });
+  const sections = workspaceSections({
+    editor,
+    setupDue: !!setupDue,
+    billing: billing.kind === 'on' || billing.kind === 'failed',
+    isAdmin: s.isAdmin,
+  });
   const nav = sections.length ? (
     <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} />
   ) : undefined;
@@ -193,6 +219,16 @@ export function OnlineApp() {
         account={accountMenu}
         onRequestsChanged={() => setRequestsTick((t) => t + 1)}
         onRenamed={s.refresh}
+      />
+    );
+  if (parts[0] === 'billing' && membership.role === 'owner' && billing.kind !== 'off')
+    return (
+      <BillingPage
+        companyId={membership.companyId}
+        companyName={membership.companyName}
+        state={billing}
+        nav={nav}
+        account={accountMenu}
       />
     );
 
