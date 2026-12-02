@@ -70,13 +70,11 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
             </a>
             <div className="course-next-text">
               <h3 id="course-next-title">{done === 0 ? 'Start the course' : 'Pick up where you left off'}</h3>
-              <p className="course-next-name">
-                <strong>
-                  Video {LESSONS.indexOf(next) + 1}: {next.title}
-                </strong>
-                <span className="muted">{lessonLength(next)}</span>
+              <p className="course-next-title">{next.title}</p>
+              <p className="course-next-meta">
+                Video {LESSONS.indexOf(next) + 1} of {LESSONS.length}, {lessonLength(next)}
               </p>
-              <p className="muted">{next.summary}</p>
+              <p className="course-next-summary">{next.summary}</p>
               <CourseProgress progress={progress} />
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="training-start">
                 <Icon name="play" size={16} />
@@ -101,36 +99,28 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
             const right = progress.checks[l.slug];
             return (
               <li key={l.slug} className={isDone ? 'done' : l === next ? 'next' : undefined}>
+                {/* The path through the course: a number, a check once watched, a ring on the one up next. */}
+                <span className="course-step" aria-hidden="true">
+                  {isDone ? <Icon name="check" size={18} /> : i + 1}
+                </span>
                 <a className="course-row" href={`#${lessonRoute(l)}`} data-testid={`training-${l.slug}`}>
                   <span className="course-thumb">
                     <img src={lessonFiles(l).thumb} alt="" width={960} height={540} loading="lazy" />
                     <span className="course-length">{lessonLength(l)}</span>
                   </span>
                   <span className="course-row-text">
-                    <span className="muted small">Video {i + 1}</span>
+                    <span className="course-row-kind small">
+                      Video {i + 1}
+                      {isDone ? ', watched' : l === next ? ', up next' : ''}
+                    </span>
                     <strong>{l.title}</strong>
                     <span className="muted">{l.summary}</span>
                   </span>
-                  <span className="course-state">
-                    {isDone ? (
-                      <>
-                        <span className="done-mark" role="img" aria-label="Watched">
-                          <Icon name="check" size={16} />
-                        </span>
-                        {right !== undefined && (
-                          <span className="muted small">
-                            {right} of {l.check.length} right
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      l === next && (
-                        <span className="next-mark" role="img" aria-label="Up next">
-                          <Icon name="play" size={14} />
-                        </span>
-                      )
-                    )}
-                  </span>
+                  {right !== undefined && (
+                    <span className="course-score small">
+                      {right} of {l.check.length} right
+                    </span>
+                  )}
                 </a>
               </li>
             );

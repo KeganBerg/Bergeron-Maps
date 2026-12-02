@@ -176,7 +176,7 @@ test('Training plays the videos inside the app, with the common questions and th
   await expect(page).toHaveURL(/#\/training\/build-a-lot-in-four-answers$/);
 
   await page.goto('/#/training');
-  await expect(page.getByTestId('training-next')).toContainText('Video 2: Build a lot in four answers');
+  await expect(page.getByTestId('training-next')).toContainText('Build a lot in four answersVideo 2 of 6');
   await expect(page.getByTestId('training-sign-in-and-find-your-site')).toContainText('2 of 3 right');
 });
 

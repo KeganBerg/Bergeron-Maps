@@ -1134,18 +1134,27 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .training h3 { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-tight); }
 .training h4 { margin: 0 0 8px; font-size: var(--fs-base); }
 
-/* Where to pick up: the next video's picture beside what it teaches and the progress so far. */
-.course-next, .course-finished { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 20px; margin-bottom: 36px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12); }
-.course-next-picture { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: #000; }
-.course-next-picture img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.course-next-picture:hover img { transform: scale(1.02); }
-.play-badge { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.5); }
-.play-badge svg { margin-left: 3px; }
-.course-next-text { display: grid; gap: 10px; justify-items: start; }
-.course-next-text p { margin: 0; max-width: 46ch; }
-.course-next-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--fs-lg); line-height: var(--lh-tight); }
-.course-next-name .muted { font-size: var(--fs-base); }
-.course-next-text .btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
+/* Where to pick up: a band in the brand colour, the next video's frame beside it, and one clear button.
+   It is the one loud thing on the page, so the course below can stay quiet. */
+.course-next, .course-finished { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: center; padding: 32px; margin-bottom: 40px; background: var(--primary); color: var(--on-primary); border-radius: calc(var(--radius) + 4px); overflow: hidden; box-shadow: 0 18px 40px -24px rgba(11, 37, 69, 0.55); }
+.course-next-text, .course-finished-text { position: relative; display: grid; gap: 10px; justify-items: start; }
+.course-next-text h3, .course-finished-text h3 { font-size: var(--fs-lg); font-weight: var(--fw-semibold); opacity: 0.8; }
+.course-next-text p, .course-finished-text p { margin: 0; max-width: 44ch; }
+.course-next-title { font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); }
+.course-next-meta { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.course-next-summary, .course-finished-text p.lead { font-size: var(--fs-lg); opacity: 0.92; }
+.training .course-next .btn.primary, .training .course-finished .btn.primary { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 18px; background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); font-weight: var(--fw-semibold); }
+.training .course-next .btn.primary:hover, .training .course-finished .btn.primary:hover { background: color-mix(in srgb, var(--on-primary) 88%, var(--primary)); }
+.course-next-picture { position: relative; order: 1; display: block; border-radius: calc(var(--radius) + 2px); overflow: hidden; background: #000; box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.6); outline: 1px solid rgba(255, 255, 255, 0.18); }
+.course-next-picture img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.course-next-picture:hover img { transform: scale(1.03); }
+.play-badge { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: var(--on-primary); color: var(--primary); box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.course-next-picture:hover .play-badge { transform: scale(1.06); }
+.play-badge svg { margin-left: 4px; }
+.course-next .course-progress-bar span, .course-finished .course-progress-bar span { background: color-mix(in srgb, var(--on-primary) 22%, transparent); }
+.course-next .course-progress-bar span.on, .course-finished .course-progress-bar span.on { background: var(--on-primary); }
+.course-next .course-progress .muted, .course-finished .course-progress .muted { color: inherit; opacity: 0.8; }
+.course-next .course-progress, .course-finished .course-progress { margin-top: 6px; }
 
 /* Progress: one segment per video, so "3 of 6" reads as places in the course, not a percentage. */
 .course-progress { display: grid; gap: 6px; width: 100%; max-width: 360px; }
@@ -1154,28 +1163,34 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .course-progress-bar span { height: 6px; border-radius: 3px; background: var(--border); transition: background-color 0.3s ease; }
 .course-progress-bar span.on { background: var(--ok); }
 
-/* The course: one row per video, its picture, what it teaches, and a check once it is watched. */
-.course { margin-bottom: 36px; }
-.course-head { display: grid; gap: 6px; margin-bottom: 14px; }
+/* The course: a path of six videos. A line joins the steps; each step shows its number, a check once
+   watched, or a ring on the one up next. */
+.course { margin-bottom: 40px; }
+.course-head { display: grid; gap: 6px; margin-bottom: 18px; }
 .course-head p { margin: 0; max-width: 70ch; }
-.course-list { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.course-list li + li { border-top: 1px solid var(--border); }
-.course-row { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 18px 14px 14px; color: var(--text); text-decoration: none; }
-.course-row:hover { background: var(--hover-2); }
-.course-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.course-thumb { position: relative; display: block; border-radius: 6px; overflow: hidden; background: #000; }
+.course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.course-list li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; align-items: center; }
+.course-list li:not(:last-child)::before { content: ''; position: absolute; left: 19px; top: 50%; height: calc(100% + 10px); width: 2px; background: var(--border-strong); }
+.course-list li.done:not(:last-child)::before { background: var(--ok); }
+.course-step { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--panel); border: 2px solid var(--border-strong); color: var(--muted); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.course-list li.done .course-step { background: var(--ok); border-color: var(--ok); color: #fff; }
+.course-list li.next .course-step { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.course-row { display: grid; grid-template-columns: 184px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 12px 20px 12px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px); color: var(--text); text-decoration: none; transition: border-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.course-row:hover { border-color: var(--border-strong); box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.35); transform: translateY(-1px); }
+.course-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.course-list li.next .course-row { border-color: var(--primary); box-shadow: 0 10px 24px -16px rgba(11, 37, 69, 0.45); }
+.course-thumb { position: relative; display: block; border-radius: 4px; overflow: hidden; background: #000; }
 .course-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.course-list li.done .course-thumb img { opacity: 0.72; }
-.course-length { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: var(--fs-xs); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.course-length { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 3px; background: rgba(11, 18, 32, 0.8); color: #fff; font-size: var(--fs-xs); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .course-row-text { display: grid; gap: 3px; min-width: 0; }
+.course-row-kind { color: var(--muted); }
+.course-list li.done .course-row-kind { color: var(--ok); font-weight: var(--fw-semibold); }
+.course-list li.next .course-row-kind { color: var(--primary); font-weight: var(--fw-semibold); }
 .course-row-text strong { font-size: var(--fs-lg); line-height: var(--lh-tight); }
-.course-state { display: grid; justify-items: center; gap: 4px; min-width: 72px; text-align: center; }
-.done-mark, .next-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
-.done-mark { background: var(--ok); color: #fff; }
+.course-score { padding: 3px 8px; border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--panel)); color: var(--ok); font-weight: var(--fw-semibold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.done-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ok); color: #fff; }
 .done-mark.big { width: 44px; height: 44px; }
-.next-mark { border: 2px solid var(--primary); color: var(--primary); }
-.next-mark svg { margin-left: 2px; }
-.course-list li.next .course-row-text strong { color: var(--primary); }
+.course-finished .done-mark.big { background: var(--on-primary); color: var(--primary); }
 
 .training-questions { margin-bottom: 32px; }
 .training-questions h3 { margin-bottom: 4px; }
@@ -1245,11 +1260,9 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .step-title { min-width: 0; line-height: var(--lh-tight); }
 
 /* Finished: the certificate, with the name to print on it. Printing shows only the certificate. */
-.course-finished-text { display: grid; gap: 10px; justify-items: start; }
-.course-finished-text p { margin: 0; max-width: 46ch; }
 .certificate-name { display: grid; gap: 4px; width: 100%; max-width: 360px; font-weight: var(--fw-semibold); }
-.certificate-name input { font: inherit; font-weight: var(--fw-regular); }
-.certificate { padding: 10px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 4px; color: #0f172a; }
+.certificate-name input { font: inherit; font-weight: var(--fw-regular); color: var(--text); background: #fff; border-color: transparent; }
+.certificate { position: relative; order: 1; padding: 10px; background: #fff; border-radius: 4px; color: #0f172a; box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.6); }
 .certificate-inner { display: grid; justify-items: center; gap: 10px; padding: 28px 24px; text-align: center; background: #fff; border: 2px solid #0f172a; border-radius: 2px; }
 .certificate-inner p { margin: 0; }
 .certificate-kind { font-size: var(--fs-base); color: #475569; }
@@ -1264,16 +1277,20 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 }
 
 @media (max-width: 900px) {
-  .course-next, .course-finished { grid-template-columns: 1fr; gap: 18px; padding: 16px; }
+  .course-next, .course-finished { grid-template-columns: 1fr; gap: 20px; padding: 20px; }
+  .course-next-picture, .course-finished .certificate { order: 0; }
   .lesson-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .course-row { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .course-list li { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+  .course-step { width: 32px; height: 32px; }
+  .course-list li:not(:last-child)::before { left: 15px; }
+  .course-row { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 10px; }
   .course-row-text > .muted:last-child { display: none; }
-  .course-state { grid-column: 2; justify-items: start; min-width: 0; grid-auto-flow: column; align-items: center; }
+  .course-score { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .course-next-picture img, .lesson-end { transition: none; animation: none; }
+  .course-next-picture img, .play-badge, .course-row, .lesson-end { transition: none; animation: none; }
 }
 
 /* Billing (account lead only): the plan in a few labelled lines, then Stripe's own page. */

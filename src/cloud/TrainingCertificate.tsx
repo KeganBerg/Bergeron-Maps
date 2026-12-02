@@ -39,7 +39,7 @@ export function Certificate({ email, company, day }: { email: string; company: s
           <Icon name="check" size={22} />
         </span>
         <h3 id="finished-title">You finished the course</h3>
-        <p className="muted">
+        <p className="lead">
           All {LESSONS.length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print
           window.
         </p>
