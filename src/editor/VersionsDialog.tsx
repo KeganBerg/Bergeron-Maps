@@ -101,7 +101,7 @@ export function VersionsDialog({
         </ul>
       )}
       <p className="hint">
-        Restoring saves your current version here first, so you can always undo it. We keep the last 50 autosaves, and
+        Restoring saves your current version here first, so you can always undo it. We keep autosaves for 30 days, and
         named versions until the map is deleted.
       </p>
     </Dialog>
