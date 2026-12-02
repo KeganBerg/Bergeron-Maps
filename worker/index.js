@@ -12,7 +12,7 @@
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
 // RESEND_API_KEY); see docs/EMAIL.md.
 
-import { INBOX, FROM, ORIGIN, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
+import { INBOX, FROM, CUSTOMER_FROM, SUPPORT_EMAIL, ORIGIN, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
 import { billing, billingPortal } from './billing.js';
@@ -130,11 +130,11 @@ export async function access(request, env, send = fetch) {
   const verb = role === 'employee' ? 'view the maps for' : role === 'owner' || !ids ? 'manage every site in' : 'manage';
   const subject = `You now have access to ${one ? one.name : companyName} on Bergeron Maps`;
   const html = accessEmail({ verb: esc(verb), where: esc(where), link: esc(link), email: esc(email) });
-  const text = `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${link} and sign in with ${email}. We'll email you a sign-in link and code, so there's no password to set.\n\nBergeron Maps, bergeronmaps.com`;
+  const text = `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${link} and sign in with ${email}. We’ll email you a sign-in link and code, so there’s no password to set.\n\nBergeron Maps, bergeronmaps.com`;
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: 'Bergeron Maps <noreply@bergeronmaps.com>', to: [email], subject: subject.replace(/[\r\n]+/g, ' '), html, text }),
+    body: JSON.stringify({ from: CUSTOMER_FROM, reply_to: SUPPORT_EMAIL, to: [email], subject: subject.replace(/[\r\n]+/g, ' '), html, text }),
   });
   if (!res.ok) return reply(502, { success: false, error: 'Email service failed' });
   return reply(200, { success: true });
@@ -170,8 +170,8 @@ ${button(mailto, `Reply to ${esc(name.split(/\s+/)[0])}`)}
 }
 
 function accessEmail({ verb, where, link, email }) {
-  return shell(`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">You've been given access</h1>
+  return shell(`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">You’ve been given access</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">You can now ${verb} <strong>${where}</strong> on Bergeron Maps.</p>
 ${button(link, 'Open Bergeron Maps')}
-<p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">Sign in with <strong>${email}</strong>. We'll email you a sign-in link and code, so there's no password to set.</p>`);
+<p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">Sign in with <strong>${email}</strong>. We’ll email you a sign-in link and code, so there’s no password to set.</p>`);
 }

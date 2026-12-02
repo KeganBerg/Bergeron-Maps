@@ -1,6 +1,6 @@
 // The daily grace-period reminder (Kegan, 2026-11-24): every day while a monthly payment is
 // overdue, the customer gets an email saying how many of the 10 days are left, with a link to
-// pay, and that the service will be halted when they run out. Runs from the Worker's daily cron
+// pay, and that the service will stop when they run out. Runs from the Worker's daily cron
 // (wrangler.jsonc "triggers"). Stripe itself retries the card and, after the last retry on day
 // 10, marks the subscription unpaid, which pauses the account (worker/accounts.js).
 
@@ -36,17 +36,17 @@ export function reminderFor(subscription, now = Date.now()) {
   const amount = money(invoice.amount_remaining, invoice.currency);
   const pay = invoice.hosted_invoice_url || '';
   const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Payment overdue: ${days} left</h1>
-${para(`We could not collect the monthly payment of ${esc(amount)} for ${esc(company)}'s Bergeron Maps service.`)}
-${para(`<strong>If it isn't paid within ${days}, your service will be halted.</strong> Your maps, sign-ins and public map links stop working until the payment goes through. Nothing is deleted.`)}
+${para(`We could not collect the monthly payment of ${esc(amount)} for ${esc(company)}’s Bergeron Maps service.`)}
+${para(`<strong>If it isn’t paid within ${days}, your service will stop.</strong> Your team won’t be able to open your maps, and your public map links won’t work, until the payment goes through. Nothing is deleted.`)}
 ${pay ? button(esc(pay), 'Pay now') : ''}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">You can pay with a different card on that page. Already paid? Thank you, you can ignore this email. Questions? Reply to it.</p>`);
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">You can pay with a different card on that page. Already paid? Thank you. You can ignore this email. Questions? Reply to it.</p>`);
   return {
     to: [to],
-    subject: `Payment overdue: ${days} left before your Bergeron Maps service is halted`,
+    subject: `Payment overdue: ${days} left before your Bergeron Maps service stops`,
     html,
     text: [
-      `We could not collect the monthly payment of ${amount} for ${company}'s Bergeron Maps service.`,
-      `If it isn't paid within ${days}, your service will be halted: maps, sign-ins and public map links stop working until the payment goes through.`,
+      `We could not collect the monthly payment of ${amount} for ${company}’s Bergeron Maps service.`,
+      `If it isn’t paid within ${days}, your service will stop: your team won’t be able to open your maps, and your public map links won’t work, until the payment goes through.`,
       pay && `Pay here: ${pay}`,
     ].filter(Boolean).join('\n\n'),
   };
