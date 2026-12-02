@@ -96,3 +96,27 @@ test('without the reader set up, the photo option still lays the photo under a b
   await expect(page.getByTestId('photo-file')).toBeAttached();
   await expect(page.getByTestId('sketch-file')).toHaveCount(0);
 });
+
+test('a count changed while the next photo is still being read is kept', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  let photos = 0;
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/api/sketch', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { on: true } });
+    if (++photos === 2) await held;
+    return route.fulfill({ json: { success: true, reading: READING } });
+  });
+  await page.goto('/');
+  await page.getByText('Add the first map').first().click();
+  await page.getByTestId('mode-photo').click();
+  const file = (name: string) => ({ name, mimeType: 'image/png', buffer: SKETCH });
+  await page.getByTestId('sketch-file').setInputFiles([file('page1.png'), file('page2.png')]);
+  await expect(page.getByTestId('create-map')).toHaveText('Create map with 20 spaces');
+  await page.getByLabel('Spaces in south row').first().fill('10');
+  await expect(page.getByTestId('create-map')).toHaveText('Create map with 22 spaces');
+  release();
+  // The second page adds its own 20, and the first page keeps the 10.
+  await expect(page.getByTestId('create-map')).toHaveText('Create map with 42 spaces');
+});

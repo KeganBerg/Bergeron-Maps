@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { readSketchPhoto } from '../cloud/sketchApi';
 import { createSketchMap, type SketchPage } from '../model/sketchLayout';
 import { SKETCH_LIMITS } from '../model/sketchReading';
@@ -28,6 +28,12 @@ export function SketchPhotoMode({
 }) {
   const [reading, setReading] = useState<string[]>([]);
   const [error, setError] = useState('');
+  // Photos are read one after another; a count changed while the next one is still being read must
+  // not be lost when it arrives, so each new page joins the latest pages, not the ones at the start.
+  const latest = useRef(pages);
+  useEffect(() => {
+    latest.current = pages;
+  }, [pages]);
   const draft = useMemo(() => (pages.length ? createSketchMap(name || 'Preview', pages) : null), [name, pages]);
 
   const pick = async (files: File[]) => {
@@ -36,11 +42,11 @@ export function SketchPhotoMode({
     const chosen = files.slice(0, Math.max(0, room));
     if (files.length > chosen.length) setError(`Up to ${MAX_SKETCH_PHOTOS} photos for one map.`);
     setReading((r) => [...r, ...chosen.map((f) => f.name)]);
-    let next = pages;
     for (const file of chosen) {
       try {
-        next = [...next, await readSketchPhoto(file)];
-        onPages(next);
+        const page = await readSketchPhoto(file);
+        latest.current = [...latest.current, page];
+        onPages(latest.current);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'The photo could not be read.');
       } finally {
