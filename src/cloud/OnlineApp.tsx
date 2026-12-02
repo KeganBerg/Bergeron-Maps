@@ -7,6 +7,7 @@ import { sectionOf, workspaceSections } from '../model/workspace';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu, recordCompanyUse } from './AccountMenu';
+import { setSupportCompany } from './SupportTicket';
 import { useBilling } from './billing';
 import { BillingPage } from './BillingPage';
 import { supabase } from './client';
@@ -190,6 +191,8 @@ export function OnlineApp() {
     />
   );
   const editor = !!membership && canEdit(membership);
+  // Support tickets are for the people who manage the company (cloud/SupportTicket.tsx).
+  setSupportCompany(editor && membership ? { id: membership.companyId, name: membership.companyName } : null);
   const sections = workspaceSections({
     editor,
     setupDue: !!setupDue,
