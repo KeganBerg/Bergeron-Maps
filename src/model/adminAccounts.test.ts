@@ -147,3 +147,19 @@ describe('company order on All accounts', () => {
     expect(list[0].name).toBe('harbor Parking');
   });
 });
+
+describe('companies an order opened but nobody set up yet', () => {
+  it('says so in the companies list', () => {
+    const c = {
+      id: 'c',
+      name: 'Company',
+      created_at: '2026-12-01T00:00:00Z',
+      people: [],
+      sites: [{ id: 's', name: 'First location', slug: 'first-location', address: null, maps: 0, published: 0 }],
+    };
+    expect(companySummary(c)).toBe('1 site, 0 people, setup not finished');
+    expect(companySummary({ ...c, sites: [{ ...c.sites[0], name: 'North Garage', address: '1 Main St' }] })).toBe(
+      '1 site, 0 people',
+    );
+  });
+});

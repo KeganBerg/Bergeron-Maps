@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { byName } from '../model/adminAccounts';
 import { navigate } from '../router';
+import { Icon } from '../ui/icons';
 import { supabase } from './client';
 import type { Membership } from './session';
 
@@ -48,7 +49,6 @@ export function AccountMenu({
         data-testid="account-menu"
       >
         <span className="account-text">
-          {current && <span className="account-kind">Company</span>}
           <span className="account-name">{current ? current.companyName : email}</span>
         </span>
         <svg className="account-caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
@@ -57,70 +57,64 @@ export function AccountMenu({
       </button>
       {open && (
         <div className="menu account-menu" role="menu">
-          <p className="muted small">
-            Signed in as
-            <br />
-            <strong>{email}</strong>
+          <p className="account-email muted small" title={email}>
+            {email}
           </p>
-          {memberships.length > 1 ? (
-            <div className="menu-group">
-              <p className="menu-kind">
-                <span className="kind-tag">Company</span> Switch company
-              </p>
+          {memberships.length > 1 && (
+            <div className="menu-group" data-testid="menu-companies">
+              <p className="menu-label muted small">Switch company</p>
               {[...memberships]
                 .sort((a, b) => byName(a.companyName, b.companyName))
-                .map((m) => (
-                  <button
-                    key={m.companyId}
-                    role="menuitem"
-                    className={m.companyId === current?.companyId ? 'on' : ''}
-                    aria-current={m.companyId === current?.companyId ? 'true' : undefined}
-                    onClick={() => {
-                      onSwitch?.(m.companyId);
-                      setOpen(false);
-                    }}
-                  >
-                    {m.companyName}
-                  </button>
-                ))}
+                .map((m) => {
+                  const on = m.companyId === current?.companyId;
+                  return (
+                    <button
+                      key={m.companyId}
+                      role="menuitem"
+                      className="menu-row"
+                      aria-current={on ? 'true' : undefined}
+                      onClick={() => {
+                        onSwitch?.(m.companyId);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="menu-row-text">{m.companyName}</span>
+                      {on && <Icon name="check" size={16} className="menu-check" />}
+                    </button>
+                  );
+                })}
             </div>
-          ) : (
-            current && (
-              <div className="menu-group" data-testid="menu-company">
-                <p className="menu-kind">
-                  <span className="kind-tag">Company</span> <strong>{current.companyName}</strong>
-                </p>
-                <p className="muted small">The business account that owns your sites.</p>
-              </div>
-            )
           )}
-          <button
-            role="menuitem"
-            className="menu-item-2"
-            onClick={() => {
-              setOpen(false);
-              navigate('/locations');
-            }}
-            data-testid="menu-locations"
-          >
-            <strong>My Locations</strong>
-            <span className="muted small">Every site you belong to. Join another site with its code.</span>
-          </button>
-          {/* The training hub is a page of the marketing site (scripts/site-university.mjs), so it
-              opens in a new tab and the map someone is working on stays open here. */}
-          <a
-            role="menuitem"
-            className="menu-item-2"
-            href="/university/"
-            target="_blank"
-            rel="noopener"
-            onClick={() => setOpen(false)}
-            data-testid="menu-university"
-          >
-            <strong>Bergeron Maps University</strong>
-            <span className="muted small">Training videos, common questions and help.</span>
-          </a>
-          <button role="menuitem" onClick={() => void signOutHere()} data-testid="sign-out">
+          <div className="menu-group">
+            <button
+              role="menuitem"
+              className="menu-row"
+              onClick={() => {
+                setOpen(false);
+                navigate('/locations');
+              }}
+              data-testid="menu-locations"
+            >
+              <Icon name="locate" size={16} />
+              <span className="menu-row-text">My Locations</span>
+            </button>
+            {/* The training hub is a page of the marketing site (scripts/site-university.mjs), so it
+                opens in a new tab and the map someone is working on stays open here. Employees have
+                no side bar, so this is their way to it. */}
+            <a
+              role="menuitem"
+              className="menu-row"
+              href="/university/"
+              target="_blank"
+              rel="noopener"
+              onClick={() => setOpen(false)}
+              data-testid="menu-university"
+            >
+              <Icon name="book" size={16} />
+              <span className="menu-row-text">Training</span>
+            </a>
+          </div>
+          <button role="menuitem" className="menu-row" onClick={() => void signOutHere()} data-testid="sign-out">
             Sign out
           </button>
         </div>

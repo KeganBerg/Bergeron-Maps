@@ -4,6 +4,7 @@
  * search, totals, who has what access, a map's publish state, and which pane
  * is open. No React here, so it can be unit tested.
  */
+import { needsSetup } from './companySetup';
 
 export interface AdminSite {
   id: string;
@@ -149,7 +150,8 @@ export function adminPane(companies: AdminCompany[], query: URLSearchParams): Ad
 export function companySummary(c: AdminCompany): string {
   const sites = `${c.sites.length} ${c.sites.length === 1 ? 'site' : 'sites'}`;
   const people = `${c.people.length} ${c.people.length === 1 ? 'person' : 'people'}`;
-  return `${sites}, ${people}`;
+  // An order opens the company before its account lead names it and its first site (Company setup).
+  return needsSetup(c.sites) ? `${sites}, ${people}, setup not finished` : `${sites}, ${people}`;
 }
 
 const shortDate = (iso: string) =>
