@@ -5,7 +5,7 @@
  * SCHOOL_SHARED below, so the library keeps one of each.
  */
 import { category, walking, type AssetCategory } from '../defs';
-import { along, badge, badgeFor, badgeLayout, building, hLine, lane, laneArrow, raisedShadow, room, signRect, zone } from '../draw';
+import { along, badge, badgeFor, badgeLayout, building, hLine, lane, laneArrow, raisedShadow, room, roomDoorway, signRect, zone } from '../draw';
 import { glyph } from '../glyphs';
 import { boxRect, F, FS, fitText, icon, P, r2, S, shade, text, type DrawFn } from '../style';
 
@@ -82,8 +82,8 @@ const BUILDINGS = [
   bld('auditorium', 'Auditorium', 'stage', P.violet, 400, 300, ['theater', 'theatre', 'performing arts', 'assembly hall']),
   bld('maintenance-building', 'Maintenance building', 'wrench', '#8a5a2b', 200, 140, ['maintenance', 'custodial', 'facilities', 'shop']),
   bld('storage-building', 'Storage building', 'storage', P.inkSoft, 160, 120, ['storage', 'shed', 'warehouse']),
-  sc('principal-office', "Principal's office", { ...RM, draw: room('desk', P.violet), label: "Principal's office", keywords: ['principal', 'office', 'room', 'head teacher', 'dean'] }),
-  sc('nurse-office', "Nurse's office", { ...RM, draw: room('cross', P.danger), label: "Nurse's office", keywords: ['nurse', 'health room', 'clinic', 'sick bay', 'room'] }),
+  sc('principal-office', "Principal's office", { ...RM, draw: room('desk', P.violet), doorway: roomDoorway, label: "Principal's office", keywords: ['principal', 'office', 'room', 'head teacher', 'dean'] }),
+  sc('nurse-office', "Nurse's office", { ...RM, draw: room('cross', P.danger), doorway: roomDoorway, label: "Nurse's office", keywords: ['nurse', 'health room', 'clinic', 'sick bay', 'room'] }),
 ];
 
 // ---------------------------------------------------------------- entrances and access
