@@ -1,18 +1,34 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { mp4Seconds } from '../../scripts/site-university.mjs';
-import { courseMinutes, LESSONS, lessonFor, lessonsFor, lessonUrl } from './lessons';
+import { courseMinutes, LESSONS, lessonFiles, lessonFor, lessonLink, lessonsFor, transcript } from './lessons';
+
+const DIR = 'public/training';
+
+/** Seconds of video, from the mp4's movie header (mvhd box): timescale and duration. */
+function mp4Seconds(buf: Buffer): number {
+  const at = buf.indexOf('mvhd');
+  if (at < 0) throw new Error('no mvhd box in the video');
+  const v1 = buf[at + 4] === 1; // version 1 uses 64-bit times
+  const scale = buf.readUInt32BE(at + (v1 ? 24 : 16));
+  const dur = v1 ? Number(buf.readBigUInt64BE(at + 28)) : buf.readUInt32BE(at + 20);
+  return dur / scale;
+}
 
 describe('training lessons', () => {
-  it.each(LESSONS)('$slug has its video, and its length is right', (l) => {
-    const file = `site/university/videos/${l.slug}.mp4`;
-    expect(existsSync(file)).toBe(true);
+  it.each(LESSONS)('$slug has its video, thumbnail and captions, and its length is right', (l) => {
+    const files = lessonFiles(l);
+    for (const f of Object.values(files)) expect(existsSync(`public/${f}`), f).toBe(true);
     // The app says "2 min" without downloading the video, so the stored length must match the file.
-    expect(l.minutes).toBe(Math.max(1, Math.round(mp4Seconds(readFileSync(file)) / 60)));
+    expect(l.minutes).toBe(Math.max(1, Math.round(mp4Seconds(readFileSync(`public/${files.video}`)) / 60)));
   });
 
-  it('links to the video page on the University site', () => {
-    expect(lessonUrl(LESSONS[0])).toBe('/university/sign-in-and-find-your-site/');
+  it('has no video files without a lesson', () => {
+    const slugs = new Set(readdirSync(DIR).map((f) => f.replace(/\.(mp4|vtt|png)$/, '')));
+    expect([...slugs].sort()).toEqual(LESSONS.map((l) => l.slug).sort());
+  });
+
+  it('links to the lesson on the Training page in the app', () => {
+    expect(lessonLink(LESSONS[0])).toBe('#/training/sign-in-and-find-your-site');
   });
 
   it('has a lesson for every getting-started step and for the editor', () => {
@@ -27,5 +43,26 @@ describe('training lessons', () => {
 
   it('adds up the course length', () => {
     expect(courseMinutes()).toBe(LESSONS.reduce((n, l) => n + l.minutes, 0));
+  });
+});
+
+describe('transcript', () => {
+  it('keeps web addresses whole and keeps the last words', () => {
+    const vtt =
+      'WEBVTT\n\n1\n00:00.000 --> 00:02.000\nGo to bergeronmaps.com and choose Sign in.\n\n2\n00:02.000 --> 00:03.000\nThat is all';
+    expect(transcript(vtt)).toEqual(['Go to bergeronmaps.com and choose Sign in. That is all']);
+  });
+
+  it('makes paragraphs of three sentences', () => {
+    const vtt = 'WEBVTT\n\n00:00.000 --> 00:02.000\nOne. Two. Three. Four.';
+    expect(transcript(vtt)).toEqual(['One. Two. Three.', 'Four.']);
+  });
+
+  it('reads every real caption file', () => {
+    for (const l of LESSONS) {
+      const words = transcript(readFileSync(`public/${lessonFiles(l).captions}`, 'utf8'));
+      expect(words.length, l.slug).toBeGreaterThan(1);
+      for (const p of words) expect(p, l.slug).not.toMatch(/^[a-z]|\s{2}/);
+    }
   });
 });

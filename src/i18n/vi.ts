@@ -131,8 +131,12 @@ export const vi: Messages = {
   publicFailed: 'Không tải được bản đồ này. Hãy kiểm tra kết nối rồi thử lại.',
   publicNone: 'Không có bản đồ công khai nào ở liên kết này. Có thể nó đã bị gỡ, hoặc liên kết đã thay đổi.',
 
+  homeLabel: 'Trang chủ Bergeron Maps',
   finishTitle: 'Hoàn tất đăng nhập',
   finishText: 'Đăng nhập Bergeron Maps trên thiết bị này.',
+  signedInTitle: 'Bạn đã đăng nhập',
+  signedInElsewhere: 'Bergeron Maps đang mở ở thẻ mà bạn đã yêu cầu gửi email. Bạn có thể đóng thẻ này.',
+  continueHere: 'Tiếp tục ở thẻ này',
   signingIn: 'Đang đăng nhập…',
   checkEmail: 'Hãy kiểm tra email',
   sentTo: ['Chúng tôi đã gửi liên kết và mã đăng nhập đến ', '.'],

@@ -49,6 +49,27 @@ test('a new buyer sets up the company, then goes straight to building the first 
   await expect(page.getByTestId('workspace-rail')).toBeVisible();
 });
 
+test('a Bergeron Maps admin starts on All accounts, and is never sent to Company setup', async ({ page }) => {
+  const sb = newPaidCompany(page);
+  // A test purchase made with an admin email: the admin is the account lead of the new company.
+  sb.members.push({
+    user_id: USERS.admin.id,
+    email: USERS.admin.email,
+    company_id: COMPANY.id,
+    role: 'owner',
+    facility_ids: null,
+  });
+  await sb.install(USERS.admin);
+  // Signing in opens All accounts, the admin's dashboard.
+  await page.goto('/');
+  await expect(page).toHaveURL(/#\/admin$/);
+  await expect(page.getByTestId('nav-admin')).toHaveAttribute('aria-current', 'page');
+  // Their own company opens on its maps, not on Company setup.
+  await page.getByTestId('nav-maps').click();
+  await expect(page.getByTestId('nav-maps')).toHaveText(/Maps/);
+  await expect(page.getByTestId('company-setup')).toHaveCount(0);
+});
+
 test('the editor sits inside the workspace: the side bar becomes an icon rail beside it', async ({ page }) => {
   const sb = new MockSupabase(page);
   const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
@@ -64,7 +85,7 @@ test('the editor sits inside the workspace: the side bar becomes an icon rail be
   await sb.install(USERS.owner);
   await page.goto(`/#/edit/${doc.id}`);
   await expect(page.getByTestId('rail-maps')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('rail-training')).toHaveAttribute('href', '/university/');
+  await expect(page.getByTestId('rail-training')).toBeVisible();
   await page.getByTestId('rail-team').click();
   await expect(page).toHaveURL(/#\/team$/);
   await expect(page.getByTestId('nav-team')).toHaveAttribute('aria-current', 'page');
@@ -84,13 +105,13 @@ test('training and help are in the side bar and the editor, with the videos for 
   });
   await sb.install(USERS.owner);
   await page.goto('/');
-  await expect(page.getByTestId('nav-training')).toHaveAttribute('target', '_blank');
+  await expect(page.getByTestId('nav-training')).toHaveAttribute('href', '#/training');
   await page.getByTestId('nav-help').click();
   const help = page.getByTestId('help-dialog');
   await expect(help).toContainText('(802) 578-3856');
   await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toHaveAttribute(
     'href',
-    '/university/get-your-team-on-the-map/',
+    '#/training/get-your-team-on-the-map',
   );
   await page.keyboard.press('Escape');
 
@@ -107,9 +128,29 @@ test('the account lead starts with two ways in, and every step links its video',
   const sb = new MockSupabase(page);
   await sb.install(USERS.owner);
   await page.goto('/');
-  await expect(page.getByTestId('welcome-learn')).toHaveAttribute('href', '/university/sign-in-and-find-your-site/');
+  await expect(page.getByTestId('welcome-learn')).toHaveAttribute('href', '#/training/sign-in-and-find-your-site');
   await expect(page.getByTestId('watch-build')).toHaveText(/Watch how, 2 min/);
   await expect(page.getByTestId('watch-publish')).toHaveText(/Watch how, 1 min/);
   await page.getByTestId('welcome-build').click();
   await expect(page.getByRole('dialog', { name: `New map at ${SITE_A.name}` })).toBeVisible();
+});
+
+test('Training plays the videos inside the app, with the common questions and the words to read along', async ({
+  page,
+}) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('nav-training').click();
+  await expect(page).toHaveURL(/#\/training$/);
+  await expect(page.getByTestId('nav-training')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Common questions' })).toBeVisible();
+  await page.getByTestId('training-start').click();
+  const lesson = page.getByTestId('lesson-view');
+  await expect(lesson.getByRole('heading', { name: 'Sign in and find your site' })).toBeVisible();
+  await expect(lesson.locator('video')).toHaveAttribute('src', 'training/sign-in-and-find-your-site.mp4');
+  // The video's words, read from its captions, for people who read along or translate the page.
+  await expect(lesson).toContainText('bergeronmaps.com');
+  await lesson.getByTestId('lesson-next').click();
+  await expect(page).toHaveURL(/#\/training\/build-a-lot-in-four-answers$/);
 });

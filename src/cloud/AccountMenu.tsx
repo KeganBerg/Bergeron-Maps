@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { navigate } from '../router';
 import { supabase } from './client';
 import type { Membership } from './session';
+import { useDismiss } from '../ui/useDismiss';
 
 /**
  * Signs out of this device only (supabase-js signs out everywhere by default,
@@ -37,8 +38,14 @@ export function AccountMenu({
   onSwitch?: (companyId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // A press anywhere else closes it; Escape closes it and puts the keyboard back on the button.
+  const wrap = useDismiss<HTMLDivElement>(open, () => {
+    setOpen(false);
+    if (wrap.current?.contains(document.activeElement))
+      wrap.current.querySelector<HTMLElement>('.account-btn')?.focus();
+  });
   return (
-    <div className="account">
+    <div className="account" ref={wrap}>
       <button
         className="btn account-btn"
         onClick={() => setOpen((o) => !o)}
@@ -103,20 +110,6 @@ export function AccountMenu({
             <strong>My Locations</strong>
             <span className="muted small">Every site you belong to. Join another site with its code.</span>
           </button>
-          {/* The training hub is a page of the marketing site (scripts/site-university.mjs), so it
-              opens in a new tab and the map someone is working on stays open here. */}
-          <a
-            role="menuitem"
-            className="menu-item-2"
-            href="/university/"
-            target="_blank"
-            rel="noopener"
-            onClick={() => setOpen(false)}
-            data-testid="menu-university"
-          >
-            <strong>Bergeron Maps University</strong>
-            <span className="muted small">Training videos, common questions and help.</span>
-          </a>
           <button role="menuitem" onClick={() => void signOutHere()} data-testid="sign-out">
             Sign out
           </button>

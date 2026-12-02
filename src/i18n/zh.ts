@@ -149,8 +149,12 @@ export const zh: Messages = {
   publicFailed: '无法加载此地图。请检查网络连接后重试。',
   publicNone: '此链接下没有公开的地图。地图可能已下线，或链接已更改。',
 
+  homeLabel: 'Bergeron Maps 首页',
   finishTitle: '完成登录',
   finishText: '在此设备上登录 Bergeron Maps。',
+  signedInTitle: '您已登录',
+  signedInElsewhere: 'Bergeron Maps 已在您申请登录邮件的那个标签页中打开。您可以关闭此标签页。',
+  continueHere: '在此标签页继续',
   signingIn: '正在登录…',
   checkEmail: '请查收邮件',
   sentTo: ['我们已将登录链接和验证码发送至 ', '。'],

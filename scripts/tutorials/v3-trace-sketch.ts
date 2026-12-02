@@ -43,7 +43,7 @@ export const video: Video = {
     },
     {
       cue: 'The empty editor is open. The pointer goes to the Layers tab.',
-      say: 'Open the Layers tab and choose Upload site plan or aerial photo. A phone photo of a paper sketch works fine.',
+      say: 'Open the Layers tab and choose Upload site plan or aerial photo. A phone photo of a paper sketch works. Take it from straight above, one floor per photo.',
       do: async (s) => {
         await s.click(s.page.getByText('Layers', { exact: true }).first(), 900);
         await s.pause(1500);
@@ -78,7 +78,7 @@ export const video: Video = {
     },
     {
       cue: 'The pointer goes to the Add tab, then Draw a row of spaces.',
-      say: 'Now go back to Add and choose Draw a row of spaces. Drag along the front of a row in your sketch. The app counts how many spaces fit.',
+      say: 'Now go back to Add and choose Draw a row of spaces. Drag along the front of a row in your sketch.',
       do: async (s) => {
         await s.click(s.page.getByText('Add', { exact: true }).first(), 900);
         await s.pause(800);
@@ -90,7 +90,7 @@ export const video: Video = {
     },
     {
       cue: 'The Add a row box is open. The pointer moves to the number of spaces.',
-      say: 'Check the number of spaces. Then type the row letter in Prefix, and choose Create.',
+      say: 'Check the number of spaces, and change it to match your sketch. Then type the row letter in Prefix, and choose Create.',
       do: async (s) => {
         await s.pause(1000);
         await s.moveTo(s.page.getByTestId('row-count'), 700);

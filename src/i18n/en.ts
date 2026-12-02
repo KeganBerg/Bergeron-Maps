@@ -123,8 +123,13 @@ export const en = {
   publicNone: 'There’s no public map at this link. It may have been taken offline, or the link changed.',
 
   // Sign-in
+  /** The logo button at the top of the sign-in page, which goes to the start page. */
+  homeLabel: 'Bergeron Maps home',
   finishTitle: 'Finish signing in',
   finishText: 'Sign in to Bergeron Maps on this device.',
+  signedInTitle: 'You’re signed in',
+  signedInElsewhere: 'Bergeron Maps is open in the tab where you asked for the email. You can close this tab.',
+  continueHere: 'Continue in this tab',
   signingIn: 'Signing in…',
   checkEmail: 'Check your email',
   /** Split around the email address, which is shown in bold between the two parts. */

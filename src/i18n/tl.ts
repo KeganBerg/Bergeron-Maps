@@ -135,8 +135,13 @@ export const tl: Messages = {
   publicFailed: 'Hindi ma-load ang mapang ito. Tingnan ang iyong koneksyon at subukan ulit.',
   publicNone: 'Walang pampublikong mapa sa link na ito. Baka inalis na ito, o nagbago ang link.',
 
+  homeLabel: 'Home ng Bergeron Maps',
   finishTitle: 'Tapusin ang pag-sign in',
   finishText: 'Mag-sign in sa Bergeron Maps sa device na ito.',
+  signedInTitle: 'Naka-sign in ka na',
+  signedInElsewhere:
+    'Bukas ang Bergeron Maps sa tab kung saan mo hiniling ang email. Puwede mo nang isara ang tab na ito.',
+  continueHere: 'Magpatuloy sa tab na ito',
   signingIn: 'Nagsa-sign in…',
   checkEmail: 'Tingnan ang iyong email',
   sentTo: ['Nagpadala kami ng link at code para mag-sign in sa ', '.'],

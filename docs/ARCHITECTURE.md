@@ -9,7 +9,7 @@
 | Editor state | Zustand + Immer | Small, predictable; whole-document snapshots make undo/redo simple and reliable |
 | Browser-only storage | Browser IndexedDB | Used when there is no account ("Try it without an account") and in most tests |
 | Backend | Supabase: Postgres, Auth, row-level security | Authorization enforced in the database, not the UI; free plan today |
-| Hosting | Cloudflare Workers (static files, plus `/api/*` routes in `worker/`: contact form, access email, Stripe Checkout and its webhook, which open and pause paid accounts, and a daily cron for grace-period reminders, all in `docs/STRIPE.md`) | See `docs/HOSTING.md` |
+| Hosting | Cloudflare Workers (static files, plus `/api/*` routes in `worker/`: contact form, access email, Stripe Checkout and its webhook, which open and pause paid accounts, the account lead's Billing page, and a daily cron for grace-period reminders, all in `docs/STRIPE.md`) | See `docs/HOSTING.md` |
 | Tests | Vitest (unit), Playwright (browser, desktop + phone), Vitest against real Postgres (database) | |
 | Code style | TypeScript strict mode, ESLint, Prettier | Run in CI; see "Code size and structure" below. Prettier skips `src/assets/catalog/` (see `.prettierignore`) |
 
@@ -30,16 +30,19 @@ src/
               (All accounts: AdminPage holds the companies list, AdminCompanyPane one company, AdminTools setup and backups;
               its search and pane choice are in model/adminAccounts.ts)
   ui/         Shared UI pieces: dialogs, fields, icons, brand, motion (useMotion: rows and cards that change ease in/out; a page fades in once),
-              MoreMenu (a row's less-used actions), Toast (result notices that fade out), the language picker
+              MoreMenu (a row's less-used actions), DropdownSelect (the app's own pick-one list for tool bars),
+              useDismiss (every menu closes on a press outside it and on Escape), useMenuPlacement (a menu opens
+              below its button, or above near the window's bottom, lined up with an edge and kept on screen;
+              the rule is model/menuPlacement.ts), Toast (result notices that fade out), the language picker
   i18n/       What the viewer, public links and sign-in say, one file per language (docs/LANGUAGES.md)
   errors/     Friendly error messages and optional error reports
 supabase/
   migrations/ The database schema, in order (source of truth)
   tests/      Database tests against a real Postgres
 e2e/          Playwright tests (e2e/online/: online mode against a mock Supabase)
-site/         Marketing site, and Bergeron Maps University (site/university/: training videos,
-              common questions, help) written by scripts/site-university.mjs from the lesson
-              list in src/model/lessons.json, which the app's "Watch how" links and Help read too
+site/         Marketing site. Bergeron Maps University is not here: it is Training inside the
+              app (src/cloud/TrainingPage.tsx, videos in public/training/, lesson list in
+              src/model/lessons.json, questions in src/model/questions.ts)
 docs/         Architecture, runbooks, rules
 ```
 
@@ -58,7 +61,7 @@ Every space has a stable id that survives renumbering, so vehicle-location recor
 ## Key behaviours
 
 - **Undo/redo:** each committed change pushes the previous document onto a 200-step history. Drags and transforms are one step each (`beginGesture` / `endGesture`).
-- **Autosave:** 0.8 s after the last change. Failed saves retry after 5, 10, 20, then every 30 s, and at once when the browser comes back online. Recovery points are written every 10 minutes and on manual save.
+- **Autosave:** 0.8 s after the last change. Failed saves retry after 5, 10, 20, then every 30 s, and at once when the browser comes back online. Recovery points are written every 10 minutes and on manual save. Old versions are deleted by age (`src/model/versionRetention.ts`): autosaves after 30 days (and only the newest 50 are kept), copies made on publish, restore or a conflict after 90 days; named versions stay until the map is deleted. Online, a daily pg_cron job (`purge_old_versions`) does the same.
 - **Unsaved copy in this browser** (`src/storage/unsavedBackup.ts`): written when a save fails, when a save is still running after 1.5 s (so a tab crash mid-save loses nothing), on every change while saves are failing, and when the page closes. Small maps go to `localStorage`; maps too big for it (photo backgrounds) go to IndexedDB. The copy records the revision it was based on. On open it is offered back unless it matches what's stored; if the map was saved since, recovering first puts the stored version in Version history. "Not now" also moves the copy into Version history.
 - **Bad connections:** a save that hasn't answered in 60 s counts as failed so it can't block later saves. Each editor remembers what it sent since its last confirmed save; a "conflict" whose stored copy is one of those is its own save whose answer was lost, so it is adopted, not shown as someone else's change.
 - **Concurrent edits:** each save sends the revision it was based on. If the stored revision moved on, the save is rejected, autosave pauses, and the user chooses which version to keep; the other one is saved to version history. An editor with nothing unsaved checks the stored revision every 30 s and when its window gets focus, and loads a newer save made elsewhere, so a second manager doesn't carry on from an old copy. Publishing warns if what went live includes someone else's save made moments before. Database races (two saves from one revision, a save racing a delete, two maps for the last slot, two publishes for the last live place) are tested on real concurrent connections in `supabase/tests/concurrency.test.ts`.
@@ -73,7 +76,7 @@ Every space has a stable id that survives renumbering, so vehicle-location recor
 - Map pictures (background images, imported pictures) live in Supabase Storage: public `map-images` bucket, `<company id>/<sha256>.<type>`, uploads limited by policy to the company's owners and managers. Maps keep only the address; map files and backup files carry the pictures inside. Pictures still inside older published copies and saved versions move out on their own, one copy per request, the first time an admin opens All accounts (`runPictureMoveOnce`). See `src/cloud/mapImages.ts`.
 - `SupabaseRepository` implements `MapRepository` against the tables in `supabase/migrations`. Saves are `update … where revision = base`: zero rows means someone else saved first (`ConflictError`). Row-level security enforces company and site separation on every request, so removed people lose access immediately.
 - Public links: a published map marked public opens with no sign-in at `…/app/#/view/<site-link>` (`get_public_site`, `src/cloud/PublicSitePage.tsx`). While it stays open it checks for a new version every minute by asking only for the publish times (`src/cloud/publicSiteRepository.ts`), and downloads the maps again only after a real publish, so a screen left on all day doesn't use up the Supabase data allowance.
-- Page frame (the customer workspace): `AppHeader` (`src/home/HomePage.tsx`) draws the top bar across the window and the side bar, `WorkspaceNav` (`src/ui/Workspace.tsx`): the sections from `model/workspace.ts` (Maps, Sites & people, All accounts), then Training (Bergeron Maps University, new tab) and Help and support (`ui/Help.tsx`, opened anywhere with `openHelp()`) at its foot. The map editor opens inside the same frame: `EditorPage` takes the sections and shows them as a narrow icon rail (`WorkspaceRail`) from 1024px wide, saving the map before it leaves. From 1024px wide they are a side bar and the page scrolls on its own beside it, like the map editor; narrower, they are tabs under the top bar. Pages with no sections (sign-in, public site, My Locations) keep one centred column. All accounts is a list and detail page: the companies list on the left, the chosen company or admin tool on the right, chosen by the link (`#/admin?company=<id>`, `#/admin?tool=backups`); under 900px it shows one pane at a time. Switching sections keeps the frame in place (a page's code loading shows the frame with an empty page area) and fades the page in once; Maps, Sites & people and All accounts remember what they last showed for this visit, so going back draws at once and refreshes quietly.
+- Page frame (the customer workspace): `AppHeader` (`src/home/HomePage.tsx`) draws the top bar across the window and the side bar, `WorkspaceNav` (`src/ui/Workspace.tsx`): the sections from `model/workspace.ts` (Maps, Sites & people, Billing for the account lead once live payments are on, All accounts), then Training (Bergeron Maps University, new tab) and Help and support (`ui/Help.tsx`, opened anywhere with `openHelp()`) at its foot. The map editor opens inside the same frame: `EditorPage` takes the sections and shows them as a narrow icon rail (`WorkspaceRail`) from 1024px wide, saving the map before it leaves. From 1024px wide they are a side bar and the page scrolls on its own beside it, like the map editor; narrower, they are tabs under the top bar. Pages with no sections (sign-in, public site, My Locations) keep one centred column. Bergeron Maps admins open on All accounts when they sign in, and never get Company setup. All accounts is a list and detail page: the companies list on the left, the chosen company or admin tool on the right, chosen by the link (`#/admin?company=<id>`, `#/admin?tool=backups`); under 900px it shows one pane at a time. Switching sections keeps the frame in place (a page's code loading shows the frame with an empty page area) and fades the page in once; Maps, Sites & people and All accounts remember what they last showed for this visit, so going back draws at once and refreshes quietly.
 - Not yet built: live push updates (viewers refresh to get a newer publish), and a scheduled trash purge (`purge_expired_trash` exists; it needs a Supabase cron job).
 
 ## Database changes

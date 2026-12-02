@@ -9,8 +9,11 @@ import {
   takeSignInProblem,
   pendingEmailLink,
   finishEmailLink,
+  forgetEmailLink,
   signInWithCode,
+  signInWithEmailLink,
 } from './client';
+import { handLinkToWaitingTab, setHandoffState, useHandoffState, waitForEmailLink } from './linkHandoff';
 import { sendProblem, type SignInProblem } from './signInProblem';
 
 const RETURN_KEY = 'bm.returnTo';
@@ -84,10 +87,48 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
     }
   };
 
-  // The welcome email's link signs in at once, without the "Finish signing in" press.
+  // Opened from the email: sign in back in the tab that asked for the email, if it is still open in
+  // this browser. If not, the welcome email's link (auto) signs in here at once; the sign-in email's
+  // link waits for "Finish signing in" so an email scanner can't use it up.
+  const handoff = useHandoffState();
+  const handing = useRef(false);
   useEffect(() => {
-    if (link?.auto) void finish();
+    // Once per link, also when React runs this twice in development.
+    if (!link || handing.current) return;
+    handing.current = true;
+    setHandoffState('asking');
+    void handLinkToWaitingTab(link).then((result) => {
+      if (result === 'nobody') {
+        setHandoffState('idle');
+        if (link.auto) void finish();
+        return;
+      }
+      forgetEmailLink();
+      if (result) {
+        setHandoffState('idle');
+        setError(result);
+        setLink(null);
+        return;
+      }
+      setHandoffState('done');
+      // Only works where the browser allows it (a tab a script opened); otherwise the message says to close it.
+      window.close();
+    });
   }, []);
+
+  // The tab that asked for the email: a tab opened from the email's Sign in button signs in here.
+  useEffect(() => {
+    if (link) return;
+    return waitForEmailLink(async (l) => {
+      setBusy(true);
+      setError(null);
+      const failed = await signInWithEmailLink(l);
+      setBusy(false);
+      if (failed) setError(failed);
+      else window.focus();
+      return failed;
+    });
+  }, [!!link]);
 
   const submitCode = async () => {
     const digits = code.replace(/\s+/g, '');
@@ -99,10 +140,30 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
     if (failed) setError(failed);
   };
 
-  if (link) {
+  if (handoff === 'done') {
     return (
       <div className="home">
-        <AppHeader />
+        <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
+        <main className="signin" lang={lang.htmlLang}>
+          <div className="signin-card" data-testid="signin-elsewhere">
+            <div className="signin-head">
+              <h2>{t.signedInTitle}</h2>
+              <p>{t.signedInElsewhere}</p>
+            </div>
+            <button className="btn" onClick={() => setHandoffState('idle')} data-testid="signin-continue-here">
+              {t.continueHere}
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (link) {
+    const waiting = busy || handoff !== 'idle';
+    return (
+      <div className="home">
+        <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
         <main className="signin" lang={lang.htmlLang}>
           <div className="signin-card" data-testid="signin-finish">
             <div className="signin-head">
@@ -117,11 +178,11 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
             <button
               className="btn primary"
               autoFocus
-              disabled={busy}
+              disabled={waiting}
               onClick={() => void finish()}
               data-testid="signin-finish-btn"
             >
-              {busy ? t.signingIn : t.finishTitle}
+              {waiting ? t.signingIn : t.finishTitle}
             </button>
           </div>
         </main>
@@ -132,7 +193,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   const address = email.trim().toLowerCase();
   return (
     <div className="home">
-      <AppHeader />
+      <AppHeader homeLabel={t.homeLabel} lang={lang.htmlLang} />
       <main className="signin" lang={lang.htmlLang}>
         {sent ? (
           <div
