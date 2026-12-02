@@ -31,7 +31,6 @@ a { color: inherit; }
 @media (max-width: 479px) { .brand .word { display: none; } }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 48px; align-items: center; padding-top: 48px; padding-bottom: 48px; }
 .hero h1 { font-size: var(--fs-hero); line-height: 1.1; font-weight: 700; text-wrap: balance; }
-.hero h1 span { color: var(--sign); }
 .hero .sub { margin-top: 14px; font-size: var(--fs-lg); color: #cfccc4; max-width: 46ch; }
 .ticks { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .ticks li { display: flex; gap: 10px; align-items: center; color: #e9e6de; }

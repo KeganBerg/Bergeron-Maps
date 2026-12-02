@@ -29,6 +29,7 @@
   .btn-sign { @apply bg-sign text-ink hover:bg-white; }
   .btn-line { @apply border border-white/40 text-white hover:border-white; }
   .btn-ink { @apply bg-ink text-white hover:bg-ink/85; }
+  .btn-ghost { @apply border border-ink/40 text-ink hover:border-ink; }
   .field-l { @apply grid gap-2 text-sm text-white/70; }
   .field { @apply w-full border-0 border-b border-white/30 bg-transparent px-0 py-2 text-base text-white outline-none transition-colors focus:border-sign; border-radius: 0; }
   .field option { color: #0b0b0b; }
@@ -174,7 +175,7 @@
 
 /* Numbered dots sit on the real buttons; their size doesn't scale with the copy. */
 .dm-dot { position: absolute; z-index: 10; width: 30px; height: 30px; translate: -50% -50%; border-radius: 50%; border: 0; background: var(--color-ink); color: #fff; font: 600 13px var(--font-sans); box-shadow: 0 0 0 3px var(--color-sign); cursor: pointer; transition: transform .15s; }
-.dm-dot:hover { transform: scale(1.12); }
+@media (hover: hover) and (pointer: fine) { .dm-dot:hover { transform: scale(1.12); } }
 .dm-dot.on { background: var(--color-sign); color: var(--color-ink); box-shadow: 0 0 0 3px var(--color-ink); }
 /* On phones the editor copy is too small for the dots: 3 and 4 sit on top of each other and cover the buttons.
    The numbered list under the demo does the same job there. */
@@ -265,6 +266,13 @@
 .ind-card b { margin-top: 6px; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
 .ind-pitch { margin-top: 6px; color: rgb(11 11 11 / .7); }
 .ind-more { margin-top: auto; padding-top: 14px; font-weight: 600; }
+/* On phones the industries are a short list of links; the phone pictures are on each industry page. */
+@media (max-width: 639px) {
+  .ind-card { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 16px; padding: 18px 0; }
+  .ind-card img, .ind-pitch { display: none; }
+  .ind-card b { margin-top: 0; font-size: 19px; }
+  .ind-more { margin-top: 0; padding-top: 0; flex-shrink: 0; }
+}
 .ind-card:hover b, .ind-card:hover .ind-more { text-decoration: underline; text-decoration-color: var(--color-sign); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* ===== Platform features ===== */
@@ -293,6 +301,44 @@
 .hp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 /* The header stays at the top while scrolling, so in-page links stop below it. */
 html { scroll-padding-top: 72px; }
+/* Buttons answer a press: a quick 3% shrink, so the page feels like it is listening. */
+.btn { transition-property: color, background-color, border-color, transform; transition-duration: 150ms; transition-timing-function: ease-out; }
+.btn:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
+
+/* Hero picker: the garage is the live map; the other industries swap in their recorded clips. */
+.hero-pick { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 18px; }
+.hero-pick button { padding: 8px 0; border-bottom: 2px solid transparent; color: rgb(255 255 255 / .65); font-weight: 600; font-size: 15px; transition: color 150ms ease, border-color 150ms ease; }
+.hero-pick button:hover { color: #fff; }
+.hero-pick button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--color-sign); }
+.hero-alt { display: grid; gap: 24px; align-items: center; padding: 12px; }
+@media (min-width: 640px) { .hero-alt { padding: 24px; } }
+@media (min-width: 1024px) { .hero-alt { grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; padding: 32px; } }
+/* All the hero's sample sites sit in one cell: the box is as tall as the tallest, so switching never
+   moves the page, and the old one fades out while the new one fades in on top of it. */
+.hero-stage { display: grid; }
+.hero-layer { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 450ms cubic-bezier(0.645, 0.045, 0.355, 1), visibility 0s 450ms; }
+.hero-layer.on { opacity: 1; visibility: visible; transition: opacity 450ms cubic-bezier(0.645, 0.045, 0.355, 1), visibility 0s; }
+.hero-alt { display: grid; gap: 24px; align-items: center; align-self: center; padding: 12px; }
+@media (min-width: 640px) { .hero-alt { padding: 24px; } }
+@media (min-width: 1024px) { .hero-alt { grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; padding: 32px; } }
+.titleblock b { transition: opacity 180ms ease; }
+.titleblock b.out { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .hero-layer, .hero-layer.on, .titleblock b { transition: none; } }
+
+/* Draw a row yourself: horizontal drags draw, vertical ones still scroll the page. */
+.try-lot { display: block; width: 100%; height: auto; border: 2px solid var(--color-ink); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.try-range { accent-color: var(--color-ink); }
+.try-sp { animation: try-in 140ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes try-in { from { opacity: 0; transform: translateY(-8px); } }
+.try-settle { animation: try-settle 320ms cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes try-settle { from { transform: scale(0.985); } }
+.try-tip { transition: opacity 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .try-sp, .try-settle { animation: none; } .try-tip { transition: none; } }
+
+/* Fewer one-word last lines in paragraphs, evener lines in section headings. */
+p, li, dd { text-wrap: pretty; }
+.h2 { text-wrap: balance; }
 /* Buttons and links to a section on the same page (Get your map now, How it works) glide there
    rather than jumping, so the visitor sees where they went. Visitors who ask for reduced motion
    still jump straight there. */
@@ -304,7 +350,7 @@ html { scroll-padding-top: 72px; }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   .site-head { view-transition-name: site-head; }
-  ::view-transition-old(root) { animation: 160ms ease-in both page-out; }
+  ::view-transition-old(root) { animation: 140ms ease-out both page-out; }
   ::view-transition-new(root) { animation: 240ms ease-out 60ms both page-in; }
   ::view-transition-group(site-head) { animation-duration: 0s; }
 }
