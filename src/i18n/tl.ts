@@ -161,7 +161,7 @@ export const tl: Messages = {
   tryWithoutAccount: 'Subukan nang walang account',
   enterEmail: 'Ilagay ang iyong email sa trabaho.',
   enterCode: 'Ilagay ang code mula sa email. Ito ay may 6 na numero.',
-  emailExample: 'name@company.com',
+  emailExample: 'pangalan@kompanya.com',
   signInProblem: (p) => {
     switch (p.kind) {
       case 'link':
