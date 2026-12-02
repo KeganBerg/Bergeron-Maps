@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isAppPage } from '../model/appPages';
 import { AppHeader } from '../home/HomePage';
 import { useRoute } from '../router';
 import { ConfirmDialog } from '../ui/Dialog';
@@ -15,7 +16,6 @@ import { canManageCompany, type Membership, type Role } from './session';
 import {
   cleanSlug,
   describe,
-  RESERVED_SLUGS,
   sendAccessEmail,
   type Access,
   type ManagerRequest,
@@ -109,7 +109,7 @@ export function TeamPage({
     if (!editingLink) return;
     const slug = cleanSlug(editingLink.value);
     if (!slug) return setError('Use letters and numbers in the link name.');
-    if (RESERVED_SLUGS.has(slug))
+    if (isAppPage(slug))
       return setError(
         `“${slug}” is used by the app itself. Try another, e.g. ${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}.`,
       );
