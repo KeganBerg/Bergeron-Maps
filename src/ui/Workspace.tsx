@@ -11,10 +11,13 @@ export function WorkspaceNav({
   sections,
   current,
   requests = 0,
+  trainingLeft = 0,
 }: {
   sections: Section[];
   current: SectionKey;
   requests?: number;
+  /** Training videos this person has not finished yet. */
+  trainingLeft?: number;
 }) {
   const item = (s: Section) => (
     <a
@@ -32,6 +35,15 @@ export function WorkspaceNav({
           aria-label={`${requests} manager ${requests === 1 ? 'request' : 'requests'} waiting`}
         >
           {requests}
+        </span>
+      )}
+      {s.key === 'training' && trainingLeft > 0 && (
+        <span
+          className="nav-count"
+          aria-label={`${trainingLeft} training ${trainingLeft === 1 ? 'video' : 'videos'} left to watch`}
+          data-testid="nav-training-left"
+        >
+          {trainingLeft}
         </span>
       )}
     </a>
