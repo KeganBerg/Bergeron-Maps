@@ -21,6 +21,8 @@ export interface MapWords {
   spot: string;
   /** A symbol's name in this language, or undefined to use the catalog's English name. */
   symbol: (assetKey: string) => string | undefined;
+  /** Other names people search a symbol by in this language, like "ascensor" for the elevator in Spanish. */
+  searchAlso?: (assetKey: string) => string | undefined;
   /** A place with no name and no known kind. */
   place: string;
   accessible: string;

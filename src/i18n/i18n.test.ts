@@ -52,7 +52,8 @@ function allTexts(t: Messages): { key: string; text: string; args: string[] }[] 
         call('QX0', 120, 3, 4);
       } else call(...args);
     } else if (v && typeof v === 'object')
-      for (const [k, x] of Object.entries(v)) if (k !== 'symbol') add(`${key ? `${key}.` : ''}${k}`, x);
+      for (const [k, x] of Object.entries(v))
+        if (k !== 'symbol' && k !== 'searchAlso') add(`${key ? `${key}.` : ''}${k}`, x);
   };
   add('', t);
   return out.map((x) => ({ ...x, key: x.key.replace(/^\./, '') }));

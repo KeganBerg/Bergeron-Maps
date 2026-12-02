@@ -17,6 +17,8 @@ export const es: Messages = {
     noNumber: '(sin número)',
     spot: 'el lugar que eligió',
     symbol: (key) => SYMBOLS[key],
+    // Elevador is the US and Mexican word; people from most other Spanish-speaking countries say ascensor.
+    searchAlso: (key) => (key.startsWith('elevator') ? 'ascensor' : undefined),
     place: 'Lugar',
     accessible: 'Accesible',
     goesTo: (floors) => `Va a ${floors}`,
