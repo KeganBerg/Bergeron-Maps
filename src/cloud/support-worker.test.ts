@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { support } from '../../worker/support.js';
+import { browserName, sentFrom, support } from '../../worker/support.js';
 
 const id = '22222222-2222-4222-8222-222222222222';
 const me = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -53,7 +53,16 @@ const run = (body: unknown, f: ReturnType<typeof fake>, e: object = env) => supp
 describe('POST /api/support', () => {
   it('emails a new ticket to support, with the manager as the reply address and a link to answer in the app', async () => {
     const f = fake();
-    const res = await run({ kind: 'new', ticket: id, page: '#/team', browser: 'Safari on iPhone' }, f);
+    const res = await run(
+      {
+        kind: 'new',
+        ticket: id,
+        page: '#/team',
+        browser:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+      },
+      f,
+    );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, number: '482193' });
     const m = f.mail();
@@ -66,6 +75,23 @@ describe('POST /api/support', () => {
     expect(m.html).toContain(`https://bergeronmaps.com/app/#/support/${id}`);
     expect(m.text).toContain('Site: Site Name');
     expect(m.text).toContain('Since this morning.');
+    // Where it was sent from, in plain words: no raw addresses or browser strings.
+    expect(m.html).toContain('Sent from Sites &amp; people, Safari on iPhone.');
+    expect(m.html).not.toContain('#/team');
+  });
+
+  it('names the page and browser in plain words', () => {
+    const mac =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15';
+    const win =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0';
+    expect(browserName(mac)).toBe('Safari on Mac');
+    expect(browserName(win)).toBe('Edge on Windows');
+    expect(sentFrom({ page: '#/admin?company=ff1f6134-886c-449f-9a27-29bdb402c5cc', browser: mac })).toBe(
+      'Sent from All accounts, Safari on Mac.',
+    );
+    expect(sentFrom({ page: '#/edit/123', browser: '' })).toBe('Sent from the map editor.');
+    expect(sentFrom({ page: '#/somewhere-new', browser: '' })).toBe('Sent from the Bergeron Maps app.');
   });
 
   it('emails our reply to the customer, with a link to the ticket in the app', async () => {

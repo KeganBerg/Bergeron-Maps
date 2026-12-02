@@ -134,6 +134,55 @@ export const ticketSubject = (t) =>
     ' ',
   );
 
+/** App pages by the first part of their address, as people know them. */
+const PAGES = {
+  '': 'Maps',
+  team: 'Sites & people',
+  admin: 'All accounts',
+  billing: 'Billing',
+  training: 'Training',
+  support: 'Support tickets',
+  locations: 'My Locations',
+  edit: 'the map editor',
+  view: 'a map',
+};
+
+/** "Safari on Mac": the browser and device in plain words, from the browser's long technical name. */
+export function browserName(ua) {
+  if (!ua) return '';
+  const app = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Firefox\/|FxiOS/.test(ua)
+      ? 'Firefox'
+      : /Chrome\/|CriOS/.test(ua)
+        ? 'Chrome'
+        : /Safari\//.test(ua)
+          ? 'Safari'
+          : 'a browser';
+  const os = /iPhone/.test(ua)
+    ? 'iPhone'
+    : /iPad/.test(ua)
+      ? 'iPad'
+      : /Android/.test(ua)
+        ? 'Android'
+        : /Windows/.test(ua)
+          ? 'Windows'
+          : /Mac OS X|Macintosh/.test(ua)
+            ? 'Mac'
+            : '';
+  return os ? `${app} on ${os}` : app;
+}
+
+/** One quiet line for the foot of the email: "Sent from All accounts, Safari on Mac." */
+export function sentFrom(t) {
+  const first = String(t.page || '')
+    .replace(/^#?\/?/, '')
+    .split(/[/?]/)[0];
+  const page = PAGES[first];
+  const parts = [page ? `Sent from ${page}` : 'Sent from the Bergeron Maps app', browserName(t.browser)];
+  return `${parts.filter(Boolean).join(', ')}.`;
+}
+
 /** The ticket as a wrapped email: number and urgency, the title, who and where, then their words. */
 export function ticketEmail(t) {
   const facts = [
@@ -149,9 +198,6 @@ export function ticketEmail(t) {
     `<tr><td style="padding:10px 16px 10px 0;border-top:1px solid #e6e6e1;font-size:14px;color:#666666;vertical-align:top;white-space:nowrap;width:96px;">${k}</td>` +
     `<td style="padding:10px 0;border-top:1px solid #e6e6e1;font-size:15px;color:#0b0b0b;">${v}</td></tr>`;
   const color = URGENCY_COLOR[t.urgency] || URGENCY_COLOR.Normal;
-  const where = [t.page && `Page: ${esc(t.page)}`, t.browser && `Browser: ${esc(t.browser)}`]
-    .filter(Boolean)
-    .join('<br>');
   return shell(
     `<p style="margin:0 0 10px;font-size:13px;color:#666666;">Support ticket <strong style="color:#0b0b0b;">#${esc(t.number)}</strong>
 <span style="display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid ${color};color:${color};font-size:12px;font-weight:bold;">${esc(t.urgency)}</span></p>
@@ -160,8 +206,8 @@ export function ticketEmail(t) {
 <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#0b0b0b;">What they wrote</p>
 <p style="margin:0 0 24px;padding:12px 16px;background:#f7f7f4;border-left:3px solid #0b0b0b;font-size:15px;line-height:1.5;color:#333333;white-space:pre-wrap;">${esc(t.details)}</p>
 ${button(ticketLink(t.id, 'support'), 'Reply in Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">Reply in the app so the customer sees it under Help and support, My tickets. Replying to this email reaches ${esc(t.email)} by email only.</p>`,
-    `${where ? `${where}<br>` : ''}Sent from Help and support in the Bergeron Maps app.`,
+<p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">Reply in the app so they see it under My tickets.</p>`,
+    esc(sentFrom(t)),
   );
 }
 
@@ -178,9 +224,7 @@ export function ticketText(t) {
     t.details,
     '',
   ];
-  if (t.page) lines.push(`Page: ${t.page}`);
-  if (t.browser) lines.push(`Browser: ${t.browser}`);
-  lines.push('', `Reply in Bergeron Maps: ${ticketLink(t.id, 'support')}`);
+  lines.push(sentFrom(t), '', `Reply in Bergeron Maps: ${ticketLink(t.id, 'support')}`);
   return lines.join('\n');
 }
 
@@ -201,7 +245,7 @@ ${button(ticketLink(t.id, to), to === 'customer' ? 'See the ticket and reply' : 
 <p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">${
       to === 'customer'
         ? 'You can also find it in the app under Help and support, My tickets.'
-        : 'Reply in the app so the customer sees it under Help and support, My tickets.'
+        : 'Reply in the app so they see it under My tickets.'
     }</p>`,
     'Sent from Help and support in the Bergeron Maps app.',
   );
