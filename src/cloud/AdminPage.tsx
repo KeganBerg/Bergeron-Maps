@@ -317,6 +317,7 @@ export function AdminPage({
                       onClick={clear}
                       data-testid={`admin-tool-${t}`}
                     >
+                      <Icon name="history" size={18} />
                       <strong>{TOOL_LABEL[t]}</strong>
                     </a>
                   </li>
