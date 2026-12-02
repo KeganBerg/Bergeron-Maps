@@ -27,9 +27,7 @@ export function TrainingPage({ nav, account, part }: { nav?: ReactNode; account?
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className="home-main training" data-testid="training-page">
         <div className="page-head">
-          <h2>
-            Bergeron Maps University <span className="page-sub">Training</span>
-          </h2>
+          <h2>Bergeron Maps University</h2>
         </div>
         {lesson ? <LessonView key={lesson.slug} lesson={lesson} /> : <Course questions={part === 'questions'} />}
       </main>

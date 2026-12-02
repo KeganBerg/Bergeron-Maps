@@ -30,11 +30,14 @@ export function AccountMenu({
   memberships = [],
   current,
   onSwitch,
+  showLocations = true,
 }: {
   email: string;
   memberships?: Membership[];
   current?: Membership;
   onSwitch?: (companyId: string) => void;
+  /** My Locations is for employees; managers, account leads and admins have their sites on Maps. */
+  showLocations?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -91,18 +94,20 @@ export function AccountMenu({
               </div>
             )
           )}
-          <button
-            role="menuitem"
-            className="menu-item-2"
-            onClick={() => {
-              setOpen(false);
-              navigate('/locations');
-            }}
-            data-testid="menu-locations"
-          >
-            <strong>My Locations</strong>
-            <span className="muted small">Every site you belong to. Join another site with its code.</span>
-          </button>
+          {showLocations && (
+            <button
+              role="menuitem"
+              className="menu-item-2"
+              onClick={() => {
+                setOpen(false);
+                navigate('/locations');
+              }}
+              data-testid="menu-locations"
+            >
+              <strong>My Locations</strong>
+              <span className="muted small">Every site you belong to. Join another site with its code.</span>
+            </button>
+          )}
           <button role="menuitem" onClick={() => void signOutHere()} data-testid="sign-out">
             Sign out
           </button>

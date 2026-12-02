@@ -96,14 +96,14 @@ function HelpDialog({
             ))}
           </div>
           <p className="help-links">
-            <a href={`#${TRAINING_ROUTE}`} target="_blank" rel="noopener">
+            <a className="btn" href={`#${TRAINING_ROUTE}`} target="_blank" rel="noopener">
               All training videos
             </a>
-            <a href={`#${QUESTIONS_ROUTE}`} target="_blank" rel="noopener">
+            <a className="btn" href={`#${QUESTIONS_ROUTE}`} target="_blank" rel="noopener">
               Common questions
             </a>
             {onShortcuts && (
-              <button className="link" onClick={onShortcuts}>
+              <button className="btn" onClick={onShortcuts}>
                 Keyboard shortcuts
               </button>
             )}

@@ -180,7 +180,13 @@ export function OnlineApp() {
     navigate(to);
   };
   const accountMenu = (
-    <AccountMenu email={s.email ?? ''} memberships={s.memberships} current={membership} onSwitch={switchCompany} />
+    <AccountMenu
+      email={s.email ?? ''}
+      memberships={s.memberships}
+      current={membership}
+      onSwitch={switchCompany}
+      showLocations={!s.isAdmin && !s.memberships.some(canEdit)}
+    />
   );
   const editor = !!membership && canEdit(membership);
   const sections = workspaceSections({
@@ -202,6 +208,7 @@ export function OnlineApp() {
       nav={nav}
       accessKey={accessKey}
       onChanged={s.refresh}
+      openOnlyMap={parts[0] !== 'locations'}
     />
   );
   if (parts[0] === 'locations') return locations;

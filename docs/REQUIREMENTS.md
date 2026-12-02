@@ -231,7 +231,7 @@ Last updated: 2026-11-24. Rows marked Tested are covered by automated tests that
 | Remove manager ends sessions at once | `remove_member` ends `auth.sessions`; the app re-checks access every minute and on focus |
 | Transfer between sites | `move_member`; Move button on Sites & people |
 | Maps tied to the site, not the manager | `maps.facility_id` |
-| Employee My Locations, join with 6-character code, leave a site | `my_locations`, `join_site`, `leave_site` |
+| Employee My Locations, join with 6-character code, leave a site. Employees only: not in the account menu for managers, account leads or admins; an employee with one site and one published map opens straight onto that map (`model/myLocations.ts`) | `my_locations`, `join_site`, `leave_site` |
 | Public link with no sign-in | `get_public_site`; `…/app/#/view/<site-link>`; Make public on a published map |
 | Rename a company or site (admins on All accounts; the account lead and regional managers rename their company on Sites & people). Site links and QR signs stay the same, and two sites in one company can't share a name | `src/cloud/rename.tsx`, checks in `src/model/names.ts` (unit test); allowed by the `companies_rename` and `facilities_update` policies, tested in `supabase/tests/rls.test.ts` and `e2e/online/rename.online.spec.ts` |
 | Delete companies, sites (only once empty), people | `admin_delete_company` (type the name), `admin_delete_site`, `remove_member` |

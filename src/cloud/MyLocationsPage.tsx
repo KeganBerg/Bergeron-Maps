@@ -4,6 +4,7 @@ import { useMotion } from '../ui/motion';
 import { AppHeader } from '../home/HomePage';
 import { navigate } from '../router';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { onlyMap } from '../model/myLocations';
 import { friendly, supabase } from './client';
 import type { Role } from './session';
 import { withCounts } from './supabaseRepository';
@@ -27,6 +28,12 @@ interface LiveMap {
   floors: number;
 }
 
+/**
+ * Opened straight onto the one map already in this visit: the map's Back button returns to this
+ * page, which must then stay put rather than open the map again.
+ */
+let openedOnlyMap = false;
+
 /** Codes are 6 letters and digits; people often type them with a space or dash (K7M-2QX). */
 const cleanCode = (v: string) =>
   v
@@ -48,6 +55,7 @@ export function MyLocationsPage({
   nav,
   accessKey = '',
   onChanged,
+  openOnlyMap = false,
 }: {
   email: string;
   account: ReactNode;
@@ -55,6 +63,8 @@ export function MyLocationsPage({
   /** Changes when this person's access changes (joined, removed, moved), so the list reloads. */
   accessKey?: string;
   onChanged: () => void;
+  /** Opens the map at once for someone with one site and one published map (model/myLocations.ts). */
+  openOnlyMap?: boolean;
 }) {
   const [locations, setLocations] = useState<Location[] | null>(null);
   const motion = useMotion();
@@ -89,7 +99,8 @@ export function MyLocationsPage({
       setLocations([]);
       return;
     }
-    setLocations(l.data as Location[]);
+    const list = l.data as Location[];
+    setLocations(list);
     const rows = (p.data ?? []) as unknown as {
       map_id: string;
       name: string;
@@ -104,6 +115,17 @@ export function MyLocationsPage({
         floors: level_count ?? (Array.isArray(r.floors) ? r.floors.length : 1),
       })),
     );
+    const only =
+      openOnlyMap && !openedOnlyMap
+        ? onlyMap(
+            list.map((x) => x.site_id),
+            rows,
+          )
+        : null;
+    if (only) {
+      openedOnlyMap = true;
+      navigate(`/view/${only}`);
+    }
   };
   useEffect(() => {
     void load();
