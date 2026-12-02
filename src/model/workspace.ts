@@ -3,7 +3,7 @@
  * the full side bar on the Maps and Sites & people pages and the narrow icon rail beside the map
  * editor, so a customer moves between their maps, their people and the editor in one place.
  */
-export type SectionKey = 'maps' | 'team' | 'billing' | 'admin' | 'training';
+export type SectionKey = 'maps' | 'team' | 'billing' | 'admin' | 'support' | 'training';
 
 export interface Section {
   key: SectionKey;
@@ -34,6 +34,8 @@ export function workspaceSections({
   // Kegan's order (2026-12-02): All accounts, Sites & people, Maps, Billing. A company still being set up
   // opens on Company setup, so that comes first for its account lead.
   if (isAdmin) list.push({ key: 'admin', to: '/admin', label: 'All accounts', icon: 'accounts', short: 'Accounts' });
+  // Our team answers customers' support tickets here (cloud/SupportPage.tsx).
+  if (isAdmin) list.push({ key: 'support', to: '/support', label: 'Support tickets', icon: 'inbox', short: 'Support' });
   if (editor) {
     const team: Section = { key: 'team', to: '/team', label: 'Sites & people', icon: 'people', short: 'People' };
     // A company opened by an online order is set up (names and addresses) before its maps.
@@ -50,5 +52,7 @@ export function workspaceSections({
 
 /** Which section a route belongs to. Editing a map counts as Maps, so that item stays lit beside the editor. */
 export function sectionOf(route: string | undefined): SectionKey {
-  return route === 'admin' || route === 'team' || route === 'billing' || route === 'training' ? route : 'maps';
+  return route === 'admin' || route === 'support' || route === 'team' || route === 'billing' || route === 'training'
+    ? route
+    : 'maps';
 }

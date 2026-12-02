@@ -99,6 +99,37 @@ export class MockSupabase {
   sites = [SITE_A, SITE_B, SITE_C].map((x) => ({ ...x }));
   /** Each person's sign-in metadata (training progress), by user id. */
   metadata = new Map<string, Record<string, unknown>>();
+  /** Support tickets and their threads (migration 20261203000000). */
+  tickets: {
+    id: string;
+    number: string;
+    company_id: string;
+    site_id: string | null;
+    created_by: string;
+    email: string;
+    topic: string;
+    urgency: string;
+    subject: string;
+    status: 'open' | 'answered' | 'closed';
+    created_at: string;
+    last_message_at: string;
+    customer_seen_at: string;
+    support_seen_at: string | null;
+  }[] = [];
+  ticketMessages: {
+    id: string;
+    ticket_id: string;
+    from_support: boolean;
+    author: string;
+    body: string;
+    created_at: string;
+  }[] = [];
+  /** A clock that moves a second each time it's read, so messages keep their order. */
+  private tick = Date.parse('2026-12-03T14:00:00Z');
+  now() {
+    this.tick += 1000;
+    return new Date(this.tick).toISOString();
+  }
   members: Member[] = [
     { user_id: USERS.owner.id, email: USERS.owner.email, company_id: COMPANY.id, role: 'owner', facility_ids: null },
     {
@@ -365,6 +396,29 @@ export class MockSupabase {
     const rows = (list: unknown[]) =>
       single ? (list.length ? json(list[0]) : json({ code: 'PGRST116', message: 'no rows' }, 406)) : json(list);
     const eq = (k: string) => url.searchParams.get(k)?.replace(/^eq\./, '');
+
+    if (path === '/rest/v1/support_tickets') {
+      const select = url.searchParams.get('select') ?? '';
+      const mine = this.tickets.filter((t) => t.created_by === u.id || u.admin);
+      const list = mine
+        .filter((t) => (!eq('id') || t.id === eq('id')) && (!eq('created_by') || t.created_by === eq('created_by')))
+        .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
+        .map((t) => ({
+          ...t,
+          ...(select.includes('companies(')
+            ? { companies: { name: this.companies.find((c) => c.id === t.company_id)?.name } }
+            : {}),
+          ...(select.includes('facilities(')
+            ? { facilities: t.site_id ? { name: this.sites.find((x) => x.id === t.site_id)?.name } : null }
+            : {}),
+        }));
+      return rows(list);
+    }
+    if (path === '/rest/v1/support_messages') {
+      const t = this.tickets.find((x) => x.id === eq('ticket_id'));
+      if (!t || !(t.created_by === u.id || u.admin)) return rows([]);
+      return rows(this.ticketMessages.filter((m) => m.ticket_id === t.id));
+    }
 
     if (path === '/rest/v1/memberships') {
       return rows(
@@ -1011,6 +1065,84 @@ export class MockSupabase {
         return json({ code: '23503', message: 'This site still has maps.' }, 409);
       this.sites = this.sites.filter((x) => x.id !== args.p_facility);
       return json(null);
+    }
+    if (rpc === 'open_support_ticket') {
+      const m = this.members.find((x) => x.user_id === u.id && x.company_id === args.p_company);
+      if (!u.admin && !(m && (m.role === 'owner' || m.role === 'manager')))
+        return refuse('Only managers can open a support ticket');
+      const at = this.now();
+      const t = {
+        id: `00000000-0000-4000-8000-${String(this.tickets.length + 1).padStart(12, '0')}`,
+        number: String(482193 + this.tickets.length),
+        company_id: args.p_company,
+        site_id: args.p_site || null,
+        created_by: u.id,
+        email: u.email,
+        topic: args.p_topic,
+        urgency: args.p_urgency,
+        subject: args.p_subject,
+        status: 'open' as const,
+        created_at: at,
+        last_message_at: at,
+        customer_seen_at: at,
+        support_seen_at: null,
+      };
+      this.tickets.push(t);
+      this.ticketMessages.push({
+        id: `m${this.ticketMessages.length}`,
+        ticket_id: t.id,
+        from_support: false,
+        author: u.id,
+        body: args.p_body,
+        created_at: at,
+      });
+      return json([{ id: t.id, number: t.number }]);
+    }
+    if (rpc === 'reply_support_ticket') {
+      const t = this.tickets.find((x) => x.id === args.p_ticket);
+      if (!t || !(t.created_by === u.id || u.admin)) return refuse('Ticket not found');
+      const fromSupport = !!u.admin && t.created_by !== u.id;
+      const at = this.now();
+      this.ticketMessages.push({
+        id: `m${this.ticketMessages.length}`,
+        ticket_id: t.id,
+        from_support: fromSupport,
+        author: u.id,
+        body: args.p_body,
+        created_at: at,
+      });
+      t.status = fromSupport ? 'answered' : 'open';
+      t.last_message_at = at;
+      if (fromSupport) t.support_seen_at = at;
+      else t.customer_seen_at = at;
+      return json(fromSupport);
+    }
+    if (rpc === 'mark_support_ticket_seen') {
+      const t = this.tickets.find((x) => x.id === args.p_ticket);
+      if (t?.created_by === u.id) t.customer_seen_at = this.now();
+      else if (t && u.admin) t.support_seen_at = this.now();
+      return json(null);
+    }
+    if (rpc === 'close_support_ticket') {
+      const t = this.tickets.find((x) => x.id === args.p_ticket);
+      if (!t || !(t.created_by === u.id || u.admin)) return refuse('Ticket not found');
+      t.status = 'closed';
+      return json(null);
+    }
+    if (rpc === 'support_unread') {
+      const replies = this.ticketMessages.filter((m) => {
+        const t = this.tickets.find((x) => x.id === m.ticket_id)!;
+        return t.created_by === u.id && m.from_support && m.created_at > t.customer_seen_at;
+      }).length;
+      const waiting = u.admin
+        ? this.tickets.filter(
+            (t) =>
+              t.status === 'open' &&
+              t.created_by !== u.id &&
+              (!t.support_seen_at || t.last_message_at > t.support_seen_at),
+          ).length
+        : 0;
+      return json([{ replies, waiting }]);
     }
     if (rpc === 'set_site_limit') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can change a contract.');

@@ -28,7 +28,7 @@ describe('workspace sections', () => {
   it('runs All accounts, Sites & people, Maps, Billing for an admin who leads a company', () => {
     expect(
       workspaceSections({ editor: true, setupDue: false, billing: true, isAdmin: true }).map((s) => s.label),
-    ).toEqual(['All accounts', 'Sites & people', 'Maps', 'Billing', 'Training']);
+    ).toEqual(['All accounts', 'Support tickets', 'Sites & people', 'Maps', 'Billing', 'Training']);
     expect(workspaceSections({ editor: true, setupDue: true, isAdmin: false }).map((s) => s.label)).toEqual([
       'Company setup',
       'Sites & people',
@@ -36,11 +36,15 @@ describe('workspace sections', () => {
     ]);
   });
 
-  it('adds All accounts for Bergeron Maps admins only', () => {
+  it('adds All accounts and Support tickets for Bergeron Maps admins only', () => {
     expect(workspaceSections({ editor: false, setupDue: false, isAdmin: true }).map((s) => s.key)).toEqual([
       'admin',
+      'support',
       'training',
     ]);
+    expect(workspaceSections({ editor: true, setupDue: false, isAdmin: false }).map((s) => s.key)).not.toContain(
+      'support',
+    );
     expect(workspaceSections({ editor: false, setupDue: false, isAdmin: false })).toEqual([]);
   });
 
@@ -54,6 +58,7 @@ describe('workspace sections', () => {
     expect(sectionOf('team')).toBe('team');
     expect(sectionOf('admin')).toBe('admin');
     expect(sectionOf('training')).toBe('training');
+    expect(sectionOf('support')).toBe('support');
     expect(sectionOf(undefined)).toBe('maps');
   });
 });
