@@ -182,7 +182,7 @@
           "One"
         ],
         "answer": 2,
-        "why": "A site holds up to five maps, and one of them can be published at a time."
+        "why": "A site can keep up to five maps, but only one of them is published at a time."
       }
     ]
   },

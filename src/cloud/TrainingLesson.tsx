@@ -53,13 +53,10 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   return (
     <div className="lesson-layout">
       <article className="lesson" data-testid="lesson-view">
-        <a className="small" href={`#${TRAINING_ROUTE}`}>
-          All videos
-        </a>
-        <p className="muted small">
+        <h3>{lesson.title}</h3>
+        <p className="lesson-meta muted">
           Video {index + 1} of {LESSONS.length}, {lessonLength(lesson)}
         </p>
-        <h3>{lesson.title}</h3>
         <div className="lesson-player">
           {/* The words are burned into the picture, so the video needs no separate captions track. */}
           <video
@@ -67,7 +64,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             className="lesson-video"
             controls
             preload="metadata"
-            poster={files.poster}
+            poster={files.thumb}
             src={files.video}
             onPlay={() => setEnded(false)}
             onTimeUpdate={(e) => {
@@ -124,7 +121,12 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         )}
       </article>
       <aside className="lesson-course" aria-labelledby="lesson-course-title">
-        <h4 id="lesson-course-title">The course</h4>
+        <div className="lesson-course-head">
+          <h4 id="lesson-course-title">The course</h4>
+          <a className="small" href={`#${TRAINING_ROUTE}`} data-testid="lesson-all-videos">
+            All videos
+          </a>
+        </div>
         <CourseProgress progress={progress} />
         <ol>
           {LESSONS.map((l, i) => (

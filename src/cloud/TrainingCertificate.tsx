@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { LESSONS } from '../model/lessons';
 import { longDay, NAME_MAX } from '../model/trainingProgress';
 import { BrandMark } from '../ui/Brand';
-import { Icon } from '../ui/icons';
 import { CourseProgress } from './TrainingLesson';
 import { saveProgress, useTrainingProgress } from './trainingStore';
 
@@ -35,10 +34,9 @@ export function Certificate({ email, company, day }: { email: string; company: s
   return (
     <section className="course-finished" aria-labelledby="finished-title" data-testid="training-certificate">
       <div className="course-finished-text">
-        <span className="done-mark big" aria-hidden="true">
-          <Icon name="check" size={22} />
-        </span>
-        <h3 id="finished-title">You finished the course</h3>
+        <h3 id="finished-title" className="course-next-title">
+          You finished the course
+        </h3>
         <p className="lead">
           All {LESSONS.length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print
           window.
@@ -62,11 +60,10 @@ export function Certificate({ email, company, day }: { email: string; company: s
       <div className="certificate" data-testid="certificate">
         <div className="certificate-inner">
           <BrandMark size={40} />
-          <p className="certificate-kind">Certificate of completion</p>
           <p className="certificate-who">{shown}</p>
           <p className="certificate-what">
-            completed Bergeron Maps University: {LESSONS.length} lessons on building, publishing and sharing parking
-            maps.
+            completed the Bergeron Maps University course: {LESSONS.length} videos on building, publishing and sharing
+            parking maps.
           </p>
           <p className="certificate-meta">
             {company ? `${company}, ` : ''}

@@ -69,8 +69,9 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
               </span>
             </a>
             <div className="course-next-text">
-              <h3 id="course-next-title">{done === 0 ? 'Start the course' : 'Pick up where you left off'}</h3>
-              <p className="course-next-title">{next.title}</p>
+              <h3 id="course-next-title" className="course-next-title">
+                {next.title}
+              </h3>
               <p className="course-next-meta">
                 Video {LESSONS.indexOf(next) + 1} of {LESSONS.length}, {lessonLength(next)}
               </p>
@@ -78,7 +79,7 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
               <CourseProgress progress={progress} />
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="training-start">
                 <Icon name="play" size={16} />
-                {done === 0 ? 'Start with video 1' : `Play video ${LESSONS.indexOf(next) + 1}`}
+                {done === 0 ? 'Start the course' : 'Continue the course'}
               </a>
             </div>
           </section>
@@ -100,7 +101,7 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
             return (
               <li key={l.slug} className={isDone ? 'done' : l === next ? 'next' : undefined}>
                 {/* The path through the course: a number, a check once watched, a ring on the one up next. */}
-                <span className="course-step" aria-hidden="true">
+                <span className="course-step" role="img" aria-label={`Video ${i + 1}${isDone ? ', watched' : ''}`}>
                   {isDone ? <Icon name="check" size={18} /> : i + 1}
                 </span>
                 <a className="course-row" href={`#${lessonRoute(l)}`} data-testid={`training-${l.slug}`}>
@@ -109,10 +110,6 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
                     <span className="course-length">{lessonLength(l)}</span>
                   </span>
                   <span className="course-row-text">
-                    <span className="course-row-kind small">
-                      Video {i + 1}
-                      {isDone ? ', watched' : l === next ? ', up next' : ''}
-                    </span>
                     <strong>{l.title}</strong>
                     <span className="muted">{l.summary}</span>
                   </span>
