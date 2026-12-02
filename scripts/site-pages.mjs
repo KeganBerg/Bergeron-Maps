@@ -18,7 +18,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 export const INDUSTRIES = [
   {
     slug: 'schools',
-    name: 'School & Education',
+    name: 'Schools',
     short: 'Schools',
     scene: 'school',
     seo: {
@@ -275,7 +275,7 @@ export const INDUSTRIES = [
   },
   {
     slug: 'other',
-    name: 'Other Industries',
+    name: 'Other industries',
     short: 'Other industries',
     scene: 'office',
     seo: {
@@ -366,7 +366,7 @@ function footer(p) {
   ).join('\n        ');
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid gap-8 py-12 text-sm md:grid-cols-12">
-      <div class="md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-2">© <span data-year>2026</span> Bergeron Maps</p><p class="mt-4 max-w-xs">This site sets no cookies and uses no trackers or analytics. Fonts and scripts are served from this site only.</p></div>
+      <div class="md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-2">© <span data-year>2026</span> Bergeron Maps</p><p class="mt-4 max-w-xs">This site sets no cookies and uses no trackers or analytics. Scripts are served from this site only.</p></div>
       <nav class="flex flex-col gap-2 md:col-span-3 md:col-start-6" aria-label="Industries">
         <div class="label text-white/60">Industries</div>
         ${ind}
@@ -476,12 +476,10 @@ function industryPage(ind) {
     <section class="bg-ink text-white">
       <div class="wrap grid gap-10 pb-14 pt-16 lg:grid-cols-12 lg:pt-24">
         <div class="lg:col-span-7">
-          <p class="label text-white/60"><a class="hover:text-white" href="${p}#industries">Industries</a><i class="sep">/</i>${esc(ind.name)}</p>
-          <h1 class="mt-5 text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${esc(ind.title)}</h1>
+          <h1 class="text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${esc(ind.title)}</h1>
         </div>
         <div class="flex flex-col justify-end gap-7 lg:col-span-5">
-          <p class="text-lg font-semibold text-sign">${esc(ind.pitch)}</p>
-          <p class="-mt-3 text-lg leading-relaxed text-white/75">${esc(ind.intro)}</p>
+          <p class="text-lg leading-relaxed text-white/75">${esc(ind.intro)}</p>
           <div class="flex flex-wrap gap-3">
             <a href="${ask}" class="btn btn-sign">Get your map now</a>
             <a href="${p}#how" class="btn btn-line">See how it works</a>
@@ -559,7 +557,7 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${
         </div>
         <div class="flex flex-col justify-end gap-4 lg:col-span-4 lg:col-start-9">
           <div class="flex flex-wrap gap-3"><a href="${ask}" class="btn btn-ink">Get your map now</a><a href="mailto:sales@bergeronmaps.com" class="btn border border-ink/50 hover:border-ink">Contact us</a></div>
-          <p class="text-sm text-ink/70">Other industries: <span class="others">${others}</span></p>
+          <p class="text-sm text-ink/70">Also see maps for <span class="others">${others}</span></p>
         </div>
       </div>
     </section>
@@ -623,8 +621,7 @@ function accessibilityPage() {
   <main id="main">
     <section class="bg-ink text-white">
       <div class="wrap pb-14 pt-16 lg:pt-24">
-        <p class="label text-white/60">Accessibility statement</p>
-        <h1 class="mt-5 max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">Maps everyone on your site can use.</h1>
+        <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">Maps everyone on your site can use.</h1>
         <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">Bergeron Maps aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, in the map viewer your employees and visitors use, the editor, and this website. Schools, dealerships and public buildings often need that, and so do the people who work there.</p>
       </div>
     </section>
