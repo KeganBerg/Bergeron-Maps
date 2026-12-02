@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', '_site', 'node_modules', 'site/vendor', 'site/styles.css', 'playwright-report', 'test-results', 'scripts/tutorials/out'] },
+  { ignores: ['dist', '_site', 'node_modules', 'site/vendor', 'site/styles.css', 'playwright-report', 'test-results', 'scripts/tutorials/out', '.claude'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
