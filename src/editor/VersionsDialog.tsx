@@ -80,7 +80,7 @@ export function VersionsDialog({
             <li key={v.id}>
               <div>
                 <strong>{v.label}</strong>
-                <span className="muted">{fmt(v.createdAt)}, on this device</span>
+                <span className="muted">{fmt(v.createdAt)}</span>
               </div>
               {confirming?.id === v.id ? (
                 <span className="btn-row">
@@ -101,9 +101,8 @@ export function VersionsDialog({
         </ul>
       )}
       <p className="hint">
-        Restoring replaces what’s on screen; your current version is saved to this list first, and Ctrl+Z also undoes a
-        restore. Automatic recovery points keep the latest 50; named versions are kept until the map is permanently
-        deleted. Who-made-which-change appears once accounts arrive.
+        Restoring saves your current version here first, so you can always undo it. We keep autosaves for 30 days, and
+        named versions until the map is deleted.
       </p>
     </Dialog>
   );
