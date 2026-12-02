@@ -1,8 +1,9 @@
 /**
  * Support tickets: a manager tells our team what went wrong or what they need, from Help and support.
- * The Worker (worker/support.js) emails the ticket to support@bergeronmaps.com with the manager as
- * the reply address, and a copy to the manager. Employees can't open one: their manager does.
- * The same lists are used by the form and by the Worker, so the words always match.
+ * Each ticket is a thread kept in the database (migration 20261203000000): the manager follows it
+ * under Help and support > My tickets, and our team answers it on the Support tickets page. The
+ * Worker (worker/support.js) emails each new ticket and reply so nobody has to watch the app.
+ * Employees can't open one: their manager does.
  */
 export const TICKET_TOPICS = [
   { key: 'broken', label: 'Something isn’t working' },
@@ -45,11 +46,69 @@ export function ticketProblem(t: TicketForm): string | null {
   return null;
 }
 
-/**
- * A short reference for the ticket, such as 482193 (shown as Ticket #482193), in the confirmation and the
- * email's subject so both sides can find the thread. Six digits only, so it is easy to read out on a
- * phone call in any language. It is only a reference, never a key to anything.
- */
-export function ticketNumber(random: () => number = Math.random): string {
-  return String(100000 + Math.floor(random() * 900000));
+export const REPLY_MAX = 4000;
+
+/** open: waiting on our team. answered: our team replied, waiting on the customer. closed: done. */
+export type TicketStatus = 'open' | 'answered' | 'closed';
+
+/** A ticket as the app reads it (support_tickets). `email` is the person who opened it. */
+export interface SupportTicket {
+  id: string;
+  /** Six digits, shown as "Ticket #482193". */
+  number: string;
+  company_id: string;
+  site_id: string | null;
+  email: string;
+  topic: string;
+  urgency: 'Normal' | 'Soon' | 'Urgent';
+  subject: string;
+  status: TicketStatus;
+  created_at: string;
+  last_message_at: string;
+  customer_seen_at: string;
+  support_seen_at: string | null;
+}
+
+export interface SupportMessage {
+  id: string;
+  ticket_id: string;
+  /** True for our team's replies; false for the person who opened the ticket. */
+  from_support: boolean;
+  body: string;
+  created_at: string;
+}
+
+/** Whose screen a ticket is on: the manager who opened it, or our team. */
+export type TicketSide = 'customer' | 'support';
+
+/** The ticket's state in words, from each side's point of view. */
+export function statusLabel(status: TicketStatus, side: TicketSide): string {
+  if (status === 'closed') return 'Closed';
+  if (side === 'customer') return status === 'answered' ? 'Replied' : 'Waiting for our team';
+  return status === 'open' ? 'Needs a reply' : 'Waiting on the customer';
+}
+
+/** Something new in the ticket for this side since they last opened it. */
+export function isNew(t: SupportTicket, side: TicketSide): boolean {
+  if (side === 'customer') return t.status === 'answered' && t.last_message_at > t.customer_seen_at;
+  return t.status === 'open' && (!t.support_seen_at || t.last_message_at > t.support_seen_at);
+}
+
+/** The number in a red badge: small numbers as they are, anything bigger as "9+". */
+export const badgeCount = (n: number) => (n > 9 ? '9+' : String(n));
+
+/** "Today, 2:14 PM", "Yesterday, 9:03 AM" or "Nov 28, 4:40 PM", for the thread and the list. */
+export function messageTime(iso: string, now = new Date(), locale?: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  const date = d.toLocaleDateString(locale, {
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+  return `${date}, ${time}`;
 }

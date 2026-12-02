@@ -1391,7 +1391,8 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .account-menu .menu-search { margin: 4px 0 2px; width: 100%; box-sizing: border-box; }
 
 /* Support ticket form (cloud/SupportTicket.tsx), opened from Help and support by managers. */
-.help-ticket { margin-top: 12px; }
+.help-ticket { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.help-ticket .btn { display: inline-flex; align-items: center; }
 .ticket { display: grid; gap: 18px; }
 .ticket > p { margin: 0; }
 .ticket-group { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
@@ -1417,3 +1418,41 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .admin-panel .panel-card { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
 .admin-panel .admin-company > .panel-card, .admin-panel .admin-company-cols > .panel-card { padding-top: 16px; border-top: 1px solid var(--border); }
 .admin-panel > section:first-of-type > :first-child { padding-right: 36px; }
+
+/* Support tickets as email threads (cloud/SupportThreads.tsx): My tickets under Help and support, and
+   our team's Support tickets page (cloud/SupportPage.tsx). Each message is a plain card with who wrote it
+   and when; our team's replies carry a brand-colour rule on the left so the two sides read apart. */
+.ticket-list { display: grid; gap: 8px; }
+.ticket-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.ticket-row:hover { border-color: var(--border-strong); }
+.ticket-row.on { border-color: var(--primary); }
+.ticket-row-text { display: grid; gap: 2px; min-width: 0; }
+.ticket-row-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-row.new .ticket-row-text strong { font-weight: var(--fw-bold); }
+.ticket-row-time { white-space: nowrap; }
+.new-dot { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.my-tickets { display: grid; gap: 12px; }
+.my-tickets > p { margin: 0; }
+.thread { display: grid; gap: 16px; }
+.thread-head h3 { margin: 0 0 4px; font-size: var(--fs-lg); }
+.thread-head p { margin: 0; }
+.thread-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.thread-message { padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.thread-message.from-support { border-left: 3px solid var(--primary); }
+.thread-from { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.thread-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-body); }
+.thread-reply { display: grid; gap: 10px; }
+.thread-reply label { display: flex; flex-direction: column; gap: 4px; font-weight: var(--fw-semibold); }
+.thread-reply textarea { width: 100%; box-sizing: border-box; font: inherit; font-weight: var(--fw-regular); resize: vertical; }
+.thread-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.support-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.support-page.has-thread .support-layout { grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); }
+.support-list { display: grid; gap: 12px; min-width: 0; }
+.support-list > p { margin: 0; }
+.support-thread { display: grid; gap: 12px; }
+.support-back { display: none; }
+@media (max-width: 900px) {
+  .support-page.has-thread .support-layout { grid-template-columns: minmax(0, 1fr); }
+  .support-page.has-thread .support-list { display: none; }
+  .support-back { display: inline-flex; }
+}

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { courseLessons, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
 import { canOpenTicket, SupportTicketDialog } from '../cloud/SupportTicket';
+import { useSupportCounts } from '../cloud/supportInbox';
+import { MyTicketsDialog } from '../cloud/SupportThreads';
+import { badgeCount } from '../model/supportTicket';
 import { QUESTIONS } from '../model/questions';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Dialog } from './Dialog';
@@ -13,30 +16,71 @@ import { Icon } from './icons';
  */
 const EVENT = 'bm:help';
 
+const TICKETS_EVENT = 'bm:tickets';
+
 export function openHelp(topic?: LessonTopic) {
   window.dispatchEvent(new CustomEvent<LessonTopic | undefined>(EVENT, { detail: topic }));
 }
 
+/**
+ * Opens Help and support at My tickets, or at one ticket (the link in a reply email). Kept until it is
+ * closed, so it stays open when the page changes under it.
+ */
+let pendingTickets: { ticket?: string } | null = null;
+export function openTickets(ticket?: string) {
+  pendingTickets = { ticket };
+  window.dispatchEvent(new CustomEvent<string | undefined>(TICKETS_EVENT, { detail: ticket }));
+}
+
+type HelpView = { view: 'help'; topic?: LessonTopic } | { view: 'new' } | { view: 'tickets'; ticket?: string };
+
 /** Rendered once per page (in the app header, or beside the editor). */
 export function HelpHost({ onShortcuts }: { onShortcuts?: () => void }) {
-  const [open, setOpen] = useState<{ topic?: LessonTopic } | null>(null);
-  const [ticket, setTicket] = useState(false);
+  const [open, setOpen] = useState<HelpView | null>(null);
+  const { replies } = useSupportCounts();
   useEffect(() => {
-    const show = (e: Event) => setOpen({ topic: (e as CustomEvent<LessonTopic | undefined>).detail });
+    const show = (e: Event) => setOpen({ view: 'help', topic: (e as CustomEvent<LessonTopic | undefined>).detail });
+    const tickets = (e: Event) => setOpen({ view: 'tickets', ticket: (e as CustomEvent<string | undefined>).detail });
+    // Still open from a link: the page changed under it (#/tickets/<id> goes on to Maps), so show it here.
+    if (pendingTickets) setOpen({ view: 'tickets', ticket: pendingTickets.ticket });
     window.addEventListener(EVENT, show);
-    return () => window.removeEventListener(EVENT, show);
+    window.addEventListener(TICKETS_EVENT, tickets);
+    return () => {
+      window.removeEventListener(EVENT, show);
+      window.removeEventListener(TICKETS_EVENT, tickets);
+    };
   }, []);
   if (!open) return null;
   const close = () => {
+    pendingTickets = null;
     setOpen(null);
-    setTicket(false);
   };
-  if (ticket) return <SupportTicketDialog onClose={close} onBack={() => setTicket(false)} />;
+  const help = () => {
+    pendingTickets = null;
+    setOpen({ view: 'help' });
+  };
+  if (open.view === 'new')
+    return (
+      <SupportTicketDialog onClose={close} onBack={help} onTickets={(id) => setOpen({ view: 'tickets', ticket: id })} />
+    );
+  if (open.view === 'tickets')
+    return (
+      <MyTicketsDialog
+        key={open.ticket ?? 'list'}
+        openId={open.ticket}
+        replies={replies}
+        onClose={close}
+        onBack={help}
+        onNew={canOpenTicket() ? () => setOpen({ view: 'new' }) : undefined}
+      />
+    );
   return (
     <HelpDialog
       topic={open.topic}
       onClose={close}
-      onTicket={canOpenTicket() ? () => setTicket(true) : undefined}
+      replies={replies}
+      onTicket={canOpenTicket() ? () => setOpen({ view: 'new' }) : undefined}
+      onTickets={canOpenTicket() || replies > 0 ? () => setOpen({ view: 'tickets' }) : undefined}
       onShortcuts={
         onShortcuts &&
         (() => {
@@ -89,12 +133,18 @@ function HelpDialog({
   onClose,
   onShortcuts,
   onTicket,
+  onTickets,
+  replies,
 }: {
   topic?: LessonTopic;
   onClose: () => void;
   onShortcuts?: () => void;
   /** Managers only: opens the support ticket form in place of this window. */
   onTicket?: () => void;
+  /** Opens the tickets this person sent, with our replies. */
+  onTickets?: () => void;
+  /** Replies from our team not read yet: the red count on My tickets. */
+  replies: number;
 }) {
   // The videos for what the person is doing come first; the full course is one click away.
   const [all, setAll] = useState(!topic);
@@ -162,10 +212,24 @@ function HelpDialog({
             Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we&apos;ll walk you through it.
           </p>
-          {onTicket && (
-            <button className="btn primary help-ticket" onClick={onTicket} data-testid="help-ticket">
-              Open a support ticket
-            </button>
+          {(onTicket || onTickets) && (
+            <p className="help-ticket">
+              {onTicket && (
+                <button className="btn primary" onClick={onTicket} data-testid="help-ticket">
+                  Open a support ticket
+                </button>
+              )}
+              {onTickets && (
+                <button className="btn" onClick={onTickets} data-testid="help-my-tickets">
+                  My tickets
+                  {replies > 0 && (
+                    <span className="nav-count" aria-label={`${replies} new ${replies === 1 ? 'reply' : 'replies'}`}>
+                      {badgeCount(replies)}
+                    </span>
+                  )}
+                </button>
+              )}
+            </p>
           )}
         </section>
       </div>

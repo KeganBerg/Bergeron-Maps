@@ -1,3 +1,5 @@
+import { useSupportCounts } from '../cloud/supportInbox';
+import { badgeCount } from '../model/supportTicket';
 import type { Section, SectionKey } from '../model/workspace';
 import { openHelp } from './Help';
 import { Icon } from './icons';
@@ -16,6 +18,8 @@ export function WorkspaceNav({
   current: SectionKey;
   requests?: number;
 }) {
+  // Red counts: replies from our team on Help and support; for our team, tickets waiting on Support tickets.
+  const { replies, waiting } = useSupportCounts();
   const item = (s: Section) => (
     <a
       key={s.key}
@@ -34,6 +38,14 @@ export function WorkspaceNav({
           {requests}
         </span>
       )}
+      {s.key === 'support' && waiting > 0 && (
+        <span
+          className="nav-count"
+          aria-label={`${waiting} ${waiting === 1 ? 'ticket' : 'tickets'} waiting for a reply`}
+        >
+          {badgeCount(waiting)}
+        </span>
+      )}
     </a>
   );
   return (
@@ -44,6 +56,15 @@ export function WorkspaceNav({
       <button type="button" className="nav-tab" onClick={() => openHelp()} data-testid="nav-help">
         <Icon name="help" size={18} className="nav-icon" />
         Help and support
+        {replies > 0 && (
+          <span
+            className="nav-count"
+            aria-label={`${replies} new ${replies === 1 ? 'reply' : 'replies'} on your support tickets`}
+            data-testid="help-replies"
+          >
+            {badgeCount(replies)}
+          </span>
+        )}
       </button>
     </>
   );

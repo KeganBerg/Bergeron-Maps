@@ -5,7 +5,6 @@ import {
   SUBJECT_MAX,
   TICKET_TOPICS,
   TICKET_URGENCY,
-  ticketNumber,
   ticketProblem,
   type TicketForm,
 } from '../model/supportTicket';
@@ -13,6 +12,7 @@ import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/icons';
 import { supabase } from './client';
+import { openTicket } from './supportInbox';
 
 /**
  * Support tickets from Help and support (model/supportTicket.ts). Only managers open them: the app
@@ -25,38 +25,38 @@ export function setSupportCompany(c: { id: string; name: string } | null) {
 }
 export const canOpenTicket = () => ticketCompany !== null;
 
-type Sent = { number: string };
+type Sent = { id: string; number: string };
 
-async function sendTicket(company: string, t: TicketForm, site: string, number: string): Promise<string | null> {
+/** Saves the ticket (the database gives it its number), then the Worker emails it to our team. */
+async function sendTicket(company: string, t: TicketForm): Promise<Sent | string> {
   try {
-    const { data } = await supabase!.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) return 'Your sign-in has ended. Sign in again, then send the ticket.';
-    const r = await fetch('/api/support', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        company,
-        number,
-        topic: TICKET_TOPICS.find((x) => x.key === t.topic)?.label,
-        urgency: TICKET_URGENCY.find((x) => x.key === t.urgency)?.label,
-        site,
-        subject: t.subject.trim(),
-        details: t.details.trim(),
-        page: window.location.hash || '#/',
-        browser: navigator.userAgent,
-      }),
+    return await openTicket({
+      company,
+      site: t.siteId || null,
+      topic: TICKET_TOPICS.find((x) => x.key === t.topic)?.label ?? 'Something else',
+      urgency: TICKET_URGENCY.find((x) => x.key === t.urgency)?.label ?? 'Normal',
+      subject: t.subject.trim(),
+      body: t.details.trim(),
     });
-    if (r.ok) return null;
-    if (r.status === 429) return 'Too many tickets at once. Wait a minute and try again.';
-    if (r.status === 403) return 'Only managers can open a support ticket.';
-  } catch {
-    /* falls through to the message below */
+  } catch (e) {
+    const msg = (e as { message?: string })?.message ?? '';
+    if (/Too many/.test(msg)) return `You’ve sent a lot of tickets today. Call us at ${SUPPORT_PHONE} instead.`;
+    if (/Only managers/.test(msg)) return 'Only managers can open a support ticket.';
+    if (/Sign in/.test(msg)) return 'Your sign-in has ended. Sign in again, then send the ticket.';
   }
   return `The ticket couldn’t be sent. Check your connection and try again, or call us at ${SUPPORT_PHONE}.`;
 }
 
-export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; onBack: () => void }) {
+export function SupportTicketDialog({
+  onClose,
+  onBack,
+  onTickets,
+}: {
+  onClose: () => void;
+  onBack: () => void;
+  /** Opens My tickets at the ticket just sent. */
+  onTickets: (id: string) => void;
+}) {
   const company = ticketCompany;
   const [t, setT] = useState<TicketForm>(emptyTicket);
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
@@ -89,12 +89,10 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
     if (problem) return;
     setBusy(true);
     setError(null);
-    const number = ticketNumber();
-    const site = sites.find((s) => s.id === t.siteId)?.name ?? '';
-    const err = await sendTicket(company.id, t, site, number);
+    const r = await sendTicket(company.id, t);
     setBusy(false);
-    if (err) setError(err);
-    else setSent({ number });
+    if (typeof r === 'string') setError(r);
+    else setSent(r);
   };
 
   if (sent)
@@ -103,9 +101,14 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
         title="Ticket sent"
         onClose={onClose}
         footer={
-          <button className="btn primary" onClick={onClose} data-testid="ticket-done">
-            Done
-          </button>
+          <>
+            <button className="btn" onClick={() => onTickets(sent.id)} data-testid="ticket-see">
+              See the ticket
+            </button>
+            <button className="btn primary" onClick={onClose} data-testid="ticket-done">
+              Done
+            </button>
+          </>
         }
       >
         <div className="ticket-sent" data-testid="ticket-sent">
@@ -116,8 +119,8 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
             <strong>Ticket #{sent.number}</strong>
           </p>
           <p className="muted">
-            A member of our team will reply to you by email shortly. We sent you a copy, so to add something, reply to
-            it.
+            A member of our team will reply shortly. You’ll get an email, and the reply shows under Help and support, My
+            tickets.
           </p>
         </div>
       </Dialog>
@@ -148,7 +151,7 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
         }}
       >
         <p className="muted">
-          Tell us what you need and our team at Bergeron Maps will get back to you by email. For {company.name}.
+          Tell us what you need and our team at Bergeron Maps will get back to you. For {company.name}.
         </p>
 
         <fieldset className="ticket-group">

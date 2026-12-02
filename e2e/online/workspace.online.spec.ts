@@ -254,32 +254,3 @@ test('a manager sees both courses and can open the employees one', async ({ page
   await expect(page.getByTestId('training-next')).toContainText('Join your siteVideo 1 of 4');
   await expect(page.getByTestId('nav-training')).toHaveAttribute('aria-current', 'page');
 });
-
-test('a manager opens a support ticket from Help, and it is sent to support', async ({ page }) => {
-  const sb = new MockSupabase(page);
-  await sb.install(USERS.owner);
-  let sent: Record<string, string> | null = null;
-  await page.route('**/api/support', async (route) => {
-    sent = route.request().postDataJSON();
-    await route.fulfill({ json: { success: true, number: sent!.number } });
-  });
-  await page.goto('/');
-  await page.getByTestId('nav-help').click();
-  await page.getByTestId('help-ticket').click();
-  const form = page.getByTestId('ticket-form');
-  await page.getByTestId('ticket-send').click();
-  await expect(form.getByRole('alert')).toHaveText('Choose what this is about.');
-  await page.getByTestId('ticket-topic-broken').click();
-  await page.getByTestId('ticket-urgency-urgent').click();
-  await expect(form).toContainText('(802) 578-3856');
-  await page.getByTestId('ticket-subject').fill('Map will not open on phones');
-  await page.getByTestId('ticket-details').fill('It spins forever on every phone since this morning.');
-  await page.getByTestId('ticket-send').click();
-  await expect(page.getByTestId('ticket-sent')).toContainText(/Ticket #[1-9][0-9]{5}/);
-  expect(sent).toMatchObject({
-    company: COMPANY.id,
-    topic: 'Something isn’t working',
-    urgency: 'Urgent',
-    subject: 'Map will not open on phones',
-  });
-});

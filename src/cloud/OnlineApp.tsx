@@ -1,10 +1,11 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage, TrainingPage } from '../lazyPages';
+import { AdminPage, EditorPage, preloadAdmin, preloadTeam, SupportPage, TeamPage, TrainingPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
 import { courseFor } from '../model/lessons';
 import { sectionOf, workspaceSections } from '../model/workspace';
+import { openTickets } from '../ui/Help';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu, recordCompanyUse } from './AccountMenu';
@@ -53,6 +54,13 @@ export function OnlineApp() {
     const back = takeReturnRoute();
     if (back && back !== '/') navigate(back);
   }, [!!s.session, handingOver]);
+
+  // The link in a support reply email (#/tickets/<id>) opens that ticket under Help and support, over Maps.
+  useEffect(() => {
+    if (!s.session || parts[0] !== 'tickets') return;
+    navigate('/');
+    openTickets(parts[1]);
+  }, [!!s.session, parts[0], parts[1]]);
 
   // Bergeron Maps admins start on All accounts, their dashboard, not inside one of the companies
   // they belong to (test purchases make them the account lead of placeholder companies). Only the
@@ -213,6 +221,8 @@ export function OnlineApp() {
           own={courseFor(s.isAdmin || s.memberships.some(canEdit))}
         />
       );
+    // Support tickets: our team answers what customers sent from Help and support.
+    if (parts[0] === 'support' && s.isAdmin) return <SupportPage nav={nav} account={accountMenu} ticket={parts[1]} />;
     if (s.isAdmin && (parts[0] === 'admin' || !membership))
       return (
         <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />

@@ -33,6 +33,7 @@ export const preloadEditor = () => void import('./editor/EditorPage');
 const Admin = lazy(() => import('./cloud/AdminPage').then((m) => ({ default: m.AdminPage })));
 const Team = lazy(() => import('./cloud/TeamPage').then((m) => ({ default: m.TeamPage })));
 const Training = lazy(() => import('./cloud/TrainingPage').then((m) => ({ default: m.TrainingPage })));
+const Support = lazy(() => import('./cloud/SupportPage').then((m) => ({ default: m.SupportPage })));
 /** While a page's code arrives, the top bar and side bar stay put and only the page area waits, so the frame never blinks. */
 function loadingPage({ nav, account }: { nav?: ReactNode; account?: ReactNode }) {
   return (
@@ -61,6 +62,13 @@ export function TrainingPage(props: ComponentProps<typeof Training>) {
   return (
     <Suspense fallback={loadingPage(props)}>
       <Training {...props} />
+    </Suspense>
+  );
+}
+export function SupportPage(props: ComponentProps<typeof Support>) {
+  return (
+    <Suspense fallback={loadingPage(props)}>
+      <Support {...props} />
     </Suspense>
   );
 }
