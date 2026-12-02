@@ -22,7 +22,8 @@ describe('support tickets', () => {
   });
 
   it('numbers tickets with easy-to-read letters', () => {
-    expect(ticketNumber(() => 0)).toBe('BM-AAAAAA');
-    expect(ticketNumber()).toMatch(/^BM-[A-HJ-NP-Z2-9]{6}$/);
+    expect(ticketNumber(() => 0)).toBe('100000');
+    expect(ticketNumber(() => 0.999999999)).toBe('999999');
+    expect(ticketNumber()).toMatch(/^[1-9][0-9]{5}$/);
   });
 });

@@ -181,7 +181,7 @@ test('a manager opens a support ticket from Help, and it is sent to support', as
   await page.getByTestId('ticket-subject').fill('Map will not open on phones');
   await page.getByTestId('ticket-details').fill('It spins forever on every phone since this morning.');
   await page.getByTestId('ticket-send').click();
-  await expect(page.getByTestId('ticket-sent')).toContainText(/BM-[A-Z0-9]{6}/);
+  await expect(page.getByTestId('ticket-sent')).toContainText(/Ticket #[1-9][0-9]{5}/);
   expect(sent).toMatchObject({
     company: COMPANY.id,
     topic: 'Something isn’t working',

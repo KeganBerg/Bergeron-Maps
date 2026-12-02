@@ -46,12 +46,10 @@ export function ticketProblem(t: TicketForm): string | null {
 }
 
 /**
- * A short reference for the ticket, such as BM-7K2Q9X, shown to the manager and in the email's
- * subject so both sides can find the thread. Letters that look alike (0 and O, 1 and I) are left out.
+ * A short reference for the ticket, such as 482193 (shown as Ticket #482193), in the confirmation and the
+ * email's subject so both sides can find the thread. Six digits only, so it is easy to read out on a
+ * phone call in any language. It is only a reference, never a key to anything.
  */
 export function ticketNumber(random: () => number = Math.random): string {
-  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s = '';
-  for (let i = 0; i < 6; i++) s += letters[Math.floor(random() * letters.length)];
-  return `BM-${s}`;
+  return String(100000 + Math.floor(random() * 900000));
 }

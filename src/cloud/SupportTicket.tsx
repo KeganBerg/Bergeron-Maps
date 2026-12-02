@@ -113,10 +113,11 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
             <Icon name="check" size={22} />
           </span>
           <p className="ticket-number">
-            Your ticket number is <strong>{sent.number}</strong>
+            <strong>Ticket #{sent.number}</strong>
           </p>
           <p className="muted">
-            We emailed a copy to you. Our team answers by email. To add something, reply to that email.
+            A member of our team will reply to you by email shortly. We sent you a copy, so to add something, reply to
+            it.
           </p>
         </div>
       </Dialog>
@@ -241,7 +242,9 @@ export function SupportTicketDialog({ onClose, onBack }: { onClose: () => void; 
             {error}
           </p>
         )}
-        <p className="muted small">Sent to {SUPPORT_EMAIL} with your email address, so we can reply to you.</p>
+        <p className="muted small">
+          Your request goes to {SUPPORT_EMAIL}, and a member of our team will reply to you shortly.
+        </p>
       </form>
     </Dialog>
   );

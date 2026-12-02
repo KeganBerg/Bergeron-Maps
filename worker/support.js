@@ -28,7 +28,7 @@ export async function support(request, env, send = fetch) {
   }
   const company = String(body?.company || '');
   const ticket = {
-    number: /^BM-[A-Z0-9]{6}$/.test(body?.number) ? body.number : '',
+    number: /^[1-9][0-9]{5}$/.test(body?.number) ? body.number : '',
     topic: line(body?.topic, 80),
     urgency: ['Normal', 'Soon', 'Urgent'].includes(body?.urgency) ? body.urgency : 'Normal',
     site: line(body?.site, 120),
@@ -79,7 +79,7 @@ export async function support(request, env, send = fetch) {
 const ROLE = { owner: 'Account lead', manager: 'Manager' };
 
 export const ticketSubject = (t) =>
-  `${t.urgency === 'Normal' ? '' : `[${t.urgency}] `}${t.number}: ${t.subject} (${t.company})`.replace(/[\r\n]+/g, ' ');
+  `${t.urgency === 'Normal' ? '' : `[${t.urgency}] `}Ticket #${t.number}: ${t.subject} (${t.company})`.replace(/[\r\n]+/g, ' ');
 
 /** The ticket as a wrapped email: number and urgency, the title, who and where, then their words. */
 export function ticketEmail(t) {
@@ -93,10 +93,10 @@ export function ticketEmail(t) {
     `<tr><td style="padding:10px 16px 10px 0;border-top:1px solid #e6e6e1;font-size:14px;color:#666666;vertical-align:top;white-space:nowrap;width:96px;">${k}</td>` +
     `<td style="padding:10px 0;border-top:1px solid #e6e6e1;font-size:15px;color:#0b0b0b;">${v}</td></tr>`;
   const color = URGENCY_COLOR[t.urgency] || URGENCY_COLOR.Normal;
-  const mailto = `mailto:${esc(t.email)}?subject=${encodeURIComponent(`Re: ${t.number}: ${t.subject}`)}`;
+  const mailto = `mailto:${esc(t.email)}?subject=${encodeURIComponent(`Re: Ticket #${t.number}: ${t.subject}`)}`;
   const where = [t.page && `Page: ${esc(t.page)}`, t.browser && `Browser: ${esc(t.browser)}`].filter(Boolean).join('<br>');
   return shell(
-    `<p style="margin:0 0 10px;font-size:13px;color:#666666;">Support ticket <strong style="color:#0b0b0b;">${esc(t.number)}</strong>
+    `<p style="margin:0 0 10px;font-size:13px;color:#666666;">Support ticket <strong style="color:#0b0b0b;">#${esc(t.number)}</strong>
 <span style="display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid ${color};color:${color};font-size:12px;font-weight:bold;">${esc(t.urgency)}</span></p>
 <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">${esc(t.subject)}</h1>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-bottom:1px solid #e6e6e1;">${facts.map(row).join('')}</table>
@@ -110,7 +110,7 @@ ${button(mailto, 'Reply to this ticket')}
 
 export function ticketText(t) {
   const lines = [
-    `Support ticket ${t.number} (${t.urgency})`,
+    `Support ticket #${t.number} (${t.urgency})`,
     t.subject,
     '',
     `From: ${t.email} (${t.role})`,
