@@ -123,6 +123,19 @@ export interface AssetDef {
   dashed?: boolean;
   /** Buildings and rooms: can hold their own floor plan that people click into. */
   enterable?: boolean;
+  /**
+   * Rooms and outer walls whose drawing leaves a door gap in the bottom wall:
+   * where that gap is for a given size and border (see doorway in draw.ts).
+   * Walking directions go in and out there and treat the rest of the border
+   * as a wall.
+   */
+  doorway?: (w: number, h: number, sw: number) => Doorway | null;
+}
+
+/** A door gap in the bottom wall of a drawing: from `x` along it, `width` wide (local map px). */
+export interface Doorway {
+  x: number;
+  width: number;
 }
 
 type Opts = Omit<AssetDef, 'key' | 'name' | 'category' | 'keywords' | 'namePrefix'> & {

@@ -2,7 +2,7 @@ import { ASSET_BY_KEY } from '../../assets/library';
 import { spaceOutline, spaceSkew } from '../../assets/catalog/spaces';
 import { toLocal, toWorld } from '../shape';
 import type { Floor, MapObject } from '../types';
-import { COST, type Grid, cellAt, clampedCell, eachCell } from './grid';
+import { COST, type Grid, buildingsAround, cellAt, clampedCell, eachCell } from './grid';
 import { DIRS } from './search';
 import { type PortalKind } from './portals';
 
@@ -34,8 +34,12 @@ export interface End {
   landing?: { kind: PortalKind; name: string; of?: MapObject };
 }
 
-/** The cells of a place, opened up so a route can reach it even inside a row of spaces. */
-export function placeCells(g: Grid, e: End, cost: Uint8Array): number[] {
+/**
+ * The cells of a place, opened up so a route can reach it even inside a row
+ * of spaces. `throughWalls`: the walls of a room drawn with no way in
+ * (no doorway or door) can be crossed, at COST.edge.
+ */
+export function placeCells(g: Grid, e: End, cost: Uint8Array, throughWalls = false): number[] {
   // A parking space is walked into from the lane it opens onto.
   const ap = e.obj ? approachOf(g, e.obj) : null;
   if (ap) return [...ap.keys()];
@@ -43,10 +47,23 @@ export function placeCells(g: Grid, e: End, cost: Uint8Array): number[] {
   if (e.obj) {
     const def = e.obj.kind === 'asset' ? ASSET_BY_KEY[e.obj.assetKey] : undefined;
     // Big places (a building, a lot) are reached at their edge, small ones anywhere on them.
-    eachCell(g, e.obj, def, 0, (i) => cells.push(i));
+    // Walls stay walls: a room is walked into through its doorway.
+    eachCell(g, e.obj, def, 0, (i) => {
+      if (!g.wall[i]) cells.push(i);
+    });
+    // Inside a building on a site map: into the building, then to it.
+    for (const b of buildingsAround(e.floor, e.obj)) eachCell(g, b, undefined, g.cell * 0.5, (i) => cells.push(i));
+    if (throughWalls && g.closed.has(e.obj))
+      eachCell(g, e.obj, def, g.cell, (i) => {
+        if (g.wall[i] && cost[i] === 0) cost[i] = COST.edge;
+      });
   }
   const at = clampedCell(g, e.x, e.y);
-  if (!cells.length) cells.push(at);
+  if (!cells.length) {
+    // Drawn on a wall (a sign, say): from the nearest open square, not through the wall.
+    const near = g.wall[at] ? nearestOpen(g, cost, at) : -1;
+    cells.push(near >= 0 ? near : at);
+  }
   if (!e.obj) {
     // A tapped spot inside something solid starts from the nearest square that isn't.
     if (at >= 0 && cost[at] === 0) {

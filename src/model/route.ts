@@ -29,7 +29,8 @@ export { roomAt, roundCorners } from './route/search';
  * Walking directions. Each floor is turned into a grid of small squares, each
  * with a cost: walkways and sidewalks are cheapest, drive aisles and open
  * ground a little more, grass a lot more, and parking spaces, walls and
- * buildings can't be walked through at all. A* (or Dijkstra, when several
+ * buildings can't be walked through at all. Rooms are walked into through
+ * the doorway their drawing leaves or a door placed on them. A* (or Dijkstra, when several
  * places are wanted at once) finds the cheapest way over the grid, and the
  * zig-zag of squares is pulled straight wherever nothing is in the way.
  *
@@ -40,7 +41,8 @@ export { roomAt, roundCorners } from './route/search';
  */
 
 // ---------------------------------------------------------------- routes
-// The parts: route/grid.ts (costs), route/search.ts (path finding),
+// The parts: route/grid.ts (costs), route/cells.ts (the squares),
+// route/walls.ts (room walls and doorways), route/search.ts (path finding),
 // route/places.ts (route ends), route/portals.ts (floor connections).
 
 export interface RouteLeg {
@@ -102,10 +104,20 @@ const oneSpot = (a: End, b: End) =>
 const sameEnd = (a: End, b: End) =>
   a.floor === b.floor && (a.obj && b.obj ? a.obj === b.obj : Math.hypot(a.x - b.x, a.y - b.y) < 1);
 
+/**
+ * How hard a route tries, from the first pass to the last: 0 keeps to what
+ * can be walked; 1 also goes through the walls of the room it starts or ends
+ * in (when that room has no doorway or door); 2 also squeezes between parked
+ * cars. Each pass runs only when the one
+ * before it found no way.
+ */
+export type Pass = 0 | 1 | 2;
+const PASSES: Pass[] = [0, 1, 2];
+
 /** Floor cost grid for one search: a copy, so opening up the start and end doesn't leak into the next search. */
-function costFor(g: Grid, squeeze: boolean): Uint8Array {
+function costFor(g: Grid, pass: Pass): Uint8Array {
   const c = g.cost.slice();
-  if (squeeze) for (let i = 0; i < c.length; i++) if (g.spaceOnly[i]) c[i] = COST.squeeze;
+  if (pass === 2) for (let i = 0; i < c.length; i++) if (g.spaceOnly[i]) c[i] = COST.squeeze;
   return c;
 }
 
@@ -115,11 +127,11 @@ interface LegResult {
 }
 
 /** One walk on one floor between two places. */
-export function walk(from: End, to: End, squeeze: boolean): LegResult | null {
+export function walk(from: End, to: End, pass: Pass): LegResult | null {
   const g = floorGrid(from.floor);
-  const cost = costFor(g, squeeze);
-  const src = placeCells(g, from, cost);
-  const dst = placeCells(g, to, cost);
+  const cost = costFor(g, pass);
+  const src = placeCells(g, from, cost, pass >= 1);
+  const dst = placeCells(g, to, cost, pass >= 1);
   if (!src.length || !dst.length) return null;
   // Small places start from their middle, so the line starts on them.
   const mid = cellAt(g, from.x, from.y);
@@ -134,8 +146,10 @@ export function walk(from: End, to: End, squeeze: boolean): LegResult | null {
 function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from: End, to: End): LegResult {
   const pts = square(g, cost, simplify(g, cost, cells));
   // Start and finish on the places themselves; buildings and big areas at their edge.
-  let head = from.obj && isBig(from.obj) ? [] : [from.x, from.y];
-  let tail = to.obj && isBig(to.obj) ? [] : [to.x, to.y];
+  // Not to the middle of something drawn on a wall (a sign, say): that's in the wall. Stop at its face.
+  const inWall = (e: End) => !!g.wall[clampedCell(g, e.x, e.y)];
+  let head = (from.obj && isBig(from.obj)) || inWall(from) ? [] : [from.x, from.y];
+  let tail = (to.obj && isBig(to.obj)) || inWall(to) ? [] : [to.x, to.y];
   // Parking spaces: from the middle of the lane, straight along the stall.
   const inA = from.obj ? approachOf(g, from.obj)?.get(cells[0]) : undefined;
   if (inA) {
@@ -212,10 +226,11 @@ export function findRoute(doc: MapDocument, fromPlace: Place, toPlace: Place, op
           [a, b],
         ]
       : [[from, to]];
-  for (const squeeze of [false, true]) {
+  for (const pass of PASSES) {
+    if (pass === 1 && !doc.floors.some((f) => floorGrid(f).wall.includes(1))) continue;
     for (const [x, y] of tries) {
-      const r = routeOnce(doc, x, y, squeeze, opts);
-      if (r) return { ok: true, route: { ...r, squeezed: squeeze } };
+      const r = routeOnce(doc, x, y, pass, opts);
+      if (r) return { ok: true, route: { ...r, squeezed: pass === 2 } };
     }
   }
   return { ok: false, reason: 'none' };
@@ -294,11 +309,11 @@ function routeOnce(
   doc: MapDocument,
   from: End,
   to: End,
-  squeeze: boolean,
+  pass: Pass,
   opts: RouteOptions,
 ): Omit<Route, 'squeezed'> | null {
   if (from.floor === to.floor) {
-    const leg = walk(from, to, squeeze);
+    const leg = walk(from, to, pass);
     if (leg) return build(doc, [{ kind: 'leg', a: from, b: to, res: leg }], opts.words ?? ENGLISH);
   }
   const all = portals(doc).filter((p) => !(opts.avoidStairs && (p.kind === 'stairs' || p.kind === 'escalator')));
@@ -322,8 +337,8 @@ function routeOnce(
     const rest = list.filter((i) => !here.includes(i));
     if (!rest.length) return;
     const g = floorGrid(src.floor);
-    const cost = costFor(g, squeeze);
-    const srcCells = placeCells(g, src, cost);
+    const cost = costFor(g, pass);
+    const srcCells = placeCells(g, src, cost, pass >= 1);
     const targets = rest.map((i) => placeCells(g, ends[i], cost));
     const r = search(g, cost, srcCells, targets);
     rest.forEach((i, k) => {
@@ -333,7 +348,7 @@ function routeOnce(
         cost: r.dist[end],
         // Drawn with turns counted (see searchTurns); the plain search's path if that finds none.
         leg: () =>
-          (reversed ? walk(ends[i], src, squeeze) : walk(src, ends[i], squeeze)) ??
+          (reversed ? walk(ends[i], src, pass) : walk(src, ends[i], pass)) ??
           (reversed
             ? finish(g, cost, trace(r.prev, end).reverse(), r.dist[end], ends[i], src)
             : finish(g, cost, trace(r.prev, end), r.dist[end], src, ends[i])),
@@ -398,7 +413,7 @@ function routeOnce(
       if (u === 0) leg = exact.get(`0>${v}`)!.leg();
       else if (v === 1) leg = exact.get(`${u}>1`)!.leg();
       else if (oneSpot(ends[u], ends[v])) leg = { points: [ends[u].x, ends[u].y], cost: 0 };
-      else leg = walk(ends[u], ends[v], squeeze);
+      else leg = walk(ends[u], ends[v], pass);
       if (!leg) {
         blocked.add(`${u}>${v}`);
         failed = true;
@@ -406,7 +421,7 @@ function routeOnce(
       }
       segs.push({ kind: 'leg', a: ends[u], b: ends[v], res: leg });
     }
-    if (!failed) return build(doc, joinWalks(segs, squeeze), opts.words ?? ENGLISH);
+    if (!failed) return build(doc, joinWalks(segs, pass), opts.words ?? ENGLISH);
   }
   return null;
 }
@@ -416,12 +431,12 @@ function routeOnce(
  * one walk: the floor-to-floor search only estimates walks between floor
  * connections, so it can pass by one on the way.
  */
-function joinWalks(segs: Seg[], squeeze: boolean): Seg[] {
+function joinWalks(segs: Seg[], pass: Pass): Seg[] {
   const out: Seg[] = [];
   for (const s of segs) {
     const last = out[out.length - 1];
     if (s.kind === 'leg' && last?.kind === 'leg' && last.a.floor === s.a.floor) {
-      const res = walk(last.a, s.b, squeeze);
+      const res = walk(last.a, s.b, pass);
       if (res) {
         out[out.length - 1] = { kind: 'leg', a: last.a, b: s.b, res };
         continue;

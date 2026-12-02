@@ -3,6 +3,7 @@
  * that equivalent things (all zones, all rooms, all signs, all vehicles) look
  * like one family.
  */
+import type { Doorway } from './defs';
 import { glyph } from './glyphs';
 import { symbolSvg } from './symbols';
 import { boxRect, F, FS, fitText, icon, P, r2, S, shade, text, type DrawCtx, type DrawFn } from './style';
@@ -81,18 +82,22 @@ export const zone =
     return `${boxRect(c, 4, dash)}${hatch}${badgeFor(c, o.glyph, b.cx, b.cy, b.r, shade(c.stroke, 0))}`;
   };
 
-/** An interior room: floor tint, solid walls, a door swing, and a badge. */
+/** Where a room's drawing (room below) leaves its door gap: in the bottom wall, near the left corner. */
+export const roomDoorway = (w: number, h: number, sw: number): Doorway | null =>
+  sw > 0 && h > 40 ? { x: Math.max(sw + 4, w * 0.14), width: Math.min(36, w * 0.3) } : null;
+
+/** An interior room: floor tint, solid walls, a door swing, and a badge. Give its asset `doorway: roomDoorway`. */
 export const room =
   (g?: string, badgeColor: string = P.inkSoft): DrawFn =>
   (c) => {
     const b = badgeLayout(c.w, c.h);
-    const dw = Math.min(36, c.w * 0.3);
-    const dx = Math.max(c.sw + 4, c.w * 0.14);
+    const gap = roomDoorway(c.w, c.h, c.sw);
+    const dw = gap?.width ?? 0;
+    const dx = gap?.x ?? 0;
     const y = c.h - c.sw / 2;
-    const door =
-      c.sw > 0 && c.h > 40
-        ? `<rect x="${r2(dx)}" y="${r2(c.h - c.sw - 0.5)}" width="${r2(dw)}" height="${r2(c.sw + 1)}" fill="${P.room}"/><path d="M${r2(dx)} ${r2(y)} v${r2(-dw)} a${r2(dw)} ${r2(dw)} 0 0 1 ${r2(dw)} ${r2(dw)}" fill="none" stroke="${P.inkSoft}" stroke-width="1" stroke-dasharray="3 2"/>`
-        : '';
+    const door = gap
+      ? `<rect x="${r2(dx)}" y="${r2(c.h - c.sw - 0.5)}" width="${r2(dw)}" height="${r2(c.sw + 1)}" fill="${P.room}"/><path d="M${r2(dx)} ${r2(y)} v${r2(-dw)} a${r2(dw)} ${r2(dw)} 0 0 1 ${r2(dw)} ${r2(dw)}" fill="none" stroke="${P.inkSoft}" stroke-width="1" stroke-dasharray="3 2"/>`
+      : '';
     return `${boxRect(c)}${door}${badgeFor(c, g, b.cx, b.cy, b.r, badgeColor)}`;
   };
 

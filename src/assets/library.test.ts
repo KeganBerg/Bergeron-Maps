@@ -230,3 +230,16 @@ describe('parking lot surfaces and paint', () => {
     expect(decodeURIComponent(assetPreviewUrl(ASSET_BY_KEY['grass-area'])!)).not.toContain('url(#outline)');
   });
 });
+
+describe('doorways', () => {
+  it('every drawing that leaves a door gap says where it is, for walking directions', () => {
+    expect(ASSETS.filter((d) => d.doorway).length).toBeGreaterThan(20);
+    for (const def of ASSETS) {
+      if (!def.draw) continue;
+      const svg = def.draw({ w: 200, h: 100, fill: '#fff', fo: 1, stroke: '#000', sw: 3, label: '' });
+      // The door swing room() and the outer walls draw (dashed arcs over the gap).
+      const swings = /a36 36 0 0 1 36 36|a15 15 0 0 0 15 15/.test(svg);
+      expect(!!def.doorway, def.key).toBe(swings);
+    }
+  });
+});

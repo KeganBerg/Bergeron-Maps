@@ -1,8 +1,12 @@
 import { ASSET_BY_KEY } from '../../assets/library';
 import type { AssetDef } from '../../assets/defs';
 import { objectBox } from '../geometry';
-import { insideRings, localOutline, toLocal, toWorld } from '../shape';
-import type { AssetObject, Floor, MapObject } from '../types';
+import { toLocal, toWorld } from '../shape';
+import type { Floor, MapObject } from '../types';
+import { type Grid, cellAt, eachCell } from './cells';
+import { hasWayIn, paintRoomWalls } from './walls';
+
+export { type Grid, cellAt, cellX, cellY, clampedCell, eachCell } from './cells';
 
 /**
  * Walking directions, part 1: the cost grid. Each floor becomes a grid of
@@ -18,7 +22,7 @@ export const COST = {
   lot: 13, // the paved aisles in front of and around parking spaces (drawn lanes or not)
   bare: 40, // open ground on a site with roads, walkways or parking drawn: keep to what's drawn
   area: 16, // service bays, loading areas, sports fields
-  edge: 45, // the walls of a room drawn without a door: crossable, but a door wins
+  edge: 45, // a room's walls when there's no other way in at all (see Grid.wall)
   land: 50, // grass, flower beds, trees
   thing: 80, // furniture, vehicles, kiosks: squeeze past only if there's no other way
   squeeze: 120, // between parked cars, used only when there is no other way at all
@@ -81,28 +85,6 @@ function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Rol
 
 // ---------------------------------------------------------------- grid
 
-export interface Grid {
-  x0: number;
-  y0: number;
-  cell: number;
-  cols: number;
-  rows: number;
-  /** Cost per cell (see COST); 0 = blocked. */
-  cost: Uint8Array;
-  /** 1 where only a parking space blocks the way (opened up when nothing else works). */
-  spaceOnly: Uint8Array;
-  /** Map px from each square to the nearest wall, parked car or other blocked square. */
-  room: Float32Array;
-  /** Cost per cell before the keep-off-walls extra: what the ground is. */
-  base: Uint8Array;
-  /**
-   * The way the lot is laid out, in degrees (0..90): the rows' and roads' own
-   * angle. Routes over open ground run square to it. Null inside buildings and
-   * where nothing sets it.
-   */
-  axis: number | null;
-}
-
 /** Biggest grid per floor. ~160k squares keeps a 2,000-space level under a tenth of a second. */
 const MAX_CELLS = 160_000;
 const MIN_CELL = 6;
@@ -124,9 +106,14 @@ interface Painted {
   role: Role;
 }
 
+/** A building's floor plan: opened from a building on a site map, or drawn inside outer walls. */
+const floorPlan = (floor: Floor) =>
+  !!floor.interiorOf || floor.objects.some((o) => o.kind === 'asset' && o.assetKey === 'outer-walls' && !o.hidden);
+
 function visibleObjects(floor: Floor): Painted[] {
   const out: Painted[] = [];
-  const interior = !!floor.interiorOf;
+  // Rooms inside a floor plan are walked into; on a site map they are buildings, reached at their edge.
+  const interior = floorPlan(floor);
   for (const l of floor.layers) {
     if (!l.visible) continue;
     for (const o of floor.objects) {
@@ -136,6 +123,21 @@ function visibleObjects(floor: Floor): Painted[] {
     }
   }
   return out;
+}
+
+/**
+ * The buildings on a site map that `o` is drawn inside (a department drawn
+ * on top of its building, say). A route to `o` may go into them to get
+ * there, as there is no other way in.
+ */
+export function buildingsAround(floor: Floor, o: MapObject): MapObject[] {
+  return visibleObjects(floor)
+    .filter((p) => p.role === 'block' && p.o !== o && p.def?.enterable)
+    .map((p) => p.o)
+    .filter((b) => {
+      const [lx, ly] = toLocal(b, o.x, o.y);
+      return lx > 0 && ly > 0 && lx < b.width && ly < b.height;
+    });
 }
 
 function buildGrid(floor: Floor): Grid {
@@ -173,6 +175,8 @@ function buildGrid(floor: Floor): Grid {
     rows,
     cost: new Uint8Array(cols * rows),
     spaceOnly: new Uint8Array(cols * rows),
+    wall: new Uint8Array(cols * rows),
+    closed: new WeakSet(),
     room: new Float32Array(cols * rows),
     base: new Uint8Array(0),
     axis: interiorFloor(floor) ? null : layoutAxis(items),
@@ -214,11 +218,13 @@ function buildGrid(floor: Floor): Grid {
         paint(g, o, def, 0, (c) => (c === 0 ? 0 : Math.max(c, COST.thing)));
         break;
       case 'room':
+        // The floor now, the walls once every room's floor is down (so a later room can't paint over them).
         paint(g, o, def, 0, set(COST.open));
-        paintFrame(g, o, Math.max(4, o.strokeWidth ?? 2), COST.edge);
         break;
       case 'block':
         paint(g, o, def, g.cell * 0.5, set(0), undefined, true);
+        // A wall piece is a wall even under a sign or marking someone walks to.
+        if (def?.walk === 'block') eachCell(g, o, def, g.cell * 0.5, (i) => (g.wall[i] = 1));
         break;
       case 'space':
         paint(g, o, def, 0, set(0), g.spaceOnly);
@@ -237,10 +243,16 @@ function buildGrid(floor: Floor): Grid {
     const tiny = (v: number) => (v < 3 * g.cell ? g.cell : 0);
     return o.width <= o.height ? [g.cell, tiny(o.height)] : [tiny(o.width), g.cell];
   };
+  for (const p of items) if (p.role === 'room') paintRoomWalls(g, p.o, p.def, COST.walk);
   // The aisles between and around the rows, where none are drawn.
   if (ground === COST.bare) distanceToBlocked(g);
   const lot = ground === COST.bare ? paintLots(g, COST.bare, items) : null;
-  for (const p of items) if (p.role === 'opener') paint(g, p.o, p.def, openerGrow(p.o), opened, undefined, true);
+  for (const p of items) {
+    if (p.role !== 'opener') continue;
+    paint(g, p.o, p.def, openerGrow(p.o), opened, undefined, true);
+    eachCell(g, p.o, p.def, openerGrow(p.o), (i) => (g.wall[i] = 0));
+  }
+  for (const p of items) if (p.role === 'room' && !hasWayIn(g, p.o, p.def)) g.closed.add(p.o);
   // Keep off walls and parked cars, most of all right next to them, so routes run down the middle of an aisle.
   distanceToBlocked(g);
   g.base = g.cost.slice();
@@ -395,52 +407,6 @@ function paintRoad(g: Grid, o: MapObject, def: AssetDef | undefined, mask: Uint8
   });
 }
 
-/** Calls `f` with each cell whose center is inside the object (grown by `grow` px). */
-export function eachCell(
-  g: Grid,
-  o: MapObject,
-  def: AssetDef | undefined,
-  growBy: number | [number, number],
-  f: (i: number, lx: number, ly: number) => void,
-) {
-  const [gx, gy] = typeof growBy === 'number' ? [growBy, growBy] : growBy;
-  const grow = Math.max(gx, gy);
-  const b = objectBox(o);
-  const c0 = Math.max(0, Math.floor((b.x - grow - g.x0) / g.cell));
-  const c1 = Math.min(g.cols - 1, Math.floor((b.x + b.width + grow - g.x0) / g.cell));
-  const r0 = Math.max(0, Math.floor((b.y - grow - g.y0) / g.cell));
-  const r1 = Math.min(g.rows - 1, Math.floor((b.y + b.height + grow - g.y0) / g.cell));
-  const outline = def?.outline && def.outline !== 'rect' ? def.outline : undefined;
-  const rings =
-    outline || (o.cuts?.length ?? 0) > 0
-      ? localOutline({
-          width: o.width,
-          height: o.height,
-          outline,
-          band: (o as AssetObject).band ?? def?.band,
-          cuts: o.cuts,
-          curve: outline === 'arc' ? (o as AssetObject).curve : undefined,
-        })
-      : null;
-  let any = false;
-  for (let r = r0; r <= r1; r++) {
-    const wy = g.y0 + (r + 0.5) * g.cell;
-    for (let c = c0; c <= c1; c++) {
-      const wx = g.x0 + (c + 0.5) * g.cell;
-      const [lx, ly] = toLocal(o, wx, wy);
-      if (lx < -gx || ly < -gy || lx > o.width + gx || ly > o.height + gy) continue;
-      if (rings && !insideRings(rings, lx, ly)) continue;
-      any = true;
-      f(r * g.cols + c, lx, ly);
-    }
-  }
-  // Something smaller than a square still counts: the square under its center.
-  if (!any) {
-    const i = cellAt(g, o.x, o.y);
-    if (i >= 0) f(i, o.width / 2, o.height / 2);
-  }
-}
-
 /** `clearMark`: whatever was under it is gone (a wall over a space can't be squeezed past). */
 function paint(
   g: Grid,
@@ -465,31 +431,15 @@ function paint(
   });
 }
 
-/** The border of a box `t` px thick (outer walls, room walls). */
-function paintFrame(g: Grid, o: MapObject, t: number, value = 0) {
-  const grow = value === 0 ? g.cell * 0.5 : 0;
+/** The border of a box `t` px thick, blocked (outer walls). */
+function paintFrame(g: Grid, o: MapObject, t: number) {
+  const grow = g.cell * 0.5;
   eachCell(g, o, undefined, grow, (i, lx, ly) => {
     const d = Math.min(lx, ly, o.width - lx, o.height - ly);
     if (d <= t + grow) {
-      g.cost[i] = value === 0 ? 0 : Math.max(g.cost[i] === 0 ? 0 : g.cost[i], value);
+      g.cost[i] = 0;
       g.spaceOnly[i] = 0;
+      g.wall[i] = 1;
     }
   });
 }
-
-export function cellAt(g: Grid, x: number, y: number): number {
-  const c = Math.floor((x - g.x0) / g.cell);
-  const r = Math.floor((y - g.y0) / g.cell);
-  if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return -1;
-  return r * g.cols + c;
-}
-
-/** The square under a point, or the nearest one on the grid's edge. */
-export function clampedCell(g: Grid, x: number, y: number): number {
-  const c = Math.min(g.cols - 1, Math.max(0, Math.floor((x - g.x0) / g.cell)));
-  const r = Math.min(g.rows - 1, Math.max(0, Math.floor((y - g.y0) / g.cell)));
-  return r * g.cols + c;
-}
-
-export const cellX = (g: Grid, i: number) => g.x0 + ((i % g.cols) + 0.5) * g.cell;
-export const cellY = (g: Grid, i: number) => g.y0 + (Math.floor(i / g.cols) + 0.5) * g.cell;
