@@ -1,5 +1,5 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
@@ -45,6 +45,17 @@ export function OnlineApp() {
     const back = takeReturnRoute();
     if (back && back !== '/') navigate(back);
   }, [!!s.session]);
+
+  // Bergeron Maps admins start on All accounts, their dashboard, not inside one of the companies
+  // they belong to (test purchases make them the account lead of placeholder companies). Only the
+  // first screen after the page opens; a link to somewhere else, or Maps clicked later, still works.
+  const landed = useRef(false);
+  useEffect(() => {
+    if (s.loading || !s.session || landed.current) return;
+    landed.current = true;
+    const hash = window.location.hash.replace(/^#/, '');
+    if (s.isAdmin && (hash === '' || hash === '/')) navigate('/admin');
+  }, [s.loading, !!s.session]);
 
   // Site links: #/harbor-hotel (custom name) or #/site/<id>. Either way the
   // site is looked up through row-level security, so it only resolves for

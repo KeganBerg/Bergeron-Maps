@@ -224,7 +224,9 @@ async function build(browser: Browser, video: Video) {
   const measured = JSON.parse(measure(voices, delays, mixed, target));
   // A video with no voice yet (--silent) has nothing to measure, so it keeps its silence as it is.
   const silent = !Number.isFinite(Number(measured.input_i));
-  const mix = silent ? `${mixed}[voice]` : `${mixed},loudnorm=${target}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true[voice]`;
+  const mix = silent
+    ? `${mixed}[voice]`
+    : `${mixed},loudnorm=${target}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true[voice]`;
   run([
     '-i',
     join(dir, 'screen.mp4'),
@@ -346,7 +348,13 @@ function writeSilence(id: string) {
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const chosen = VIDEOS.filter((v) => !only.length || only.includes(v.id));
 if (process.argv.includes('--silent')) {
-  for (const v of chosen) console.log(v.id, writeSilence(v.id).map((d) => d.toFixed(1)).join(' '));
+  for (const v of chosen)
+    console.log(
+      v.id,
+      writeSilence(v.id)
+        .map((d) => d.toFixed(1))
+        .join(' '),
+    );
 } else if (process.argv.includes('--durations')) {
   for (const v of chosen)
     console.log(

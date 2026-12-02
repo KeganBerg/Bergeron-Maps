@@ -17,7 +17,8 @@ describe('workspace sections', () => {
   });
 
   it('adds Billing for the account lead once payments are live', () => {
-    const keys = (billing: boolean) => workspaceSections({ editor: true, setupDue: false, billing, isAdmin: false }).map((s) => s.key);
+    const keys = (billing: boolean) =>
+      workspaceSections({ editor: true, setupDue: false, billing, isAdmin: false }).map((s) => s.key);
     expect(keys(true)).toEqual(['maps', 'team', 'billing']);
     expect(keys(false)).toEqual(['maps', 'team']);
     expect(sectionOf('billing')).toBe('billing');
