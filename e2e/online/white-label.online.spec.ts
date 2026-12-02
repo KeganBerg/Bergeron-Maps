@@ -149,7 +149,7 @@ test('a site that still has maps cannot be deleted; the admin is told how to cle
     slot: 1,
   });
   await sb.install(USERS.admin);
-  await page.goto('/#/admin');
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
   await page.getByTestId(`more-site-${SITE_A.name}`).click();
   await page.getByTestId(`delete-site-${SITE_A.name}`).click();
   await expect(page.getByRole('dialog')).toContainText('can’t be deleted while it holds maps');
@@ -163,7 +163,7 @@ test('a site that still has maps cannot be deleted; the admin is told how to cle
 test('an admin removes a person; they are signed out', async ({ page }) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.admin);
-  await page.goto('/#/admin');
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
   await page.getByTestId(`more-${COMPANY.name}-${USERS.employee.email}`).click();
   await page.getByTestId(`remove-${COMPANY.name}-${USERS.employee.email}`).click();
   await page.getByRole('button', { name: 'Remove access' }).click();

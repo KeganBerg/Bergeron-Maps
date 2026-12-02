@@ -4,9 +4,7 @@ import {
   COMPANY_ORDERS,
   sortCompanies,
   type CompanyOrder,
-  accountTotals,
   adminPane,
-  companySummary,
   describeHit,
   hitTitle,
   searchAccounts,
@@ -23,15 +21,17 @@ import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/icons';
 import { useMotion } from '../ui/motion';
 import { Toast } from '../ui/Toast';
+import { COMPANY_FILTERS, filterCompanies, type CompanyFilter } from '../model/adminStatus';
 import { AdminCompanyPane } from './AdminCompanyPane';
+import { AdminTable } from './AdminTable';
+import { lastSeen, loadAdminData } from './adminData';
+import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce } from './mapImages';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
-/** What the page last showed (per signed-in admin), so coming back to All accounts draws at once while it reloads. */
-const lastSeen = new Map<string, { data: AdminCompany[]; maps: AdminMap[] }>();
 const TOOL_LABEL: Record<AdminTool, string> = { setup: 'Set up a company', backups: 'Backups' };
 
 /** The companies list order this admin last picked, kept in this browser. */
@@ -88,6 +88,7 @@ export function AdminPage({
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [order, setOrder] = useState<CompanyOrder>(readOrder);
+  const [companyFilter, setCompanyFilter] = useState<CompanyFilter>('all');
   const changeOrder = (o: CompanyOrder) => {
     setOrder(o);
     try {
@@ -145,20 +146,10 @@ export function AdminPage({
   };
 
   const load = async () => {
-    // Both at once, shown together. Admins can read every company's maps (row-level security allows it), so map search needs no extra setup.
-    const [r, m] = await Promise.all([
-      supabase!.rpc('admin_overview'),
-      supabase!
-        .from('maps')
-        .select('id, name, company_id, facility_id, updated_at, deleted_at, revision, published_maps(revision)')
-        .order('updated_at', { ascending: false })
-        .limit(5000),
-    ]);
-    if (r.error) return setError(friendly(r.error));
-    const next = { data: r.data as AdminCompany[], maps: m.error ? maps : (m.data as unknown as AdminMap[]) };
-    setData(next.data);
-    setMaps(next.maps);
-    lastSeen.set(email, next);
+    const r = await loadAdminData(email);
+    if ('error' in r) return setError(friendly(r.error));
+    setData(r.data);
+    setMaps(r.maps);
   };
   useEffect(() => {
     void load();
@@ -168,9 +159,12 @@ export function AdminPage({
 
   const q = filter.trim();
   const hits = q && data ? searchAccounts(q, data, maps) : [];
-  const pane = data ? adminPane(data, query) : null;
+  // The side panel opens only for a company or tool the link names; nothing chosen shows the table alone.
+  const picked = data ? adminPane(data, query) : null;
+  const pane = picked?.chosen ? picked : null;
   const shownId = pane?.kind === 'company' ? pane.company.id : null;
   const shownTool = pane?.kind === 'tool' ? pane.tool : null;
+  const panelTitle = pane?.kind === 'company' ? pane.company.name : shownTool ? TOOL_LABEL[shownTool] : '';
   const status = { working: !!working, setWorking, setNote, setError };
   // A map opens in the editor; anything else opens its company here.
   const go = (h: Hit) => {
@@ -178,8 +172,7 @@ export function AdminPage({
     navigate(`/admin?company=${h.company.id}`);
   };
   const motion = useMotion();
-  const detailMotion = useMotion();
-  const totals = data && accountTotals(data);
+  const shown = data ? filterCompanies(sortCompanies(data, order), companyFilter) : [];
   // Moving to another company or tool clears the last result, so it isn't read as being about the new one.
   const clear = () => {
     setNote(null);
@@ -189,47 +182,84 @@ export function AdminPage({
   return (
     <div className="home">
       <AppHeader nav={nav}>{account}</AppHeader>
-      <main className="home-main team admin" ref={motion}>
-        <div className="page-head">
+      <main className={`home-main team admin${pane ? ' has-panel' : ''}`} ref={motion}>
+        <div className="page-head admin-head">
           <h2>All accounts</h2>
-          {totals && (
-            <dl className="admin-stats" data-testid="admin-totals">
-              {(
-                [
-                  ['Companies', totals.companies],
-                  ['Sites', totals.sites],
-                  ['People', totals.people],
-                  ['Maps', totals.maps],
-                ] as const
-              ).map(([label, n]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{n}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <a
+            href="#/admin?tool=backups"
+            className={`btn${shownTool === 'backups' ? ' on' : ''}`}
+            onClick={clear}
+            data-testid="admin-tool-backups"
+          >
+            <Icon name="history" size={16} /> Backups
+          </a>
+          <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
+            <Icon name="plus" size={16} /> Set up a company
+          </a>
         </div>
 
-        <div className={`admin-split${pane?.chosen ? ' has-choice' : ''}`}>
-          <aside className="admin-list" aria-label="Companies and tools">
-            <input
-              type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
-              placeholder="Search all accounts"
-              aria-label="Search all accounts"
-              data-testid="admin-search"
-            />
-            <a
-              href="#/admin?tool=setup"
-              className={`btn primary admin-new${shownTool === 'setup' ? ' on' : ''}`}
-              onClick={clear}
-              data-testid="admin-tool-setup"
-            >
-              <Icon name="plus" size={16} /> Set up a company
-            </a>
+        <div className="admin-layout">
+          <div className="admin-body">
+            <div className="admin-bar">
+              <div className="admin-search">
+                <Icon name="search" size={16} />
+                <input
+                  type="search"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
+                  placeholder="Search companies, sites and maps"
+                  aria-label="Search all accounts"
+                  data-testid="admin-search"
+                />
+                <button
+                  type="button"
+                  className="kbd-hint"
+                  onClick={openQuickSwitcher}
+                  title="Jump to anything from any page"
+                >
+                  <kbd>Ctrl K</kbd>
+                </button>
+              </div>
+              {!q && (
+                <div className="admin-filters" role="group" aria-label="Show">
+                  {COMPANY_FILTERS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      className={companyFilter === f.key ? 'on' : undefined}
+                      aria-pressed={companyFilter === f.key}
+                      onClick={() => setCompanyFilter(f.key)}
+                      data-testid={`admin-filter-${f.key}`}
+                    >
+                      {f.label} <span className="muted">{data ? filterCompanies(data, f.key).length : ''}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!q && (
+                <select
+                  value={order}
+                  onChange={(e) => changeOrder(e.target.value as CompanyOrder)}
+                  aria-label="Sort companies"
+                  data-testid="admin-sort"
+                >
+                  {COMPANY_ORDERS.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {!pane && error && (
+              <p className="error-text" role="alert">
+                {error}
+              </p>
+            )}
+            <Toast note={note} onClose={() => setNote(null)} />
+            {data === null && !error && <p className="muted">Loading…</p>}
             {q && data ? (
               <div className="search-results" role="region" aria-label="Search results" data-testid="admin-results">
                 {hits.length === 0 ? (
@@ -263,127 +293,84 @@ export function AdminPage({
                 )}
               </div>
             ) : (
-              <nav className="admin-companies" aria-label="Companies">
-                <div className="admin-list-head">
-                  <h3>Companies</h3>
-                  <select
-                    value={order}
-                    onChange={(e) => changeOrder(e.target.value as CompanyOrder)}
-                    aria-label="Sort companies"
-                    data-testid="admin-sort"
-                  >
-                    {COMPANY_ORDERS.map((o) => (
-                      <option key={o.key} value={o.key}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {data === null && !error && <p className="muted small">Loading…</p>}
-                {data?.length === 0 && <p className="muted small">No companies yet.</p>}
-                <ul>
-                  {data &&
-                    sortCompanies(data, order).map((c) => (
-                      <li key={c.id}>
-                        <a
-                          href={`#/admin?company=${c.id}`}
-                          className={shownId === c.id ? 'on' : undefined}
-                          aria-current={shownId === c.id ? 'page' : undefined}
-                          onClick={clear}
-                          data-testid={`admin-pick-${c.name}`}
-                        >
-                          <strong>{c.name}</strong>
-                          <span className="muted small">{companySummary(c)}</span>
-                          {!!c.requests?.length && (
-                            <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
-                              {c.requests.length}
-                            </span>
-                          )}
-                        </a>
-                      </li>
-                    ))}
-                </ul>
-              </nav>
-            )}
-            <nav className="admin-companies admin-tools" aria-label="Admin tools">
-              <h3>Tools</h3>
-              <ul>
-                {(['backups'] as const).map((t) => (
-                  <li key={t}>
-                    <a
-                      href={`#/admin?tool=${t}`}
-                      className={shownTool === t ? 'on' : undefined}
-                      aria-current={shownTool === t ? 'page' : undefined}
-                      onClick={clear}
-                      data-testid={`admin-tool-${t}`}
-                    >
-                      <Icon name="history" size={18} />
-                      <strong>{TOOL_LABEL[t]}</strong>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </aside>
-
-          <div className="admin-detail" ref={detailMotion}>
-            <a href="#/admin" className="link back-link admin-back">
-              <Icon name="back" size={16} /> All companies
-            </a>
-            {error && (
-              <p className="error-text" role="alert">
-                {error}
-              </p>
-            )}
-            <Toast note={note} onClose={() => setNote(null)} />
-            {working && (
-              <p className="muted small" role="status" data-testid="backup-working">
-                {working}…
-              </p>
-            )}
-            {data === null && !error && <p className="muted">Loading…</p>}
-            {data && pane?.kind === 'company' && (
-              <AdminCompanyPane
-                key={pane.company.id}
-                company={pane.company}
-                maps={maps}
-                email={email}
-                working={!!working}
-                act={act}
-                onRenamed={(was, name) => void renamed(was, name)}
-                onOpen={onOpen}
-                onDownload={() => void download([pane.company])}
-                onDeleteSite={(site) => setDeletingSite({ company: pane.company, site })}
-                onDeleteCompany={() => {
-                  setConfirmName('');
-                  setDeletingCompany(pane.company);
-                }}
-                onRemovePerson={(person) => setRemoving({ company: pane.company, person })}
-              />
-            )}
-            {data && shownTool === 'setup' && (
-              <SetupCompanyPanel
-                setNote={setNote}
-                setError={setError}
-                onCreated={async (id) => {
-                  onCreated();
-                  await load();
-                  if (id) navigate(`/admin?company=${id}`);
-                }}
-              />
-            )}
-            {data && shownTool === 'backups' && (
-              <BackupsPanel
-                {...status}
-                data={data}
-                onDownloadAll={() => void download(data)}
-                onRestored={async () => {
-                  onCreated();
-                  await load();
-                }}
-              />
+              data && (
+                <>
+                  {data.length === 0 && <p className="muted">No companies yet. Set up the first one.</p>}
+                  {data.length > 0 && shown.length === 0 && (
+                    <p className="muted" data-testid="admin-filter-empty">
+                      Nothing here. Every company is up and running.
+                    </p>
+                  )}
+                  {shown.length > 0 && (
+                    <AdminTable companies={shown} shownId={shownId} onOpenMaps={(id) => onOpen(id)} onPick={clear} />
+                  )}
+                </>
+              )
             )}
           </div>
+          {pane && data && (
+            <aside className="admin-panel" aria-label={panelTitle} data-testid="admin-panel">
+              <div className="admin-panel-top">
+                <a href="#/admin" className="link back-link admin-back" onClick={clear}>
+                  <Icon name="back" size={16} /> All companies
+                </a>
+                <a href="#/admin" className="icon-btn admin-close" aria-label="Close" onClick={clear}>
+                  <Icon name="close" size={18} />
+                </a>
+              </div>
+              {error && (
+                <p className="error-text" role="alert">
+                  {error}
+                </p>
+              )}
+              {working && (
+                <p className="muted small" role="status" data-testid="backup-working">
+                  {working}…
+                </p>
+              )}
+              {pane.kind === 'company' && (
+                <AdminCompanyPane
+                  key={pane.company.id}
+                  company={pane.company}
+                  maps={maps}
+                  email={email}
+                  working={!!working}
+                  act={act}
+                  onRenamed={(was, name) => void renamed(was, name)}
+                  onOpen={onOpen}
+                  onDownload={() => void download([pane.company])}
+                  onDeleteSite={(site) => setDeletingSite({ company: pane.company, site })}
+                  onDeleteCompany={() => {
+                    setConfirmName('');
+                    setDeletingCompany(pane.company);
+                  }}
+                  onRemovePerson={(person) => setRemoving({ company: pane.company, person })}
+                />
+              )}
+              {shownTool === 'setup' && (
+                <SetupCompanyPanel
+                  setNote={setNote}
+                  setError={setError}
+                  onCreated={async (id) => {
+                    onCreated();
+                    await load();
+                    if (id) navigate(`/admin?company=${id}`);
+                  }}
+                />
+              )}
+              {shownTool === 'backups' && (
+                <BackupsPanel
+                  {...status}
+                  data={data}
+                  onDownloadAll={() => void download(data)}
+                  onRestored={async () => {
+                    onCreated();
+                    await load();
+                  }}
+                />
+              )}
+            </aside>
+          )}
         </div>
       </main>
 

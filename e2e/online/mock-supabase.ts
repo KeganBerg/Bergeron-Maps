@@ -168,6 +168,8 @@ export class MockSupabase {
   files = new Map<string, { type: string; body: Buffer }>();
   /** Set to act like a project where the step 16 SQL (the map-images bucket) hasn't been run. */
   storageMissing = false;
+  /** Set to act like a project before the step 26 SQL: the bucket is still public. */
+  publicBucket = false;
   private users = new Map<string, User>(Object.values(USERS).map((u) => [u.id, u]));
 
   constructor(private page: Page) {}
@@ -284,8 +286,23 @@ export class MockSupabase {
       return json(userJson(u, this.metadata.get(u.id)));
     }
 
-    // ---- file storage: map pictures. Anyone can load one; only owners, managers and admins of the company add them.
-    const pub = /^\/storage\/v1\/object\/public\/map-images\/(.+)$/.exec(path);
+    // ---- file storage: map pictures. The bucket is private (step 26): pictures load through signed
+    // links, given here to the company's people and admins (the real rules also cover public maps).
+    if (path === '/storage/v1/object/sign/map-images' && req.method() === 'POST') {
+      const who = this.who(route);
+      const { paths } = (req.postDataJSON() ?? {}) as { paths: string[] };
+      return json(
+        paths.map((p) => {
+          const may = who && (who.admin || this.memberOf(who).some((m) => m.company_id === p.split('/')[0]));
+          return may && this.files.has(p)
+            ? { path: p, signedURL: `/object/sign/map-images/${p}?token=mock`, error: null }
+            : { path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' };
+        }),
+      );
+    }
+    const pub =
+      /^\/storage\/v1\/object\/sign\/map-images\/(.+)$/.exec(path) ??
+      (this.publicBucket ? /^\/storage\/v1\/object\/public\/map-images\/(.+)$/.exec(path) : null);
     if (pub && req.method() === 'GET') {
       const f = this.files.get(decodeURIComponent(pub[1]));
       if (!f) return json({ statusCode: '404', error: 'not_found', message: 'Object not found' }, 404);

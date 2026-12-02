@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-218 objects, fingerprint 0e175bf9f1e3
+219 objects, fingerprint c991f9021568
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -87,6 +87,7 @@ function can_edit_facility(p_facility uuid) 72653af5 authenticated
 function can_manage_company(p_company uuid) bb6a90ea authenticated
 function can_view_facility(p_facility uuid) ad724639 authenticated
 function can_view_facility_row(p_company uuid, p_facility uuid) e5257ed6 authenticated
+function can_view_map_image(p_name text) 53f16549 anon,authenticated
 function cancel_invitation(p_company uuid, p_email text) b0eb697f authenticated
 function claim_invitations_for(p_user uuid, p_email text) f36caeb9 
 function company_map_docs(p_company uuid) 02b1aa4a 

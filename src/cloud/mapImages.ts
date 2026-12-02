@@ -1,5 +1,6 @@
 import type { Db } from './db';
 import type { MapDocument } from '../model/types';
+import { pictureUrl } from '../model/pictureLinks';
 
 /**
  * Map pictures (background site plans and imported image objects) live in
@@ -7,12 +8,13 @@ import type { MapDocument } from '../model/types';
  * address, so a save, a saved version and a published copy each carry a short
  * link instead of megabytes of picture.
  *
- * Files are stored as `<company id>/<fingerprint>.<type>` in the public
+ * Files are stored as `<company id>/<fingerprint>.<type>` in the private
  * `map-images` bucket. The fingerprint (SHA-256 of the picture as a data URL)
  * makes the address impossible to guess and means the same picture is only
- * ever stored once per company. Anyone with an address can load the picture
- * (that is how employees and public links see maps without signing in);
- * only people who can edit a company's maps can add pictures to its folder.
+ * ever stored once per company. The address in the map can't be opened by
+ * itself: pictures load through short-lived signed links, given only to
+ * people allowed to see them (model/pictureLinks.ts). Only people who can
+ * edit a company's maps can add pictures to its folder.
  *
  * Map files and backups stay self-contained: pictures are put back inside
  * them on the way out (inlineImages) and uploaded again on the way in.
@@ -103,7 +105,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 
 /** Downloads one of our stored pictures and gives it back as a data URL. */
 export async function fetchImageAsDataUrl(url: string): Promise<string> {
-  const res = await fetch(url);
+  const res = await fetch(await pictureUrl(url));
   if (!res.ok) throw new Error(`A picture in this map couldn’t be downloaded (${res.status}).`);
   const blob = await res.blob();
   // Storage reports the type it was given; fall back to the file name if it says nothing useful.

@@ -762,46 +762,98 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .rename-link { font-size: var(--fs-sm); font-weight: var(--fw-regular); margin-left: 8px; }
 .rename-form input { width: 260px; max-width: 100%; }
 /* All accounts: totals in the page head, then the companies list beside the chosen company or tool. */
-.admin-stats { display: flex; gap: 28px; margin: 0; }
-.admin-stats > div { display: flex; flex-direction: column-reverse; gap: var(--stack-gap); }
-.admin-stats dt { font-size: var(--fs-sm); color: var(--muted); }
-.admin-stats dd { margin: 0; font-size: var(--fs-xl); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; line-height: var(--lh-tight); }
 .admin .page-head { margin-top: 0; }
-.admin-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
-.admin-list { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; }
-.admin-list input[type='search'] { width: 100%; box-sizing: border-box; }
-.admin-new { justify-content: center; text-decoration: none; }
-.admin-companies h3 { margin: 8px 0 6px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--muted); }
-.admin-companies ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.admin-companies a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 9px 12px; border-radius: 6px; color: inherit; text-decoration: none; }
-.admin-companies a > :not(.nav-count) { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.admin-companies a .nav-count { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.admin-companies a:hover { background: var(--hover); }
-.admin-companies a.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--primary), 0 0 0 1px var(--border); }
-.admin-companies a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* Tools are actions, not companies: a bordered card with an icon, so they read as buttons and stand apart from the list. */
-.admin-tools a { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--border); }
-.admin-tools a svg { flex: none; color: var(--muted); }
-.admin-tools a:hover { background: var(--panel); border-color: var(--primary); }
-.admin-list .search-results { margin-top: 0; }
-.admin-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.admin-detail > p { margin: 0; }
+/* All accounts: the companies table, with the chosen company or tool in a side panel beside it on wide
+   screens. Under 1100px there is room for one at a time, so the panel takes the page, with a way back. */
+.admin-head { display: flex; align-items: center; gap: 8px; }
+.admin-head h2 { flex: 1; margin: 0; white-space: nowrap; }
+.admin-head .btn { text-decoration: none; color: var(--text); }
+.admin-head .btn.primary { color: var(--on-primary); }
+.admin-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.admin.has-panel .admin-layout { grid-template-columns: minmax(0, 1fr) minmax(420px, 520px); }
+.admin-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.admin-body > p { margin: 0; }
+.admin-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-search { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--panel); color: var(--muted); }
+.admin-search:focus-within { outline: 2px solid var(--focus); outline-offset: -1px; }
+/* The box around it is the field; the input inside draws nothing of its own. */
+.admin-search input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), .switcher-query input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']) { flex: 1; min-width: 0; border: 0; outline: 0; box-shadow: none; background: none; padding: 8px 0; border-radius: 0; }
+.kbd-hint { border: 0; background: none; padding: 2px; cursor: pointer; }
+.admin-search kbd, .switcher kbd { font: inherit; font-size: var(--fs-xs); color: var(--muted); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--panel-2); white-space: nowrap; }
+.admin-filters { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.admin-filters button { font: inherit; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--muted); background: none; border: 1px solid transparent; border-radius: var(--radius); padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.admin-filters button:hover { color: var(--text); }
+.admin-filters button.on { color: var(--text); background: var(--panel); border-color: var(--border-strong); }
+.admin-filters button .muted { font-weight: var(--fw-regular); }
+.admin-bar select { font-size: var(--fs-md); }
+/* Beside the side panel the table is narrower: search gets its own line, and the columns the panel repeats step aside. */
+.admin.has-panel .admin-search { flex-basis: 100%; max-width: none; }
+.admin.has-panel .admin-table .col-last, .admin.has-panel .admin-table .row-actions { display: none; }
+.admin-table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.admin-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.admin-table th, .admin-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+.admin-table thead th { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--muted); background: var(--panel-2); }
+.admin-table tbody tr:last-child > * { border-bottom: 0; }
+.admin-table tbody tr { cursor: pointer; }
+.admin-table tbody tr:hover > * { background: var(--hover-2); }
+.admin-table tbody tr.on > * { background: var(--primary-soft); }
+.admin-table tbody th { font-weight: var(--fw-semibold); }
+.admin-table tbody th a { color: inherit; text-decoration: none; }
+.admin-table tbody th a:hover { text-decoration: underline; }
+.admin-table tbody th .nav-count { margin-left: 8px; }
+.admin-table .num { text-align: right; }
+.admin-table .row-actions { text-align: right; width: 1%; }
+.status-tag { display: inline-block; font-size: var(--fs-sm); font-weight: var(--fw-semibold); padding: 1px 8px; border-radius: 3px; }
+.status-tag.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.status-tag.attention { background: var(--warning-bg); color: var(--warning); }
+.admin-panel { position: sticky; isolation: isolate; top: 0; max-height: calc(100vh - 110px); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px 20px; box-shadow: 0 8px 24px rgba(11, 37, 69, 0.08); }
+.admin-panel > p { margin: 0; }
+.admin-panel-top { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; z-index: 1; }
+.admin-panel .admin-company-head { padding-right: 36px; }
 .admin-back { display: none; }
+.admin-close { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--muted); border-radius: var(--radius); }
+.admin-panel .admin-company-cols { grid-template-columns: minmax(0, 1fr); }
+.admin-todos ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.admin-todos li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--border); }
+.admin-todos li:first-child { border-top: 0; }
+.admin-todos li svg { flex: none; margin-top: 2px; color: var(--warning); }
+.admin-todos li > span { display: flex; flex-direction: column; gap: var(--stack-gap); }
 .admin-company { display: flex; flex-direction: column; gap: 16px; }
 .admin-company-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .admin-company-head h3 { margin: 0; font-size: var(--fs-xl); }
 .admin-company .admin-contract { margin: -8px 0 0; }
 .admin-company-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; }
 .admin h4 { margin: 0; font-size: var(--fs-lg); text-transform: none; }
-/* Phones and small tablets: one pane at a time. The list until a company or tool is chosen, then it, with a way back. */
-@media (max-width: 899px) {
-  .admin-split { grid-template-columns: minmax(0, 1fr); }
-  .admin-list { position: static; }
-  .admin-split.has-choice .admin-list { display: none; }
-  .admin-split:not(.has-choice) .admin-detail { display: none; }
+@media (max-width: 1099px) {
+  .admin.has-panel .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin.has-panel .admin-body, .admin.has-panel .admin-head { display: none; }
+  .admin-panel { position: static; max-height: none; box-shadow: none; }
+  .admin-panel-top { position: static; justify-content: space-between; }
+  .admin-panel .admin-company-head { padding-right: 0; }
   .admin-back { display: inline-flex; }
-  .admin-stats { gap: 18px; }
 }
+/* Phones: the table keeps its company and status columns; the rest scroll sideways inside it. */
+@media (max-width: 700px) {
+  .admin-search { max-width: none; }
+  .admin-head { flex-wrap: wrap; }
+  .admin-head h2 { flex-basis: 100%; }
+  .kbd-hint { display: none; }
+  .admin-panel { border: 0; padding: 0; background: none; }
+}
+/* Ctrl K switcher (cloud/QuickSwitcher.tsx). */
+.switcher-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(11, 37, 69, 0.28); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
+.switcher { width: min(600px, 100%); background: var(--panel); border-radius: var(--radius); box-shadow: 0 18px 48px rgba(11, 37, 69, 0.28); overflow: hidden; }
+.switcher-query { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.switcher-query input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']) { font-size: var(--fs-lg); padding: 4px 0; }
+.admin-search input:focus-visible, .switcher-query input:focus-visible { outline: 0; }
+.switcher ul { list-style: none; margin: 0; padding: 6px 0; max-height: 50vh; overflow-y: auto; }
+.switcher li[role='option'] { display: flex; align-items: center; gap: 12px; padding: 8px 16px; cursor: pointer; }
+.switcher li.on { background: var(--primary-soft); }
+.switcher-kind { flex: none; width: 60px; font-size: var(--fs-sm); color: var(--muted); display: inline-flex; }
+.switcher-text { display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+.switcher-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-note { padding: 10px 16px; }
+.switcher-foot { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
 .admin-filter { width: 100%; }
 .page-search { width: min(320px, 100%); }
 .search-results { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin-top: 8px; padding: 6px; }
@@ -1316,8 +1368,6 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .sketch-unsure ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
 
 /* All accounts: the Companies heading with its sort menu beside it. */
-.admin-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.admin-list-head select { font-size: var(--fs-sm); padding: 2px 6px; }
 .admin-contract .limit-label { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Account menu: email, the companies to switch between (a check on the current one), My Locations
@@ -1352,3 +1402,10 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .ticket-sent p { margin: 0; max-width: 420px; }
 .ticket-check { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
 .ticket-number { font-size: var(--fs-lg); }
+/* Inside the All accounts side panel there is room for two fields side by side, not the full form row. */
+.admin-panel .setup-company { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.admin-panel .setup-company > .btn { grid-column: 1 / -1; justify-self: start; }
+/* The panel is the card; what sits in it are plain sections divided by rules, never cards inside a card. */
+.admin-panel .panel-card { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+.admin-panel .admin-company > .panel-card, .admin-panel .admin-company-cols > .panel-card { padding-top: 16px; border-top: 1px solid var(--border); }
+.admin-panel > section:first-of-type > :first-child { padding-right: 36px; }

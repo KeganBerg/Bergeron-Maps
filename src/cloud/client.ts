@@ -1,4 +1,6 @@
 import { createDb, type Db } from './db';
+import { IMAGE_BUCKET, storedImagePath } from './mapImages';
+import { LINK_SECONDS, setPictureSigner } from '../model/pictureLinks';
 import { verifyProblem, type SignInProblem } from './signInProblem';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -113,6 +115,13 @@ export const supabase: Db | null =
   url && key
     ? createDb(url, key, { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true })
     : null;
+
+// Map pictures are private: they load through signed links that file storage gives only to people
+// allowed to see them (model/pictureLinks.ts).
+if (supabase) {
+  const db = supabase;
+  setPictureSigner((paths) => db.storage.signedUrls(IMAGE_BUCKET, paths, LINK_SECONDS), storedImagePath);
+}
 
 /** Lets someone try the editor without an account; maps then stay in this browser. */
 const LOCAL_KEY = 'bm.localMode';

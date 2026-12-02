@@ -208,7 +208,7 @@ Last updated: 2026-11-24. Rows marked Tested are covered by automated tests that
 
 - Drag, resize and rotate on the canvas, background-image editing, and asset favorites have been checked by hand but have no automated test yet.
 - Editor touch support is basic (desktop-first by spec); the viewer is the phone experience.
-- Online, background images and imported pictures are kept in Supabase Storage and maps hold only their address (`cloud/mapImages.ts`). In browser-only mode, and in map files and backup files, they are kept inside so those work on their own.
+- Online, background images and imported pictures are kept in Supabase Storage and maps hold only their address (`cloud/mapImages.ts`). The storage is private: pictures load through signed links that last an hour, given only to people allowed to see that map (`model/pictureLinks.ts`, migration `20261202030000_private_map_pictures.sql`; db: map-images.test). In browser-only mode, and in map files and backup files, they are kept inside so those work on their own.
 
 ## Added during Phase 2 (from Kegan's feedback)
 

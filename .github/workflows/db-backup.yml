@@ -51,8 +51,10 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
           PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
           PSQL: /usr/lib/postgresql/17/bin/psql
-          # Public address of the map pictures bucket (not a secret: every map links to it).
+          # Address of the map pictures bucket (not a secret: every map names it).
           PICTURES_URL: https://ysebxeokxpnmckwdtimj.supabase.co/storage/v1/object/public/map-images
+          # The map-images bucket is private (step 26 SQL), so pictures are read as the service role.
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           file=$(scripts/db-backup.sh backup-out)
           echo "file=$file" >> "$GITHUB_OUTPUT"

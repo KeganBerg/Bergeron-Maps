@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { accessText, type AdminCompany, type AdminPerson, type AdminSite } from '../model/adminAccounts';
+import { companyTodos } from '../model/adminStatus';
+import { Icon } from '../ui/icons';
 import { useMotionGroup } from '../ui/motion';
 import { MoreMenu } from '../ui/MoreMenu';
 import { supabase } from './client';
@@ -53,6 +55,8 @@ export function AdminCompanyPane({
   };
   const full = c.max_sites != null && c.sites.length >= c.max_sites;
 
+  // What this company still needs, most pressing first (model/adminStatus.ts).
+  const todos = companyTodos(c);
   return (
     <section className="admin-company" data-testid={`admin-company-${c.name}`} aria-label={c.name}>
       <div className="admin-company-head">
@@ -139,6 +143,23 @@ export function AdminCompanyPane({
           </>
         )}
       </p>
+
+      {todos.length > 0 && (
+        <div className="panel-card admin-todos" data-testid="admin-todos">
+          <h4>To do</h4>
+          <ul>
+            {todos.map((t) => (
+              <li key={t.key}>
+                <Icon name="alert" size={16} />
+                <span>
+                  <strong>{t.title}</strong>
+                  <span className="muted small">{t.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {!!c.requests?.length && (
         <div className="panel-card">

@@ -33,7 +33,7 @@ test('a site’s More menu on All accounts opens its map, and closes on a press 
     slot: 1,
   });
   await sb.install(USERS.admin);
-  await page.goto('/#/admin');
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
   const more = page.getByTestId(`more-site-${SITE_A.name}`);
   await more.click();
   await expect(page.getByTestId(`rename-site-${SITE_A.name}`)).toBeVisible();

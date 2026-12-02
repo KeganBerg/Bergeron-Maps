@@ -12,6 +12,7 @@ import { useBilling } from './billing';
 import { BillingPage } from './BillingPage';
 import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
+import { QuickSwitcher } from './QuickSwitcher';
 import { canEdit, canManageCompany, useSession } from './session';
 import { SignInPage, takeReturnRoute } from './SignInPage';
 import { useHandoffState } from './linkHandoff';
@@ -160,142 +161,146 @@ export function OnlineApp() {
     setCompanyId(id);
     navigate(to);
   };
-  const accountMenu = (
-    <AccountMenu
-      email={s.email ?? ''}
-      memberships={s.memberships}
-      current={membership}
-      onSwitch={switchCompany}
-      showLocations={!s.isAdmin && !s.memberships.some(canEdit)}
-    />
-  );
-  const editor = !!membership && canEdit(membership);
-  // Support tickets are for the people who manage the company (cloud/SupportTicket.tsx).
-  setSupportCompany(editor && membership ? { id: membership.companyId, name: membership.companyName } : null);
-  const sections = workspaceSections({
-    editor,
-    setupDue: !!setupDue,
-    billing: billing.kind === 'on' || billing.kind === 'failed',
-    isAdmin: s.isAdmin,
-  });
-  const nav = sections.length ? (
-    <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} />
-  ) : undefined;
-
-  // Every site this person joined, in any company, and the place to join another with a code.
-  const accessKey = s.memberships.map((m) => `${m.companyId}:${m.role}:${m.siteIds?.join(',') ?? '*'}`).join('|');
-  const locations = (
-    <MyLocationsPage
-      email={s.email ?? ''}
-      account={accountMenu}
-      nav={nav}
-      accessKey={accessKey}
-      onChanged={s.refresh}
-      openOnlyMap={parts[0] !== 'locations'}
-    />
-  );
-  if (parts[0] === 'locations') return locations;
-  // Training (Bergeron Maps University) is for the people who build and manage maps.
-  if (parts[0] === 'training' && sections.some((x) => x.key === 'training'))
-    return (
-      <TrainingPage
-        nav={nav}
-        account={accountMenu}
-        part={parts[1]}
+  // Ctrl K jumps to any company, site or map from every page an admin can open (cloud/QuickSwitcher.tsx).
+  const switcher = s.isAdmin ? <QuickSwitcher email={s.email ?? ''} onOpen={switchCompany} /> : null;
+  const screen = (() => {
+    const accountMenu = (
+      <AccountMenu
         email={s.email ?? ''}
-        company={membership?.companyName ?? ''}
+        memberships={s.memberships}
+        current={membership}
+        onSwitch={switchCompany}
+        showLocations={!s.isAdmin && !s.memberships.some(canEdit)}
       />
     );
-  if (s.isAdmin && (parts[0] === 'admin' || !membership))
-    return (
-      <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />
-    );
-  if (!membership || !repo) return locations;
+    const editor = !!membership && canEdit(membership);
+    // Support tickets are for the people who manage the company (cloud/SupportTicket.tsx).
+    setSupportCompany(editor && membership ? { id: membership.companyId, name: membership.companyName } : null);
+    const sections = workspaceSections({
+      editor,
+      setupDue: !!setupDue,
+      billing: billing.kind === 'on' || billing.kind === 'failed',
+      isAdmin: s.isAdmin,
+    });
+    const nav = sections.length ? (
+      <WorkspaceNav sections={sections} current={sectionOf(parts[0])} requests={requests} />
+    ) : undefined;
 
-  if (parts[0] === 'view' && parts[1])
-    return <ViewerPage key={parts[1]} mapId={parts[1]} repo={repo} preview={editor && query.get('preview') === '1'} />;
-  if (parts[0] === 'edit' && parts[1] && editor)
-    return <EditorPage key={parts[1]} mapId={parts[1]} repo={repo} sections={sections} />;
-  if (parts[0] === 'team' && editor)
-    return (
-      <TeamPage
-        membership={membership}
+    // Every site this person joined, in any company, and the place to join another with a code.
+    const accessKey = s.memberships.map((m) => `${m.companyId}:${m.role}:${m.siteIds?.join(',') ?? '*'}`).join('|');
+    const locations = (
+      <MyLocationsPage
         email={s.email ?? ''}
-        nav={nav}
         account={accountMenu}
-        onRequestsChanged={() => setRequestsTick((t) => t + 1)}
-        onRenamed={s.refresh}
+        nav={nav}
+        accessKey={accessKey}
+        onChanged={s.refresh}
+        openOnlyMap={parts[0] !== 'locations'}
       />
     );
-  if (parts[0] === 'billing' && membership.role === 'owner' && billing.kind !== 'off')
-    return (
-      <BillingPage
-        companyId={membership.companyId}
-        companyName={membership.companyName}
-        state={billing}
-        nav={nav}
-        account={accountMenu}
-      />
-    );
+    if (parts[0] === 'locations') return locations;
+    // Training (Bergeron Maps University) is for the people who build and manage maps.
+    if (parts[0] === 'training' && sections.some((x) => x.key === 'training'))
+      return <TrainingPage nav={nav} account={accountMenu} part={parts[1]} />;
+    if (s.isAdmin && (parts[0] === 'admin' || !membership))
+      return (
+        <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />
+      );
+    if (!membership || !repo) return locations;
 
-  if (linkKey && !siteParam && siteFailed)
-    return (
-      <div className="page-message" role="alert">
-        <p>This site link couldn’t be opened. Check your connection and try again.</p>
-        <button className="btn" onClick={retry}>
-          Try again
-        </button>
-      </div>
-    );
-  if (linkKey && !siteParam)
-    return (
-      <div className="home">
-        <AppHeader nav={nav}>{accountMenu}</AppHeader>
-        <main className="signin">
-          <div className="signin-card">
-            <h2>This site link isn’t available to you</h2>
-            <p>
-              You’re signed in as <strong>{s.email}</strong>. Check the link, or ask your admin to add this email to the
-              site and then open the link again.
-            </p>
-            <button className="btn" onClick={() => navigate('/')}>
-              Go to my sites
-            </button>
-          </div>
-        </main>
-      </div>
-    );
+    if (parts[0] === 'view' && parts[1])
+      return (
+        <ViewerPage key={parts[1]} mapId={parts[1]} repo={repo} preview={editor && query.get('preview') === '1'} />
+      );
+    if (parts[0] === 'edit' && parts[1] && editor)
+      return <EditorPage key={parts[1]} mapId={parts[1]} repo={repo} sections={sections} />;
+    if (parts[0] === 'team' && editor)
+      return (
+        <TeamPage
+          membership={membership}
+          email={s.email ?? ''}
+          nav={nav}
+          account={accountMenu}
+          onRequestsChanged={() => setRequestsTick((t) => t + 1)}
+          onRenamed={s.refresh}
+        />
+      );
+    if (parts[0] === 'billing' && membership.role === 'owner' && billing.kind !== 'off')
+      return (
+        <BillingPage
+          companyId={membership.companyId}
+          companyName={membership.companyName}
+          state={billing}
+          nav={nav}
+          account={accountMenu}
+        />
+      );
 
-  if (!editor) return locations;
-  if (setupDue === null && membership.role === 'owner' && !siteParam)
+    if (linkKey && !siteParam && siteFailed)
+      return (
+        <div className="page-message" role="alert">
+          <p>This site link couldn’t be opened. Check your connection and try again.</p>
+          <button className="btn" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      );
+    if (linkKey && !siteParam)
+      return (
+        <div className="home">
+          <AppHeader nav={nav}>{accountMenu}</AppHeader>
+          <main className="signin">
+            <div className="signin-card">
+              <h2>This site link isn’t available to you</h2>
+              <p>
+                You’re signed in as <strong>{s.email}</strong>. Check the link, or ask your admin to add this email to
+                the site and then open the link again.
+              </p>
+              <button className="btn" onClick={() => navigate('/')}>
+                Go to my sites
+              </button>
+            </div>
+          </main>
+        </div>
+      );
+
+    if (!editor) return locations;
+    if (setupDue === null && membership.role === 'owner' && !siteParam)
+      return (
+        <div className="page-message">
+          <p>Loading…</p>
+        </div>
+      );
+    if (setupDue)
+      return (
+        <CompanySetupPage
+          companyId={membership.companyId}
+          nav={nav}
+          account={accountMenu}
+          onDone={() => {
+            setSetupTick((t) => t + 1);
+            s.refresh();
+          }}
+        />
+      );
     return (
-      <div className="page-message">
-        <p>Loading…</p>
-      </div>
-    );
-  if (setupDue)
-    return (
-      <CompanySetupPage
-        companyId={membership.companyId}
+      <HomePage
+        key={`${membership.companyId}:${siteParam ?? ''}`}
+        repo={repo}
         nav={nav}
-        account={accountMenu}
-        onDone={() => {
-          setSetupTick((t) => t + 1);
-          s.refresh();
-        }}
+        headerExtra={accountMenu}
+        banner={null}
+        title={siteParam ? 'Your site' : `${membership.companyName} sites`}
+        canAddSite={canManageCompany(membership) && !siteParam}
+        gettingStarted={membership.role === 'owner' && !siteParam}
+        startNewMap={query.get('start') === 'map'}
       />
     );
+  })();
   return (
-    <HomePage
-      key={`${membership.companyId}:${siteParam ?? ''}`}
-      repo={repo}
-      nav={nav}
-      headerExtra={accountMenu}
-      banner={null}
-      title={siteParam ? 'Your site' : `${membership.companyName} sites`}
-      canAddSite={canManageCompany(membership) && !siteParam}
-      gettingStarted={membership.role === 'owner' && !siteParam}
-      startNewMap={query.get('start') === 'map'}
-    />
+    <>
+      {screen}
+      {switcher}
+    </>
   );
 }
