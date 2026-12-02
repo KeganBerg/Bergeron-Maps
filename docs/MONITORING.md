@@ -62,7 +62,7 @@ Tests in `src/errors/report.test.ts` check this.
    the Supabase anon key.
 5. In GitHub: **Settings > Secrets and variables > Actions > Variables > New
    repository variable**, name `SENTRY_DSN`, value the DSN.
-6. Re-run the "Deploy preview to GitHub Pages" workflow (or merge anything).
+6. Re-run the "Deploy to Cloudflare" workflow (or merge anything).
    The build adds the Sentry host to the page's security policy by itself.
 7. Alerts: Sentry's default rule emails you the first time each new problem
    appears. Add "a problem happens more than 10 times in an hour" if wanted.
@@ -85,8 +85,8 @@ To turn it off, delete the `SENTRY_DSN` variable and redeploy.
 
 ## When an alert arrives
 
-- **Website or App down**: check https://www.githubstatus.com (Pages), then the
-  latest "Deploy preview to GitHub Pages" run. A failed deploy keeps the old
+- **Website or App down**: check https://www.cloudflarestatus.com, then the
+  latest "Deploy to Cloudflare" run. A failed deploy keeps the old
   version live; a missing code file means a broken deploy: re-run it.
 - **Sign-in service or Database down**: check https://status.supabase.com and
   the project dashboard. "project paused" means the free project was paused for

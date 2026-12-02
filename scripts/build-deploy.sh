@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds what goes live into _site/: the marketing site at the root and the app under /app/.
-# Used by both deploy workflows (Cloudflare and, until it is retired, GitHub Pages), so the two
-# can never drift apart. The app reads VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_SENTRY_DSN
+# Used by the Cloudflare deploy workflow and for local builds. The app reads VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_SENTRY_DSN
 # and VITE_RELEASE from the environment.
 set -euo pipefail
 cd "$(dirname "$0")/.."

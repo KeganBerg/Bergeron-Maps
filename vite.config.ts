@@ -35,8 +35,8 @@ function materialSymbols(): Plugin {
 }
 
 /**
- * Security headers for the built app. GitHub Pages can't send response headers,
- * so the content security policy goes in a <meta> tag. Build only: the dev
+ * Security headers for the built app. The content security policy goes in a
+ * <meta> tag (deploy/cloudflare/_headers adds what a tag can't, like frame-ancestors). Build only: the dev
  * server injects inline scripts (React refresh) that this policy would block.
  * The app talks only to itself and to Supabase; map pictures come from Supabase
  * file storage (older maps hold them inside as data: URLs).
