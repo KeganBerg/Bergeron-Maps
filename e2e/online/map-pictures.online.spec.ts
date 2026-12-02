@@ -16,6 +16,9 @@ const PNG = { name: 'site-plan.png', mimeType: 'image/png', buffer: Buffer.from(
 const STORED = new RegExp(
   `^https://mock\\.supabase\\.co/storage/v1/object/public/map-images/${COMPANY.id}/[0-9a-f]{64}\\.png$`,
 );
+const SIGNED = new RegExp(
+  `^https://mock\\.supabase\\.co/storage/v1/object/sign/map-images/${COMPANY.id}/[0-9a-f]{64}\\.png\\?token=`,
+);
 const status = (page: Page) => page.getByTestId('save-status');
 
 function server(page: Page, inside?: string) {
@@ -62,10 +65,11 @@ test('a background image goes to file storage once, and the map keeps only its a
   await page.getByTestId('save').click();
   await expect(status(page)).toHaveText(/Saved/);
   expect(JSON.stringify(sb.versions.at(-1)?.doc)).not.toContain('base64');
-  expect(sb.log.filter((l) => l.startsWith('POST /storage/'))).toHaveLength(1);
+  expect(sb.log.filter((l) => l.startsWith('POST /storage/v1/object/map-images/'))).toHaveLength(1);
 
-  // Opened again, the picture loads from storage (allowed by the page's security policy) and the floor still saves as a picture.
-  const loaded = page.waitForResponse((r) => STORED.test(r.url()) && r.ok());
+  // Opened again, the picture loads from storage through a signed link (the bucket is private, and the
+  // page's security policy allows it) and the floor still saves as a picture.
+  const loaded = page.waitForResponse((r) => SIGNED.test(r.url()) && r.ok());
   await page.reload();
   await loaded;
   await expect(status(page)).toHaveText(/Saved/);
@@ -105,7 +109,7 @@ test('a map that still holds its picture inside moves it to file storage on its 
   await name.fill('Level 1 garage (again)');
   await name.press('Enter');
   await expect(status(page)).toHaveText(/Saved/);
-  expect(sb.log.filter((l) => l.startsWith('POST /storage/'))).toHaveLength(1);
+  expect(sb.log.filter((l) => l.startsWith('POST /storage/v1/object/map-images/'))).toHaveLength(1);
 });
 
 test('before the storage step is run, pictures stay inside maps and saving works as before', async ({ page }) => {

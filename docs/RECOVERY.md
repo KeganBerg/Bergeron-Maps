@@ -159,8 +159,8 @@ these steps with you; they need a computer with PostgreSQL's command-line tools 
    The `PGOPTIONS` line lets the rows load in any order. Skip C3 step 7 (the backup file restore): this
    already brought everything back except the map pictures.
 5. **Map pictures.** They are files, not table rows: `backup/map-images/<company id>/<file>`. Into the same
-   project they are usually still there. Into a new project, upload them to a public bucket named `map-images`
-   at the same paths (step 16 SQL creates it), then have Claude point the maps at the new project's address
+   project they are usually still there. Into a new project, upload them to the private bucket named `map-images`
+   at the same paths (step 16 SQL creates it, step 26 makes it private), then have Claude point the maps at the new project's address
    (the maps still name the old one). Claude can do both.
 6. Check it (below).
 

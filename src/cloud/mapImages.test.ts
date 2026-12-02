@@ -40,6 +40,7 @@ function fakeDb(opts: { missing?: boolean; rpc?: Db['rpc'] } = {}) {
     }),
     list: async () => [],
     remove: async () => {},
+    signedUrls: async () => new Map(),
   };
   return { db: { storage, rpc: opts.rpc } as unknown as Db, files, storage };
 }

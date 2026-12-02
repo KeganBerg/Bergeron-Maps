@@ -30,6 +30,11 @@ export interface Storage {
   list(bucket: string, folder: string): Promise<string[]>;
   /** Deletes files by path. */
   remove(bucket: string, paths: string[]): Promise<void>;
+  /**
+   * Short-lived links to files in a private bucket, by path. Supabase signs only the files the
+   * signed-in person (or a visitor) may read; the others are left out of the answer.
+   */
+  signedUrls(bucket: string, paths: string[], expiresInSeconds: number): Promise<Map<string, string>>;
 }
 
 export function createDb(
@@ -109,6 +114,20 @@ function storageClient(root: string, f: typeof fetch): Storage {
       });
       if (!res.ok) throw await storageError(res);
       return ((await res.json()) as { name: string }[]).map((o) => o.name);
+    },
+    async signedUrls(bucket, paths, expiresIn) {
+      const out = new Map<string, string>();
+      if (!paths.length) return out;
+      const res = await f(`${root}object/sign/${bucket}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ expiresIn, paths }),
+      });
+      if (!res.ok) throw await storageError(res);
+      // Each answer's link starts at the storage root ("/object/sign/..."); files nobody may read come back with an error.
+      for (const r of (await res.json()) as { path?: string; signedURL?: string | null; error?: string | null }[])
+        if (r.path && r.signedURL && !r.error) out.set(r.path, `${root}${r.signedURL.replace(/^\//, '')}`);
+      return out;
     },
     async remove(bucket, paths) {
       if (!paths.length) return;

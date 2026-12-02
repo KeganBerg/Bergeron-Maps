@@ -857,7 +857,9 @@ describe('third audit (2026-11-10)', () => {
       select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
       order by 1`);
-    expect(fns.rows.map((r) => r.proname)).toEqual(['get_public_map', 'get_public_site']);
+    // can_view_map_image is the rule file storage checks before it signs a link to a map picture
+    // (step 26): it only answers yes or no, for pictures in a public live map.
+    expect(fns.rows.map((r) => r.proname)).toEqual(['can_view_map_image', 'get_public_map', 'get_public_site']);
   });
 
   it('signed-in people hold no write privileges on tables they may only read', async () => {
