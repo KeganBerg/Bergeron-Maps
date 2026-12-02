@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFromLibrary, newMap } from './helpers';
+import { addFromLibrary, newMap, setSnap } from './helpers';
 import { editorState, realClick, realDrag, settle, toScreen, type ObjInfo, type Pt } from './real-input';
 
 /**
@@ -25,7 +25,7 @@ async function rightClick(page: Page, p: Pt) {
 /** A column, two EV spaces and a standard space, spread out across the view. */
 async function scene(page: Page) {
   await newMap(page, 'Pro');
-  await page.getByTestId('snap-mode').selectOption('free');
+  await setSnap(page, 'free');
   // Konva's own double-click (two clicks within 400ms) would open the label editor.
   await page.evaluate(() => ((window as unknown as { Konva: { dblClickWindow: number } }).Konva.dblClickWindow = 1));
   const c = (await page.getByTestId('canvas').boundingBox())!;

@@ -118,6 +118,8 @@ This is what the 2026-11-19 drill rehearsed. Budget about an hour.
    `insert into public.platform_admins (email) values ('keganbergeron@gmail.com'), ('tiptopaxle@gmail.com');`
 4. **Trash clean-up** (Recently deleted empties after 30 days). Database → Extensions → enable `pg_cron`, then:
    `select cron.schedule('purge-expired-trash', '0 4 * * *', 'select public.purge_expired_trash()');`
+   The version history clean-up (`purge-old-versions`) schedules itself when its migration runs, once `pg_cron`
+   is on; if it is missing from the fingerprint's scheduled jobs line, run that migration again.
 5. **Sign-in settings** (Authentication):
    - URL Configuration: Site URL `https://bergeronmaps.com/app/`, Redirect URLs `https://bergeronmaps.com/app/**`
      (see `docs/DOMAIN.md`).

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { navigate } from '../router';
 import { supabase } from './client';
 import type { Membership } from './session';
+import { useDismiss } from '../ui/useDismiss';
 
 /**
  * Signs out of this device only (supabase-js signs out everywhere by default,
@@ -37,8 +38,14 @@ export function AccountMenu({
   onSwitch?: (companyId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // A press anywhere else closes it; Escape closes it and puts the keyboard back on the button.
+  const wrap = useDismiss<HTMLDivElement>(open, () => {
+    setOpen(false);
+    if (wrap.current?.contains(document.activeElement))
+      wrap.current.querySelector<HTMLElement>('.account-btn')?.focus();
+  });
   return (
-    <div className="account">
+    <div className="account" ref={wrap}>
       <button
         className="btn account-btn"
         onClick={() => setOpen((o) => !o)}

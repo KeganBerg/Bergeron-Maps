@@ -1,6 +1,7 @@
 import { newId } from '../model/ids';
 import { migrateDocument } from '../model/migrate';
 import type { MapDocument } from '../model/types';
+import { versionExpired } from '../model/versionRetention';
 import {
   ConflictError,
   MAX_AUTO_VERSIONS,
@@ -340,9 +341,11 @@ export class IndexedDbRepository implements MapRepository {
     // The record is copied by the database itself; the map is never changed in place.
     store.put({ ...meta, doc } satisfies VersionRecord);
     this.metas.set(meta.id, meta);
-    // Keep the newest automatic versions; named/manual versions are kept.
-    const autos = (await this.versionMetas(store, doc.id, false)).filter((v) => v.reason === 'auto');
-    for (const v of autos.slice(MAX_AUTO_VERSIONS)) {
+    // Keep the newest automatic versions, and drop any version older than its kind is kept for.
+    const all = await this.versionMetas(store, doc.id, false);
+    const autos = all.filter((v) => v.reason === 'auto');
+    const expired = all.filter((v) => versionExpired(v, now));
+    for (const v of new Set([...autos.slice(MAX_AUTO_VERSIONS), ...expired])) {
       store.delete(v.id);
       this.metas.delete(v.id);
     }
