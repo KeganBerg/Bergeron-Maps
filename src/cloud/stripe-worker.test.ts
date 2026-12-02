@@ -288,12 +288,28 @@ describe('referrals', () => {
     const calls = send.mock.calls as unknown as Call[];
     const setCode = calls.find(([u, i]) => u.endsWith('/customers/cus_1') && i.method === 'POST');
     expect(new URLSearchParams(String(setCode?.[1].body)).get('metadata[referral_code]')).toMatch(/^BM-/);
-    const credit = calls.find(([u]) => u.includes('/customers/cus_ref/balance_transactions'));
+    const credit = calls.find(([u, i]) => u.includes('/customers/cus_ref/balance_transactions') && i.method === 'POST');
     expect(new URLSearchParams(String(credit?.[1].body)).get('amount')).toBe('-100000');
+    expect(new URLSearchParams(String(credit?.[1].body)).get('metadata[checkout_session]')).toBe('cs_9');
     expect((credit?.[1].headers as Record<string, string>)['idempotency-key']).toBe('referral-cs_9');
     const mail = JSON.parse(String(calls.find(([u]) => u.includes('resend'))?.[1].body));
     expect(mail.html).toContain('$1,000.00 credit');
     expect(mail.html).toContain('Their referral code');
+
+    // Stripe sends the same event again days later (its idempotency keys last only 24 hours):
+    // the credit already given for this Checkout page is not given twice.
+    const again = fakeServices({
+      'customers/cus_1': { id: 'cus_1', metadata: { referral_code: 'BM-KEEP22' } },
+      'subscriptions?customer=cus_ref': {
+        data: [{ items: { data: [{ quantity: 2, price: { unit_amount: 50000, recurring: { interval: 'month' } } }] } }],
+      },
+      'customers/cus_ref/balance_transactions': { data: [{ id: 'cbtxn_1', metadata: { checkout_session: 'cs_9' } }] },
+    });
+    expect((await stripeWebhook(await signed(referred), env, again, NOW)).status).toBe(200);
+    const repeat = (again.mock.calls as unknown as Call[]).filter(
+      ([u, i]) => u.includes('/balance_transactions') && i.method === 'POST',
+    );
+    expect(repeat).toEqual([]);
   });
   it('keeps an existing code and answers 500 without emailing when Stripe fails', async () => {
     const keep = fakeServices({ 'customers/cus_1': { id: 'cus_1', metadata: { referral_code: 'BM-KEEP22' } } });
