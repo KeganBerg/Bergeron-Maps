@@ -19,21 +19,22 @@ describe('company setup after buying online', () => {
   it('needs the company and the first location; later rows only once started', () => {
     const empty = { name: '', address: '' };
     expect(setupProblem('', [empty])).toMatch(/company name/);
-    expect(setupProblem('Company', [{ id: 'a', ...empty }, empty])).toMatch(/Location 1: add its name/);
-    expect(setupProblem('Company', [{ id: 'a', name: 'North', address: '' }])).toMatch(/street address/);
-    expect(setupProblem('Company', [{ id: 'a', name: 'North', address: '1 Main St' }, empty])).toBeNull();
+    expect(setupProblem('company', [empty])).toMatch(/real name/);
+    expect(setupProblem('Harbor Parking', [{ id: 'a', ...empty }, empty])).toMatch(/Location 1: add its name/);
+    expect(setupProblem('Harbor Parking', [{ id: 'a', name: 'North', address: '' }])).toMatch(/street address/);
+    expect(setupProblem('Harbor Parking', [{ id: 'a', name: 'North', address: '1 Main St' }, empty])).toBeNull();
     expect(
-      setupProblem('Company', [
+      setupProblem('Harbor Parking', [
         { id: 'a', name: 'North', address: '1 Main St' },
         { name: 'South', address: '' },
       ]),
     ).toMatch(/Location 2: add its street address/);
     expect(
-      setupProblem('Company', [
+      setupProblem('Harbor Parking', [
         { id: 'a', name: 'North', address: '1' },
         { name: 'north', address: '2' },
       ]),
     ).toMatch(/Two locations/);
-    expect(setupProblem('Company', [{ id: 'a', name: 'First location', address: '1' }])).toMatch(/real name/);
+    expect(setupProblem('Harbor Parking', [{ id: 'a', name: 'First location', address: '1' }])).toMatch(/real name/);
   });
 });

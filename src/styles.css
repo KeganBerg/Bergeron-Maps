@@ -276,7 +276,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 .topbar .tools { flex-wrap: wrap; }
 .topbar .sep { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
 .map-name { font-weight: var(--fw-semibold); border-color: transparent !important; width: 124px; }
-.snap select { width: 96px; }
+.snap .dropdown-btn { width: 96px; }
 .map-name:hover, .map-name:focus { border-color: var(--border-strong) !important; }
 /* One fixed width for every save state: when the pill grew from "Saved" to "Unsaved changes" the
    top bar wrapped to two lines and back, and the map jumped 40px under the pointer mid-click. */
@@ -691,7 +691,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* "Company" over the name, so the header button can't be mistaken for a site. */
 .account-btn { display: inline-flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; text-align: left; }
 .account-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.2; }
-.account-kind { font-size: var(--fs-xs); font-weight: var(--fw-semibold); opacity: 0.7; }
 .account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-caret { flex: none; opacity: 0.8; }
 /* Small "Company" / "Site" labels so similar names are easy to tell apart. */
@@ -702,9 +701,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .loc-page-head { flex-direction: column; align-items: flex-start; gap: 6px; }
 .loc-page-head p { margin: 0; max-width: 60ch; line-height: 1.45; }
 .menu-group { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
-.account-menu > p:first-child { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 6px; }
-.menu-kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.account-menu .menu-item-2 { display: flex; flex-direction: column; gap: 2px; }
 .account-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; width: 280px; max-width: calc(100vw - 32px); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); padding: 8px; z-index: 40; display: flex; flex-direction: column; gap: 2px; }
 .account-menu p { margin: 4px 8px 6px; }
 .account-menu :is(button, a) { text-align: left; text-decoration: none; background: none; border: 0; padding: 8px; border-radius: 6px; cursor: pointer; color: inherit; }
@@ -782,6 +778,10 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .admin-companies a:hover { background: var(--hover); }
 .admin-companies a.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--primary), 0 0 0 1px var(--border); }
 .admin-companies a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Tools are actions, not companies: a bordered card with an icon, so they read as buttons and stand apart from the list. */
+.admin-tools a { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--border); }
+.admin-tools a svg { flex: none; color: var(--muted); }
+.admin-tools a:hover { background: var(--panel); border-color: var(--primary); }
 .admin-list .search-results { margin-top: 0; }
 .admin-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .admin-detail > p { margin: 0; }
@@ -935,6 +935,21 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .canvas-menu kbd, .shortcuts kbd { font: inherit; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .download-menu { position: fixed; }
 
+/* Menus placed by ui/useMenuPlacement.ts size to their content, so a menu opened near the right
+   edge isn't squeezed before it is measured and moved into place. */
+.dropdown-menu, .download-menu, .more-menu, .floor-menu { width: max-content; max-width: calc(100vw - 16px); }
+
+/* The app's own pick-one list (ui/DropdownSelect.tsx): looks like a form field, opens like a menu. */
+.dropdown { position: relative; display: inline-flex; }
+.dropdown-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--field-border); border-radius: 6px; padding: 6px 8px; background: var(--panel); color: var(--text); cursor: pointer; text-align: left; }
+.dropdown-btn svg { flex: none; opacity: 0.8; }
+.topbar .dropdown-btn { background: rgba(255, 255, 255, 0.08); color: inherit; border-color: var(--chrome-border); }
+.dropdown-menu { min-width: 140px; }
+.dropdown-menu button { color: var(--text); font: inherit; font-size: var(--fs-md); }
+.dropdown-menu button.on { background: var(--primary-soft); color: var(--primary); font-weight: var(--fw-semibold); }
+.dropdown-menu button:focus-visible { background: var(--hover); outline: none; }
+@media (pointer: coarse) { .dropdown-menu button { min-height: 40px; } }
+
 /* Keyboard shortcut list */
 .shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; }
 .shortcuts h3 { font-size: var(--fs-md); margin: 8px 0 4px; color: var(--muted); font-weight: var(--fw-semibold); }
@@ -1019,7 +1034,7 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 /* "More" menu on list rows (ui/MoreMenu.tsx): a row's less-used actions. */
 .more { position: relative; display: inline-flex; }
 .more-btn { padding: 4px 6px; }
-.more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 190px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); padding: 4px; display: flex; flex-direction: column; }
+.more-menu { position: fixed; z-index: 40; min-width: 190px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); padding: 4px; display: flex; flex-direction: column; }
 .more-menu button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 4px; cursor: pointer; color: inherit; font: inherit; white-space: nowrap; }
 .more-menu button:hover, .more-menu button:focus-visible { background: var(--hover); outline: none; }
 .more-menu button.danger-text { color: var(--danger); }
@@ -1152,3 +1167,20 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-actions p { margin: 0; }
 .home-main > p.billing-help { margin-top: 16px; text-align: left; }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* All accounts: the Companies heading with its sort menu beside it. */
+.admin-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.admin-list-head select { font-size: var(--fs-sm); padding: 2px 6px; }
+.admin-contract .limit-label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Account menu: email, the companies to switch between (a check on the current one), My Locations
+   and Training, then Sign out. One line each, so it reads at a glance. */
+.account-menu .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
+.account-menu .menu-label { margin: 4px 8px 2px; }
+.account-menu .menu-row { display: flex; align-items: center; gap: 10px; }
+.account-menu .menu-row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu .menu-row svg { color: var(--muted); flex: none; }
+.account-menu .menu-row .menu-check { color: var(--primary); }
+.account-menu .menu-group { padding-top: 6px; border-top: 1px solid var(--border); border-bottom: 0; margin: 0 0 6px; }
+.account-menu .menu-group + button { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; padding-top: 10px; }
+.account-menu .menu-search { margin: 4px 0 2px; width: 100%; box-sizing: border-box; }

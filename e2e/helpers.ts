@@ -44,3 +44,10 @@ export async function addFromLibrary(page: Page, key: string) {
   await page.getByTestId(`asset-${key}`).first().click();
   await search.fill('');
 }
+
+/** Picks a snapping mode from the top bar's Snap list (the app's own list, not a browser select). */
+export async function setSnap(page: Page, mode: 'smart' | 'grid' | 'free') {
+  await page.getByTestId('snap-mode').click();
+  await page.getByTestId(`snap-mode-${mode}`).click();
+  await expect(page.getByTestId('snap-mode')).toHaveAttribute('data-value', mode);
+}

@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { addFromLibrary, drawRow, newMap } from './helpers';
+import { addFromLibrary, drawRow, newMap, setSnap } from './helpers';
 import { Touch, editorState, realDrag, settle, toScreen, type ObjInfo } from './real-input';
 
 /**
@@ -41,7 +41,7 @@ test('draw a lot from blank, publish it, and use it as an employee on a phone', 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await newMap(page, 'Riverside Lot');
-  await page.getByTestId('snap-mode').selectOption('free');
+  await setSnap(page, 'free');
 
   // Two rows, drawn by dragging.
   await rowOf(page, [200, 160], [700, 160], 'A');
