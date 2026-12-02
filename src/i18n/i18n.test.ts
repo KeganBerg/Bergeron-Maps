@@ -60,19 +60,26 @@ function allTexts(t: Messages): { key: string; text: string; args: string[] }[] 
 }
 
 describe('languages', () => {
-  it('lists the five most spoken languages in the US, English first', () => {
-    expect(LANGUAGES.map((l) => l.code)).toEqual(['en', 'es', 'zh', 'tl', 'vi']);
-    expect(Object.keys(MESSAGES).sort()).toEqual(['en', 'es', 'tl', 'vi', 'zh']);
+  it('lists the five most spoken languages in the US, English first, then Traditional Chinese and French', () => {
+    expect(LANGUAGES.map((l) => l.code)).toEqual(['en', 'es', 'zh', 'zh-Hant', 'tl', 'vi', 'fr']);
+    expect(Object.keys(MESSAGES).sort()).toEqual(['en', 'es', 'fr', 'tl', 'vi', 'zh', 'zh-Hant']);
   });
 
   it('starts in the link’s language, then the saved one, then the phone’s, then English', () => {
     expect(pickLanguage('es', 'vi', ['zh-CN'])).toBe('es');
     expect(pickLanguage(null, 'vi', ['zh-CN'])).toBe('vi');
-    expect(pickLanguage(null, null, ['fr-FR', 'zh-TW'])).toBe('zh');
+    expect(pickLanguage(null, null, ['de-DE', 'zh-CN'])).toBe('zh');
+    expect(pickLanguage(null, null, ['fr-FR', 'zh-CN'])).toBe('fr');
+    expect(pickLanguage('zh-Hant', null, [])).toBe('zh-Hant');
     expect(pickLanguage('xx', 'nonsense', ['de'])).toBe('en');
     expect(matchLanguage('es-MX')).toBe('es');
     expect(matchLanguage('fil-PH')).toBe('tl');
     expect(matchLanguage('vi_VN')).toBe('vi');
+    expect(matchLanguage('fr-CA')).toBe('fr');
+    // Taiwan, Hong Kong and Macau write Traditional characters; Singapore and the mainland write Simplified.
+    for (const tag of ['zh-TW', 'zh-HK', 'zh_MO', 'zh-Hant', 'zh-Hant-US'])
+      expect(matchLanguage(tag), tag).toBe('zh-Hant');
+    for (const tag of ['zh', 'zh-CN', 'zh-SG', 'zh-Hans-US']) expect(matchLanguage(tag), tag).toBe('zh');
   });
 });
 
