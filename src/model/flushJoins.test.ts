@@ -53,4 +53,10 @@ describe('ground pieces placed by eye', () => {
     expect(left.length).toBeGreaterThan(0);
     expect(Math.max(...left.map(([, y]) => y))).toBeLessThan(300);
   });
+
+  it('give a slanted road laid across the end of another road no stop bar of its own', () => {
+    const road = plan().clusters.find((c) => c.key === 'road')!;
+    // The slanted road runs on through where the cross road ends (above y = -100): only joining roads stop.
+    expect(road.stops!.filter((l) => l[1] < -50 || l[3] < -50)).toEqual([]);
+  });
 });

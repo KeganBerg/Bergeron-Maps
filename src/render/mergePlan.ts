@@ -381,7 +381,8 @@ export function mergePlan(
     // And pieces laid a few pixels into the road are trimmed back to its edge.
     const trim = thinOverlaps(grown, roads);
     if (cluster.members.length < 2 && !strips.length && !trim.length) continue;
-    cluster.rings = trim.length ? subtractRings(grown, trim) : grown;
+    // Shrunk and grown back by 2 px: no slivers left where a trim met a road's rounded corner.
+    cluster.rings = trim.length ? growRings(growRings(subtractRings(grown, trim), -2), 2) : grown;
     leads.set(cluster.members[0].id, cluster);
     for (const m of cluster.members) {
       modes.set(m.id, mode);
