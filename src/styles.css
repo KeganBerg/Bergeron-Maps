@@ -1100,11 +1100,17 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .help p { margin: 0; }
 .lesson-list { display: grid; border: 1px solid var(--border); border-radius: var(--radius); }
 .lesson-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: var(--text); text-decoration: none; }
-.lesson-link + .lesson-link { border-top: 1px solid var(--border); }
+.lesson-row + .lesson-row { border-top: 1px solid var(--border); }
+.lesson-link { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.lesson-inline { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.help .question { border-top: 1px solid var(--border); padding: 8px 0; }
+.help .question summary { cursor: pointer; font-weight: var(--fw-semibold); }
+.help .question p { margin: 6px 0 0; }
 .lesson-link:hover { background: var(--hover); }
 .lesson-link svg { flex: none; color: var(--primary); }
 .lesson-title { flex: 1; min-width: 0; font-weight: var(--fw-semibold); }
-.help-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px !important; font-size: var(--fs-md); }
+.help-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px !important; }
+.help-links .btn { text-decoration: none; color: var(--text); }
 .watch-how { flex: none; white-space: nowrap; color: var(--primary); }
 @media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; } .gs-steps li .watch-how { margin-left: 36px; } }
 /* The welcome card (home/Welcome.tsx): two equal choices side by side, stacked on phones. */

@@ -171,14 +171,16 @@ test('an admin removes a person; they are signed out', async ({ page }) => {
   expect(sb.signedOut).toEqual([USERS.employee.id]);
 });
 
-test('a site manager reaches My Locations from the account menu and joins another site with a code', async ({
+test('My Locations is for employees: a site manager has no menu item for it, but its link still works', async ({
   page,
 }) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.siteManager);
   await page.goto('/');
   await page.getByTestId('account-menu').click();
-  await page.getByTestId('menu-locations').click();
+  await expect(page.getByTestId('sign-out')).toBeVisible();
+  await expect(page.getByTestId('menu-locations')).toHaveCount(0);
+  await page.goto('/#/locations');
   await expect(page.getByRole('heading', { name: 'My Locations' })).toBeVisible();
   await expect(page.getByTestId(`location-${SITE_A.name}`)).toBeVisible();
   await expect(page.getByTestId('join-code')).toBeVisible();
@@ -195,9 +197,33 @@ test('the header button names the company, and My Locations labels which name is
   await expect(page.getByTestId(`company-${COMPANY.name}`)).toContainText('Company');
   await expect(page.getByTestId(`location-${SITE_A.name}`)).toContainText(`Site${SITE_A.name}`);
   await page.getByTestId('account-menu').click();
-  // One company: nothing to switch, so the menu is just email, My Locations and Sign out.
+  // One company: nothing to switch, and managers have their sites on Maps.
   await expect(page.getByTestId('menu-companies')).toHaveCount(0);
-  await expect(page.getByTestId('menu-locations')).toHaveText('My Locations');
+  await expect(page.getByTestId('menu-locations')).toHaveCount(0);
+});
+
+test('an employee with one site and one published map opens straight onto it, and Back shows My Locations', async ({
+  page,
+}) => {
+  const sb = new MockSupabase(page);
+  const id = 'a0000000-0000-4000-8000-000000000007';
+  sb.maps.push({
+    id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: 'Main garage',
+    draft: createMap('Main garage') as never,
+    revision: 1,
+    slot: 1,
+  });
+  sb.published.set(id, { isPublic: false });
+  await sb.install(USERS.employee);
+  await page.goto('/');
+  await expect(page).toHaveURL(new RegExp(`#/view/${id}$`));
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'My Locations' })).toBeVisible();
+  await page.getByTestId('account-menu').click();
+  await expect(page.getByTestId('menu-locations')).toBeVisible();
 });
 
 test('with more than one company, the menu lists them A to Z with a check on the current one', async ({ page }) => {

@@ -78,7 +78,8 @@ for (const missing of [false, true]) {
     sb.countsMissing = missing;
     sb.published.set(ID, { isPublic: false });
     await sb.install(USERS.employee);
-    await page.goto('/');
+    // Straight to My Locations: from '/' an employee with one map opens straight onto it.
+    await page.goto('/#/locations');
     await expect(page.getByText('2 floors')).toBeVisible();
     if (!missing) for (const r of lists(sb, 'published_maps')) expect(decodeURIComponent(r)).not.toContain('doc');
   });
