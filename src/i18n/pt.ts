@@ -21,11 +21,14 @@ const feet = (n: number) => `${n} ${n === 1 ? 'pé' : 'pés'}`;
 export const pt: Messages = {
   words: {
     space: (label) => `Vaga ${label}`,
+    spaceAlso: ['lugar', 'espaço'],
+    searchSkip: ['o', 'a', 'os', 'as', 'um', 'uma', 'do', 'da'],
     noNumber: '(sem número)',
     spot: 'o ponto que você escolheu',
     symbol: (key) => SYMBOLS[key],
     place: 'Local',
     accessible: 'Acessível',
+    accessibleAlso: ['deficiente', 'deficientes', 'PcD', 'PNE', 'cadeirante', 'cadeira de rodas'],
     goesTo: (floors) => `Vai para: ${floors}`,
     walkTo: (place) => `Caminhe até ${place}`,
     goInside: (b) => `Entre: ${b}`,
@@ -59,7 +62,7 @@ export const pt: Messages = {
   previewBanner: 'Pré-visualização: é isto que os funcionários veem.',
   backToEditing: 'Voltar à edição',
   backToEditor: 'Voltar ao editor',
-  draftWhen: (floor, when) => `${floor}, rascunho de ${when}`,
+  draftWhen: (floor, when) => `${floor}, rascunho: ${when}`,
   updatedWhen: (floor, when) => `${floor}, atualizado em ${when}`,
   listButton: 'Lista de vagas e locais',
   listButtonTitle: 'Lista de vagas e locais deste andar',

@@ -22,11 +22,14 @@ const one = (n: number) => n < 2;
 export const fr: Messages = {
   words: {
     space: (label) => `Place ${label}`,
+    spaceAlso: ['espace', 'stationnement'],
+    searchSkip: ['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du'],
     noNumber: '(sans numéro)',
     spot: 'l’endroit choisi',
     symbol: (key) => SYMBOLS[key],
     place: 'Lieu',
     accessible: 'Accessible',
+    accessibleAlso: ['handicapé', 'handicapés', 'handicap', 'PMR', 'fauteuil roulant'],
     goesTo: (floors) => `Mène à\u00a0: ${floors}`,
     walkTo: (place) => `Marchez jusqu’à ${place}`,
     goInside: (b) => `Entrez\u00a0: ${b}`,

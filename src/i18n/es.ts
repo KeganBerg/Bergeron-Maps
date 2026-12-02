@@ -14,6 +14,8 @@ const span = (a: string, b: string) => (a === b ? a : `${a} a ${b}`);
 export const es: Messages = {
   words: {
     space: (label) => `Espacio ${label}`,
+    spaceAlso: ['lugar', 'cajón', 'cajon', 'puesto'],
+    searchSkip: ['el', 'la', 'los', 'las', 'un', 'una', 'al', 'del'],
     noNumber: '(sin número)',
     spot: 'el lugar que eligió',
     symbol: (key) => SYMBOLS[key],
@@ -21,6 +23,14 @@ export const es: Messages = {
     searchAlso: (key) => (key.startsWith('elevator') ? 'ascensor' : undefined),
     place: 'Lugar',
     accessible: 'Accesible',
+    accessibleAlso: [
+      'discapacitado',
+      'discapacitados',
+      'discapacidad',
+      'minusválido',
+      'minusválidos',
+      'silla de ruedas',
+    ],
     goesTo: (floors) => `Va a ${floors}`,
     walkTo: (place) => `Camine hasta ${place}`,
     goInside: (b) => `Entre en ${b}`,

@@ -15,11 +15,15 @@ const span = (a: string, b: string) => (a === b ? a : `${a} hanggang ${b}`);
 export const tl: Messages = {
   words: {
     space: (label) => `Puwesto ${label}`,
+    spaceAlso: ['slot', 'paradahan'],
+    searchSkip: ['ang', 'mga'],
     noNumber: '(walang numero)',
     spot: 'ang lugar na pinili mo',
     symbol: (key) => SYMBOLS[key],
+    searchAlso: (key) => (key === 'stairs' ? 'Hagdanan' : undefined),
     place: 'Lugar',
     accessible: 'Para sa may kapansanan',
+    accessibleAlso: ['PWD', 'kapansanan', 'wheelchair'],
     goesTo: (floors) => `Papunta sa ${floors}`,
     walkTo: (place) => `Maglakad papunta sa ${place}`,
     goInside: (b) => `Pumasok sa ${b}`,

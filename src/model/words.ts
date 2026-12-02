@@ -23,9 +23,15 @@ export interface MapWords {
   symbol: (assetKey: string) => string | undefined;
   /** Other names people search a symbol by in this language, like "ascensor" for the elevator in Spanish. */
   searchAlso?: (assetKey: string) => string | undefined;
+  /** Other words for a parking space that people type before its number, like "spot" or "cajón". */
+  spaceAlso?: string[];
+  /** Small words a search ignores, like "the" or "el": "the elevator" finds the elevator. */
+  searchSkip?: string[];
   /** A place with no name and no known kind. */
   place: string;
   accessible: string;
+  /** Other words people type to find accessible spaces in this language, like "PWD" in Tagalog. */
+  accessibleAlso?: string[];
   /** "Goes to Floor 2, Floor 3" (the floor names are already joined with commas). */
   goesTo: (floors: string) => string;
   walkTo: (place: string) => string;
@@ -54,6 +60,8 @@ export const ENGLISH: MapWords = {
   noNumber: '(no number)',
   spot: 'the spot you picked',
   symbol: () => undefined,
+  spaceAlso: ['spot', 'stall'],
+  searchSkip: ['the', 'a', 'an'],
   place: 'Place',
   accessible: 'Accessible',
   goesTo: (floors) => `Goes to ${floors}`,

@@ -70,6 +70,7 @@ Points worth a reviewer's attention:
   "autobus", "pi" for feet), always "vous", no-break spaces before ":" "?" "!" and inside « ».
 - Haitian Creole: the standard spelling taught in Haitian schools, "plas" for a parking space,
   "etaj" for a floor. Machine translation is weaker for Haitian Creole than for the others, so this
-  review matters most. Browsers have no Haitian dates, so dates show the French way ("2 déc.").
+  review matters most. Browsers have no Haitian dates, so the app writes the month names itself
+  ("2 desanm"). Search also finds places by their French names, which many Haitians read.
 - Portuguese: Brazilian usage ("vaga", "andar", "e-mail", "você"). Names from the map follow "até"
   or a colon, because a name's gender (for "no", "do", "ao") isn't known.

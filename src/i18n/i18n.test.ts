@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SignInProblem } from '../cloud/signInProblem';
 import { ASSET_BY_KEY } from '../assets/library';
 import { en, type Messages } from './en';
-import { LANGUAGES, matchLanguage, pickLanguage } from './languages';
+import { LANGUAGES, languageOf, matchLanguage, pickLanguage } from './languages';
 import { MESSAGES } from './useLanguage';
 
 /** Every sentence a language can say, with a marker in each blank so we can check names and numbers come through. */
@@ -53,7 +53,8 @@ function allTexts(t: Messages): { key: string; text: string; args: string[] }[] 
       } else call(...args);
     } else if (v && typeof v === 'object')
       for (const [k, x] of Object.entries(v))
-        if (k !== 'symbol' && k !== 'searchAlso') add(`${key ? `${key}.` : ''}${k}`, x);
+        if (!['symbol', 'searchAlso', 'accessibleAlso', 'spaceAlso', 'searchSkip'].includes(k))
+          add(`${key ? `${key}.` : ''}${k}`, x);
   };
   add('', t);
   return out.map((x) => ({ ...x, key: x.key.replace(/^\./, '') }));
@@ -127,5 +128,14 @@ describe.each(LANGUAGES.map((l) => [l.english, MESSAGES[l.code]] as const))('%s'
       .filter((d) => !EDITOR_ONLY.includes(d.category) && !t.words.symbol(d.key))
       .map((d) => d.key);
     expect(unnamed).toEqual([]);
+  });
+});
+
+describe('dates', () => {
+  it('writes Haitian Creole dates with Haitian month names, since browsers have none', async () => {
+    const { ago } = await import('../viewer/viewerHelpers');
+    const when = new Date(2026, 11, 2, 14, 5).toISOString();
+    expect(ago(when, languageOf('ht'))).toMatch(/^2 desanm/);
+    expect(ago(when, languageOf('pt'))).toMatch(/dez/);
   });
 });

@@ -1,5 +1,6 @@
 import type { Messages } from './en';
 import { SYMBOLS } from './symbols/ht';
+import { SYMBOLS as FRENCH } from './symbols/fr';
 import { joinWith } from '../model/words';
 import { SUPPORT_EMAIL } from '../support';
 
@@ -16,11 +17,16 @@ const span = (a: string, b: string) => (a === b ? a : `${a} jiska ${b}`);
 export const ht: Messages = {
   words: {
     space: (label) => `Plas ${label}`,
+    spaceAlso: ['espas'],
+    searchSkip: ['la', 'a', 'an', 'lan', 'nan', 'yo'],
     noNumber: '(san nimewo)',
     spot: 'kote ou chwazi a',
     symbol: (key) => SYMBOLS[key],
+    // Many Haitians also read French, the other official language, and may search in it.
+    searchAlso: (key) => FRENCH[key],
     place: 'Kote',
     accessible: 'Aksesib',
+    accessibleAlso: ['andikape', 'chèz woulant'],
     goesTo: (floors) => `Ale nan: ${floors}`,
     walkTo: (place) => `Mache jiska ${place}`,
     goInside: (b) => `Antre nan ${b}`,
@@ -64,8 +70,8 @@ export const ht: Messages = {
   mapOf: (floor) => `Kat: ${floor}. Sèvi ak rechèch la pou jwenn yon plas oswa yon kote.`,
   showWholeFloor: 'Montre tout etaj la',
   youAreHere: 'Ou isit la',
-  floorShown: (floor) => `Sa ki parèt: ${floor}.`,
-  floorShownWithRoute: (floor) => `Sa ki parèt: ${floor}, ak wout la.`,
+  floorShown: (floor) => `${floor} parèt sou ekran an.`,
+  floorShownWithRoute: (floor) => `${floor} parèt sou ekran an, ak wout la.`,
 
   searchPlaceholder: 'Chèche yon plas, pa egzanp B16',
   searchLabel: 'Chèche yon plas pakin',
@@ -148,7 +154,7 @@ export const ht: Messages = {
   continueHere: 'Kontinye nan onglè sa a',
   signingIn: 'Ap konekte…',
   checkEmail: 'Gade imèl ou',
-  sentTo: ['Nou voye yon lyen ak yon kòd pou konekte bay ', '.'],
+  sentTo: ['Nou voye yon lyen ak yon kòd pou konekte nan ', '.'],
   code: 'Kòd',
   signIn: 'Konekte',
   differentEmail: 'Sèvi ak yon lòt imèl',

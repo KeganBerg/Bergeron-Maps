@@ -24,11 +24,13 @@ const span = (a: string, b: string) => (a === b ? a : z`${a}至${b}`);
 export const zhHant: Messages = {
   words: {
     space: (label) => z`車位${label}`,
+    spaceAlso: ['停車位', '车位', '停车位'],
     noNumber: '（無編號）',
     spot: '您選擇的位置',
     symbol: (key) => SYMBOLS[key],
     place: '地點',
     accessible: '無障礙',
+    accessibleAlso: ['身障', '身心障礙', '殘障', '輪椅'],
     goesTo: (floors) => z`通往${floors}`,
     walkTo: (place) => z`步行至${place}`,
     goInside: (b) => z`進入${b}`,

@@ -187,6 +187,9 @@ describe('searching the way people really type', () => {
   it('lists the accessible spaces when someone asks for them, in any language', async () => {
     const { zh } = await import('../i18n/zh');
     const { vi } = await import('../i18n/vi');
+    const { tl } = await import('../i18n/tl');
+    const { pt } = await import('../i18n/pt');
+    const { ht } = await import('../i18n/ht');
     const doc = garage();
     const space = doc.floors[0].objects.find((o) => o.kind === 'space' && o.label === 'B3')!;
     if (space.kind === 'space') space.accessible = true;
@@ -195,10 +198,49 @@ describe('searching the way people really type', () => {
       ['ADA', undefined],
       ['无障碍', zh.words],
       ['khuyet tat', vi.words],
+      ['PWD', tl.words],
+      ['deficiente', pt.words],
+      ['vaga PCD', pt.words],
+      ['cadeira de rodas', pt.words],
+      ['andikape', ht.words],
     ] as const)
       expect(
         searchMap(doc, q, w).map((h) => h.object.id),
         q,
       ).toEqual([space.id]);
+  });
+
+  it('does not mistake a word that only contains "ADA" for a request for accessible spaces', async () => {
+    const { pt } = await import('../i18n/pt');
+    const doc = garage();
+    const space = doc.floors[0].objects.find((o) => o.kind === 'space' && o.label === 'B3')!;
+    if (space.kind === 'space') space.accessible = true;
+    expect(searchMap(doc, 'escada', pt.words).map((h) => h.object.id)).toEqual(['st']);
+  });
+
+  it('finds a place by its French name for a Haitian Creole reader', async () => {
+    const { ht } = await import('../i18n/ht');
+    expect(searchMap(garage(), 'escalier', ht.words).map((h) => h.object.id)).toEqual(['st']);
+    expect(searchMap(garage(), 'eskalye', ht.words).map((h) => h.object.id)).toEqual(['st']);
+  });
+
+  it('ignores small words like "the", "la" or "yo", and finds a space by another word for it', async () => {
+    const { es } = await import('../i18n/es');
+    const { fr } = await import('../i18n/fr');
+    const { pt } = await import('../i18n/pt');
+    const { ht } = await import('../i18n/ht');
+    const ids = (q: string, w?: typeof es.words) => searchMap(garage(), q, w).map((h) => h.object.id);
+    expect(ids('the stairs')).toEqual(['st']);
+    expect(ids('las escaleras', es.words)).toEqual(['st']);
+    expect(ids('l’escalier', fr.words)).toEqual(['st']);
+    expect(ids('eskalye yo', ht.words)).toEqual(['st']);
+    expect(searchMap(garage(), 'cajón B16', es.words)[0]?.title).toBe('Espacio B16');
+    expect(searchMap(garage(), 'a vaga B16', pt.words)[0]?.title).toBe('Vaga B16');
+    expect(searchMap(garage(), 'spot B16')[0]?.title).toBe('Space B16');
+  });
+
+  it('matches the start of a word, so a few letters inside another word find nothing', () => {
+    expect(searchMap(garage(), 'stair').map((h) => h.object.id)).toEqual(['st']);
+    expect(searchMap(garage(), 'airway')).toEqual([]);
   });
 });
