@@ -6,7 +6,7 @@ import { navigate, useRoute } from '../router';
 import { sectionOf, workspaceSections } from '../model/workspace';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
-import { AccountMenu } from './AccountMenu';
+import { AccountMenu, recordCompanyUse } from './AccountMenu';
 import { useBilling } from './billing';
 import { BillingPage } from './BillingPage';
 import { supabase } from './client';
@@ -150,6 +150,7 @@ export function OnlineApp() {
       </div>
     );
   const switchCompany = (id: string, to = '/') => {
+    recordCompanyUse(id);
     try {
       localStorage.setItem(COMPANY_KEY, id);
     } catch {

@@ -29,7 +29,7 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
       >
         {LANGUAGES.map((l) => (
           <option key={l.code} value={l.code} lang={l.htmlLang}>
-            {l.code === 'en' ? l.native : `${l.native} (${l.english})`}
+            {l.native === l.english ? l.native : `${l.native} (${l.english})`}
           </option>
         ))}
       </select>

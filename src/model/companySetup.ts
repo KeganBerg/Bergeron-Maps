@@ -38,6 +38,8 @@ export function setupRows(
  */
 export function setupProblem(company: string, rows: SetupSite[]): string | null {
   if (!company.trim()) return 'Add your company name.';
+  // "Company" is the stand-in an order opens with when no name came through; a real name replaces it.
+  if (company.trim().toLowerCase() === 'company') return 'Add your company’s real name.';
   const names = new Set<string>();
   for (const [i, r] of rows.entries()) {
     const name = r.name.trim(),

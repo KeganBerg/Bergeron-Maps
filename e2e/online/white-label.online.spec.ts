@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createMap } from '../../src/model/factory';
-import { COMPANY, MockSupabase, SITE_A, SITE_B, USERS } from './mock-supabase';
+import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_A, SITE_B, USERS } from './mock-supabase';
 
 /** White-label roles and site workflow, with a stand-in Supabase server. */
 
@@ -184,14 +184,65 @@ test('a site manager reaches My Locations from the account menu and joins anothe
   await expect(page.getByTestId('join-code')).toBeVisible();
 });
 
-test('the header button and My Locations label which name is the company and which is a site', async ({ page }) => {
+test('the header button names the company, and My Locations labels which name is the company and which is a site', async ({
+  page,
+}) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.owner);
   await page.goto('/#/locations');
-  await expect(page.getByTestId('account-menu')).toContainText(`Company${COMPANY.name}`);
+  // Just the name: no "Company" label above it.
+  await expect(page.getByTestId('account-menu')).toHaveText(COMPANY.name);
   await expect(page.getByTestId(`company-${COMPANY.name}`)).toContainText('Company');
   await expect(page.getByTestId(`location-${SITE_A.name}`)).toContainText(`Site${SITE_A.name}`);
   await page.getByTestId('account-menu').click();
-  await expect(page.getByTestId('menu-company')).toContainText(COMPANY.name);
-  await expect(page.getByTestId('menu-locations')).toContainText('Join another site with its code');
+  // One company: nothing to switch, so the menu is just email, My Locations and Sign out.
+  await expect(page.getByTestId('menu-companies')).toHaveCount(0);
+  await expect(page.getByTestId('menu-locations')).toHaveText('My Locations');
+});
+
+test('with more than one company, the menu lists them A to Z with a check on the current one', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  sb.members.push({
+    user_id: USERS.owner.id,
+    email: USERS.owner.email,
+    company_id: OTHER_COMPANY.id,
+    role: 'owner',
+    facility_ids: null,
+  });
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('account-menu').click();
+  const rows = page.getByTestId('menu-companies').getByRole('menuitem');
+  await expect(rows).toHaveText([COMPANY.name, OTHER_COMPANY.name]);
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true');
+  await rows.nth(1).click();
+  await expect(page.getByTestId('account-menu')).toHaveText(OTHER_COMPANY.name);
+});
+
+test('with many companies, the menu shows the most used three and searches the rest', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const names = ['Airport Garage', 'Beach Deck', 'City Lots', 'Harbor Parking', 'Mall Garage', 'Uptown'];
+  names.forEach((name, i) => {
+    const id = `c0000000-0000-4000-8000-00000000010${i}`;
+    sb.companies.push({ id, name } as typeof COMPANY);
+    sb.members.push({
+      user_id: USERS.owner.id,
+      email: USERS.owner.email,
+      company_id: id,
+      role: 'owner',
+      facility_ids: null,
+    });
+  });
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('account-menu').click();
+  const rows = page.getByTestId('menu-companies').getByRole('menuitem');
+  await expect(rows).toHaveCount(3);
+  await page.getByTestId('menu-company-search').fill('garage');
+  await expect(rows).toHaveText(['Airport Garage', 'Mall Garage']);
+  await rows.nth(1).click();
+  await expect(page.getByTestId('account-menu')).toHaveText('Mall Garage');
+  // Opened once, it now leads the most-used list.
+  await page.getByTestId('account-menu').click();
+  await expect(rows.first()).toHaveText('Mall Garage');
 });
