@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  LESSONS,
-  lessonLength,
-  lessonLink,
-  lessonsFor,
-  QUESTIONS_ROUTE,
-  TRAINING_ROUTE,
-  type Lesson,
-  type LessonTopic,
-} from '../model/lessons';
+import { LESSONS, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
+import { QUESTIONS } from '../model/questions';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Dialog } from './Dialog';
 import { Icon } from './icons';
@@ -48,21 +40,39 @@ export function HelpHost({ onShortcuts }: { onShortcuts?: () => void }) {
   );
 }
 
-/** One video link: the title and how long it takes. Opens the Training page in a new tab, so the work here stays put. */
-export function LessonLink({ lesson }: { lesson: Lesson }) {
+/**
+ * One video in the Help window: a row with the title and how long it takes. Choosing it opens the
+ * video right below the row, so the person never leaves what they were doing.
+ */
+export function LessonRow({ lesson, open, onToggle }: { lesson: Lesson; open: boolean; onToggle: () => void }) {
+  const files = lessonFiles(lesson);
   return (
-    <a
-      className="lesson-link"
-      href={lessonLink(lesson)}
-      target="_blank"
-      rel="noopener"
-      data-testid={`lesson-${lesson.slug}`}
-    >
-      <Icon name="play" size={16} />
-      <span className="lesson-title">{lesson.title}</span>
-      <span className="muted small">{lessonLength(lesson)}</span>
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+    <div className={`lesson-row${open ? ' open' : ''}`}>
+      <button
+        type="button"
+        className="lesson-link"
+        aria-expanded={open}
+        onClick={onToggle}
+        data-testid={`lesson-${lesson.slug}`}
+      >
+        <Icon name={open ? 'close' : 'play'} size={16} />
+        <span className="lesson-title">{lesson.title}</span>
+        <span className="muted small">{lessonLength(lesson)}</span>
+      </button>
+      {open && (
+        // The words are burned into the picture, so the video needs no separate captions track.
+        <video
+          className="lesson-inline"
+          controls
+          autoPlay
+          playsInline
+          preload="metadata"
+          poster={files.poster}
+          src={files.video}
+          data-testid={`lesson-video-${lesson.slug}`}
+        />
+      )}
+    </div>
   );
 }
 
@@ -76,7 +86,10 @@ function HelpDialog({
   onShortcuts?: () => void;
 }) {
   // The videos for what the person is doing come first; the full course is one click away.
-  const lessons = topic ? lessonsFor(topic) : LESSONS;
+  const [all, setAll] = useState(!topic);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [questions, setQuestions] = useState(false);
+  const lessons = all || !topic ? LESSONS : lessonsFor(topic);
   return (
     <Dialog
       title="Help and support"
@@ -89,19 +102,31 @@ function HelpDialog({
     >
       <div className="help" data-testid="help-dialog">
         <section>
-          <h3>{topic ? 'Videos for this page' : 'Short videos'}</h3>
+          <h3>{all ? 'Short videos' : 'Videos for this page'}</h3>
           <div className="lesson-list">
             {lessons.map((l) => (
-              <LessonLink key={l.slug} lesson={l} />
+              <LessonRow
+                key={l.slug}
+                lesson={l}
+                open={playing === l.slug}
+                onToggle={() => setPlaying((p) => (p === l.slug ? null : l.slug))}
+              />
             ))}
           </div>
           <p className="help-links">
-            <a className="btn" href={`#${TRAINING_ROUTE}`} target="_blank" rel="noopener">
-              All training videos
-            </a>
-            <a className="btn" href={`#${QUESTIONS_ROUTE}`} target="_blank" rel="noopener">
+            {!all && (
+              <button className="btn" onClick={() => setAll(true)} data-testid="help-all-videos">
+                All training videos
+              </button>
+            )}
+            <button
+              className="btn"
+              aria-expanded={questions}
+              onClick={() => setQuestions((q) => !q)}
+              data-testid="help-questions"
+            >
               Common questions
-            </a>
+            </button>
             {onShortcuts && (
               <button className="btn" onClick={onShortcuts}>
                 Keyboard shortcuts
@@ -109,6 +134,17 @@ function HelpDialog({
             )}
           </p>
         </section>
+        {questions && (
+          <section data-testid="help-question-list">
+            <h3>Common questions</h3>
+            {QUESTIONS.flatMap(([, items]) => items).map(([q, a]) => (
+              <details key={q} className="question">
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </section>
+        )}
         <section>
           <h3>Talk to us</h3>
           <p>

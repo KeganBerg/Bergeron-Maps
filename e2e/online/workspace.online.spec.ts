@@ -109,10 +109,14 @@ test('training and help are in the side bar and the editor, with the videos for 
   await page.getByTestId('nav-help').click();
   const help = page.getByTestId('help-dialog');
   await expect(help).toContainText('(802) 578-3856');
-  await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toHaveAttribute(
-    'href',
-    '#/training/get-your-team-on-the-map',
+  // A video opens right inside Help, under its row.
+  await help.getByTestId('lesson-get-your-team-on-the-map').click();
+  await expect(help.getByTestId('lesson-video-get-your-team-on-the-map')).toHaveAttribute(
+    'src',
+    'training/get-your-team-on-the-map.mp4',
   );
+  await help.getByTestId('help-questions').click();
+  await expect(help.getByTestId('help-question-list')).toContainText('Do I need a password?');
   await page.keyboard.press('Escape');
 
   await page.goto(`/#/edit/${doc.id}`);
@@ -120,6 +124,8 @@ test('training and help are in the side bar and the editor, with the videos for 
   await expect(help).toContainText('Videos for this page');
   await expect(help.getByTestId('lesson-build-a-lot-in-four-answers')).toBeVisible();
   await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toHaveCount(0);
+  await help.getByTestId('help-all-videos').click();
+  await expect(help.getByTestId('lesson-get-your-team-on-the-map')).toBeVisible();
   await help.getByRole('button', { name: 'Keyboard shortcuts' }).click();
   await expect(page.getByRole('dialog', { name: /shortcuts/i })).toBeVisible();
 });
