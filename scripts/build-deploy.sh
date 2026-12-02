@@ -23,4 +23,6 @@ cp -r dist/. _site/app/
 if [ "${1:-}" = "--cloudflare" ]; then
   # Response headers (security and caching). Cloudflare reads this file and does not serve it.
   cp deploy/cloudflare/_headers _site/_headers
+  # Moved pages, such as the old training hub (now in the app). Read by Cloudflare, not served.
+  cp deploy/cloudflare/_redirects _site/_redirects
 fi

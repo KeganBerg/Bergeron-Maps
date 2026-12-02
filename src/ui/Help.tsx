@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   LESSONS,
   lessonLength,
+  lessonLink,
   lessonsFor,
-  lessonUrl,
-  QUESTIONS_URL,
-  UNIVERSITY_URL,
+  QUESTIONS_ROUTE,
+  TRAINING_ROUTE,
   type Lesson,
   type LessonTopic,
 } from '../model/lessons';
@@ -48,12 +48,12 @@ export function HelpHost({ onShortcuts }: { onShortcuts?: () => void }) {
   );
 }
 
-/** One video link: the title and how long it takes. Opens on the University site in a new tab. */
+/** One video link: the title and how long it takes. Opens the Training page in a new tab, so the work here stays put. */
 export function LessonLink({ lesson }: { lesson: Lesson }) {
   return (
     <a
       className="lesson-link"
-      href={lessonUrl(lesson)}
+      href={lessonLink(lesson)}
       target="_blank"
       rel="noopener"
       data-testid={`lesson-${lesson.slug}`}
@@ -96,10 +96,10 @@ function HelpDialog({
             ))}
           </div>
           <p className="help-links">
-            <a href={UNIVERSITY_URL} target="_blank" rel="noopener">
+            <a href={`#${TRAINING_ROUTE}`} target="_blank" rel="noopener">
               All training videos
             </a>
-            <a href={QUESTIONS_URL} target="_blank" rel="noopener">
+            <a href={`#${QUESTIONS_ROUTE}`} target="_blank" rel="noopener">
               Common questions
             </a>
             {onShortcuts && (

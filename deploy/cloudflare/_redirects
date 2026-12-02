@@ -1,0 +1,4 @@
+# Bergeron Maps University moved into the app (Training in the side bar, after signing in).
+# Old links, such as ones in emails already sent, open it there.
+/university /app/#/training 301
+/university/* /app/#/training 301

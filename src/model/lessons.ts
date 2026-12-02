@@ -1,9 +1,10 @@
 import lessons from './lessons.json';
 
 /**
- * The training lessons of Bergeron Maps University, in the order to watch them. One list for the
- * app and the site: the "Watch how" links, the Help menus and bergeronmaps.com/university/
- * (scripts/site-university.mjs) all read lessons.json, so a new video is added there once.
+ * The training lessons of Bergeron Maps University, in the order to watch them. The University is
+ * the Training section of the app (cloud/TrainingPage.tsx), for the people who build and manage the
+ * maps; the "Watch how" links and the Help menus read the same list. Each video's files are in
+ * public/training/ under its slug, so they ship with the app at /app/training/.
  */
 export type LessonTopic = 'sign-in' | 'build' | 'trace' | 'publish' | 'team' | 'editor';
 
@@ -20,11 +21,24 @@ export interface Lesson {
 
 export const LESSONS = lessons as Lesson[];
 
-/** The hub page: every video, the common questions and how to get help. Opened in a new tab. */
-export const UNIVERSITY_URL = '/university/';
-export const QUESTIONS_URL = '/university/#questions';
+/** The Training section's route (router.ts), and its common questions. */
+export const TRAINING_ROUTE = '/training';
+export const QUESTIONS_ROUTE = '/training/questions';
 
-export const lessonUrl = (l: Lesson) => `${UNIVERSITY_URL}${l.slug}/`;
+/** The route that plays one lesson. */
+export const lessonRoute = (l: Lesson) => `${TRAINING_ROUTE}/${l.slug}`;
+
+/** A link to a lesson that opens in a new tab, so the page someone is working on stays put. */
+export const lessonLink = (l: Lesson) => `#${lessonRoute(l)}`;
+
+/** The lesson's files, relative to the app's page, so they work under /app/ and in development. */
+export const lessonFiles = (l: Lesson) => ({
+  video: `training/${l.slug}.mp4`,
+  poster: `training/${l.slug}.png`,
+  captions: `training/${l.slug}.vtt`,
+});
+
+export const findLesson = (slug: string | undefined) => LESSONS.find((l) => l.slug === slug);
 
 /** "2 min", for a link that says how long the video takes. */
 export const lessonLength = (l: Lesson) => `${l.minutes} min`;
@@ -41,4 +55,35 @@ export function lessonFor(topic: LessonTopic): Lesson | undefined {
 /** Minutes for the whole course, for "Five short videos, about 8 minutes in all". */
 export function courseMinutes(): number {
   return LESSONS.reduce((n, l) => n + l.minutes, 0);
+}
+
+/**
+ * The narration as paragraphs, read from the captions (.vtt): the cue text joined, then split
+ * into paragraphs of three sentences, for people who would rather read along or translate it.
+ */
+export function transcript(vtt: string): string[] {
+  const text = vtt
+    .split(/\r?\n\r?\n/)
+    .slice(1)
+    .map((cue) =>
+      cue
+        .split(/\r?\n/)
+        .filter((l) => l && !l.includes('-->') && !/^\d+$/.test(l))
+        .join(' '),
+    )
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return [];
+  // A sentence ends at . ! or ? followed by a space or the end, so "bergeronmaps.com" stays whole.
+  const sentences = text.match(/\S.*?(?:[.!?]+["”’]?(?=\s|$)|$)/g) ?? [text];
+  const paras: string[] = [];
+  for (let i = 0; i < sentences.length; i += 3)
+    paras.push(
+      sentences
+        .slice(i, i + 3)
+        .join(' ')
+        .trim(),
+    );
+  return paras;
 }
