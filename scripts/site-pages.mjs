@@ -293,7 +293,7 @@ export const INDUSTRIES = [
       count: 'Offices, meeting rooms, shared spaces',
       find: 'Conference room',
     },
-    why: 'Places it already fits',
+    why: 'Built for places like these',
     whySub: "A few examples. If yours isn't on the list, ask us.",
     points: [
       ['Hospitals', 'Departments, patient and visitor parking, and the way from the garage to the right wing.'],
