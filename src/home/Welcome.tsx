@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { courseMinutes, LESSONS, lessonUrl } from '../model/lessons';
+import { courseMinutes, LESSONS, lessonLink } from '../model/lessons';
 
 const HIDDEN_KEY = 'bm-welcome-hidden';
 
@@ -48,8 +48,8 @@ export function Welcome({ hasMaps, onBuild }: { hasMaps: boolean; onBuild: () =>
             {LESSONS.length} short videos, about {courseMinutes()} minutes in all, from signing in to sharing your map
             with your team.
           </span>
-          <a className="btn" href={lessonUrl(LESSONS[0])} target="_blank" rel="noopener" data-testid="welcome-learn">
-            Start the course<span className="sr-only"> (opens in a new tab)</span>
+          <a className="btn" href={lessonLink(LESSONS[0])} data-testid="welcome-learn">
+            Start the course
           </a>
         </div>
       </div>

@@ -50,8 +50,7 @@ export async function signOutHere() {
 
 /**
  * The header button (the open company's name) and its menu: the signed-in email, a company
- * switcher for people in several companies (model/companySwitch.ts), My Locations, Training and
- * sign out.
+ * switcher for people in several companies (model/companySwitch.ts), My Locations and sign out.
  */
 export function AccountMenu({
   email,
@@ -143,21 +142,6 @@ export function AccountMenu({
               <Icon name="locate" size={16} />
               <span className="menu-row-text">My Locations</span>
             </button>
-            {/* The training hub is a page of the marketing site (scripts/site-university.mjs), so it
-                opens in a new tab and the map someone is working on stays open here. Employees have
-                no side bar, so this is their way to it. */}
-            <a
-              role="menuitem"
-              className="menu-row"
-              href="/university/"
-              target="_blank"
-              rel="noopener"
-              onClick={() => setOpen(false)}
-              data-testid="menu-university"
-            >
-              <Icon name="book" size={16} />
-              <span className="menu-row-text">Training</span>
-            </a>
           </div>
           <button role="menuitem" className="menu-row" onClick={() => void signOutHere()} data-testid="sign-out">
             Sign out

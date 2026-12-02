@@ -195,7 +195,7 @@ test('the header button names the company, and My Locations labels which name is
   await expect(page.getByTestId(`company-${COMPANY.name}`)).toContainText('Company');
   await expect(page.getByTestId(`location-${SITE_A.name}`)).toContainText(`Site${SITE_A.name}`);
   await page.getByTestId('account-menu').click();
-  // One company: nothing to switch, so the menu is just email, My Locations, Training and Sign out.
+  // One company: nothing to switch, so the menu is just email, My Locations and Sign out.
   await expect(page.getByTestId('menu-companies')).toHaveCount(0);
   await expect(page.getByTestId('menu-locations')).toHaveText('My Locations');
 });

@@ -1,56 +1,39 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Bergeron Maps University (site/university/, written by scripts/site-university.mjs).
- * Checks the generated pages against the video files, so a video can't be listed without its
- * files, or copied in without a page, and the purchase page keeps telling buyers it's included.
+ * Bergeron Maps University is the Training section inside the app (cloud/TrainingPage.tsx), not a
+ * page of the public site. The purchase page still says it comes with every location, and old
+ * links to bergeronmaps.com/university/ open it in the app.
  */
-const DIR = join('site', 'university');
-const lessons = readdirSync(DIR).filter((n) => n !== 'videos' && statSync(join(DIR, n)).isDirectory());
-const hub = readFileSync(join(DIR, 'index.html'), 'utf8');
+function htmlFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) return n === 'src' ? [] : htmlFiles(p);
+    return p.endsWith('.html') ? [p] : [];
+  });
+}
 
 describe('Bergeron Maps University', () => {
-  it('has the getting-started videos', () => {
-    expect(lessons.length).toBeGreaterThanOrEqual(5);
+  it('is not on the public site, and no site page links to it', () => {
+    for (const f of htmlFiles('site')) expect(readFileSync(f, 'utf8'), f).not.toMatch(/href="[^"]*university\//);
+    expect(readFileSync('site/sitemap.xml', 'utf8')).not.toContain('university');
   });
 
-  it.each(lessons)('%s has its video, captions, thumbnail and a card on the hub', (slug) => {
-    for (const ext of ['mp4', 'vtt', 'png']) expect(existsSync(join(DIR, 'videos', `${slug}.${ext}`)), ext).toBe(true);
-    expect(hub).toContain(`href="${slug}/"`);
-    const html = readFileSync(join(DIR, slug, 'index.html'), 'utf8');
-    expect(html).toContain(`src="../videos/${slug}.mp4"`);
-    // The words of the video are on the page, read from its captions.
-    const firstLine = readFileSync(join(DIR, 'videos', `${slug}.vtt`), 'utf8')
-      .split('\n')
-      .find((l) => /[a-z]{3}/i.test(l) && !l.startsWith('WEBVTT'));
-    expect(html).toContain(firstLine!.trim().replace(/&/g, '&amp;'));
-  });
-
-  it('every video file belongs to a page', () => {
-    const slugs = new Set(readdirSync(join(DIR, 'videos')).map((f) => f.replace(/\.(mp4|vtt|png)$/, '')));
-    expect([...slugs].sort()).toEqual([...lessons].sort());
-  });
-
-  it('the video pages allow video in their security policy', () => {
-    for (const slug of lessons)
-      expect(readFileSync(join(DIR, slug, 'index.html'), 'utf8')).toContain("media-src 'self'");
-  });
-
-  it('the purchase page says every location includes it, and links to it', () => {
+  it('the purchase page says every location includes it, inside the app', () => {
     const buy = readFileSync(join('site', 'get-your-map', 'index.html'), 'utf8');
     expect(buy).toContain('Bergeron Maps University, included');
-    expect(buy).toContain('href="/university/"');
-    expect(hub).toContain('href="tel:+18025783856"');
+    expect(buy).toContain('inside the app');
   });
 
-  it('the transcripts keep web addresses whole', () => {
-    // Splitting at every full stop once cut "bergeronmaps.com" across two paragraphs.
-    for (const slug of lessons) {
-      const page = readFileSync(join(DIR, slug, 'index.html'), 'utf8');
-      expect(page, slug).not.toMatch(/<p>[a-z]/);
-      expect(page, slug).not.toMatch(/<p>[^<]* {2}/);
-    }
+  it('old links open Training in the app', () => {
+    const redirects = readFileSync('deploy/cloudflare/_redirects', 'utf8');
+    expect(redirects).toContain('/university/* /app/#/training 301');
+    expect(readFileSync('scripts/build-deploy.sh', 'utf8')).toContain('_redirects');
+  });
+
+  it('the welcome email points to Training in the app', () => {
+    expect(readFileSync('worker/accounts.js', 'utf8')).not.toContain('/university/');
   });
 });

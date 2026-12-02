@@ -57,11 +57,11 @@ follows any change to zoom or layout.
 
 ## Putting a video on Bergeron Maps University
 
-The finished videos are shown at bergeronmaps.com/university/ (`scripts/site-university.mjs`). Copy the
-three files from `out/final/` into `site/university/videos/`, named by the video's slug (for example
-`build-a-lot-in-four-answers.mp4`, `.vtt` and `.png`), add the video to `COURSE` in
-`scripts/site-university.mjs` if it is new, and run `node scripts/site-pages.mjs`. The page reads the
-length from the .mp4 and the words from the .vtt, so a re-cut video needs no other change.
+The finished videos play on the Training page inside the app (`src/cloud/TrainingPage.tsx`), for signed-in
+managers and admins. Copy the three files from `out/final/` into `public/training/`, named by the video's slug
+(for example `build-a-lot-in-four-answers.mp4`, `.vtt` and `.png`), and add the video to
+`src/model/lessons.json` if it is new (`minutes` must match the file; `src/model/lessons.test.ts` checks it). The
+page reads the words to read along from the .vtt, so a re-cut video needs no other change.
 
 ## Recording the voice yourself
 

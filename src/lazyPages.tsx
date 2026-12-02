@@ -28,10 +28,11 @@ export const preloadEditor = () => void import('./editor/EditorPage');
 
 /*
  * Pages only Bergeron Maps admins (All accounts) and company managers (Sites &
- * people) open. Employees opening a map on a phone never download them.
+ * people, Training) open. Employees opening a map on a phone never download them.
  */
 const Admin = lazy(() => import('./cloud/AdminPage').then((m) => ({ default: m.AdminPage })));
 const Team = lazy(() => import('./cloud/TeamPage').then((m) => ({ default: m.TeamPage })));
+const Training = lazy(() => import('./cloud/TrainingPage').then((m) => ({ default: m.TrainingPage })));
 /** While a page's code arrives, the top bar and side bar stay put and only the page area waits, so the frame never blinks. */
 function loadingPage({ nav, account }: { nav?: ReactNode; account?: ReactNode }) {
   return (
@@ -53,6 +54,13 @@ export function TeamPage(props: ComponentProps<typeof Team>) {
   return (
     <Suspense fallback={loadingPage(props)}>
       <Team {...props} />
+    </Suspense>
+  );
+}
+export function TrainingPage(props: ComponentProps<typeof Training>) {
+  return (
+    <Suspense fallback={loadingPage(props)}>
+      <Training {...props} />
     </Suspense>
   );
 }
