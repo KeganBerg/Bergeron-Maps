@@ -68,11 +68,22 @@ function publishStatus(m: MapSummary): { text: string; tone: string } {
  * Wide screens show them as a side bar beside the page, like the map editor's
  * panels; narrow screens as tabs under the top bar (styles.css, "App frame").
  */
-export function AppHeader({ nav, children }: { nav?: ReactNode; children?: ReactNode }) {
+export function AppHeader({
+  nav,
+  children,
+  homeLabel = 'Bergeron Maps home',
+  lang,
+}: {
+  nav?: ReactNode;
+  children?: ReactNode;
+  /** The logo button's name, for pages read in another language (sign-in). */
+  homeLabel?: string;
+  lang?: string;
+}) {
   return (
     <>
-      <header className="home-header">
-        <button className="brand" onClick={() => navigate('/')} aria-label="Bergeron Maps home">
+      <header className="home-header" lang={lang}>
+        <button className="brand" onClick={() => navigate('/')} aria-label={homeLabel}>
           <BrandMark size={36} />
           <BrandWordmark height={15} />
           <h1 className="sr-only">Bergeron Maps</h1>

@@ -54,14 +54,30 @@ export async function settleReferral(env, send, session) {
     const monthly = (subs?.data || []).flatMap((s) => s.items?.data || [])
       .filter((i) => i.price?.recurring)
       .reduce((sum, i) => sum + (i.price.unit_amount || 0) * (i.quantity || 1), 0);
-    if (monthly > 0) {
+    // Stripe forgets idempotency keys after 24 hours, but it retries a failed webhook for 3 days.
+    // So the credit also carries the Checkout page's id, and a credit already given for it is
+    // never given again.
+    if (monthly > 0 && !(await alreadyCredited(env, send, referrer, session.id))) {
       await stripeCall(env, send, 'POST', `/customers/${referrer}/balance_transactions`, {
         amount: String(-monthly),
         currency: 'usd',
         description: `Referral reward: 1 month free for referring ${session.metadata?.company || 'a new customer'}`,
+        'metadata[checkout_session]': session.id,
       }, `referral-${session.id}`);
       result.reward = monthly;
     }
   }
   return result;
+}
+
+/** True when the referrer already got a credit for this Checkout page (a webhook sent again). */
+async function alreadyCredited(env, send, referrer, sessionId) {
+  try {
+    const list = await stripeCall(env, send, 'GET', `/customers/${referrer}/balance_transactions?limit=100`);
+    return (list?.data || []).some((t) => t.metadata?.checkout_session === sessionId);
+  } catch (e) {
+    // The idempotency key still covers the first 24 hours, so a failed look-up doesn't block the order email.
+    console.error('Referral credit look-up failed', e.message);
+    return false;
+  }
 }

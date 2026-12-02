@@ -211,6 +211,22 @@ describe('pausing until paid', () => {
   });
 });
 
+describe('billing ids', () => {
+  it("only the Worker can read a company's Stripe ids, not even its account lead", async () => {
+    const [{ company_id: c }] = await provision(customer, ownerEmail);
+    await expect(as(owner, 'select stripe_customer_id from public.companies where id = $1', [c])).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(as(owner, 'select * from public.companies where id = $1', [c])).rejects.toThrow(/permission denied/);
+    expect(
+      await as(owner, 'select id, name, max_sites, paused_at from public.companies where id = $1', [c]),
+    ).toHaveLength(1);
+    expect(await as('worker', 'select stripe_customer_id from public.companies where id = $1', [c])).toEqual([
+      { stripe_customer_id: customer },
+    ]);
+  });
+});
+
 describe('who can call it', () => {
   it('customers and visitors can open or pause nothing, and cannot read the paused tables', async () => {
     for (const who of [owner, null]) {

@@ -134,6 +134,7 @@ export const es: Messages = {
   publicNone:
     'No hay ningún mapa público en este enlace. Es posible que se haya quitado o que el enlace haya cambiado.',
 
+  homeLabel: 'Inicio de Bergeron Maps',
   finishTitle: 'Terminar de iniciar sesión',
   finishText: 'Inicie sesión en Bergeron Maps en este dispositivo.',
   signedInTitle: 'Ya inició sesión',

@@ -25,6 +25,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`. Bergeron Maps University (the tutorial videos, common questions and how to get help) is Training inside the app, with its videos in `public/training/`; old `/university/` links redirect there (`deploy/cloudflare/_redirects`). |
 | `scripts/` | Build, deploy, screenshot, load-test and uptime scripts, and the tutorial videos (`scripts/tutorials/`). |
 | `docs/` | Architecture, runbooks and rules (see below). |
+| `.claude/` | Skills and helper agents for Claude Code. `skills/impeccable/` is the [Impeccable](https://impeccable.style) design skill (v4.13.0, Apache 2.0), used for UI design, critique and polish work. It is third-party code: update it with `npx impeccable install --project --providers=claude --no-hooks --force`, never edit it by hand. Its usage reporting is off for this project in `.impeccable/config.json`. |
 
 ## Run it
 

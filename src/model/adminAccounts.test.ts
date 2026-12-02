@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  sortCompanies,
+  type CompanyOrder,
   accessText,
   accountTotals,
   adminPane,
@@ -50,19 +52,52 @@ const map = (over: Partial<AdminMap>): AdminMap => ({
 });
 
 describe('searchAccounts', () => {
-  it('finds companies, sites (by name or link), people and maps', () => {
-    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual([
-      'ca',
-      'palead@company.com',
-      'pasam@company.com',
-      'cb',
-    ]);
+  it('finds companies, sites (by name or link) and maps, never people by email', () => {
+    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual(['ca', 'cb']);
+    expect(searchAccounts('lead@', [A, B], [])).toEqual([]);
     expect(searchAccounts('north-garage', [A, B], []).map((h) => h.kind)).toEqual(['site']);
     expect(searchAccounts('main', [A, B], [map({})])[0]).toMatchObject({ kind: 'map', site: { name: 'Site Name' } });
   });
   it('matches a map id only from six characters, so short queries stay readable', () => {
     expect(searchAccounts('abcde', [A], [map({ name: 'X' })])).toEqual([]);
     expect(searchAccounts('abcdef', [A], [map({ name: 'X' })])).toHaveLength(1);
+  });
+  it('ignores case, accents, curly quotes and extra spaces', () => {
+    const cafe = { ...B, id: 'c', name: 'Café Joe’s', sites: [], people: [] };
+    expect(searchAccounts('  CAFE  ', [cafe], []).map((h) => h.key)).toEqual(['cc']);
+    expect(searchAccounts("joe's", [cafe], []).map((h) => h.key)).toEqual(['cc']);
+    expect(searchAccounts('   ', [A, B], [map({})])).toEqual([]);
+  });
+  it('needs every word, and lets the extra words name the company or site around a hit', () => {
+    expect(searchAccounts('north company', [A, B], []).map((h) => h.key)).toEqual(['ss2']);
+    expect(searchAccounts('company north', [A, B], []).map((h) => h.key)).toEqual(['ss2']);
+    expect(searchAccounts('other lot', [A, B], []).map((h) => h.key)).toEqual(['ss3']);
+    expect(searchAccounts('site name main', [A, B], [map({})]).map((h) => h.key)).toEqual(['mabcdef12-0000']);
+    expect(searchAccounts('north lot', [A, B], [])).toEqual([]);
+  });
+  it('does not list every site of a company found by name alone', () => {
+    expect(searchAccounts('other', [A, B], []).map((h) => h.kind)).toEqual(['company']);
+  });
+  it('finds a site by its address and says the address under it', () => {
+    const withAddress = { ...A, sites: [{ ...A.sites[0], address: '500 Banyan Blvd, West Palm Beach' }] };
+    const [hit] = searchAccounts('west palm', [withAddress], []);
+    expect(hit).toMatchObject({ kind: 'site', site: { id: 's1' } });
+    expect(describeHit(hit)).toBe('Company, 500 Banyan Blvd, West Palm Beach, 2 maps');
+  });
+  it('puts names that start with the query first, then A to Z', () => {
+    const sites = [
+      site('x1', 'Zeta garage'),
+      site('x2', 'Garage B'),
+      site('x3', 'Alpha garage'),
+      site('x4', 'Garage a'),
+    ];
+    const c = { ...B, sites };
+    expect(searchAccounts('garage', [c], []).map((h) => hitTitle(h))).toEqual([
+      'Garage a',
+      'Garage B',
+      'Alpha garage',
+      'Zeta garage',
+    ]);
   });
   it('skips maps of companies that are gone', () => {
     expect(searchAccounts('main', [B], [map({})])).toEqual([]);
@@ -104,11 +139,61 @@ describe('adminPane', () => {
 
 describe('search hit text', () => {
   it('names the hit and says where it is', () => {
-    const [company, lead] = searchAccounts('company', [A], []);
+    const [company] = searchAccounts('company', [A], []);
     expect([hitTitle(company), describeHit(company)]).toEqual(['Company', '2 sites, 2 people']);
-    expect([hitTitle(lead), describeHit(lead)]).toEqual(['lead@company.com', 'Company, Account lead, all sites']);
+    const [north] = searchAccounts('north', [A], []);
+    expect([hitTitle(north), describeHit(north)]).toEqual(['North Garage', 'Company, 1 map']);
     const [m] = searchAccounts('main', [A], [map({})]);
     expect(hitTitle(m)).toBe('Main lot');
     expect(describeHit(m)).toMatch(/^Company, Site Name, Draft, not published, edited /);
+  });
+});
+
+describe('company order on All accounts', () => {
+  const list = [
+    { name: 'harbor Parking', created_at: '2026-11-02T00:00:00Z' },
+    { name: 'Company', created_at: '2026-12-01T00:00:00Z' },
+    { name: 'Site 10', created_at: '2026-11-20T00:00:00Z' },
+    { name: 'Site 2', created_at: '2026-11-25T00:00:00Z' },
+    { name: 'Company', created_at: '2026-11-30T00:00:00Z' },
+  ];
+  const names = (order: CompanyOrder) =>
+    sortCompanies(list, order).map((c) => `${c.name} ${c.created_at.slice(5, 10)}`);
+
+  it('sorts A to Z ignoring case, with numbers in counting order', () => {
+    expect(names('az')).toEqual([
+      'Company 12-01',
+      'Company 11-30',
+      'harbor Parking 11-02',
+      'Site 2 11-25',
+      'Site 10 11-20',
+    ]);
+    expect(names('za')[0]).toBe('Site 10 11-20');
+  });
+
+  it('sorts by when the company was opened', () => {
+    expect(names('newest')[0]).toBe('Company 12-01');
+    expect(names('oldest')[0]).toBe('harbor Parking 11-02');
+  });
+
+  it('leaves the original list alone', () => {
+    sortCompanies(list, 'za');
+    expect(list[0].name).toBe('harbor Parking');
+  });
+});
+
+describe('companies an order opened but nobody set up yet', () => {
+  it('says so in the companies list', () => {
+    const c = {
+      id: 'c',
+      name: 'Company',
+      created_at: '2026-12-01T00:00:00Z',
+      people: [],
+      sites: [{ id: 's', name: 'First location', slug: 'first-location', address: null, maps: 0, published: 0 }],
+    };
+    expect(companySummary(c)).toBe('1 site, 0 people, setup not finished');
+    expect(companySummary({ ...c, sites: [{ ...c.sites[0], name: 'North Garage', address: '1 Main St' }] })).toBe(
+      '1 site, 0 people',
+    );
   });
 });

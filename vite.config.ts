@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { sentryOrigin } from './src/errors/dsn';
+import { sentryOrigin, supabaseOrigins } from './src/errors/dsn';
 
 /**
  * Google's Material Symbols (Apache 2.0) as one lazily loaded module:
@@ -41,14 +41,15 @@ function materialSymbols(): Plugin {
  * The app talks only to itself and to Supabase; map pictures come from Supabase
  * file storage (older maps hold them inside as data: URLs).
  */
+const SUPABASE = supabaseOrigins(process.env.VITE_SUPABASE_URL);
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co",
+  `img-src 'self' data: blob: ${SUPABASE.https}`,
   "font-src 'self' data:",
   // Plus the error-tracking host, only when the build reports errors (docs/MONITORING.md).
-  ["connect-src 'self' https://*.supabase.co wss://*.supabase.co", sentryOrigin(process.env.VITE_SENTRY_DSN)].filter(Boolean).join(' '),
+  [`connect-src 'self' ${SUPABASE.https} ${SUPABASE.wss}`, sentryOrigin(process.env.VITE_SENTRY_DSN)].filter(Boolean).join(' '),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

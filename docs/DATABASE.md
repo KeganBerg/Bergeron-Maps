@@ -13,7 +13,8 @@ so nothing records exactly what ran. `supabase/schema-fingerprint.sql` answers t
 The result starts with:
 
 - `scheduled jobs: …` — the pg_cron jobs. `purge-expired-trash; 0 4 * * *` should be there (it empties Recently
-  deleted after 30 days; see RECOVERY.md C3 step 4).
+  deleted after 30 days; see RECOVERY.md C3 step 4), and `purge-old-versions; 15 4 * * *` (it deletes old map
+  versions by age).
 - `N objects, fingerprint xxxxxxxxxxxx` — if the fingerprint equals the one in the expected file, the live
   database matches `supabase/migrations` exactly: every table, column, function, policy, index, trigger and
   who may call each function.
