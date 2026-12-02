@@ -579,6 +579,16 @@ const cards = INDUSTRIES.map(
           </a></li>`,
 ).join('\n          ');
 
+// Hero picker: one button per industry. The garage is the live, searchable map already in the hero;
+// the others swap in that industry's recorded clips (site/try.js).
+const heroPick = [
+  `<button type="button" aria-pressed="true" data-scene="">Parking garage</button>`,
+  ...INDUSTRIES.filter((i) => i.slug !== 'valet').map(
+    (i) =>
+      `<button type="button" aria-pressed="false" data-scene="${i.scene}" data-project="${esc(i.sample.project)}" data-map="${esc(i.sample.sheet)}" data-count="${esc(i.sample.count)}" data-find="${esc(i.sample.find)}">${esc(i.slug === 'other' ? 'Offices' : i.name)}</button>`,
+  ),
+].join('\n            ');
+
 /** The accessibility statement: what the app supports, what it doesn't yet, and who to tell. */
 function accessibilityPage() {
   const p = '../';
@@ -676,6 +686,10 @@ function build() {
     .replace(
       /<!--IND-CARDS-->[\s\S]*?(<!--\/IND-CARDS-->|(?=\n\s*<\/ul>))/,
       `<!--IND-CARDS-->\n          ${cards}\n          <!--/IND-CARDS-->`,
+    )
+    .replace(
+      /<!--HERO-PICK-->[\s\S]*?<!--\/HERO-PICK-->/,
+      `<!--HERO-PICK-->\n            ${heroPick}\n            <!--/HERO-PICK-->`,
     )
     .replace(/<!--NAV-->[\s\S]*?<!--\/NAV-->/, `<!--NAV-->\n  ${header('', '')}\n  <!--/NAV-->`)
     .replace(/<!--FOOT-->[\s\S]*?<!--\/FOOT-->/, `<!--FOOT-->\n  ${footer('')}\n  <!--/FOOT-->`);

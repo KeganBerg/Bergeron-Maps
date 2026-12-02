@@ -77,20 +77,15 @@
     openedAt = Date.now();
     swap(done, form, function () { form.elements.name.focus({ preventScroll: true }); });
   });
-  // Form ↔ thank-you: the section eases to its new height while the new panel fades up, instead of
-  // the page jumping. Instant when the visitor asks for reduced motion.
+  // Form ↔ thank-you: the new panel fades up in place (only opacity and position move, which stays
+  // smooth on slow phones). Instant when the visitor asks for reduced motion.
   function swap(from, to, then) {
-    var box = form.parentElement;
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !box.animate;
-    var before = box.offsetHeight;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !to.animate;
     from.classList.add('hidden');
     to.classList.remove('hidden');
     if (still) return setTimeout(then, 60);
-    var after = box.offsetHeight;
-    box.style.overflow = 'hidden';
-    var grow = box.animate([{ height: before + 'px' }, { height: after + 'px' }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    to.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 120, easing: 'ease-out', fill: 'backwards' });
-    grow.onfinish = grow.oncancel = function () { box.style.overflow = ''; then(); };
+    var a = to.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' });
+    a.onfinish = a.oncancel = then;
   }
 
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
