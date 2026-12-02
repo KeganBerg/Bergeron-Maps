@@ -273,7 +273,7 @@ describe('managing access', () => {
     expect(await as(w.employee, 'select * from published_maps')).toHaveLength(1);
     await as(w.manager, 'select public.remove_member($1, $2)', [w.company, w.employee]);
     expect(await as(w.employee, 'select * from published_maps')).toEqual([]);
-    expect(await as(w.employee, 'select * from companies')).toEqual([]);
+    expect(await as(w.employee, 'select id, name from companies')).toEqual([]);
   });
 
   it('lists who has access, including pending invitations', async () => {
