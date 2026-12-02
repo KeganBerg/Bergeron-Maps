@@ -151,14 +151,57 @@ test('Training plays the videos inside the app, with the common questions and th
   await expect(page).toHaveURL(/#\/training$/);
   await expect(page.getByTestId('nav-training')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Common questions' })).toBeVisible();
+  await expect(page.getByTestId('course-progress')).toHaveText('0 of 6 videos done');
   await page.getByTestId('training-start').click();
   const lesson = page.getByTestId('lesson-view');
   await expect(lesson.getByRole('heading', { name: 'Sign in and find your site' })).toBeVisible();
   await expect(lesson.locator('video')).toHaveAttribute('src', 'training/sign-in-and-find-your-site.mp4');
   // The video's words, read from its captions, for people who read along or translate the page.
+  await lesson.getByText('Read what the video says').click();
   await expect(lesson).toContainText('bergeronmaps.com');
-  await lesson.getByTestId('lesson-next').click();
+
+  // The quick check: each answer says at once if it is right; finishing it counts the video as done.
+  const check = page.getByTestId('quick-check');
+  await check.getByRole('button', { name: 'With a password you set up' }).click();
+  await expect(check).toContainText('Not quite.');
+  await check.getByRole('button', { name: 'One hour' }).click();
+  await check.getByRole('button', { name: 'Every site in your company' }).click();
+  await expect(page.getByTestId('check-result')).toContainText('You got 2 of 3 right.');
+  await expect(page.getByTestId('course-progress')).toHaveText('1 of 6 videos done');
+  // Saved on the person's own sign-in, so it follows them to another device.
+  await expect
+    .poll(() => (sb.metadata.get(USERS.owner.id)?.training as { checks?: object } | undefined)?.checks)
+    .toEqual({ 'sign-in-and-find-your-site': 2 });
+  await page.getByTestId('lesson-next').click();
   await expect(page).toHaveURL(/#\/training\/build-a-lot-in-four-answers$/);
+
+  await page.goto('/#/training');
+  await expect(page.getByTestId('training-next')).toContainText('Video 2: Build a lot in four answers');
+  await expect(page.getByTestId('training-sign-in-and-find-your-site')).toContainText('2 of 3 right');
+});
+
+test('a person who has watched every video gets a certificate with their name', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const slugs = [
+    'sign-in-and-find-your-site',
+    'build-a-lot-in-four-answers',
+    'trace-your-sketch-or-site-plan',
+    'publish-and-preview',
+    'get-your-team-on-the-map',
+    'find-any-object-with-search',
+  ];
+  sb.metadata.set(USERS.owner.id, { training: { done: Object.fromEntries(slugs.map((x) => [x, '2026-12-02'])) } });
+  await sb.install(USERS.owner);
+  await page.goto('/#/training');
+  const cert = page.getByTestId('certificate');
+  await expect(cert).toContainText(USERS.owner.email);
+  await expect(cert).toContainText('December 2, 2026');
+  await page.getByTestId('certificate-name').fill('Jordan Rivera');
+  await expect(cert).toContainText('Jordan Rivera');
+  await page.getByTestId('certificate-name').blur();
+  await expect
+    .poll(() => (sb.metadata.get(USERS.owner.id)?.training as { name?: string } | undefined)?.name)
+    .toBe('Jordan Rivera');
 });
 
 test('a manager opens a support ticket from Help, and it is sent to support', async ({ page }) => {

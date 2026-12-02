@@ -11,6 +11,38 @@
       "Sign in with a link or a code from your email. There is no password.",
       "Find your site on the Maps page.",
       "Stay signed in on your own device."
+    ],
+    "check": [
+      {
+        "question": "How do you sign in to Bergeron Maps?",
+        "options": [
+          "With a password you set up",
+          "With a link or a six-digit code from your email",
+          "With your phone number"
+        ],
+        "answer": 1,
+        "why": "There is no password. We email you a sign-in link and a code."
+      },
+      {
+        "question": "How long do the sign-in link and the code work?",
+        "options": [
+          "Ten minutes",
+          "One day",
+          "One hour"
+        ],
+        "answer": 2,
+        "why": "Both work for an hour. If they stop working, ask for a new link the same way."
+      },
+      {
+        "question": "What does the Maps page show?",
+        "options": [
+          "Every site in your company",
+          "Only the maps you made",
+          "Your team's email addresses"
+        ],
+        "answer": 0,
+        "why": "The Maps page lists every site in your company. If you manage one site, you see only that site."
+      }
     ]
   },
   {
@@ -26,6 +58,38 @@
       "Start a map with Build it for me.",
       "Set the floors, rows, spaces per row and accessible spaces.",
       "Change a row or a single space so the map matches your site."
+    ],
+    "check": [
+      {
+        "question": "Which four numbers does Build it for me ask for?",
+        "options": [
+          "Width, length, height and floors",
+          "Floors, rows per floor, spaces per row and accessible spaces",
+          "Entrances, exits, ramps and stairs"
+        ],
+        "answer": 1,
+        "why": "Lanes, the entrance, ramps and stairs are added for you."
+      },
+      {
+        "question": "What does the space number 1A1 mean?",
+        "options": [
+          "Floor 1, row A, space 1",
+          "Row 1, area A, floor 1",
+          "The first space someone parked in"
+        ],
+        "answer": 0,
+        "why": "Each space number starts with the floor, then the row letter, then the space."
+      },
+      {
+        "question": "When does your team see the map you built?",
+        "options": [
+          "As soon as it saves",
+          "The next day",
+          "After you publish it"
+        ],
+        "answer": 2,
+        "why": "Everything saves as you go, but your team only sees the map after you publish."
+      }
     ]
   },
   {
@@ -41,6 +105,38 @@
       "Upload a photo of a paper sketch, a site plan or an aerial photo.",
       "Draw rows of spaces over it, straight or at an angle.",
       "Fit a curved lane to your sketch."
+    ],
+    "check": [
+      {
+        "question": "What kind of picture can you put under your map?",
+        "options": [
+          "Only a plan from an architect",
+          "A hand sketch, a site plan or an aerial photo",
+          "Only a photo of the real site"
+        ],
+        "answer": 1,
+        "why": "Any of these works, even a phone photo of a paper sketch."
+      },
+      {
+        "question": "How should you take a phone photo of a paper sketch?",
+        "options": [
+          "From straight above, one floor per photo",
+          "From the side, with every floor in one photo",
+          "Any angle works the same"
+        ],
+        "answer": 0,
+        "why": "Straight above keeps the rows the right shape. Use one photo for each floor."
+      },
+      {
+        "question": "The picture is hard to draw over. What do you do?",
+        "options": [
+          "Delete it and start again",
+          "Zoom out until it is small",
+          "Make it lighter with the Opacity slider"
+        ],
+        "answer": 2,
+        "why": "Opacity in the Layers tab makes the picture lighter, so your rows stand out."
+      }
     ]
   },
   {
@@ -56,6 +152,38 @@
       "Use Preview to see what your employees will see.",
       "Publish, so your team can use the map.",
       "Publish changes later. Your team keeps the old version until you do."
+    ],
+    "check": [
+      {
+        "question": "What does Preview show you?",
+        "options": [
+          "A printed copy of the map",
+          "Exactly what your employees will see",
+          "Only the first floor"
+        ],
+        "answer": 1,
+        "why": "Try it like your team would: search for a space and check each floor."
+      },
+      {
+        "question": "You change a published map. What does your team see?",
+        "options": [
+          "The last published version, until you publish again",
+          "Your changes right away",
+          "A blank map"
+        ],
+        "answer": 0,
+        "why": "Choose Publish changes when you are ready, and your team sees the new version."
+      },
+      {
+        "question": "How many maps can a site have published at one time?",
+        "options": [
+          "Five",
+          "As many as you like",
+          "One"
+        ],
+        "answer": 2,
+        "why": "A site holds up to five maps, and one of them can be published at a time."
+      }
     ]
   },
   {
@@ -70,6 +198,38 @@
       "Share the six-character site code with employees.",
       "Give a manager access with their work email.",
       "Remove someone who leaves."
+    ],
+    "check": [
+      {
+        "question": "How do employees join a site?",
+        "options": [
+          "You send each of them a password",
+          "They sign in and type the site's six-character code",
+          "They call support"
+        ],
+        "answer": 1,
+        "why": "With the code they can view that site's published maps. They can't change anything."
+      },
+      {
+        "question": "Too many people have the code. What do you do?",
+        "options": [
+          "Choose New join code, and the old code stops working",
+          "Delete the site",
+          "Nothing, a code can't change"
+        ],
+        "answer": 0,
+        "why": "People who already joined keep their access."
+      },
+      {
+        "question": "What can a site manager do?",
+        "options": [
+          "Only view maps",
+          "Edit maps at every site",
+          "Edit and publish maps at their own site"
+        ],
+        "answer": 2,
+        "why": "A regional manager can edit and publish at every site. An employee can only view."
+      }
     ]
   },
   {
@@ -84,6 +244,38 @@
       "Search by name, or by another word for the same thing.",
       "Click an object to add it, then drag it into place.",
       "Star the objects you use most."
+    ],
+    "check": [
+      {
+        "question": "Where is the search box for objects?",
+        "options": [
+          "In the Layers tab",
+          "At the top of the Add tab",
+          "On the Maps page"
+        ],
+        "answer": 1,
+        "why": "Click it and type what you need, like elevator."
+      },
+      {
+        "question": "You type toilet. What do you find?",
+        "options": [
+          "The restrooms",
+          "Nothing, you need the exact name",
+          "Every object"
+        ],
+        "answer": 0,
+        "why": "You don't need the exact name. If nothing matches, try a simpler word."
+      },
+      {
+        "question": "How do you keep an object you use often close by?",
+        "options": [
+          "Search for it every time",
+          "Drag it to the top of the list",
+          "Click its star"
+        ],
+        "answer": 2,
+        "why": "Your favorites, and the objects you used last, stay at the top of the Add tab."
+      }
     ]
   }
 ]

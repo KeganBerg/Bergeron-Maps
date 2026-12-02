@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  LESSONS,
+  lessonFiles,
+  lessonLength,
+  lessonRoute,
+  TRAINING_ROUTE,
+  transcript,
+  type Lesson,
+} from '../model/lessons';
+import {
+  doneCount,
+  finishedOn,
+  markDone,
+  recordCheck,
+  scoreCheck,
+  type TrainingProgress,
+} from '../model/trainingProgress';
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
+import { Icon } from '../ui/icons';
+import { saveProgress, useTrainingProgress } from './trainingStore';
+
+/** A video counts as watched once this much of it has played, so skipping the last seconds still counts. */
+const WATCHED = 0.9;
+
+/**
+ * One lesson of Bergeron Maps University: the video, then a short quick check, then the next video.
+ * Beside it, the whole course with a check on each video done, so the way through is always in view.
+ */
+export function LessonView({ lesson }: { lesson: Lesson }) {
+  const progress = useTrainingProgress();
+  const index = LESSONS.indexOf(lesson);
+  const next = LESSONS[index + 1];
+  const files = lessonFiles(lesson);
+  const words = useTranscript(files.captions);
+  const [ended, setEnded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const checkRef = useRef<HTMLElement>(null);
+  const done = !!progress.done[lesson.slug];
+
+  const watched = () => {
+    if (!done) saveProgress(markDone(progress, lesson.slug));
+  };
+  const replay = () => {
+    setEnded(false);
+    const v = videoRef.current;
+    if (v) {
+      v.currentTime = 0;
+      void v.play().catch(() => undefined);
+    }
+  };
+
+  return (
+    <div className="lesson-layout">
+      <article className="lesson" data-testid="lesson-view">
+        <a className="small" href={`#${TRAINING_ROUTE}`}>
+          All videos
+        </a>
+        <p className="muted small">
+          Video {index + 1} of {LESSONS.length}, {lessonLength(lesson)}
+        </p>
+        <h3>{lesson.title}</h3>
+        <div className="lesson-player">
+          {/* The words are burned into the picture, so the video needs no separate captions track. */}
+          <video
+            ref={videoRef}
+            className="lesson-video"
+            controls
+            preload="metadata"
+            poster={files.poster}
+            src={files.video}
+            onPlay={() => setEnded(false)}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration && v.currentTime / v.duration >= WATCHED) watched();
+            }}
+            onEnded={() => {
+              watched();
+              setEnded(true);
+            }}
+          />
+          {ended && (
+            <div className="lesson-end" data-testid="lesson-end">
+              <span className="done-mark big" aria-hidden="true">
+                <Icon name="check" size={22} />
+              </span>
+              <p className="lesson-end-title">Video done</p>
+              <div className="lesson-end-actions">
+                <button
+                  className="btn primary"
+                  onClick={() => checkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  Take the quick check
+                </button>
+                <button className="btn" onClick={replay}>
+                  Watch again
+                </button>
+              </div>
+              {next && (
+                <a className="lesson-end-next" href={`#${lessonRoute(next)}`}>
+                  Up next: {next.title}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+        <section className="lesson-learn">
+          <h4>In this video</h4>
+          <ul>
+            {lesson.learn.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </section>
+        <QuickCheck key={lesson.slug} lesson={lesson} next={next} progress={progress} sectionRef={checkRef} />
+        {words.length > 0 && (
+          <details className="lesson-words">
+            <summary>Read what the video says</summary>
+            <p className="muted small">Read along, or use your browser to translate this page.</p>
+            {words.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </details>
+        )}
+      </article>
+      <aside className="lesson-course" aria-labelledby="lesson-course-title">
+        <h4 id="lesson-course-title">The course</h4>
+        <CourseProgress progress={progress} />
+        <ol>
+          {LESSONS.map((l, i) => (
+            <li key={l.slug}>
+              <a
+                href={`#${lessonRoute(l)}`}
+                aria-current={l === lesson ? 'page' : undefined}
+                className={progress.done[l.slug] ? 'done' : undefined}
+              >
+                <span className="step-mark" aria-hidden="true">
+                  {progress.done[l.slug] ? <Icon name="check" size={14} /> : i + 1}
+                </span>
+                <span className="step-title">{l.title}</span>
+                <span className="muted small">{lessonLength(l)}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </aside>
+      <GetHelp />
+    </div>
+  );
+}
+
+/** A few questions after the video. Each answer shows at once whether it was right, and why. */
+function QuickCheck({
+  lesson,
+  next,
+  progress,
+  sectionRef,
+}: {
+  lesson: Lesson;
+  next?: Lesson;
+  progress: TrainingProgress;
+  sectionRef: React.RefObject<HTMLElement>;
+}) {
+  const [answers, setAnswers] = useState<(number | null)[]>(() => lesson.check.map(() => null));
+  const complete = answers.every((a) => a !== null);
+  const right = scoreCheck(lesson.check, answers);
+
+  const pick = (qi: number, oi: number) => {
+    const nextAnswers = answers.map((a, i) => (i === qi ? oi : a));
+    setAnswers(nextAnswers);
+    if (nextAnswers.every((a) => a !== null))
+      saveProgress(recordCheck(progress, lesson.slug, scoreCheck(lesson.check, nextAnswers)));
+  };
+  const courseDone = complete && !next && finishedOn(recordCheck(progress, lesson.slug, right), LESSONS);
+
+  return (
+    <section ref={sectionRef} className="quick-check" aria-labelledby="quick-check-title" data-testid="quick-check">
+      <h4 id="quick-check-title">Quick check</h4>
+      <p className="muted">
+        {lesson.check.length} questions about this video. Pick an answer to see if it&apos;s right.
+      </p>
+      {lesson.check.map((q, qi) => {
+        const picked = answers[qi];
+        return (
+          <fieldset key={q.question} className="check-question">
+            <legend>
+              {qi + 1}. {q.question}
+            </legend>
+            <div className="check-options">
+              {q.options.map((o, oi) => {
+                const state = picked === null ? '' : oi === q.answer ? 'right' : oi === picked ? 'wrong' : 'other';
+                return (
+                  <button
+                    key={o}
+                    type="button"
+                    className={`check-option ${state}`}
+                    aria-pressed={picked === oi}
+                    disabled={picked !== null}
+                    onClick={() => pick(qi, oi)}
+                  >
+                    <span className="check-dot" aria-hidden="true">
+                      {state === 'right' && <Icon name="check" size={14} />}
+                      {state === 'wrong' && <Icon name="close" size={14} />}
+                    </span>
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+            {picked !== null && (
+              <p className={`check-why ${picked === q.answer ? 'right' : 'wrong'}`} role="status">
+                <strong>{picked === q.answer ? 'Right.' : 'Not quite.'}</strong> {q.why}
+              </p>
+            )}
+          </fieldset>
+        );
+      })}
+      {complete && (
+        <div className="check-result" data-testid="check-result">
+          <p>
+            <strong>
+              You got {right} of {lesson.check.length} right.
+            </strong>{' '}
+            {right === lesson.check.length ? 'Well done.' : 'The answers above show what to remember.'}
+          </p>
+          <div className="lesson-steps">
+            {next ? (
+              <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="lesson-next">
+                Next video: {next.title}
+              </a>
+            ) : (
+              <a className="btn primary" href={`#${TRAINING_ROUTE}`} data-testid="lesson-next">
+                {courseDone ? 'See your certificate' : 'Back to the course'}
+              </a>
+            )}
+            <button className="btn" onClick={() => setAnswers(lesson.check.map(() => null))}>
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** One segment per video, filled for each one watched, with "3 of 6 videos done" under it. */
+export function CourseProgress({ progress }: { progress: TrainingProgress }) {
+  const done = doneCount(progress, LESSONS);
+  return (
+    <div className="course-progress">
+      <div
+        className="course-progress-bar"
+        role="progressbar"
+        aria-label="Videos done"
+        aria-valuemin={0}
+        aria-valuemax={LESSONS.length}
+        aria-valuenow={done}
+      >
+        {LESSONS.map((l) => (
+          <span key={l.slug} className={progress.done[l.slug] ? 'on' : undefined} />
+        ))}
+      </div>
+      <p className="muted small" data-testid="course-progress">
+        {done} of {LESSONS.length} videos done
+      </p>
+    </div>
+  );
+}
+
+/** The video's words, read from its captions file. Empty until it arrives, or if it can't be read. */
+function useTranscript(url: string): string[] {
+  const [words, setWords] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => alive && setWords(transcript(t)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return words;
+}
+
+export function GetHelp() {
+  return (
+    <section className="panel-card training-help">
+      <h3>Get help</h3>
+      <p>
+        Can&apos;t find the answer? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>, and a person on our team will help you. Have your
+        company and site name ready, and say what you were trying to do.
+      </p>
+    </section>
+  );
+}

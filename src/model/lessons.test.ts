@@ -22,8 +22,19 @@ describe('training lessons', () => {
     expect(l.minutes).toBe(Math.max(1, Math.round(mp4Seconds(readFileSync(`public/${files.video}`)) / 60)));
   });
 
+  it.each(LESSONS)('$slug has a quick check with three answers per question and a right one', (l) => {
+    expect(l.check.length).toBeGreaterThanOrEqual(2);
+    for (const q of l.check) {
+      expect(q.options).toHaveLength(3);
+      expect(q.options[q.answer]).toBeTruthy();
+      expect(q.why.length).toBeGreaterThan(10);
+    }
+    // The right answer is not always in the same place, so guessing the first one doesn't pass.
+    expect(new Set(l.check.map((q) => q.answer)).size).toBeGreaterThan(1);
+  });
+
   it('has no video files without a lesson', () => {
-    const slugs = new Set(readdirSync(DIR).map((f) => f.replace(/\.(mp4|vtt|png)$/, '')));
+    const slugs = new Set(readdirSync(DIR).map((f) => f.replace(/(-thumb\.jpg|\.(mp4|vtt|png))$/, '')));
     expect([...slugs].sort()).toEqual(LESSONS.map((l) => l.slug).sort());
   });
 

@@ -17,6 +17,17 @@ export interface Lesson {
   topics: LessonTopic[];
   summary: string;
   learn: string[];
+  /** The quick check after the video: a few plain questions, each with three answers. */
+  check: CheckQuestion[];
+}
+
+export interface CheckQuestion {
+  question: string;
+  options: string[];
+  /** Index of the right option. */
+  answer: number;
+  /** One sentence shown after answering, so a wrong pick still teaches. */
+  why: string;
 }
 
 export const LESSONS = lessons as Lesson[];
@@ -35,6 +46,8 @@ export const lessonLink = (l: Lesson) => `#${lessonRoute(l)}`;
 export const lessonFiles = (l: Lesson) => ({
   video: `training/${l.slug}.mp4`,
   poster: `training/${l.slug}.png`,
+  /** A frame from the middle of the video, cropped above the words on screen, for the course list. */
+  thumb: `training/${l.slug}-thumb.jpg`,
   captions: `training/${l.slug}.vtt`,
 });
 

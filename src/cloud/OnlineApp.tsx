@@ -197,7 +197,15 @@ export function OnlineApp() {
   if (parts[0] === 'locations') return locations;
   // Training (Bergeron Maps University) is for the people who build and manage maps.
   if (parts[0] === 'training' && sections.some((x) => x.key === 'training'))
-    return <TrainingPage nav={nav} account={accountMenu} part={parts[1]} />;
+    return (
+      <TrainingPage
+        nav={nav}
+        account={accountMenu}
+        part={parts[1]}
+        email={s.email ?? ''}
+        company={membership?.companyName ?? ''}
+      />
+    );
   if (s.isAdmin && (parts[0] === 'admin' || !membership))
     return (
       <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />
