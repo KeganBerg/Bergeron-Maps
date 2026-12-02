@@ -4,7 +4,10 @@ import { useMotion } from '../ui/motion';
 import { AppHeader } from '../home/HomePage';
 import { navigate } from '../router';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { courseLessons, courseMinutes, TRAINING_ROUTE } from '../model/lessons';
 import { onlyMap } from '../model/myLocations';
+import { doneCount } from '../model/trainingProgress';
+import { useTrainingProgress } from './trainingStore';
 import { friendly, supabase } from './client';
 import type { Role } from './session';
 import { withCounts } from './supabaseRepository';
@@ -339,6 +342,8 @@ export function MyLocationsPage({
             Join site
           </button>
         </form>
+        {/* Managers have Training in their side bar; employees have no side bar, so it is here. */}
+        {locations?.every((l) => l.role === 'employee') && <TrainingCard />}
       </main>
 
       {requesting && (
@@ -379,5 +384,24 @@ export function MyLocationsPage({
         />
       )}
     </div>
+  );
+}
+
+/** The employees' course: what it covers, how far along this person is, and the way in. */
+function TrainingCard() {
+  const lessons = courseLessons('employees');
+  const done = doneCount(useTrainingProgress(), lessons);
+  return (
+    <section className="panel-card loc-training" data-testid="locations-training">
+      <h3>Learn the map</h3>
+      <p className="muted small">
+        {lessons.length} short videos, about {courseMinutes('employees')} minutes in all: joining your site, finding a
+        space, getting directions and changing the language.
+        {done > 0 && ` ${done} of ${lessons.length} done.`}
+      </p>
+      <a className="btn" href={`#${TRAINING_ROUTE}`} data-testid="locations-training-open">
+        {done === 0 ? 'Start training' : done === lessons.length ? 'See your certificate' : 'Continue training'}
+      </a>
+    </section>
   );
 }

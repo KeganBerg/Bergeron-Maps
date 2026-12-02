@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPage, EditorPage, preloadAdmin, preloadTeam, TeamPage, TrainingPage } from '../lazyPages';
 import { AppHeader, HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
+import { courseFor } from '../model/lessons';
 import { sectionOf, workspaceSections } from '../model/workspace';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
@@ -199,9 +200,19 @@ export function OnlineApp() {
       />
     );
     if (parts[0] === 'locations') return locations;
-    // Training (Bergeron Maps University) is for the people who build and manage maps.
-    if (parts[0] === 'training' && sections.some((x) => x.key === 'training'))
-      return <TrainingPage nav={nav} account={accountMenu} part={parts[1]} />;
+    // Training (Bergeron Maps University): the managers' course for anyone who can change a map anywhere,
+    // the employees' course (view only: finding spaces, directions, sites) for everyone else.
+    if (parts[0] === 'training')
+      return (
+        <TrainingPage
+          nav={nav}
+          account={accountMenu}
+          part={parts[1]}
+          email={s.email ?? ''}
+          company={membership?.companyName ?? ''}
+          own={courseFor(s.isAdmin || s.memberships.some(canEdit))}
+        />
+      );
     if (s.isAdmin && (parts[0] === 'admin' || !membership))
       return (
         <AdminPage nav={nav} account={accountMenu} email={s.email ?? ''} onOpen={switchCompany} onCreated={s.refresh} />

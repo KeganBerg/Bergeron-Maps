@@ -71,14 +71,14 @@ export const USERS = {
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (u: User, exp: number) =>
   `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
-const userJson = (u: User) => ({
+const userJson = (u: User, meta: Record<string, unknown> = {}) => ({
   id: u.id,
   aud: 'authenticated',
   role: 'authenticated',
   email: u.email,
   email_confirmed_at: '2026-11-01T00:00:00Z',
   app_metadata: { provider: 'email' },
-  user_metadata: {},
+  user_metadata: meta,
   created_at: '2026-11-01T00:00:00Z',
 });
 
@@ -97,6 +97,8 @@ export function sessionFor(u: User, expiresInSec = 3600) {
 export class MockSupabase {
   companies = [COMPANY, OTHER_COMPANY].map((c) => ({ ...c }));
   sites = [SITE_A, SITE_B, SITE_C].map((x) => ({ ...x }));
+  /** Each person's sign-in metadata (training progress), by user id. */
+  metadata = new Map<string, Record<string, unknown>>();
   members: Member[] = [
     { user_id: USERS.owner.id, email: USERS.owner.email, company_id: COMPANY.id, role: 'owner', facility_ids: null },
     {
@@ -275,7 +277,13 @@ export class MockSupabase {
       return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
     if (path === '/auth/v1/user') {
       const u = this.who(route);
-      return u ? json(userJson(u)) : json({ code: 401, msg: 'invalid JWT' }, 401);
+      if (!u) return json({ code: 401, msg: 'invalid JWT' }, 401);
+      // updateUser({ data }) merges data into the person's metadata (training progress uses it).
+      if (req.method() === 'PUT') {
+        const data = (req.postDataJSON() as { data?: Record<string, unknown> }).data ?? {};
+        this.metadata.set(u.id, { ...this.metadata.get(u.id), ...data });
+      }
+      return json(userJson(u, this.metadata.get(u.id)));
     }
 
     // ---- file storage: map pictures. The bucket is private (step 26): pictures load through signed

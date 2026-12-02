@@ -21,6 +21,13 @@ const CARD_SECONDS = 3.5;
 const PACE = 1.08;
 const FONT = 'Inter';
 
+/**
+ * A phone recording stands upright in the middle of the frame on the brand navy, with room under it
+ * for the captions, so the words never cover the screen.
+ */
+const PHONE_HEIGHT = 940;
+const phoneFrame = `scale=-2:${PHONE_HEIGHT}:flags=lanczos,pad=1920:1080:(ow-iw)/2:24:color=0x0b2545`;
+
 const run = (args: string[]) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const seconds = (file: string) =>
   Number(
@@ -185,7 +192,6 @@ async function cards(browser: Browser, video: Video) {
       .logo { display: flex; align-items: center; gap: 28px; height: 56px; margin-bottom: 96px; }
       .rule { width: 2px; height: 56px; background: rgba(255,255,255,.35); }
       .wm { height: 30px; }
-      .small { font-size: 36px; font-weight: 400; color: rgba(255,255,255,.72); margin: 0 0 20px; }
       h1 { font-size: 96px; font-weight: 700; line-height: 1.1; margin: 0; max-width: 1500px; }
     </style></head><body><div class="wrap">
       <div class="logo">${svg('monogram.svg')}<span class="rule"></span><span class="wm">${svg('wordmark.svg')}</span></div>
@@ -193,13 +199,9 @@ async function cards(browser: Browser, video: Video) {
     await page.screenshot({ path: file });
   };
   const dir = join(OUT, video.id);
-  await card(`<p class="small">How-to video ${video.number}</p><h1>${video.title}</h1>`, join(dir, 'card-start.png'));
-  await card(
-    video.next
-      ? `<p class="small">Next video</p><h1>${video.next}</h1>`
-      : `<p class="small">You’re all set</p><h1>${video.end ?? ''}</h1>`,
-    join(dir, 'card-end.png'),
-  );
+  // The title alone, with no small line above it (Kegan, 2026-12-02: those read as machine-made).
+  await card(`<h1>${video.title}</h1>`, join(dir, 'card-start.png'));
+  await card(`<h1>${video.next ? `Next: ${video.next}` : (video.end ?? '')}</h1>`, join(dir, 'card-end.png'));
   await page.close();
 }
 
@@ -232,7 +234,7 @@ async function build(browser: Browser, video: Video) {
     join(dir, 'screen.mp4'),
     ...voices.flatMap((v) => ['-i', v]),
     '-filter_complex',
-    `[0:v]subtitles=${join(dir, 'captions.ass')}:fontsdir=/usr/share/fonts[v];${delays.join(';')};${mix}`,
+    `[0:v]${video.phone ? `${phoneFrame},` : ''}subtitles=${join(dir, 'captions.ass')}:fontsdir=/usr/share/fonts[v];${delays.join(';')};${mix}`,
     '-map',
     '[v]',
     '-map',

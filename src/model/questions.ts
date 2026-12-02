@@ -77,3 +77,40 @@ export const QUESTIONS: QuestionGroup[] = [
     ],
   ],
 ];
+
+/**
+ * The common questions on the employees' course. Employees can only view the map, so every answer is
+ * about finding a space, directions and their sites; nothing here names a manager's button.
+ */
+export const EMPLOYEE_QUESTIONS: QuestionGroup[] = [
+  QUESTIONS[0],
+  [
+    'Using the map',
+    [
+      [
+        'Where do I get the site code?',
+        'Ask your manager. The site code has six characters, such as K7M2QX. Type it under Join a site on My Locations.',
+      ],
+      [
+        'Why can I not change the map?',
+        'Employees can look at the map and use it, but only managers can change it. If something on the map is wrong, tell your manager.',
+      ],
+      [
+        'I cannot find a space.',
+        'Type its number in the search box at the top, and tap it in the list. If it is not there, check the other floors, or ask your manager.',
+      ],
+      [
+        'Can I get directions without stairs?',
+        'Yes. After you choose Directions, turn on Avoid stairs. The route then uses ramps and elevators.',
+      ],
+      [
+        'How do I change the language?',
+        'Tap the globe at the top of the map and pick your language. Your phone remembers it. The names on the map stay as your manager typed them.',
+      ],
+      [
+        'I should be a manager at my site.',
+        'On My Locations, choose Request Manager Status under your site, and send the request. A manager approves or denies it.',
+      ],
+    ],
+  ],
+];

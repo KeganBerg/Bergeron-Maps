@@ -41,7 +41,8 @@ export function workspaceSections({
     else list.push(team, { key: 'maps', to: '/', label: 'Maps', icon: 'map', short: 'Maps' });
     if (billing) list.push({ key: 'billing', to: '/billing', label: 'Billing', icon: 'card', short: 'Billing' });
   }
-  // Bergeron Maps University: for the people who build and manage maps, not for employees.
+  // Bergeron Maps University. Employees have no side bar: they open their course from My Locations and the
+  // account menu (OnlineApp.tsx shows each person their own course).
   if (editor || isAdmin)
     list.push({ key: 'training', to: '/training', label: 'Training', icon: 'book', short: 'Training', foot: true });
   return list;

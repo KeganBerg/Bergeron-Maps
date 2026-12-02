@@ -6,7 +6,7 @@ const company = '11111111-1111-1111-1111-111111111111';
 const env = { RESEND_API_KEY: 're_test', SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'anon' };
 const ticket = {
   company,
-  number: 'BM-7K2Q9X',
+  number: '482193',
   topic: 'Something isn’t working',
   urgency: 'Urgent',
   site: 'Site Name',
@@ -43,10 +43,10 @@ describe('POST /api/support', () => {
     const { fn, mail } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: null }]);
     const res = await support(req(ticket), env, fn);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, number: 'BM-7K2Q9X' });
+    expect(await res.json()).toEqual({ success: true, number: '482193' });
     const m = mail();
     expect(m).toMatchObject({ to: ['support@bergeronmaps.com'], cc: ['pat@example.com'], reply_to: 'pat@example.com' });
-    expect(m.subject).toBe('[Urgent] BM-7K2Q9X: Map won’t open <b> (Company)');
+    expect(m.subject).toBe('[Urgent] Ticket #482193: Map won’t open <b> (Company)');
     expect(m.html).toContain('lockup.png');
     expect(m.html).toContain('Map won’t open &lt;b&gt;');
     expect(m.html).not.toContain('<b>');
