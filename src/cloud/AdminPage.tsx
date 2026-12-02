@@ -234,7 +234,7 @@ export function AdminPage({
               <div className="search-results" role="region" aria-label="Search results" data-testid="admin-results">
                 {hits.length === 0 ? (
                   <p className="muted small">
-                    Nothing matches “{q}”. Search looks at company, site and map names, site addresses and emails.
+                    Nothing matches “{q}”. Search looks at company, site and map names and site addresses.
                   </p>
                 ) : (
                   <ul>
@@ -258,7 +258,7 @@ export function AdminPage({
                 )}
                 {hits.length > MAX_HITS && (
                   <p className="muted small">
-                    Showing the first {MAX_HITS} of {hits.length}. Add more of the name or email to narrow it down.
+                    Showing the first {MAX_HITS} of {hits.length}. Add more of the name to narrow it down.
                   </p>
                 )}
               </div>

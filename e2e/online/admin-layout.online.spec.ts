@@ -22,10 +22,10 @@ test('a wide screen shows the companies list beside the chosen company; search o
   await page.goBack();
   await expect(page.getByTestId(`admin-company-${OTHER_COMPANY.name}`)).toBeVisible();
 
-  await page.getByTestId('admin-search').fill('manager@');
+  await page.getByTestId('admin-search').fill('second site');
   await page
     .getByTestId('admin-results')
-    .getByRole('button', { name: /manager@example\.com/ })
+    .getByRole('button', { name: /Second Site/ })
     .click();
   await expect(page.getByTestId(`admin-company-${COMPANY.name}`)).toBeVisible();
 });
@@ -94,9 +94,11 @@ test('search finds sites and maps by any of their words, says what it looks at, 
   await expect(results.getByRole('button')).toContainText('Level 2');
   await expect(results.getByRole('button')).toContainText(`${COMPANY.name}, ${SITE_A.name}`);
 
-  // Companies come before people, whatever order the accounts load in.
+  // Companies come first, whatever order the accounts load in, and emails are never searched (privacy).
   await search.fill('COMPANY');
   await expect(results.getByRole('button').first()).toContainText(COMPANY.name);
+  await search.fill('manager@');
+  await expect(results).toContainText('Nothing matches');
 
   await search.fill('nobody here');
   await expect(results).toContainText('Nothing matches “nobody here”. Search looks at company, site and map names');

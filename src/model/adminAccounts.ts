@@ -54,13 +54,11 @@ export interface AdminMap {
 export type Hit =
   | { kind: 'company'; key: string; company: AdminCompany }
   | { kind: 'site'; key: string; company: AdminCompany; site: AdminSite }
-  | { kind: 'person'; key: string; company: AdminCompany; person: AdminPerson }
   | { kind: 'map'; key: string; company: AdminCompany; site?: AdminSite; map: AdminMap };
 
 export const KIND_LABEL: Record<Hit['kind'], string> = {
   company: 'Company',
   site: 'Site',
-  person: 'Person',
   map: 'Map',
 };
 
@@ -72,14 +70,15 @@ export const fold = (s: string) =>
     .replace(/[\u2018\u2019]/g, "'")
     .toLowerCase();
 
-const KIND_ORDER: Hit['kind'][] = ['company', 'site', 'person', 'map'];
+const KIND_ORDER: Hit['kind'][] = ['company', 'site', 'map'];
 
 /**
  * Everything matching the query, across every company: company, site and map names, site links and addresses,
- * emails, and map ids (from six characters, so short queries stay readable). Every typed word must be found, and
+ * and map ids (from six characters, so short queries stay readable). People's emails are left out on purpose
+ * (Kegan, 2026-12-02): typing part of an address must not turn up who works where; open the company to see its people. Every typed word must be found, and
  * a hit's own text must hold at least one of them; the others may name its company or site, so "harbor north"
  * finds Harbor Parking's North garage without listing every Harbor site. Results come grouped (companies, sites,
- * people, maps), names that start with the query first, then A to Z.
+ * maps), names that start with the query first, then A to Z.
  */
 export function searchAccounts(query: string, companies: AdminCompany[], maps: AdminMap[]): Hit[] {
   const q = fold(query.trim());
@@ -98,9 +97,6 @@ export function searchAccounts(query: string, companies: AdminCompany[], maps: A
     for (const site of c.sites)
       if (matches([site.name, site.slug, site.address], [c.name]))
         hits.push({ kind: 'site', key: `s${site.id}`, company: c, site });
-    for (const person of c.people)
-      if (matches([person.email], [c.name]))
-        hits.push({ kind: 'person', key: `p${c.id}${person.email}`, company: c, person });
   }
   for (const map of maps) {
     const company = byId.get(map.company_id);
@@ -186,11 +182,10 @@ export function companySummary(c: AdminCompany): string {
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
-/** A search hit's name: the company, site, email or map it found. */
+/** A search hit's name: the company, site or map it found. */
 export function hitTitle(h: Hit): string {
   if (h.kind === 'company') return h.company.name;
   if (h.kind === 'site') return h.site.name;
-  if (h.kind === 'person') return h.person.email;
   return h.map.name;
 }
 
@@ -202,8 +197,6 @@ export function describeHit(h: Hit): string {
     // The address shows so a search by street or city says why the site came up.
     return h.site.address ? `${h.company.name}, ${h.site.address}, ${maps}` : `${h.company.name}, ${maps}`;
   }
-  if (h.kind === 'person')
-    return `${h.company.name}, ${accessText(h.person, h.company.sites)}${h.person.pending ? ' (hasn’t signed in yet)' : ''}`;
   return `${h.company.name}, ${h.site?.name ?? 'a site'}, ${mapState(h.map)}, edited ${shortDate(h.map.updated_at)}`;
 }
 

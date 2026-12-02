@@ -52,13 +52,9 @@ const map = (over: Partial<AdminMap>): AdminMap => ({
 });
 
 describe('searchAccounts', () => {
-  it('finds companies, sites (by name or link), people and maps', () => {
-    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual([
-      'ca',
-      'cb',
-      'palead@company.com',
-      'pasam@company.com',
-    ]);
+  it('finds companies, sites (by name or link) and maps, never people by email', () => {
+    expect(searchAccounts('company', [A, B], []).map((h) => h.key)).toEqual(['ca', 'cb']);
+    expect(searchAccounts('lead@', [A, B], [])).toEqual([]);
     expect(searchAccounts('north-garage', [A, B], []).map((h) => h.kind)).toEqual(['site']);
     expect(searchAccounts('main', [A, B], [map({})])[0]).toMatchObject({ kind: 'map', site: { name: 'Site Name' } });
   });
@@ -143,9 +139,10 @@ describe('adminPane', () => {
 
 describe('search hit text', () => {
   it('names the hit and says where it is', () => {
-    const [company, lead] = searchAccounts('company', [A], []);
+    const [company] = searchAccounts('company', [A], []);
     expect([hitTitle(company), describeHit(company)]).toEqual(['Company', '2 sites, 2 people']);
-    expect([hitTitle(lead), describeHit(lead)]).toEqual(['lead@company.com', 'Company, Account lead, all sites']);
+    const [north] = searchAccounts('north', [A], []);
+    expect([hitTitle(north), describeHit(north)]).toEqual(['North Garage', 'Company, 1 map']);
     const [m] = searchAccounts('main', [A], [map({})]);
     expect(hitTitle(m)).toBe('Main lot');
     expect(describeHit(m)).toMatch(/^Company, Site Name, Draft, not published, edited /);
