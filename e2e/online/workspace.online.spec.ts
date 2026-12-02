@@ -204,6 +204,57 @@ test('a person who has watched every video gets a certificate with their name', 
     .toBe('Jordan Rivera');
 });
 
+test('an employee gets only the employees course, from My Locations and the account menu', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.employee);
+  await page.goto('/#/locations');
+  const card = page.getByTestId('locations-training');
+  await expect(card).toContainText('4 short videos');
+  await card.getByTestId('locations-training-open').click();
+  await expect(page).toHaveURL(/#\/training$/);
+  // Their own course only: no tab for the managers' one, and its first video is joining a site.
+  await expect(page.getByTestId('course-tab-managers')).toHaveCount(0);
+  await expect(page.getByTestId('training-next')).toContainText('Join your siteVideo 1 of 4');
+  await expect(page.getByTestId('training-join-your-site')).toBeVisible();
+  await expect(page.getByTestId('training-build-a-lot-in-four-answers')).toHaveCount(0);
+  await expect(page.getByText('Do I need to save?')).toHaveCount(0);
+  await expect(page.getByText('Where do I get the site code?')).toBeVisible();
+  // An old link to a manager's video shows their course instead.
+  await page.goto('/#/training/publish-and-preview');
+  await expect(page.getByTestId('lesson-view')).toHaveCount(0);
+  await expect(page.getByTestId('training-next')).toContainText('Join your site');
+  // A lesson leads on through the employees' course only.
+  await page.goto('/#/training/get-directions');
+  await expect(page.getByTestId('lesson-view')).toContainText('Video 3 of 4');
+  await expect(page.locator('.lesson-course li')).toHaveCount(4);
+  // The account menu has Training too, since employees have no side bar.
+  await page.goto('/#/locations');
+  await page.getByTestId('account-menu').click();
+  await page.getByTestId('menu-training').click();
+  await expect(page).toHaveURL(/#\/training$/);
+});
+
+test('an employee who watched every video gets the employees certificate', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  const slugs = ['join-your-site', 'find-a-space', 'get-directions', 'your-sites-and-your-language'];
+  sb.metadata.set(USERS.employee.id, { training: { done: Object.fromEntries(slugs.map((x) => [x, '2026-12-02'])) } });
+  await sb.install(USERS.employee);
+  await page.goto('/#/training');
+  await expect(page.getByTestId('certificate')).toContainText('employees course: 4 videos on finding spaces');
+});
+
+test('a manager sees both courses and can open the employees one', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  await page.goto('/#/training');
+  await expect(page.getByTestId('course-tab-managers')).toHaveAttribute('aria-current', 'page');
+  await page.getByTestId('course-tab-employees').click();
+  await expect(page).toHaveURL(/#\/training\/employees$/);
+  await expect(page.getByTestId('course-for-team')).toBeVisible();
+  await expect(page.getByTestId('training-next')).toContainText('Join your siteVideo 1 of 4');
+  await expect(page.getByTestId('nav-training')).toHaveAttribute('aria-current', 'page');
+});
+
 test('a manager opens a support ticket from Help, and it is sent to support', async ({ page }) => {
   const sb = new MockSupabase(page);
   await sb.install(USERS.owner);

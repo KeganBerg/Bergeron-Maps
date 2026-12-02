@@ -3,7 +3,7 @@
 The how-to videos are recordings of the real app, not mock-ups. Playwright drives the built app the way a
 person would, signed in to a stand-in Supabase server (`e2e/online/mock-supabase.ts`) that holds only demo
 data ("Company", "Sample Garage", "Sample Lot"). A narrator voice is laid over the recording, with captions
-burned in and a title card at each end.
+burned in, a title card at the start (just the title, no line above it) and an end card naming the next video.
 
 ## Files
 
@@ -12,8 +12,12 @@ burned in and a title card at each end.
 - `v1-sign-in.ts` to `v6-search-objects.ts`: one video each, written as beats. A beat is what the narrator says
   (`say`), an optional caption when it should read differently (space "1A1" is said "1 A 1"), and what
   happens on screen meanwhile (`do`).
+- `e1-join-your-site.ts` to `e4-your-sites-and-language.ts`: the employees course. Employees can only view
+  maps, so these teach only what they can do: join a site with its code, find a space, directions, the language
+  and their sites. They are recorded signed in as the employee (`as`) on a phone screen (`phone`), and the
+  build sets the phone in the middle of a navy 1920x1080 frame.
 - `recorder.mjs`: records the page in real time (a screencast) and draws the pointer.
-- `videos.ts`: the list of videos, in order.
+- `videos.ts`: the two courses' videos, in order (`MANAGER_VIDEOS`, `EMPLOYEE_VIDEOS`).
 - `record.rec.ts`: the Playwright test that records each video.
 - `narration.ts`: writes `out/<id>/lines.json`, the lines to send to the voice service.
 - `build.ts`: lays the voice and captions over the recording and adds the title and end cards.
@@ -65,7 +69,7 @@ page reads the words to read along from the .vtt, so a re-cut video needs no oth
 
 ## Recording the voice yourself
 
-`npx vite-node scripts/tutorials/cue-sheet.ts` writes `out/final/recording-script.md`, with each line's start
+`npx vite-node scripts/tutorials/cue-sheet.ts [ids]` (all videos, or only the ones named) writes `out/final/recording-script.md`, with each line's start
 time, what is on screen then (the beat's `cue`) and its words. It also writes each video without its voice
 (`-silent.mp4`), to play while speaking along. It is easier to record each line as its own clip:
 save them as `out/<id>/voice/00.wav`, `01.wav` and so on, then run steps 4 to 6 above. The screen is re-timed

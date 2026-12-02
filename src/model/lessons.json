@@ -1,11 +1,10 @@
 [
   {
     "slug": "sign-in-and-find-your-site",
+    "course": "managers",
     "title": "Sign in and find your site",
     "minutes": 1,
-    "topics": [
-      "sign-in"
-    ],
+    "topics": ["sign-in"],
     "summary": "Sign in with your work email and open the Maps page.",
     "learn": [
       "Sign in with a link or a code from your email. There is no password.",
@@ -25,21 +24,13 @@
       },
       {
         "question": "How long do the sign-in link and the code work?",
-        "options": [
-          "Ten minutes",
-          "One day",
-          "One hour"
-        ],
+        "options": ["Ten minutes", "One day", "One hour"],
         "answer": 2,
         "why": "Both work for an hour. If they stop working, ask for a new link the same way."
       },
       {
         "question": "What does the Maps page show?",
-        "options": [
-          "Every site in your company",
-          "Only the maps you made",
-          "Your team's email addresses"
-        ],
+        "options": ["Every site in your company", "Only the maps you made", "Your team's email addresses"],
         "answer": 0,
         "why": "The Maps page lists every site in your company. If you manage one site, you see only that site."
       }
@@ -47,12 +38,10 @@
   },
   {
     "slug": "build-a-lot-in-four-answers",
+    "course": "managers",
     "title": "Build a lot in four answers",
     "minutes": 2,
-    "topics": [
-      "build",
-      "editor"
-    ],
+    "topics": ["build", "editor"],
     "summary": "Answer four questions and the builder draws your rows, lanes and ramps.",
     "learn": [
       "Start a map with Build it for me.",
@@ -72,21 +61,13 @@
       },
       {
         "question": "What does the space number 1A1 mean?",
-        "options": [
-          "Floor 1, row A, space 1",
-          "Row 1, area A, floor 1",
-          "The first space someone parked in"
-        ],
+        "options": ["Floor 1, row A, space 1", "Row 1, area A, floor 1", "The first space someone parked in"],
         "answer": 0,
         "why": "Each space number starts with the floor, then the row letter, then the space."
       },
       {
         "question": "When does your team see the map you built?",
-        "options": [
-          "As soon as it saves",
-          "The next day",
-          "After you publish it"
-        ],
+        "options": ["As soon as it saves", "The next day", "After you publish it"],
         "answer": 2,
         "why": "Everything saves as you go, but your team only sees the map after you publish."
       }
@@ -94,12 +75,10 @@
   },
   {
     "slug": "trace-your-sketch-or-site-plan",
+    "course": "managers",
     "title": "Trace your sketch or site plan",
     "minutes": 2,
-    "topics": [
-      "trace",
-      "editor"
-    ],
+    "topics": ["trace", "editor"],
     "summary": "Put a photo of your sketch under the map and draw over it.",
     "learn": [
       "Upload a photo of a paper sketch, a site plan or an aerial photo.",
@@ -141,12 +120,10 @@
   },
   {
     "slug": "publish-and-preview",
+    "course": "managers",
     "title": "Publish and preview",
     "minutes": 1,
-    "topics": [
-      "publish",
-      "editor"
-    ],
+    "topics": ["publish", "editor"],
     "summary": "See the map the way your team will, then publish it.",
     "learn": [
       "Use Preview to see what your employees will see.",
@@ -156,31 +133,19 @@
     "check": [
       {
         "question": "What does Preview show you?",
-        "options": [
-          "A printed copy of the map",
-          "Exactly what your employees will see",
-          "Only the first floor"
-        ],
+        "options": ["A printed copy of the map", "Exactly what your employees will see", "Only the first floor"],
         "answer": 1,
         "why": "Try it like your team would: search for a space and check each floor."
       },
       {
         "question": "You change a published map. What does your team see?",
-        "options": [
-          "The last published version, until you publish again",
-          "Your changes right away",
-          "A blank map"
-        ],
+        "options": ["The last published version, until you publish again", "Your changes right away", "A blank map"],
         "answer": 0,
         "why": "Choose Publish changes when you are ready, and your team sees the new version."
       },
       {
         "question": "How many maps can a site have published at one time?",
-        "options": [
-          "Five",
-          "As many as you like",
-          "One"
-        ],
+        "options": ["Five", "As many as you like", "One"],
         "answer": 2,
         "why": "A site can keep up to five maps, but only one of them is published at a time."
       }
@@ -188,11 +153,10 @@
   },
   {
     "slug": "get-your-team-on-the-map",
+    "course": "managers",
     "title": "Get your team on the map",
     "minutes": 2,
-    "topics": [
-      "team"
-    ],
+    "topics": ["team"],
     "summary": "Give employees the site code and give managers access by email address.",
     "learn": [
       "Share the six-character site code with employees.",
@@ -222,11 +186,7 @@
       },
       {
         "question": "What can a site manager do?",
-        "options": [
-          "Only view maps",
-          "Edit maps at every site",
-          "Edit and publish maps at their own site"
-        ],
+        "options": ["Only view maps", "Edit maps at every site", "Edit and publish maps at their own site"],
         "answer": 2,
         "why": "A regional manager can edit and publish at every site. An employee can only view."
       }
@@ -234,11 +194,10 @@
   },
   {
     "slug": "find-any-object-with-search",
+    "course": "managers",
     "title": "Find any object with search",
     "minutes": 1,
-    "topics": [
-      "editor"
-    ],
+    "topics": ["editor"],
     "summary": "Use the search box in the editor to find an object and add it to your map.",
     "learn": [
       "Search by name, or by another word for the same thing.",
@@ -248,33 +207,165 @@
     "check": [
       {
         "question": "Where is the search box for objects?",
-        "options": [
-          "In the Layers tab",
-          "At the top of the Add tab",
-          "On the Maps page"
-        ],
+        "options": ["In the Layers tab", "At the top of the Add tab", "On the Maps page"],
         "answer": 1,
         "why": "Click it and type what you need, like elevator."
       },
       {
         "question": "You type toilet. What do you find?",
-        "options": [
-          "The restrooms",
-          "Nothing, you need the exact name",
-          "Every object"
-        ],
+        "options": ["The restrooms", "Nothing, you need the exact name", "Every object"],
         "answer": 0,
         "why": "You don't need the exact name. If nothing matches, try a simpler word."
       },
       {
         "question": "How do you keep an object you use often close by?",
-        "options": [
-          "Search for it every time",
-          "Drag it to the top of the list",
-          "Click its star"
-        ],
+        "options": ["Search for it every time", "Drag it to the top of the list", "Click its star"],
         "answer": 2,
         "why": "Your favorites, and the objects you used last, stay at the top of the Add tab."
+      }
+    ]
+  },
+  {
+    "slug": "join-your-site",
+    "course": "employees",
+    "title": "Join your site",
+    "minutes": 1,
+    "topics": ["join"],
+    "summary": "Sign in with your work email and join your site with its code.",
+    "learn": [
+      "Sign in with a link or a code from your email. There is no password.",
+      "Join your site with the six-character code from your manager.",
+      "Your site's map opens by itself next time."
+    ],
+    "check": [
+      {
+        "question": "Where do you get your site code?",
+        "options": ["From your manager", "From the sign-in email", "From the map"],
+        "answer": 0,
+        "why": "Your manager gives you the six-character code for your site."
+      },
+      {
+        "question": "How do you sign in?",
+        "options": ["With a password", "With your phone number", "With a link or a six-digit code from your email"],
+        "answer": 2,
+        "why": "There is no password. We email you a link and a code."
+      },
+      {
+        "question": "Can you change the map?",
+        "options": ["Yes, anything on it", "No, only managers can change it", "Only the names of spaces"],
+        "answer": 1,
+        "why": "You can look at the map and use it. Only managers can change it."
+      }
+    ]
+  },
+  {
+    "slug": "find-a-space",
+    "course": "employees",
+    "title": "Find a space",
+    "minutes": 1,
+    "topics": ["view"],
+    "summary": "Search for a space or a place, and look at each floor.",
+    "learn": [
+      "Type a space number in the search box and tap it.",
+      "Tap a floor at the bottom to see it, or All floors to see them from the side.",
+      "Use the list button to see every space and place on a floor."
+    ],
+    "check": [
+      {
+        "question": "How do you find space 1B5?",
+        "options": ["Zoom in until you see it", "Type 1B5 in the search box and tap it", "Ask for a new map"],
+        "answer": 1,
+        "why": "Type the space number in the search box, then tap it in the list."
+      },
+      {
+        "question": "How do you see another floor?",
+        "options": [
+          "Tap the floor at the bottom of the screen",
+          "Sign out and sign in again",
+          "Search for the word floor"
+        ],
+        "answer": 0,
+        "why": "The floors are at the bottom of the screen. All floors shows them from the side."
+      },
+      {
+        "question": "Can you search for places like an elevator?",
+        "options": ["No, only spaces", "Only on the first floor", "Yes, search works for places too"],
+        "answer": 2,
+        "why": "Search finds spaces and places, like an elevator or the stairs."
+      }
+    ]
+  },
+  {
+    "slug": "get-directions",
+    "course": "employees",
+    "title": "Get directions",
+    "minutes": 1,
+    "topics": ["directions"],
+    "summary": "Get walking directions to a space, with or without stairs.",
+    "learn": [
+      "Find a space, choose Directions and pick where you start.",
+      "Turn on Avoid stairs to use ramps and elevators.",
+      "Scan a You are here sign to start from where you stand."
+    ],
+    "check": [
+      {
+        "question": "You can't take the stairs. What do you do?",
+        "options": ["Turn on Avoid stairs", "Choose a different floor", "Close the map"],
+        "answer": 0,
+        "why": "With Avoid stairs on, the route uses ramps and elevators."
+      },
+      {
+        "question": "You are not at the entrance. How do you start from where you are?",
+        "options": [
+          "Walk back to the entrance",
+          "Choose Change start, then tap where you are on the map",
+          "Search for your name"
+        ],
+        "answer": 1,
+        "why": "Change start lets you pick a place, or tap where you are on the map."
+      },
+      {
+        "question": "What does a You are here sign do?",
+        "options": [
+          "It shows your manager where you are",
+          "It changes the language",
+          "It opens the map with your spot marked"
+        ],
+        "answer": 2,
+        "why": "Scan its QR code with your phone's camera. The map opens with your spot marked, and directions start there."
+      }
+    ]
+  },
+  {
+    "slug": "your-sites-and-your-language",
+    "course": "employees",
+    "title": "Your sites and your language",
+    "minutes": 1,
+    "topics": ["join"],
+    "summary": "Change the language, see all your sites, and ask for manager access.",
+    "learn": [
+      "Tap the globe to pick your language.",
+      "See all your sites on My Locations, and add another with its code.",
+      "Request Manager Status if you should manage a site."
+    ],
+    "check": [
+      {
+        "question": "How do you change the language?",
+        "options": ["Ask your manager", "Tap the globe at the top and pick it", "Change your phone's language"],
+        "answer": 1,
+        "why": "Tap the globe and pick your language. Your phone remembers it."
+      },
+      {
+        "question": "You work at a second site. How do you add it?",
+        "options": ["Type its code under Add another site", "Sign in with a new email", "You can only have one site"],
+        "answer": 0,
+        "why": "Type the second site's code under Add another site on My Locations."
+      },
+      {
+        "question": "Who approves a Request Manager Status?",
+        "options": ["Nobody, it is instant", "Your phone", "A manager"],
+        "answer": 2,
+        "why": "A manager approves or denies it. Until then you keep view-only access."
       }
     ]
   }

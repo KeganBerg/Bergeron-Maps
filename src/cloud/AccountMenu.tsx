@@ -64,7 +64,7 @@ export function AccountMenu({
   memberships?: Membership[];
   current?: Membership;
   onSwitch?: (companyId: string) => void;
-  /** My Locations is for employees; managers, account leads and admins have their sites on Maps. */
+  /** My Locations and Training are here for employees; managers, account leads and admins have them in the side bar. */
   showLocations?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -153,6 +153,19 @@ export function AccountMenu({
               >
                 <Icon name="locate" size={16} />
                 <span className="menu-row-text">My Locations</span>
+              </button>
+              {/* Employees have no side bar, so their training course is here and on My Locations. */}
+              <button
+                role="menuitem"
+                className="menu-row"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/training');
+                }}
+                data-testid="menu-training"
+              >
+                <Icon name="book" size={16} />
+                <span className="menu-row-text">Training</span>
               </button>
             </div>
           )}

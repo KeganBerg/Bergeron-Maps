@@ -1,6 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { courseMinutes, LESSONS, lessonFiles, lessonFor, lessonLink, lessonsFor, transcript } from './lessons';
+import {
+  courseFor,
+  courseLessons,
+  courseMinutes,
+  courseRoute,
+  findLesson,
+  LESSONS,
+  lessonFiles,
+  lessonFor,
+  lessonLink,
+  lessonsFor,
+  transcript,
+} from './lessons';
 
 const DIR = 'public/training';
 
@@ -52,8 +64,44 @@ describe('training lessons', () => {
     ]);
   });
 
-  it('adds up the course length', () => {
-    expect(courseMinutes()).toBe(LESSONS.reduce((n, l) => n + l.minutes, 0));
+  it('adds up each course length', () => {
+    for (const c of ['managers', 'employees'] as const)
+      expect(courseMinutes(c)).toBe(courseLessons(c).reduce((n, l) => n + l.minutes, 0));
+    expect(courseMinutes()).toBe(courseMinutes('managers'));
+  });
+
+  it('splits the lessons into a managers course and an employees course', () => {
+    expect(courseLessons('managers').map((l) => l.slug)).toEqual([
+      'sign-in-and-find-your-site',
+      'build-a-lot-in-four-answers',
+      'trace-your-sketch-or-site-plan',
+      'publish-and-preview',
+      'get-your-team-on-the-map',
+      'find-any-object-with-search',
+    ]);
+    expect(courseLessons('employees').map((l) => l.slug)).toEqual([
+      'join-your-site',
+      'find-a-space',
+      'get-directions',
+      'your-sites-and-your-language',
+    ]);
+    expect(courseLessons('managers').length + courseLessons('employees').length).toBe(LESSONS.length);
+  });
+
+  it('gives people who can change a map the managers course, and everyone else the employees one', () => {
+    expect(courseFor(true)).toBe('managers');
+    expect(courseFor(false)).toBe('employees');
+    expect(courseRoute('managers')).toBe('/training');
+    expect(courseRoute('employees')).toBe('/training/employees');
+    // The employees' course page shares the lesson route; no lesson may take its name.
+    expect(findLesson('employees')).toBeUndefined();
+    expect(findLesson('questions')).toBeUndefined();
+  });
+
+  it('never teaches employees a manager’s task', () => {
+    // Employees can only view: no building, publishing, team or editor lessons in their course.
+    for (const l of courseLessons('employees'))
+      for (const t of l.topics) expect(['join', 'view', 'directions'], l.slug).toContain(t);
   });
 });
 

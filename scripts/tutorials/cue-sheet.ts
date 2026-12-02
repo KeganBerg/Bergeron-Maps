@@ -2,7 +2,7 @@
 // in the finished video to start speaking, what is on screen at that moment, how long the line
 // has, and the words. Also writes each video without its voice (out/final/NN-slug-silent.mp4), to
 // play while recording: the captions show the words at the right moment, like a prompter.
-//   npx vite-node scripts/tutorials/cue-sheet.ts
+//   npx vite-node scripts/tutorials/cue-sheet.ts [video ids, e.g. e1-join-your-site e2-find-a-space]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,8 @@ const CARD_SECONDS = 3.5;
 const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
 const parts: string[] = [];
-for (const video of VIDEOS) {
+const only = process.argv.slice(2);
+for (const video of VIDEOS.filter((v) => !only.length || only.includes(v.id))) {
   const dir = join(OUT, video.id);
   const starts = JSON.parse(readFileSync(join(dir, 'starts.json'), 'utf8')) as number[];
   const durations = JSON.parse(readFileSync(join(dir, 'durations.json'), 'utf8')) as number[];

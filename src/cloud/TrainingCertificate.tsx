@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LESSONS } from '../model/lessons';
+import { COURSES, courseLessons, type CourseKey } from '../model/lessons';
 import { longDay, NAME_MAX } from '../model/trainingProgress';
 import { BrandMark } from '../ui/Brand';
 import { CourseProgress } from './TrainingLesson';
@@ -10,8 +10,19 @@ import { saveProgress, useTrainingProgress } from './trainingStore';
  * ready to print or save as a PDF from the browser's print window. The name is theirs to type (the
  * app only knows their email); it is saved with their progress so it is there next time.
  */
-export function Certificate({ email, company, day }: { email: string; company: string; day: string }) {
+export function Certificate({
+  email,
+  company,
+  day,
+  course,
+}: {
+  email: string;
+  company: string;
+  day: string;
+  course: CourseKey;
+}) {
   const progress = useTrainingProgress();
+  const lessons = courseLessons(course);
   const [name, setName] = useState(progress.name ?? '');
   const shown = name.trim() || progress.name || email;
 
@@ -38,10 +49,10 @@ export function Certificate({ email, company, day }: { email: string; company: s
           You finished the course
         </h3>
         <p className="lead">
-          All {LESSONS.length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print
+          All {lessons.length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print
           window.
         </p>
-        <CourseProgress progress={progress} />
+        <CourseProgress progress={progress} lessons={lessons} />
         <label className="certificate-name">
           Name on the certificate
           <input
@@ -62,8 +73,8 @@ export function Certificate({ email, company, day }: { email: string; company: s
           <BrandMark size={40} />
           <p className="certificate-who">{shown}</p>
           <p className="certificate-what">
-            completed the Bergeron Maps University course: {LESSONS.length} videos on building, publishing and sharing
-            parking maps.
+            completed the Bergeron Maps University {COURSES[course].title.toLowerCase()}: {lessons.length} videos on{' '}
+            {COURSES[course].certificate}.
           </p>
           <p className="certificate-meta">
             {company ? `${company}, ` : ''}

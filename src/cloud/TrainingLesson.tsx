@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LESSONS,
+  courseLessons,
+  courseRoute,
   lessonFiles,
   lessonLength,
   lessonRoute,
-  TRAINING_ROUTE,
   transcript,
+  type CourseKey,
   type Lesson,
 } from '../model/lessons';
 import {
@@ -29,8 +30,10 @@ const WATCHED = 0.9;
  */
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const progress = useTrainingProgress();
-  const index = LESSONS.indexOf(lesson);
-  const next = LESSONS[index + 1];
+  // The way through is the lesson's own course: a manager's videos never lead into the employees' ones.
+  const lessons = courseLessons(lesson.course);
+  const index = lessons.indexOf(lesson);
+  const next = lessons[index + 1];
   const files = lessonFiles(lesson);
   const words = useTranscript(files.captions);
   const [ended, setEnded] = useState(false);
@@ -55,7 +58,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       <article className="lesson" data-testid="lesson-view">
         <h3>{lesson.title}</h3>
         <p className="lesson-meta muted">
-          Video {index + 1} of {LESSONS.length}, {lessonLength(lesson)}
+          Video {index + 1} of {lessons.length}, {lessonLength(lesson)}
         </p>
         <div className="lesson-player">
           {/* The words are burned into the picture, so the video needs no separate captions track. */}
@@ -123,13 +126,13 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       <aside className="lesson-course" aria-labelledby="lesson-course-title">
         <div className="lesson-course-head">
           <h4 id="lesson-course-title">The course</h4>
-          <a className="small" href={`#${TRAINING_ROUTE}`} data-testid="lesson-all-videos">
+          <a className="small" href={`#${courseRoute(lesson.course)}`} data-testid="lesson-all-videos">
             All videos
           </a>
         </div>
-        <CourseProgress progress={progress} />
+        <CourseProgress progress={progress} lessons={lessons} />
         <ol>
-          {LESSONS.map((l, i) => (
+          {lessons.map((l, i) => (
             <li key={l.slug}>
               <a
                 href={`#${lessonRoute(l)}`}
@@ -146,7 +149,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           ))}
         </ol>
       </aside>
-      <GetHelp />
+      <GetHelp course={lesson.course} />
     </div>
   );
 }
@@ -173,7 +176,8 @@ function QuickCheck({
     if (nextAnswers.every((a) => a !== null))
       saveProgress(recordCheck(progress, lesson.slug, scoreCheck(lesson.check, nextAnswers)));
   };
-  const courseDone = complete && !next && finishedOn(recordCheck(progress, lesson.slug, right), LESSONS);
+  const courseDone =
+    complete && !next && finishedOn(recordCheck(progress, lesson.slug, right), courseLessons(lesson.course));
 
   return (
     <section ref={sectionRef} className="quick-check" aria-labelledby="quick-check-title" data-testid="quick-check">
@@ -231,7 +235,7 @@ function QuickCheck({
                 Next video: {next.title}
               </a>
             ) : (
-              <a className="btn primary" href={`#${TRAINING_ROUTE}`} data-testid="lesson-next">
+              <a className="btn primary" href={`#${courseRoute(lesson.course)}`} data-testid="lesson-next">
                 {courseDone ? 'See your certificate' : 'Back to the course'}
               </a>
             )}
@@ -245,9 +249,9 @@ function QuickCheck({
   );
 }
 
-/** One segment per video, filled for each one watched, with "3 of 6 videos done" under it. */
-export function CourseProgress({ progress }: { progress: TrainingProgress }) {
-  const done = doneCount(progress, LESSONS);
+/** One segment per video of a course, filled for each one watched, with "3 of 6 videos done" under it. */
+export function CourseProgress({ progress, lessons }: { progress: TrainingProgress; lessons: Lesson[] }) {
+  const done = doneCount(progress, lessons);
   return (
     <div className="course-progress">
       <div
@@ -255,15 +259,15 @@ export function CourseProgress({ progress }: { progress: TrainingProgress }) {
         role="progressbar"
         aria-label="Videos done"
         aria-valuemin={0}
-        aria-valuemax={LESSONS.length}
+        aria-valuemax={lessons.length}
         aria-valuenow={done}
       >
-        {LESSONS.map((l) => (
+        {lessons.map((l) => (
           <span key={l.slug} className={progress.done[l.slug] ? 'on' : undefined} />
         ))}
       </div>
       <p className="muted small" data-testid="course-progress">
-        {done} of {LESSONS.length} videos done
+        {done} of {lessons.length} videos done
       </p>
     </div>
   );
@@ -285,7 +289,18 @@ function useTranscript(url: string): string[] {
   return words;
 }
 
-export function GetHelp() {
+export function GetHelp({ course = 'managers' }: { course?: CourseKey }) {
+  // Employees' questions are about their own site, which their manager knows best.
+  if (course === 'employees')
+    return (
+      <section className="panel-card training-help">
+        <h3>Get help</h3>
+        <p>
+          Questions about your site or the map? Ask your manager. They can fix anything on the map and give you the site
+          code.
+        </p>
+      </section>
+    );
   return (
     <section className="panel-card training-help">
       <h3>Get help</h3>

@@ -1,7 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AppHeader } from '../home/HomePage';
-import { courseMinutes, findLesson, LESSONS, lessonFiles, lessonLength, lessonRoute } from '../model/lessons';
-import { QUESTIONS } from '../model/questions';
+import {
+  COURSES,
+  courseLessons,
+  courseMinutes,
+  courseRoute,
+  findLesson,
+  lessonFiles,
+  lessonLength,
+  lessonRoute,
+  type CourseKey,
+} from '../model/lessons';
+import { EMPLOYEE_QUESTIONS, QUESTIONS } from '../model/questions';
 import { doneCount, finishedOn, nextLesson } from '../model/trainingProgress';
 import { Icon } from '../ui/icons';
 import { Certificate } from './TrainingCertificate';
@@ -9,11 +19,13 @@ import { CourseProgress, GetHelp, LessonView } from './TrainingLesson';
 import { useTrainingProgress } from './trainingStore';
 
 /**
- * Training: Bergeron Maps University inside the app, for the people who build and manage maps.
- * The course page leads with where someone left off (or their certificate once they finish), then the
- * six videos in order with a check on each one done. One lesson plays at #/training/<slug> with a quick
- * check after it (TrainingLesson.tsx). #/training/questions scrolls to the common questions.
- * Progress is saved on the person's own sign-in (trainingStore.ts).
+ * Training: Bergeron Maps University inside the app. There are two courses (model/lessons.ts): one for
+ * the people who build and manage maps, at #/training, and one for employees, at #/training/employees.
+ * Employees can only view maps, so they get only their course; managers get theirs and can open the
+ * employees' one to see what their team learns. A course page leads with where someone left off (or their
+ * certificate once they finish), then its videos in order with a check on each one done. One lesson plays
+ * at #/training/<slug> with a quick check after it (TrainingLesson.tsx). #/training/questions scrolls to
+ * the common questions. Progress is saved on the person's own sign-in (trainingStore.ts).
  */
 export function TrainingPage({
   nav,
@@ -21,14 +33,20 @@ export function TrainingPage({
   part,
   email = '',
   company = '',
+  own = 'managers',
 }: {
   nav?: ReactNode;
   account?: ReactNode;
   part?: string;
   email?: string;
   company?: string;
+  /** The person's own course: employees see only theirs. */
+  own?: CourseKey;
 }) {
-  const lesson = findLesson(part);
+  const found = findLesson(part);
+  // A manager's video is not shown to employees, even from an old link: they get their own course.
+  const lesson = found && (own === 'managers' || found.course === own) ? found : undefined;
+  const course: CourseKey = own === 'employees' || part === 'employees' ? 'employees' : 'managers';
   return (
     <div className="home">
       <AppHeader nav={nav}>{account}</AppHeader>
@@ -36,29 +54,69 @@ export function TrainingPage({
         <div className="page-head">
           <h2>Bergeron Maps University</h2>
         </div>
+        {own === 'managers' && !lesson && <CourseTabs current={course} />}
         {lesson ? (
           <LessonView key={lesson.slug} lesson={lesson} />
         ) : (
-          <Course questions={part === 'questions'} email={email} company={company} />
+          <Course
+            key={course}
+            course={course}
+            questions={part === 'questions'}
+            email={email}
+            company={company}
+            forTeam={own === 'managers' && course === 'employees'}
+          />
         )}
       </main>
     </div>
   );
 }
 
-function Course({ questions, email, company }: { questions: boolean; email: string; company: string }) {
+/** For managers: their own course and the employees' one, so they know what their team learns. */
+function CourseTabs({ current }: { current: CourseKey }) {
+  return (
+    <nav className="course-tabs" aria-label="Courses">
+      {(['managers', 'employees'] as const).map((c) => (
+        <a
+          key={c}
+          href={`#${courseRoute(c)}`}
+          aria-current={c === current ? 'page' : undefined}
+          data-testid={`course-tab-${c}`}
+        >
+          {COURSES[c].title}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Course({
+  course,
+  questions,
+  email,
+  company,
+  forTeam,
+}: {
+  course: CourseKey;
+  questions: boolean;
+  email: string;
+  company: string;
+  /** A manager looking at the employees' course: it says so, and the certificate is still theirs to earn. */
+  forTeam: boolean;
+}) {
+  const lessons = courseLessons(course);
   const progress = useTrainingProgress();
   const questionsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (questions) questionsRef.current?.scrollIntoView({ block: 'start' });
   }, [questions]);
-  const next = nextLesson(progress, LESSONS);
-  const finished = finishedOn(progress, LESSONS);
-  const done = doneCount(progress, LESSONS);
+  const next = nextLesson(progress, lessons);
+  const finished = finishedOn(progress, lessons);
+  const done = doneCount(progress, lessons);
   return (
     <>
       {finished ? (
-        <Certificate email={email} company={company} day={finished} />
+        <Certificate email={email} company={company} day={finished} course={course} />
       ) : (
         next && (
           <section className="course-next" aria-labelledby="course-next-title" data-testid="training-next">
@@ -73,10 +131,10 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
                 {next.title}
               </h3>
               <p className="course-next-meta">
-                Video {LESSONS.indexOf(next) + 1} of {LESSONS.length}, {lessonLength(next)}
+                Video {lessons.indexOf(next) + 1} of {lessons.length}, {lessonLength(next)}
               </p>
               <p className="course-next-summary">{next.summary}</p>
-              <CourseProgress progress={progress} />
+              <CourseProgress progress={progress} lessons={lessons} />
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="training-start">
                 <Icon name="play" size={16} />
                 {done === 0 ? 'Start the course' : 'Continue the course'}
@@ -90,12 +148,19 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
         <div className="course-head">
           <h3 id="course-title">The course</h3>
           <p className="muted">
-            {LESSONS.length} short videos, about {courseMinutes()} minutes in all, each with a quick check. Watch them
-            in order, from signing in to getting your team on the map.
+            {lessons.length} short videos, about {courseMinutes(course)} minutes in all, each with a quick check.{' '}
+            {course === 'managers'
+              ? 'Watch them in order, from signing in to getting your team on the map.'
+              : 'Watch them in order, from joining your site to getting directions on your phone.'}
           </p>
+          {forTeam && (
+            <p className="muted" data-testid="course-for-team">
+              This is the course your employees see when they open Training.
+            </p>
+          )}
         </div>
         <ol className="course-list">
-          {LESSONS.map((l, i) => {
+          {lessons.map((l, i) => {
             const isDone = !!progress.done[l.slug];
             const right = progress.checks[l.slug];
             return (
@@ -128,7 +193,7 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
       <section ref={questionsRef} className="training-questions" aria-labelledby="questions-title">
         <h3 id="questions-title">Common questions</h3>
         <div className="question-groups">
-          {QUESTIONS.map(([group, items]) => (
+          {(course === 'managers' ? QUESTIONS : EMPLOYEE_QUESTIONS).map(([group, items]) => (
             <div key={group}>
               <h4>{group}</h4>
               {items.map(([q, a]) => (
@@ -141,7 +206,7 @@ function Course({ questions, email, company }: { questions: boolean; email: stri
           ))}
         </div>
       </section>
-      <GetHelp />
+      <GetHelp course={course} />
     </>
   );
 }

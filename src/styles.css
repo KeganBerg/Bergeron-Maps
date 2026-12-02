@@ -945,6 +945,9 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .muted-link { color: var(--muted) !important; }
 .loc-join { display: flex; flex-direction: column; gap: 12px; }
 .loc-join .btn { align-self: flex-start; }
+.loc-training { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.loc-training h3, .loc-training p { margin: 0; }
+.loc-training .btn { text-decoration: none; color: var(--text); }
 .setup-company { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; margin-top: 8px; }
 @media (max-width: 700px) { .setup-company { grid-template-columns: 1fr; } }
 .admin-contract { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -1186,6 +1189,11 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .training a.btn:not(.primary) { color: var(--text); }
 .training h3 { margin: 0; font-size: var(--fs-xl); line-height: var(--lh-tight); }
 .training h4 { margin: 0 0 8px; font-size: var(--fs-base); }
+/* Managers: their course and the employees' one, as plain underlined tabs under the page title. */
+.course-tabs { display: flex; gap: 24px; margin: -8px 0 24px; border-bottom: 1px solid var(--border); }
+.training .course-tabs a { padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; font-weight: var(--fw-semibold); }
+.training .course-tabs a:hover { color: var(--text); }
+.training .course-tabs a[aria-current='page'] { color: var(--text); border-bottom-color: var(--primary); }
 
 /* Where to pick up: a band in the brand colour, the next video's frame beside it, and one clear button.
    It is the one loud thing on the page, so the course below can stay quiet. */

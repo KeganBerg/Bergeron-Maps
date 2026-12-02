@@ -6,10 +6,11 @@ import { VIDEOS } from './videos';
 
 for (const video of VIDEOS) {
   test(video.id, async ({ browser }) => {
-    const { page, studio, ctx, server } = await openStudio(browser, video.signedOut ? {} : { as: USERS.owner });
+    const as = video.signedOut ? undefined : (video.as ?? USERS.owner);
+    const { page, studio, ctx, server } = await openStudio(browser, { as, phone: video.phone });
     video.setup?.(server);
     await page.goto(ORIGIN + (video.start ?? '/app/'));
-    if (video.signedOut) await page.waitForLoadState('networkidle');
+    if (video.signedOut || video.as) await page.waitForLoadState('networkidle');
     else await page.getByText('Company sites').waitFor();
     await shoot(video, studio);
     await ctx.close();

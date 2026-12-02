@@ -2,14 +2,48 @@ import lessons from './lessons.json';
 
 /**
  * The training lessons of Bergeron Maps University, in the order to watch them. The University is
- * the Training section of the app (cloud/TrainingPage.tsx), for the people who build and manage the
- * maps; the "Watch how" links and the Help menus read the same list. Each video's files are in
- * public/training/ under its slug, so they ship with the app at /app/training/.
+ * the Training section of the app (cloud/TrainingPage.tsx). It has two courses: one for the people
+ * who build and manage the maps, and one for employees, who can only view the map (find a space, get
+ * directions, join and leave sites). The "Watch how" links and the Help menus read the managers' course.
+ * Each video's files are in public/training/ under its slug, so they ship with the app at /app/training/.
  */
-export type LessonTopic = 'sign-in' | 'build' | 'trace' | 'publish' | 'team' | 'editor';
+export type LessonTopic =
+  | 'sign-in'
+  | 'build'
+  | 'trace'
+  | 'publish'
+  | 'team'
+  | 'editor'
+  | 'join'
+  | 'view'
+  | 'directions';
+
+/** Who a course is for. Employees see only theirs; managers see theirs and can open the employees' one. */
+export type CourseKey = 'managers' | 'employees';
+
+export interface Course {
+  key: CourseKey;
+  title: string;
+  /** The line on the certificate after the person's name. */
+  certificate: string;
+}
+
+export const COURSES: Record<CourseKey, Course> = {
+  managers: {
+    key: 'managers',
+    title: 'Managers course',
+    certificate: 'building, publishing and sharing parking maps',
+  },
+  employees: {
+    key: 'employees',
+    title: 'Employees course',
+    certificate: 'finding spaces, getting directions and using the map',
+  },
+};
 
 export interface Lesson {
   slug: string;
+  course: CourseKey;
   title: string;
   /** Length of the video, rounded to whole minutes (at least 1). lessons.test.ts checks it against the file. */
   minutes: number;
@@ -30,11 +64,21 @@ export interface CheckQuestion {
   why: string;
 }
 
+/** Every lesson of both courses. Pages pick one course with courseLessons(). */
 export const LESSONS = lessons as Lesson[];
+
+/** One course's lessons, in order. */
+export const courseLessons = (c: CourseKey) => LESSONS.filter((l) => l.course === c);
+
+/** The course for a person: employees can only view maps, so they get the employees' course. */
+export const courseFor = (canEdit: boolean): CourseKey => (canEdit ? 'managers' : 'employees');
 
 /** The Training section's route (router.ts), and its common questions. */
 export const TRAINING_ROUTE = '/training';
 export const QUESTIONS_ROUTE = '/training/questions';
+
+/** The route of a course's page. The managers' course is the Training page itself. */
+export const courseRoute = (c: CourseKey) => (c === 'employees' ? `${TRAINING_ROUTE}/employees` : TRAINING_ROUTE);
 
 /** The route that plays one lesson. */
 export const lessonRoute = (l: Lesson) => `${TRAINING_ROUTE}/${l.slug}`;
@@ -65,9 +109,9 @@ export function lessonFor(topic: LessonTopic): Lesson | undefined {
   return lessonsFor(topic)[0];
 }
 
-/** Minutes for the whole course, for "Five short videos, about 8 minutes in all". */
-export function courseMinutes(): number {
-  return LESSONS.reduce((n, l) => n + l.minutes, 0);
+/** Minutes for a whole course, for "Six short videos, about 8 minutes in all". */
+export function courseMinutes(c: CourseKey = 'managers'): number {
+  return courseLessons(c).reduce((n, l) => n + l.minutes, 0);
 }
 
 /**

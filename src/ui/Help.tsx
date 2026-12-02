@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LESSONS, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
+import { courseLessons, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
 import { canOpenTicket, SupportTicketDialog } from '../cloud/SupportTicket';
 import { QUESTIONS } from '../model/questions';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
@@ -100,7 +100,7 @@ function HelpDialog({
   const [all, setAll] = useState(!topic);
   const [playing, setPlaying] = useState<string | null>(null);
   const [questions, setQuestions] = useState(false);
-  const lessons = all || !topic ? LESSONS : lessonsFor(topic);
+  const lessons = all || !topic ? courseLessons('managers') : lessonsFor(topic);
   return (
     <Dialog
       title="Help and support"

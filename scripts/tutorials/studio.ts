@@ -49,6 +49,10 @@ export interface Video {
   start?: string;
   /** Demo data the video needs before it starts. */
   setup?: (server: MockSupabase) => void;
+  /** Who is signed in (default: the account lead). Employee videos sign in as an employee. */
+  as?: User;
+  /** Recorded on a phone screen, shown in the middle of the frame: how most employees use the map. */
+  phone?: boolean;
   beats: Beat[];
 }
 
@@ -66,6 +70,7 @@ export function addGarage(server: MockSupabase, published: boolean) {
     slot: 1,
   });
   if (published) server.published.set(doc.id, { isPublic: false, revision: 1 });
+  return doc;
 }
 
 /** How long each beat's narration lasts, from out/<id>/durations.json (written after the voice is made). */
@@ -123,6 +128,9 @@ export class Studio {
   }
 }
 
+/** A phone video's screen, in pixels (the 390 by 780 phone at twice the density). build.ts frames it. */
+export const PHONE_FRAME = { width: 780, height: 1560 };
+
 /** A browser tab showing bergeronmaps.com, with the app and the demo server behind it. */
 export async function openStudio(browser: Browser, opts: { as?: User; phone?: boolean } = {}) {
   const ctx = await browser.newContext(
@@ -148,7 +156,11 @@ export async function openStudio(browser: Browser, opts: { as?: User; phone?: bo
  * beat waits until that narration has finished (plus a short breath). Writes the screen
  * recording and when each beat began, for build.mjs to lay the voice and captions over.
  */
-export async function shoot(video: Video, s: Studio, { size = { width: 1920, height: 1080 } } = {}) {
+export async function shoot(
+  video: Video,
+  s: Studio,
+  { size = video.phone ? PHONE_FRAME : { width: 1920, height: 1080 } } = {},
+) {
   const seconds = narrationSeconds(video);
   const dir = join(OUT, video.id);
   mkdirSync(dir, { recursive: true });

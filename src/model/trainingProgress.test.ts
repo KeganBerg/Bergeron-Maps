@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS } from './lessons';
+import { courseLessons } from './lessons';
 import {
   doneCount,
   emptyProgress,
@@ -12,6 +12,8 @@ import {
   scoreCheck,
   today,
 } from './trainingProgress';
+
+const LESSONS = courseLessons('managers');
 
 describe('training progress', () => {
   it('reads saved progress and drops anything malformed', () => {
