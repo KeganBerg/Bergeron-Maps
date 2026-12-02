@@ -2,16 +2,20 @@
 
 The map viewer, public map links and the sign-in page come in the five languages most spoken at
 home in the US (Census Bureau, American Community Survey): English, Spanish, Chinese (simplified
-characters), Tagalog and Vietnamese. Many of the people who use the viewer every day (valets,
+characters), Tagalog and Vietnamese, plus Traditional Chinese (for readers from Taiwan and Hong
+Kong) and French. Many of the people who use the viewer every day (valets,
 attendants, security) read another language first.
 
 ## How it works
 
 - The globe button in the viewer's top bar (and under the sign-in card, and beside a public site's
   name) is a plain select: phones open their own list. Each language is listed by its own name.
-- First visit: the phone's own language, if it is one of the five, else English. A pick is kept on
+- First visit: the phone's own language, if it is one we have, else English. A Chinese phone set to
+  Taiwan, Hong Kong or Macau (or to Traditional script) gets Traditional Chinese; any other Chinese
+  phone gets Simplified. A pick is kept on
   the device (`localStorage`, key `bm.language`).
-- A link can ask for a language: `…/app/#/view/<site-link>?lang=es`. Useful for signs printed in
+- A link can ask for a language: `…/app/#/view/<site-link>?lang=es` (codes: `en`, `es`, `zh`,
+  `zh-Hant`, `tl`, `vi`, `fr`). Useful for signs printed in
   one language. It isn't saved; the picker is.
 - Names typed on the map (map, floor, space numbers, "Entrance", "North stairs") are never
   translated. Only the words around them are. A symbol nobody named ("Elevator", "Restroom") is
@@ -25,7 +29,7 @@ attendants, security) read another language first.
 
 ## Code
 
-- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `tl.ts`, `vi.ts` must have
+- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `zhHant.ts`, `tl.ts`, `vi.ts`, `fr.ts` must have
   the same keys or TypeScript fails. Sentences with a name or number are functions, so each
   language can order the words and handle plurals its own way.
 - `src/i18n/symbols/<lang>.ts`: symbol names, by asset key.
@@ -39,13 +43,14 @@ attendants, security) read another language first.
 
 ## Adding a sentence
 
-Add it to `en.ts`, then to the four other files. Keep it plain and short: readers may be new to
+Add it to `en.ts`, then to the six other files. Keep it plain and short: readers may be new to
 English and new to apps.
 
 ## Review needed
 
 The Spanish, Chinese, Tagalog and Vietnamese text was machine-drafted, then given a second review
-pass for grammar, plurals and consistent terms (2026-11-25). Software can't promise native-level
+pass for grammar, plurals and consistent terms (2026-11-25), and several more audits since.
+Traditional Chinese and French were added on 2026-12-02. Software can't promise native-level
 accuracy, so each language needs a professional native speaker's sign-off before it is promised to
 customers. The review sheets (one spreadsheet per language: English beside the translation, with
 where each line appears, an OK column, a correction column and a sign-off block) are in the project
@@ -56,5 +61,9 @@ Points worth a reviewer's attention:
 - Tagalog: "puwesto" for a parking space (some workers may say "slot"), and whether counts take the
   "na" linker ("7 na item").
 - Spanish: US Latin American usage ("elevador", "autos", formal "usted").
-- Chinese: simplified characters only. Traditional (common with Cantonese speakers) would be a
-  sixth language.
+- Chinese (Simplified): mainland wording ("登录", "链接").
+- Chinese (Traditional): Taiwan wording ("登入", "連結", "重新整理", "機車" for motorcycle), which Hong
+  Kong readers also read easily. A Hong Kong reviewer may prefer a few local words (for example
+  "電單車" for motorcycle, "大堂" for lobby).
+- French: North American (Canadian) usage most US French speakers know ("stationnement", "courriel",
+  "autobus", "pi" for feet), always "vous", no-break spaces before ":" "?" "!" and inside « ».
