@@ -84,9 +84,10 @@ export function OnlineApp() {
   }, [answersRequests, membership?.companyId, parts[0], requestsTick]);
 
   // A company opened by an online order starts with a placeholder site: its account lead sets the
-  // company up (names and addresses) before anything else.
+  // company up (names and addresses) before anything else. Bergeron Maps admins never get this
+  // screen, even in a company they lead (a test purchase): they set companies up from All accounts.
   const [setupTick, setSetupTick] = useState(0);
-  const setupDue = useNeedsSetup(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam, setupTick);
+  const setupDue = useNeedsSetup(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam && !s.isAdmin, setupTick);
 
   // Billing shows for the account lead of a company opened by an order, once live payments are on.
   const billing = useBilling(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam);

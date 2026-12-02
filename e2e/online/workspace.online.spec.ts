@@ -49,6 +49,17 @@ test('a new buyer sets up the company, then goes straight to building the first 
   await expect(page.getByTestId('workspace-rail')).toBeVisible();
 });
 
+test('a Bergeron Maps admin who leads a new company is never sent to Company setup', async ({ page }) => {
+  const sb = newPaidCompany(page);
+  // A test purchase made with an admin email: the admin is the account lead of the new company.
+  sb.members.push({ user_id: USERS.admin.id, email: USERS.admin.email, company_id: COMPANY.id, role: 'owner', facility_ids: null });
+  await sb.install(USERS.admin);
+  await page.goto('/');
+  await expect(page.getByTestId('nav-maps')).toHaveText(/Maps/);
+  await expect(page.getByTestId('company-setup')).toHaveCount(0);
+  await expect(page.getByTestId('nav-admin')).toBeVisible();
+});
+
 test('the editor sits inside the workspace: the side bar becomes an icon rail beside it', async ({ page }) => {
   const sb = new MockSupabase(page);
   const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
