@@ -395,7 +395,9 @@
     q.addEventListener('input', function () { stop(); list(q.value); });
     q.addEventListener('focus', stop);
     form.addEventListener('submit', function (ev) { ev.preventDefault(); stop(); var m = matches(q.value)[0]; if (m) select(m, 'type'); });
-    real.addEventListener('pointerdown', stop);
+    // A tap on the map takes over from the demo. Not pointerdown: on phones that also fires when a
+    // finger starts scrolling the page over the map, which froze the demo mid-scroll.
+    real.addEventListener('click', stop);
 
     // Initial state: the space from the headline example, found.
     var first = matches('1C12')[0];
