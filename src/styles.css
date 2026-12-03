@@ -975,6 +975,7 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .loc-site { display: flex; flex-direction: column; gap: 10px; }
 .loc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .loc-head > span { display: flex; flex-direction: column; gap: var(--stack-gap); }
+.loc-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .loc-name { font-size: var(--fs-xl); }
 .loc-maps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .loc-map { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px;
