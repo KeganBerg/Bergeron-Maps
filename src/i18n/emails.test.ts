@@ -24,7 +24,7 @@ describe('email words', () => {
         const where = `${code} ${k}: ${s}`;
         expect(s, where).toBe(s.trim());
         expect(s, where).not.toMatch(/ {2}|["'—–→·]/);
-        if (code === 'fr') expect(s.replace(/\S+@\S+/g, ''), where).not.toMatch(/[^ ][:?!]/);
+        if (code === 'fr') expect(s.replace(/\S+@\S+/g, ''), where).not.toMatch(/[^\u00a0][:?!]/);
         if (code === 'ht') expect(s, where).not.toMatch(/[éêàâôûçîë]/i);
         if (code !== 'en' && k !== 'access.open' && !k.startsWith('signIn.button'))
           expect(s, where).not.toBe(en.get(k));
