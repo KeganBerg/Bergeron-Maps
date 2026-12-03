@@ -1,23 +1,20 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { emailSubject, emailTemplate, type TemplateKind } from './emailTemplates';
+import { emailTemplate, type TemplateKind } from './emailTemplates';
 import { EMAILS } from './emails';
 import { LANGUAGES } from './languages';
 
 const KINDS: TemplateKind[] = ['magic-link', 'confirm-signup'];
 const file = (kind: TemplateKind) => `supabase/email-templates/${kind}.html`;
-const SUBJECT = 'supabase/email-templates/subject.txt';
 
 describe('sign-in email templates', () => {
   // UPDATE_EMAILS=1 rewrites the files from src/i18n/emails.ts.
   if (process.env.UPDATE_EMAILS) {
     for (const kind of KINDS) writeFileSync(file(kind), emailTemplate(kind));
-    writeFileSync(SUBJECT, `${emailSubject()}\n`);
   }
 
   it('the files in supabase/email-templates match the words in emails.ts', () => {
     for (const kind of KINDS) expect(readFileSync(file(kind), 'utf8')).toBe(emailTemplate(kind));
-    expect(readFileSync(SUBJECT, 'utf8')).toBe(`${emailSubject()}\n`);
   });
 
   it('has a block for every language, English last, with the link, the code and the support address', () => {

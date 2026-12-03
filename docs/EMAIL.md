@@ -56,16 +56,16 @@ Do this **after the app update with "Finish signing in" is live** (the new links
 
 Supabase dashboard → **Authentication → Emails → Templates**:
 
-- **Magic Link**: Subject: paste all of [`supabase/email-templates/subject.txt`](../supabase/email-templates/subject.txt).
-  Body: paste all of [`supabase/email-templates/magic-link.html`](../supabase/email-templates/magic-link.html).
+- **Magic Link**: Subject `Sign in to Bergeron Maps`. Body: paste all of
+  [`supabase/email-templates/magic-link.html`](../supabase/email-templates/magic-link.html).
 - **Confirm signup**: the same subject, and paste all of
   [`supabase/email-templates/confirm-signup.html`](../supabase/email-templates/confirm-signup.html).
 
-The three files are generated from `src/i18n/emails.ts` (`src/i18n/emailTemplates.ts`), so they come out in the
+Both bodies are generated from `src/i18n/emails.ts` (`src/i18n/emailTemplates.ts`), so they come out in the
 person's language: the app keeps it in their user metadata (`lang`), and the template picks that block, English when
-there is none. Change the words in `emails.ts`, run `UPDATE_EMAILS=1 npx vitest run src/i18n/emailTemplates.test.ts`,
-and paste the files again. After pasting, send yourself a sign-in email: if the subject shows `{{`, Supabase isn't
-filling in subjects, so use `Sign in to Bergeron Maps` instead.
+there is none. Supabase's Preview doesn't run that choice, so it shows the template code and the first block. The
+subject stays English because Supabase allows only 255 characters there. Change the words in `emails.ts`, run
+`UPDATE_EMAILS=1 npx vitest run src/i18n/emailTemplates.test.ts`, and paste the files again.
 
 Then **Authentication → Providers → Email**: keep **Confirm email** on, and set **Email OTP Length** to `6`.
 

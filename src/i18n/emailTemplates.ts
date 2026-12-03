@@ -11,8 +11,9 @@ import { SUPPORT_EMAIL } from '../support';
  * is none. `with` guards each step, so a person without metadata gets English rather than an error.
  *
  * The files are generated: change the words in src/i18n/emails.ts, run
- * `UPDATE_EMAILS=1 npx vitest run src/i18n/emailTemplates.test.ts`, then paste both files (and the
- * subjects from emailSubject) into Supabase, Authentication, Email Templates (docs/EMAIL.md).
+ * `UPDATE_EMAILS=1 npx vitest run src/i18n/emailTemplates.test.ts`, then paste both files into Supabase,
+ * Authentication, Email Templates (docs/EMAIL.md). The subject stays English ("Sign in to Bergeron
+ * Maps"): Supabase allows 255 characters there, too few for one subject per language.
  */
 
 export type TemplateKind = 'magic-link' | 'confirm-signup';
@@ -78,6 +79,3 @@ export const emailTemplate = (kind: TemplateKind) =>
   `<!-- Generated from src/i18n/emails.ts by src/i18n/emailTemplates.ts. Don't edit by hand. -->\n${perLanguage(
     (w, code) => page(w, code, kind),
   )}`;
-
-/** The subject line for both templates, in the person's language. */
-export const emailSubject = () => perLanguage((w) => w.signIn.subject);
