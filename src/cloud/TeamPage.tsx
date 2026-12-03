@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isAppPage } from '../model/appPages';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import { useRoute } from '../router';
 import { ConfirmDialog } from '../ui/Dialog';
 import { Icon } from '../ui/icons';
@@ -22,6 +22,7 @@ import {
   type ManagerRequest,
   type Member,
   plannedAccess,
+  shortLink,
   siteLink,
   inviteText,
   type Site,
@@ -33,7 +34,7 @@ import {
   RemoveMemberDialog,
   ReplaceAccessDialog,
 } from './TeamPanels';
-export { siteLink } from './teamAccess';
+export { shortLink, siteLink } from './teamAccess';
 
 /** What the page last showed for a company, so coming back to it draws at once while it reloads. */
 interface TeamData {
@@ -425,7 +426,7 @@ export function TeamPage({
                           </span>
                         </form>
                       ) : (
-                        <span className="muted small site-url">{siteLink(s.slug)}</span>
+                        <span className="muted small site-url">{shortLink(siteLink(s.slug))}</span>
                       )}
                     </span>
                     <span className="site-actions">

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import {
   COURSES,
   courseLessons,

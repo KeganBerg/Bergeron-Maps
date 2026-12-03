@@ -1,7 +1,8 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPage, EditorPage, preloadAdmin, preloadTeam, SupportPage, TeamPage, TrainingPage } from '../lazyPages';
-import { AppHeader, HomePage } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
+import { HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
 import { courseFor } from '../model/lessons';
 import { sectionOf, workspaceSections } from '../model/workspace';

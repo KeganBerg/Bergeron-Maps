@@ -6,7 +6,7 @@ import { useMotionGroup } from '../ui/motion';
 import { MoreMenu } from '../ui/MoreMenu';
 import { supabase } from './client';
 import { RenameForm } from './rename';
-import { siteLink } from './TeamPage';
+import { shortLink, siteLink } from './TeamPage';
 import { openMapChoices, siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
 
 export const when = (iso: string | null) =>
@@ -81,9 +81,6 @@ export function AdminCompanyPane({
           </h3>
         )}
         <span className="site-actions">
-          <button className="btn small" disabled={working} onClick={onDownload} data-testid={`backup-${c.name}`}>
-            Download backup
-          </button>
           <button className="btn small" onClick={() => onOpen(c.id, '/team')}>
             Sites &amp; people
           </button>
@@ -251,14 +248,14 @@ export function AdminCompanyPane({
                   ) : (
                     <span className="muted small">{s.address ?? 'No address yet'}</span>
                   )}
-                  <span className="muted small site-url">{siteLink(s.slug)}</span>
-                  <SiteReviewLine review={siteReview(s, maps)} />
-                </span>
-                <span className="site-actions">
+                  <span className="muted small site-url">{shortLink(siteLink(s.slug))}</span>
                   <span className="muted small">
                     {s.maps} {s.maps === 1 ? 'map' : 'maps'}, {s.published} published
                     {s.public ? `, ${s.public} public` : ''}
                   </span>
+                  <SiteReviewLine review={siteReview(s, maps)} />
+                </span>
+                <span className="site-actions">
                   <MoreMenu
                     label={`More for ${s.name}`}
                     testId={`more-site-${s.name}`}
@@ -353,8 +350,6 @@ export function AdminCompanyPane({
                   <span>
                     <strong>{p.email}</strong>
                     <span className="muted small">{accessText(p, c.sites)}</span>
-                  </span>
-                  <span className="site-actions">
                     <span className="muted small">
                       {p.pending
                         ? 'Hasn’t signed in yet'
@@ -362,6 +357,8 @@ export function AdminCompanyPane({
                           ? `Last signed in ${when(p.last_sign_in)}`
                           : ''}
                     </span>
+                  </span>
+                  <span className="site-actions">
                     <MoreMenu
                       label={`More for ${p.email}`}
                       testId={`more-${c.name}-${p.email}`}
@@ -386,11 +383,19 @@ export function AdminCompanyPane({
         </div>
       </div>
 
+      {/* Account data: a backup sits beside Delete, the one time it matters most. */}
       <div className="admin-danger">
-        <span className="muted small">Erases the company, its sites and maps, and everyone’s access to it.</span>
-        <button className="btn small danger-text" onClick={onDeleteCompany} data-testid={`delete-company-${c.name}`}>
-          Delete company
-        </button>
+        <span className="muted small">
+          A backup holds the company’s sites, people and maps. Deleting erases all of them and everyone’s access.
+        </span>
+        <span className="site-actions">
+          <button className="btn small" disabled={working} onClick={onDownload} data-testid={`backup-${c.name}`}>
+            Download backup
+          </button>
+          <button className="btn small danger-text" onClick={onDeleteCompany} data-testid={`delete-company-${c.name}`}>
+            Delete company
+          </button>
+        </span>
       </div>
     </section>
   );

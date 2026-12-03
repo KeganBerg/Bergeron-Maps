@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import type { TicketStatus } from '../model/supportTicket';
 import { navigate } from '../router';
 import { allTickets, type TicketWithCompany } from './supportInbox';

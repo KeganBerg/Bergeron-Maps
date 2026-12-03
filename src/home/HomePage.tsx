@@ -1,4 +1,3 @@
-import { BrandMark, BrandWordmark } from '../ui/Brand';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMotion, useMotionGroup } from '../ui/motion';
 import { newId } from '../model/ids';
@@ -16,8 +15,8 @@ import { friendly } from '../errors/friendly';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { NewMapDialog } from './NewMapDialog';
 import { MapThumb } from './MapThumb';
-import { HelpHost } from '../ui/Help';
 import { Icon } from '../ui/icons';
+import { AppHeader } from './AppHeader';
 import { GettingStarted } from './GettingStarted';
 import { Welcome } from './Welcome';
 import { FIRST_SITE_NAME } from '../model/gettingStarted';
@@ -60,45 +59,6 @@ function publishStatus(m: MapSummary): { text: string; tone: string } {
   if (!m.publishedAt) return { text: 'Draft', tone: 'draft' };
   if (m.publishedRevision !== m.revision) return { text: 'Unpublished changes', tone: 'changes' };
   return { text: 'Published', tone: 'live' };
-}
-
-/**
- * The app's frame: a top bar across the whole window (logo on the left,
- * account on the right) and, when there are sections, the section links.
- * Wide screens show them as a side bar beside the page, like the map editor's
- * panels; narrow screens as tabs under the top bar (styles.css, "App frame").
- */
-export function AppHeader({
-  nav,
-  children,
-  homeLabel = 'Bergeron Maps home',
-  lang,
-}: {
-  nav?: ReactNode;
-  children?: ReactNode;
-  /** The logo button's name, for pages read in another language (sign-in). */
-  homeLabel?: string;
-  lang?: string;
-}) {
-  return (
-    <>
-      <header className="home-header" lang={lang}>
-        <button className="brand" onClick={() => navigate('/')} aria-label={homeLabel}>
-          <BrandMark size={36} />
-          <BrandWordmark height={15} />
-          <h1 className="sr-only">Bergeron Maps</h1>
-        </button>
-        <div className="header-actions">{children}</div>
-      </header>
-      {nav && (
-        <nav className="app-nav" aria-label="Sections">
-          {nav}
-        </nav>
-      )}
-      {/* The side bar's Help and support opens here, on whichever page is showing. */}
-      <HelpHost />
-    </>
-  );
 }
 
 const LOCAL_BANNER = 'Browser-only mode: maps are saved in this browser and nobody else can see them.';

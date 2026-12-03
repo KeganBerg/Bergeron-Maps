@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_A, SITE_C, USERS } from './mock-supabase';
+import { COMPANY, MockSupabase, OTHER_COMPANY, SITE_A, SITE_B, SITE_C, USERS } from './mock-supabase';
 
 /** All accounts is a companies table with the chosen company or tool in a side panel beside it; phones show one at a time. */
 
@@ -123,13 +123,14 @@ test('each row says what the company needs, the filters narrow the table, and th
   const sb = new MockSupabase(page);
   await sb.install(USERS.admin);
   await page.goto('/#/admin');
-  await expect(page.getByTestId(`admin-status-${COMPANY.name}`)).toHaveText('Site needs an address');
+  await expect(page.getByTestId(`admin-status-${COMPANY.name}`)).toHaveText('Sites need an address');
   await expect(page.getByTestId('admin-filter-attention')).toContainText('2');
   await page.getByTestId('admin-filter-setup').click();
   await expect(page.getByTestId('admin-filter-empty')).toBeVisible();
   await page.getByTestId('admin-filter-all').click();
   await page.getByTestId(`admin-pick-${COMPANY.name}`).click();
-  await expect(page.getByTestId('admin-todos')).toContainText(`${SITE_A.name} has no address or live map`);
+  await expect(page.getByTestId('admin-todos')).toContainText('2 sites have no address');
+  await expect(page.getByTestId('admin-todos')).toContainText(`${SITE_A.name} and ${SITE_B.name}.`);
   // Close puts the table back on its own.
   await page.getByRole('link', { name: 'Close' }).click();
   await expect(page.getByTestId('admin-panel')).toHaveCount(0);
@@ -158,4 +159,27 @@ test('Ctrl K jumps to a company, site or map from any page, and can start a new 
   await page.keyboard.press('Control+k');
   await page.keyboard.press('Escape');
   await expect(input).toHaveCount(0);
+});
+
+test('a phone folds the sections behind Menu, and the company panel fits the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.admin);
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
+  await expect(page.getByTestId(`admin-company-${COMPANY.name}`)).toBeVisible();
+  // No tab row cut off at the edge: the sections open from Menu and close once one is picked.
+  await expect(page.getByTestId('nav-team')).toBeHidden();
+  await page.getByTestId('nav-menu').click();
+  await expect(page.getByTestId('nav-menu')).toHaveAttribute('aria-expanded', 'true');
+  await page.getByTestId('nav-team').click();
+  await expect(page).toHaveURL(/#\/team$/);
+  await expect(page.getByTestId('nav-team')).toBeHidden();
+  await page.goBack();
+  // The top bar stays at the top as the panel scrolls, so nothing runs under the phone's status bar.
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.locator('.home-header').evaluate((e) => e.getBoundingClientRect().top)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // The same sentence is never repeated under each To do item.
+  const details = await page.locator('.admin-todos li .muted').allTextContents();
+  expect(new Set(details).size).toBe(details.length);
 });

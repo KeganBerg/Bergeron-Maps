@@ -49,7 +49,8 @@ describe('company status on All accounts', () => {
       requests: [{ id: 'r', email: 'm@x.com', facility_id: 's2', note: null, created_at: '' }],
     });
     expect(companyTodos(c).map((t) => t.title)).toEqual([
-      'Second Garage has no address or live map',
+      'Second Garage has no address',
+      'Second Garage has no live map',
       '2 contracted sites not created yet',
       '1 manager request waiting',
       'No account lead',
@@ -59,6 +60,21 @@ describe('company status on All accounts', () => {
       detail: expect.stringMatching(/has a draft/),
     });
     expect(companyStatus(c).label).toBe('Site needs an address');
+  });
+
+  it('names a problem once for every site that has it, instead of repeating the same sentence', () => {
+    const c = company({
+      sites: [
+        site({ name: 'North Lot', address: null, published: 0, maps: 0 }),
+        site({ id: 's2', name: 'South Lot', address: null, published: 0, maps: 0 }),
+        site({ id: 's3', name: 'East Lot', address: null, published: 0, maps: 0 }),
+      ],
+    });
+    const todos = companyTodos(c);
+    expect(todos.map((t) => t.title)).toEqual(['3 sites have no address', '3 sites have no live map']);
+    expect(todos[0].detail).toMatch(/^North Lot, South Lot and East Lot\. Each address/);
+    expect(new Set(todos.map((t) => t.detail)).size).toBe(todos.length);
+    expect(companyStatus(c).label).toBe('Sites need an address');
   });
 
   it('sums up a row: sites against the contract, people, live maps and the latest sign-in', () => {

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import { billingRows, billingStatus } from '../model/billing';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { openBillingPortal, type BillingState } from './billing';

@@ -53,6 +53,8 @@ export async function sendAccessEmail(company: string, email: string, lang: Lang
 
 /** Built from the current address, so links follow the app to any domain it's served from. */
 export const siteLink = (slug: string) => `${window.location.origin}${window.location.pathname}#/${slug}`;
+/** A link as people read it on screen: no "https://", which only makes it longer (bergeronmaps.com/app/#/harbor-hotel). */
+export const shortLink = (url: string) => url.replace(/^https?:\/\//, '');
 export const cleanSlug = (v: string) =>
   v
     .toLowerCase()

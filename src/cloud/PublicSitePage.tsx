@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import { navigate } from '../router';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { supabase } from './client';
