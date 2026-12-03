@@ -376,7 +376,6 @@ function footer(p) {
         <a class="inline-block py-1 hover:text-white" href="${p}#contact">Get your map now</a>
         <a class="inline-block py-1 hover:text-white" href="${p}app/">Sign in</a>
         <a class="inline-block py-1 hover:text-white" href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>
-        <a class="inline-block py-1 hover:text-white" href="${p}.well-known/security.txt">Report a security issue</a>
         <a class="inline-block py-1 hover:text-white" href="${p}accessibility/">Accessibility</a>
       </nav>
     </div>
