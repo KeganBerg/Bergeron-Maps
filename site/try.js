@@ -76,6 +76,14 @@
     buttons.forEach(function (b) {
       b.addEventListener('click', function () { warm(); show(b.getAttribute('data-scene')); });
     });
+    // Phone browsers pause a playing clip once it scrolls off screen and leave it frozen when it comes
+    // back, so start the shown clips again whenever the hero is back in view.
+    if (!still && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        current.querySelectorAll('video').forEach(function (v) { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
+      }).observe(stage);
+    }
   }
 
   /* ===== Draw a row yourself ===== */

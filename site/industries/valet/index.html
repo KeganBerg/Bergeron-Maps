@@ -45,7 +45,7 @@
         </div>
         <a class="hover:text-white" href="../../#how">How it works</a>
         <a class="hover:text-white" href="../../#platform">Platform</a>
-        <a class="hover:text-white" href="../../#about">About</a>
+        <a class="hover:text-white" href="../../about/">About</a>
       </nav>
       <div class="ml-auto flex items-center gap-3 sm:gap-5 lg:ml-0">
         <a href="../../app/" class="hidden whitespace-nowrap text-[15px] text-white/70 hover:text-white sm:inline">Sign in</a>
@@ -58,7 +58,7 @@
         <p class="label text-white/50">Industries</p>
         <div class="mnav-ind"><a href="../../industries/schools/">Schools</a><a href="../../industries/dealerships/">Dealerships</a><a href="../../industries/valet/" aria-current="page">Valet</a><a href="../../industries/warehouses/">Warehouses</a><a href="../../industries/other/">Other industries</a></div>
         <div class="mnav-main">
-          <a href="../../#how">How it works</a><a href="../../#platform">Platform</a><a href="../../#about">About</a><a href="../../#contact">Contact us</a><a href="../../app/">Sign in</a>
+          <a href="../../#how">How it works</a><a href="../../#platform">Platform</a><a href="../../about/">About</a><a href="../../#contact">Contact us</a><a href="../../app/">Sign in</a>
         </div>
       </div>
     </nav>
@@ -186,9 +186,15 @@
   </main>
 
   <footer class="border-t border-white/15 bg-ink text-white/60">
-    <div class="wrap grid gap-8 py-12 text-sm md:grid-cols-12">
-      <div class="md:col-span-4"><img src="../../wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-2">© <span data-year>2026</span> Bergeron Maps</p><p class="mt-4 max-w-xs">This site sets no cookies and uses no trackers or analytics. Scripts are served from this site only.</p></div>
-      <nav class="flex flex-col gap-2 md:col-span-3 md:col-start-6" aria-label="Industries">
+    <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
+      <div class="col-span-2 md:col-span-4"><img src="../../wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18025783856">(802) 578-3856</a></p></div>
+      <nav class="flex flex-col gap-2 md:col-span-2" aria-label="Product">
+        <div class="label text-white/60">Product</div>
+        <a class="inline-block py-1 hover:text-white" href="../../#how">How it works</a>
+        <a class="inline-block py-1 hover:text-white" href="../../#platform">Platform</a>
+        <a class="inline-block py-1 hover:text-white" href="../../app/">Sign in</a>
+      </nav>
+      <nav class="flex flex-col gap-2 md:col-span-2" aria-label="Industries">
         <div class="label text-white/60">Industries</div>
         <a class="inline-block py-1 hover:text-white" href="../../industries/schools/">Schools</a>
         <a class="inline-block py-1 hover:text-white" href="../../industries/dealerships/">Dealerships</a>
@@ -196,14 +202,16 @@
         <a class="inline-block py-1 hover:text-white" href="../../industries/warehouses/">Warehouses</a>
         <a class="inline-block py-1 hover:text-white" href="../../industries/other/">Other industries</a>
       </nav>
-      <nav class="flex flex-col gap-2 md:col-span-3 md:col-start-10" aria-label="Footer">
+      <nav class="flex flex-col gap-2 md:col-span-2" aria-label="Company">
         <div class="label text-white/60">Company</div>
-        <a class="inline-block py-1 hover:text-white" href="../../#contact">Get your map now</a>
-        <a class="inline-block py-1 hover:text-white" href="../../app/">Sign in</a>
-        <a class="inline-block py-1 hover:text-white" href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>
-        <a class="inline-block py-1 hover:text-white" href="../../.well-known/security.txt">Report a security issue</a>
-        <a class="inline-block py-1 hover:text-white" href="../../accessibility/">Accessibility</a>
+        <a class="inline-block py-1 hover:text-white" href="../../about/">About</a>
+        <a class="inline-block py-1 hover:text-white" href="../../#contact">Contact sales</a>
+        <a class="inline-block py-1 hover:text-white" href="mailto:support@bergeronmaps.com">Contact support</a>
       </nav>
+    </div>
+    <div class="wrap flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6 text-[13px] text-white/50">
+      <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
+      <a class="hover:text-white" href="../../accessibility/">Accessibility</a>
     </div>
   </footer>
 
