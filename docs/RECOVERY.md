@@ -115,7 +115,7 @@ This is what the 2026-11-19 drill rehearsed. Budget about an hour.
    same as `setup.sql` and the `stepN` files in the project files, in order). Each should say "Success".
    Run any newer `stepN` file that hasn't been added to `supabase/migrations/` yet.
 3. **Admins.** In the SQL Editor:
-   `insert into public.platform_admins (email) values ('keganbergeron@gmail.com'), ('tiptopaxle@gmail.com');`
+   `insert into public.platform_admins (email) values ('keganbergeron@gmail.com'), ('tiptopaxle@gmail.com'), ('lakindoo@gmail.com');`
 4. **Trash clean-up** (Recently deleted empties after 30 days). Database → Extensions → enable `pg_cron`, then:
    `select cron.schedule('purge-expired-trash', '0 4 * * *', 'select public.purge_expired_trash()');`
    The version history clean-up (`purge-old-versions`) schedules itself when its migration runs, once `pg_cron`
