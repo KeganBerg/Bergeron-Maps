@@ -30,7 +30,7 @@ export function Sidebar() {
     return (
       <aside className="sidebar collapsed">
         <button className="icon-btn" title="Show sidebar" aria-label="Show sidebar" onClick={() => setCollapsed(false)}>
-          <Icon name="chevronRight" />
+          <Icon name="panel" />
         </button>
       </aside>
     );

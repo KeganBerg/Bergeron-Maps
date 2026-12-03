@@ -126,7 +126,8 @@ test.describe('phone', () => {
     );
     // Only once: the next drag on empty map pans again.
     const c = (await page.getByTestId('canvas').boundingBox())!;
-    const p = { x: c.x + 20, y: c.y + 20 };
+    // (Off the top left corner, where the shut side panel's button floats on phones.)
+    const p = { x: c.x + c.width - 30, y: c.y + 90 };
     await f.drag(p, { x: p.x - 50, y: p.y - 50 }, 6);
     expect((await editorState(page)).viewport.x).not.toBe(v0.x);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import {
   COMPANY_ORDERS,
   sortCompanies,
@@ -208,7 +208,7 @@ export function AdminPage({
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
-                  placeholder="Search companies, sites and maps"
+                  placeholder="Search accounts"
                   aria-label="Search all accounts"
                   data-testid="admin-search"
                 />

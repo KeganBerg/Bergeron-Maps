@@ -18,6 +18,10 @@ export interface CompanyTodo {
   detail: string;
 }
 
+/** "A", "A and B", "A, B and C". */
+const nameList = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
 /** The To do list, most pressing first: setup, then sites, then people. */
 export function companyTodos(c: AdminCompany): CompanyTodo[] {
   const todos: CompanyTodo[] = [];
@@ -31,26 +35,40 @@ export function companyTodos(c: AdminCompany): CompanyTodo[] {
         detail: 'They name the company and its first site when they first sign in.',
       },
     ];
-  // One line per site, naming everything it is missing, so a new site doesn't fill the list twice.
-  for (const s of c.sites) {
-    const noLive = !s.published;
-    if (!s.address)
-      todos.push({
-        key: `site-${s.id}`,
-        status: 'Site needs an address',
-        title: noLive ? `${s.name} has no address or live map` : `${s.name} has no address`,
-        detail: 'The address is set once and locked, so a paid site stays one place.',
-      });
-    else if (noLive)
-      todos.push({
-        key: `site-${s.id}`,
-        status: 'No map published',
-        title: `${s.name} has no live map`,
-        detail: s.maps
-          ? 'It has a draft. Staff see nothing until a map is published.'
-          : 'No map has been started here.',
-      });
-  }
+  // One line for every site missing an address and one for every site with no live map, so the
+  // list names each problem once instead of repeating the same sentence under each site.
+  const noAddress = c.sites.filter((s) => !s.address);
+  if (noAddress.length === 1)
+    todos.push({
+      key: 'address',
+      status: 'Site needs an address',
+      title: `${noAddress[0].name} has no address`,
+      detail: 'The address is set once and locked, so a paid site stays one place.',
+    });
+  else if (noAddress.length > 1)
+    todos.push({
+      key: 'address',
+      status: 'Sites need an address',
+      title: `${noAddress.length} sites have no address`,
+      detail: `${nameList(noAddress.map((s) => s.name))}. Each address is set once and locked, so a paid site stays one place.`,
+    });
+  const noLive = c.sites.filter((s) => !s.published);
+  if (noLive.length === 1)
+    todos.push({
+      key: 'live',
+      status: 'No map published',
+      title: `${noLive[0].name} has no live map`,
+      detail: noLive[0].maps
+        ? 'It has a draft. Staff see nothing until a map is published.'
+        : 'No map has been started here.',
+    });
+  else if (noLive.length > 1)
+    todos.push({
+      key: 'live',
+      status: 'No maps published',
+      title: `${noLive.length} sites have no live map`,
+      detail: `${nameList(noLive.map((s) => s.name))}. Staff see nothing until a map is published.`,
+    });
   const unused = c.max_sites != null ? c.max_sites - c.sites.length : 0;
   if (unused > 0)
     todos.push({

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { inlineImages } from '../cloud/mapImages';
 import { mapFileName, serializeMapFile } from '../storage/mapFile';
+import { Icon } from '../ui/icons';
 import { useDismiss } from '../ui/useDismiss';
 import { useMenuPlacement } from '../ui/useMenuPlacement';
 import { useEditor } from './store';
@@ -60,7 +61,7 @@ export function DownloadMenu() {
         title="Download a backup file of the map, save the floor as a picture, or print it"
         onClick={() => setOpen((o) => !o)}
       >
-        Download
+        <Icon name="download" size={14} /> Download
       </button>
       {open && (
         <div className="menu download-menu" role="menu" ref={menu} style={place}>

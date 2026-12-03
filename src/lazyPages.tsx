@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react';
-import { AppHeader } from './home/HomePage';
+import { AppHeader } from './home/AppHeader';
 
 /**
  * Pages most visitors never open load on first use, so the map viewer (what

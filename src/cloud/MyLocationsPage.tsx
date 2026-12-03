@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toast } from '../ui/Toast';
 import { useMotion } from '../ui/motion';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import { navigate } from '../router';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { courseLessons, courseMinutes, TRAINING_ROUTE } from '../model/lessons';
@@ -244,7 +244,6 @@ export function MyLocationsPage({
                     <article key={l.site_id} className="panel-card loc-site" data-testid={`location-${l.site_name}`}>
                       <header className="loc-head">
                         <span>
-                          <span className="kind-tag">Site</span>
                           <strong className="loc-name">{l.site_name}</strong>
                           {l.address && <span className="muted small loc-address">{l.address}</span>}
                         </span>

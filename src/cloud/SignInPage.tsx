@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppHeader } from '../home/HomePage';
+import { AppHeader } from '../home/AppHeader';
 import { useLanguageInfo, useT } from '../i18n/useLanguage';
 import { LanguagePicker } from '../ui/LanguagePicker';
 import {
