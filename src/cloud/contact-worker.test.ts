@@ -144,7 +144,26 @@ describe('POST /api/access', () => {
     expect((await access(req({ company, email: 'r@example.com' }), aEnv, fn)).status).toBe(200);
     const mail = JSON.parse(String(calls.find((c) => c.url.includes('resend'))!.init.body));
     expect(mail.text).toContain('manage every site in Company');
-    expect(mail.text).toContain('Open https://bergeronmaps.com/app/ and');
+    expect(mail.text).toContain('\n\nhttps://bergeronmaps.com/app/\n\n');
+  });
+  it('writes the email in the language the manager picked, and the link opens the app in it', async () => {
+    const { fn, calls } = fake([{ email: 'pat@example.com', role: 'employee', facility_ids: [site.id] }]);
+    expect((await access(req({ company, email: 'pat@example.com', lang: 'es' }), aEnv, fn)).status).toBe(200);
+    const mail = JSON.parse(String(calls.find((c) => c.url.includes('resend'))!.init.body));
+    expect(mail.subject).toBe('Ya tiene acceso a Site Name en Bergeron Maps');
+    expect(mail.text).toContain('Ahora puede ver los mapas de Site Name en Bergeron Maps.');
+    expect(mail.text).toContain('https://bergeronmaps.com/app/?lang=es#/site-name');
+    expect(mail.html).toContain('<html lang="es">');
+    expect(mail.html).toContain('¿Preguntas? Escriba a <a');
+    expect(mail.html).toContain('<strong>Site Name</strong>');
+  });
+  it('falls back to English for a language it doesn’t know', async () => {
+    const { fn, calls } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: [site.id] }]);
+    expect((await access(req({ company, email: 'pat@example.com', lang: '<b>' }), aEnv, fn)).status).toBe(200);
+    const mail = JSON.parse(String(calls.find((c) => c.url.includes('resend'))!.init.body));
+    expect(mail.subject).toBe('You now have access to Site Name on Bergeron Maps');
+    expect(mail.text).toContain('https://bergeronmaps.com/app/#/site-name');
+    expect(mail.html).not.toContain('<b>');
   });
   it('sends nothing for someone not on the manager’s team, or when the manager can’t list the team', async () => {
     for (const members of [[{ email: 'someone@else.com', role: 'employee', facility_ids: [site.id] }], null]) {

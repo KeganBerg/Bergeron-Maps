@@ -12,12 +12,14 @@
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
 // RESEND_API_KEY); see docs/EMAIL.md.
 
-import { INBOX, FROM, CUSTOMER_FROM, SUPPORT_EMAIL, ORIGIN, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
+import { INBOX, FROM, CUSTOMER_FROM, SUPPORT_EMAIL, ORIGIN, footerWith, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
 import { billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
 import { support } from './support.js';
+import { emailWords, accessText } from '../src/i18n/emails.ts';
+import { languageOf } from '../src/i18n/languages.ts';
 import { readSketch } from './sketch.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
@@ -102,6 +104,9 @@ export async function access(request, env, send = fetch) {
   try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return reply(400, { success: false, error: 'Bad request' }); }
   const company = String(body?.company || '');
   const email = String(body?.email || '').trim().toLowerCase();
+  // The language the manager picked for this person (src/i18n/emails.ts); English when unknown.
+  const words = emailWords(body?.lang);
+  const lang = words === emailWords('en') ? '' : String(body.lang);
   if (!/^[0-9a-f-]{36}$/i.test(company) || !EMAIL.test(email)) return reply(400, { success: false, error: 'Bad request' });
   if (!env.RESEND_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return reply(503, { success: false, error: 'Not set up' });
 
@@ -122,15 +127,16 @@ export async function access(request, env, send = fetch) {
   const sites = fac.ok ? await fac.json() : [];
   const ids = person.facility_ids;
   const theirs = ids ? sites.filter((f) => ids.includes(f.id)) : [];
-  const app = `${origin}/app/`;
+  // ?lang= opens the app, and so the sign-in screen and its first email, in that language.
+  const app = `${origin}/app/${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
   const one = ids && ids.length === 1 && theirs[0];
   const link = one ? `${app}#/${one.slug}` : app;
-  const where = one ? one.name : ids && theirs.length ? theirs.map((f) => f.name).join(', ') : companyName;
+  const where = one ? one.name : ids && theirs.length ? theirs.map((f) => f.name).join(words.comma) : companyName;
   const role = person.role;
-  const verb = role === 'employee' ? 'view the maps for' : role === 'owner' || !ids ? 'manage every site in' : 'manage';
-  const subject = `You now have access to ${one ? one.name : companyName} on Bergeron Maps`;
-  const html = accessEmail({ verb: esc(verb), where: esc(where), link: esc(link), email: esc(email) });
-  const text = `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${link} and sign in with ${email}. We’ll email you a sign-in link and code, so there’s no password to set.\n\nBergeron Maps, bergeronmaps.com`;
+  const kind = role === 'employee' ? 'view' : role === 'owner' || !ids ? 'manageAll' : 'manage';
+  const subject = words.access.subject(one ? one.name : companyName);
+  const html = accessEmail({ words, kind, where: esc(where), link: esc(link), email: esc(email), lang: lang || 'en' });
+  const text = `${accessText(words, kind, where, link, email)}\n\nBergeron Maps, bergeronmaps.com`;
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
@@ -169,9 +175,12 @@ ${button(mailto, `Reply to ${esc(name.split(/\s+/)[0])}`)}
   `Sent from the form on ${esc(from || 'bergeronmaps.com')}.`);
 }
 
-function accessEmail({ verb, where, link, email }) {
-  return shell(`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">You’ve been given access</h1>
-<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">You can now ${verb} <strong>${where}</strong> on Bergeron Maps.</p>
-${button(link, 'Open Bergeron Maps')}
-<p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">Sign in with <strong>${email}</strong>. We’ll email you a sign-in link and code, so there’s no password to set.</p>`);
+/** The access email in the person's language. `where` and `email` arrive already escaped. */
+function accessEmail({ words, kind, where, link, email, lang }) {
+  const w = words.access;
+  return shell(`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(w.heading)}</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">${w.canNow(kind, `<strong>${where}</strong>`)}</p>
+${button(link, esc(w.open))}
+<p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">${w.signInWith(`<strong>${email}</strong>`)}</p>`,
+  footerWith(words.questions), languageOf(lang).htmlLang);
 }

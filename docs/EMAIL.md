@@ -6,10 +6,10 @@ What the app and site send, and the one-time setup that makes those emails arriv
 
 | Email | Sent by | From | Notes |
 | --- | --- | --- | --- |
-| Sign-in link and code (existing person) | Supabase Auth, **Magic Link** template (`supabase/email-templates/`, pasted into the Supabase dashboard) | Bergeron Maps &lt;noreply@bergeronmaps.com&gt;, through Resend (Supabase custom SMTP, set up 2026-11-24 with section 1) | Reaches any address. |
+| Sign-in link and code (existing person), in the person's language | Supabase Auth, **Magic Link** template (`supabase/email-templates/`, pasted into the Supabase dashboard) | Bergeron Maps &lt;noreply@bergeronmaps.com&gt;, through Resend (Supabase custom SMTP, set up 2026-11-24 with section 1) | Reaches any address. |
 | Sign-in link and code (first sign-in for an email) | Supabase Auth, **Confirm signup** template | same | Same flow; Supabase picks this template the first time an email signs in. |
 | Contact form lead ("Get your map now") | The site's Worker (`worker/index.js`, `POST /api/contact`) through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com; press Reply to answer the visitor. Needs the `RESEND_API_KEY` secret in Cloudflare (section 5). Limited against bots (section 6). |
-| Access given ("You now have access to Site Name") | The site's Worker (`worker/index.js`, `POST /api/access`) through Resend, right after **Give access** on Sites and people | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | Says where to go (the site link for one site) and how to sign in. The Worker checks the manager's own sign-in and that the person is on their team, and writes the email itself. Replies go to support@bergeronmaps.com. Uses the same `RESEND_API_KEY` as the form. At most 10 a minute per visitor (`worker/limits.js`). |
+| Access given ("You now have access to Site Name") | The site's Worker (`worker/index.js`, `POST /api/access`) through Resend, right after **Give access** on Sites and people | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | In the language the manager picks under **Email language** (`src/i18n/emails.ts`); its link opens the app in that language (`?lang=`). Says where to go (the site link for one site) and how to sign in. The Worker checks the manager's own sign-in and that the person is on their team, and writes the email itself. Replies go to support@bergeronmaps.com. Uses the same `RESEND_API_KEY` as the form. At most 10 a minute per visitor (`worker/limits.js`). |
 | Support ticket ("[Urgent] Ticket #482193: title (Company)") | The site's Worker (`worker/support.js`, `POST /api/support`) through Resend, when a manager sends **Open a support ticket** in Help and support | Bergeron Maps support &lt;noreply@bergeronmaps.com&gt; | New tickets and the manager's replies go to support@bergeronmaps.com, reply-to the manager. Our team's replies (written in the app) go to the manager, reply-to support@bergeronmaps.com. The Worker checks the manager's own sign-in (employees are refused). Same `RESEND_API_KEY`. At most 10 a minute per visitor (`worker/limits.js`). |
 | Order notices to the company ("New order paid: Company", payment failed, canceled, refund, dispute) | The site's Worker (`worker/stripe.js`, `POST /api/stripe-webhook`) on Stripe's signed events | Bergeron Maps orders &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com only, never to customers. Test-mode events start with "Test:". Setup in `docs/STRIPE.md`. |
 | Customer billing emails ("Your Bergeron Maps account is open", "Payment overdue: 3 days left", "Your service is paused") | The site's Worker: `worker/accounts.js` on the order and pause webhooks, `worker/grace.js` once a day during the 10-day grace period | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | Go to the buyer or the Stripe customer's billing email; replies go to support@bergeronmaps.com. The overdue and paused emails link to Stripe's page for the open invoice. The "account is open" button signs the owner straight in once (one-time link, no "Finish signing in" press). |
@@ -56,10 +56,16 @@ Do this **after the app update with "Finish signing in" is live** (the new links
 
 Supabase dashboard → **Authentication → Emails → Templates**:
 
-- **Magic Link**: Subject `Your Bergeron Maps sign-in link`. Body: paste all of
-  [`supabase/email-templates/magic-link.html`](../supabase/email-templates/magic-link.html).
-- **Confirm signup**: Subject `Sign in to Bergeron Maps`. Body: paste all of
+- **Magic Link**: Subject: paste all of [`supabase/email-templates/subject.txt`](../supabase/email-templates/subject.txt).
+  Body: paste all of [`supabase/email-templates/magic-link.html`](../supabase/email-templates/magic-link.html).
+- **Confirm signup**: the same subject, and paste all of
   [`supabase/email-templates/confirm-signup.html`](../supabase/email-templates/confirm-signup.html).
+
+The three files are generated from `src/i18n/emails.ts` (`src/i18n/emailTemplates.ts`), so they come out in the
+person's language: the app keeps it in their user metadata (`lang`), and the template picks that block, English when
+there is none. Change the words in `emails.ts`, run `UPDATE_EMAILS=1 npx vitest run src/i18n/emailTemplates.test.ts`,
+and paste the files again. After pasting, send yourself a sign-in email: if the subject shows `{{`, Supabase isn't
+filling in subjects, so use `Sign in to Bergeron Maps` instead.
 
 Then **Authentication → Providers → Email**: keep **Confirm email** on, and set **Email OTP Length** to `6`.
 

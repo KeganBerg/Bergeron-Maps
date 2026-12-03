@@ -12,6 +12,7 @@ import { friendly, supabase } from './client';
 import { publicSiteLink } from './PublicSitePage';
 import { RenameForm } from './rename';
 import { canManageCompany, type Membership, type Role } from './session';
+import type { LanguageCode } from '../i18n/languages';
 
 import {
   cleanSlug,
@@ -22,6 +23,7 @@ import {
   type Member,
   plannedAccess,
   siteLink,
+  inviteText,
   type Site,
 } from './teamAccess';
 import {
@@ -72,6 +74,7 @@ export function TeamPage({
   const [codes, setCodes] = useState<Record<string, string>>(seen?.codes ?? {});
   const [members, setMembers] = useState<Member[] | null>(seen?.members ?? null);
   const [email, setEmail] = useState('');
+  const [emailLang, setEmailLang] = useState<LanguageCode>('en');
   const [access, setAccess] = useState<Access>('site-manager');
   const [siteId, setSiteId] = useState(seen?.sites[0]?.id ?? '');
   const [newSite, setNewSite] = useState('');
@@ -203,18 +206,11 @@ export function TeamPage({
         : `${who} will get access as soon as they sign in with that email. Send them the site link.`;
     setNote(msg);
     // A ready-to-send message for the person: where to go and how to sign in.
-    const site = ids?.length === 1 ? sites.find((x) => x.id === ids[0]) : undefined;
-    const where = !site ? companyName : site.name;
-    const href = !site ? `${window.location.origin}${window.location.pathname}` : siteLink(site.slug);
-    const verb = role === 'employee' ? 'view the maps for' : ids === null ? 'manage every site in' : 'manage';
-    setInvite({
-      note: msg,
-      text: `You can now ${verb} ${where} on Bergeron Maps.\n\nOpen ${href} and sign in with ${who}. We’ll email you a sign-in link and code, so there’s no password to set.`,
-    });
+    setInvite({ note: msg, text: inviteText({ lang: emailLang, role, ids, sites, companyName, who }) });
     setEmail('');
     await load();
     // Email them too (worker/index.js, /api/access). If that isn't available, the copy button stays the way to tell them.
-    if (!changed && (await sendAccessEmail(company, who))) {
+    if (!changed && (await sendAccessEmail(company, who, emailLang))) {
       const sent = `${msg.replace(/ Send them the site link\.$/, '')} We’ve emailed them where to go and how to sign in.`;
       setNote(sent);
       setInvite((i) => (i ? { ...i, note: sent } : i));
@@ -511,6 +507,8 @@ export function TeamPage({
             <GiveAccessForm
               email={email}
               setEmail={setEmail}
+              emailLang={emailLang}
+              setEmailLang={setEmailLang}
               access={access}
               setAccess={setAccess}
               siteId={siteId}

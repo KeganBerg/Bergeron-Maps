@@ -16,6 +16,7 @@ import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
 import { QuickSwitcher } from './QuickSwitcher';
 import { canEdit, canManageCompany, useSession } from './session';
+import { useRememberLanguage } from './rememberLanguage';
 import { SignInPage, takeReturnRoute } from './SignInPage';
 import { useHandoffState } from './linkHandoff';
 import { useTrainingProgress } from './trainingStore';
@@ -44,6 +45,7 @@ export function OnlineApp() {
   // A tab opened from the sign-in email that handed the link to the tab the person started in stays on
   // the sign-in screen ("You're signed in"), even though it picks up the sign-in too.
   const handingOver = useHandoffState() !== 'idle';
+  useRememberLanguage(s.session);
 
   // After the email link brings someone back, return them to where they started (e.g. their site link).
   useEffect(() => {

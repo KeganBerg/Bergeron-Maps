@@ -125,3 +125,21 @@ test('a site link can’t be renamed to a page of the app', async ({ page }) => 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('alert')).toContainText('“locations” is used by the app itself');
 });
+
+test('the access email goes out in the language the manager picks', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  let sent: { lang?: string } = {};
+  await page.route('**/api/access', (r) => {
+    sent = r.request().postDataJSON() as { lang?: string };
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' });
+  });
+  await page.goto('/#/team');
+  await page.getByPlaceholder('name@company.com').fill('nueva@example.com');
+  await page.getByRole('combobox').first().selectOption({ label: 'Employee (view only)' });
+  await page.getByLabel('Email language').selectOption('es');
+  await page.getByRole('button', { name: 'Give access' }).click();
+  await expect(page.getByRole('status')).toContainText('We’ve emailed them');
+  expect(sent.lang).toBe('es');
+  await page.screenshot({ path: '/tmp/claude-0/team-lang.png' });
+});

@@ -1,4 +1,285 @@
-<!doctype html>
+<!-- Generated from src/i18n/emails.ts by src/i18n/emailTemplates.ts. Don't edit by hand. -->
+{{ $l := "en" }}{{ with .Data }}{{ with .lang }}{{ $l = . }}{{ end }}{{ end }}{{ if eq $l "es" }}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Inicie sesión en Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Su enlace y su código para iniciar sesión en Bergeron Maps. Funcionan una sola vez y vencen en una hora.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Inicie sesión en Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Le damos la bienvenida. Pulse el botón para terminar de configurar su inicio de sesión. No hay contraseña. El enlace funciona una sola vez y vence en una hora.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Iniciar sesión</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">O escriba este código en la página de inicio de sesión:</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Si no pidió esto, puede ignorar este correo. No pasa nada si no se usa el enlace o el código.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>¿Preguntas? Escriba a <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "zh" }}<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>登录 Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">您的 Bergeron Maps 登录链接和验证码。仅可使用一次，一小时后失效。</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">登录 Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">欢迎。请点击按钮完成登录设置。无需密码。此链接仅可使用一次，一小时后失效。</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">登录</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">或在登录页面输入此验证码：</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">如果这不是您申请的，可以忽略此邮件。只要不使用链接或验证码，就不会有任何变化。</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>有问题？请发邮件至 <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>。
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "zh-Hant" }}<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>登入 Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">您的 Bergeron Maps 登入連結和驗證碼。僅能使用一次，一小時後失效。</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">登入 Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">歡迎。請按下按鈕完成登入設定。不需要密碼。此連結僅能使用一次，一小時後失效。</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">登入</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">或在登入頁面輸入此驗證碼：</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">如果這不是您要求的，可以忽略這封郵件。只要不使用連結或驗證碼，就不會有任何變化。</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>有問題嗎？請寄電子郵件至 <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>。
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "tl" }}<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Mag-sign in sa Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Ang iyong link at code para mag-sign in sa Bergeron Maps. Isang beses lang gagana ang mga ito at mag-e-expire sa loob ng isang oras.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Mag-sign in sa Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Maligayang pagdating. Pindutin ang button para tapusin ang pag-set up ng iyong pag-sign in. Walang password. Isang beses lang gagana ang link at mag-e-expire ito sa loob ng isang oras.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Mag-sign in</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">O i-type ang code na ito sa page para mag-sign in:</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Kung hindi ikaw ang humiling nito, puwede mong balewalain ang email na ito. Walang mangyayari hangga’t hindi ginagamit ang link o code.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>May tanong? Mag-email sa <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "vi" }}<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Đăng nhập Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Liên kết và mã đăng nhập Bergeron Maps của bạn. Chỉ dùng được một lần và hết hạn sau một giờ.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Đăng nhập Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Chào mừng bạn. Hãy bấm nút để hoàn tất việc thiết lập đăng nhập. Không cần mật khẩu. Liên kết chỉ dùng được một lần và hết hạn sau một giờ.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Đăng nhập</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">Hoặc nhập mã này trên trang đăng nhập:</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này. Sẽ không có gì xảy ra nếu liên kết hoặc mã không được dùng.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>Có câu hỏi? Hãy gửi email đến <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "fr" }}<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Connectez-vous à Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Votre lien et votre code de connexion à Bergeron Maps. Ils ne fonctionnent qu’une fois et expirent dans une heure.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Connectez-vous à Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Bienvenue. Appuyez sur le bouton pour terminer la configuration de votre connexion. Aucun mot de passe. Le lien ne fonctionne qu’une fois et expire dans une heure.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Se connecter</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">Ou tapez ce code sur la page de connexion :</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Si vous n’avez rien demandé, vous pouvez ignorer ce courriel. Rien ne se passe tant que le lien ou le code n’est pas utilisé.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>Des questions ? Écrivez à <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "ht" }}<!doctype html>
+<html lang="ht">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Konekte nan Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Lyen ak kòd ou pou konekte nan Bergeron Maps. Yo mache yon sèl fwa epi yo ekspire nan inèdtan.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Konekte nan Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Byenveni. Peze bouton an pou w fini prepare koneksyon ou. Pa gen modpas. Lyen an mache yon sèl fwa epi li ekspire nan inèdtan.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Konekte</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">Oswa tape kòd sa a nan paj pou konekte a:</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Si se pa ou ki te mande sa, ou ka inyore imèl sa a. Anyen p ap rive toutotan pèsonn pa sèvi ak lyen an oswa kòd la.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>Ou gen kesyon? Voye yon imèl bay <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else if eq $l "pt" }}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Faça login na Bergeron Maps</title>
+</head>
+<body style="margin:0;padding:0;background:#f2f2ef;">
+<div style="display:none;max-height:0;overflow:hidden;">Seu link e seu código de login da Bergeron Maps. Eles funcionam só uma vez e expiram em uma hora.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
+<tr><td style="padding:24px 28px;background:#0b0b0b;">
+<img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
+</td></tr>
+<tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Faça login na Bergeron Maps</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">Boas-vindas. Use o botão abaixo para concluir a configuração do seu login. Não é preciso senha. O link funciona só uma vez e expira em uma hora.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0b0b0b" style="background:#0b0b0b;">
+<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Fazer login</a>
+</td></tr></table>
+<p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">Ou digite este código na página de login:</p>
+<p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">Se você não pediu isso, pode ignorar este e-mail. Nada acontece se o link ou o código não for usado.</p>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>Dúvidas? Escreva para <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{ else }}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,3 +314,4 @@
 </table>
 </body>
 </html>
+{{ end }}

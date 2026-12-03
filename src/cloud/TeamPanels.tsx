@@ -1,3 +1,4 @@
+import { LANGUAGES, type LanguageCode } from '../i18n/languages';
 import type { Dispatch, RefCallback, SetStateAction } from 'react';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
 import { ACCESS_LABEL, describe, type Access, type ManagerRequest, type Member, type Site } from './teamAccess';
@@ -58,6 +59,8 @@ export function ManagerRequests({
 export function GiveAccessForm({
   email,
   setEmail,
+  emailLang,
+  setEmailLang,
   access,
   setAccess,
   siteId,
@@ -69,6 +72,9 @@ export function GiveAccessForm({
 }: {
   email: string;
   setEmail: (v: string) => void;
+  /** The language of the email that tells them (src/i18n/emails.ts). */
+  emailLang: LanguageCode;
+  setEmailLang: (v: LanguageCode) => void;
   access: Access;
   setAccess: (v: Access) => void;
   siteId: string;
@@ -124,6 +130,16 @@ export function GiveAccessForm({
             </select>
           </label>
         )}
+        <label className="stack">
+          Email language
+          <select value={emailLang} onChange={(e) => setEmailLang(e.target.value as LanguageCode)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} lang={l.htmlLang}>
+                {l.native === l.english ? l.native : `${l.english} (${l.native})`}
+              </option>
+            ))}
+          </select>
+        </label>
         <button className="btn primary" disabled={!email.trim() || (access !== 'regional' && !siteId)}>
           Give access
         </button>

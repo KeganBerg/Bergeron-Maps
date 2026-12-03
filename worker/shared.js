@@ -20,10 +20,13 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export const FONT = 'font-family:Arial,Helvetica,sans-serif;';
 
 /** Same frame as the sign-in emails in supabase/email-templates/: logo bar, white card, small footer. */
-const FOOTER = '<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>Questions? Email <a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>';
+/** The footer: the site, then "Questions? Email support@..." in the email's language. */
+export const footerWith = ([before, after]) =>
+  `<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>${esc(before)}<a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>${esc(after)}`;
+const FOOTER = footerWith(['Questions? Email ', '']);
 
-export function shell(inner, footer = FOOTER) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>
+export function shell(inner, footer = FOOTER, htmlLang = 'en') {
+  return `<!doctype html><html lang="${htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:#f2f2ef;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">

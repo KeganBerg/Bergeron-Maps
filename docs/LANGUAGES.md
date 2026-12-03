@@ -23,7 +23,10 @@ attendants, security) read another language first.
   shown in the reader's language, and so is the kind under a name. `src/i18n/symbols/<lang>.ts`
   names every symbol a viewer can see; only the editor's drawing, background, text-label and
   template tools are left out (they never show as places).
-- The editor, admin pages, emails, the marketing site and Bergeron Maps University are English only
+- The sign-in email and the access email (sent after Give access) are translated too, from `src/i18n/emails.ts`
+  (docs/EMAIL.md). The sign-in email uses the language the person last used, kept in their user metadata;
+  the access email uses the language the manager picks.
+- The editor, admin pages, billing emails, the marketing site and Bergeron Maps University are English only
   for now. Sign-in errors are translated too: `src/cloud/signInProblem.ts` turns the server's
   English error into a reason, and each language says it (`signInProblem`). Only an error that
   matches no known reason shows the server's English, and only to English readers.

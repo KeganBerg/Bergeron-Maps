@@ -82,6 +82,22 @@ test.describe('sign-in email', () => {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
   });
 
+  test('the sign-in email is asked for in the reader’s language, and the language is kept once signed in', async ({
+    page,
+  }) => {
+    const sb = new MockSupabase(page);
+    await sb.install();
+    const otp = page.waitForRequest((r) => r.url().includes('/auth/v1/otp'));
+    await page.goto('/?lang=es');
+    await page.getByTestId('signin-email').fill('manager@example.com');
+    await page.getByTestId('signin-send').click();
+    expect((await otp).postDataJSON().data).toEqual({ lang: 'es' });
+
+    await page.goto(`/?lang=pt&token_hash=hash-${USERS.siteManager.id}&type=email`);
+    await page.getByTestId('signin-finish-btn').click();
+    await expect.poll(() => sb.metadata.get(USERS.siteManager.id)?.lang).toBe('pt');
+  });
+
   test('a failed send gives a plain message', async ({ page }) => {
     const sb = new MockSupabase(page);
     await sb.install();
