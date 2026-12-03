@@ -340,7 +340,7 @@ function header(p, current) {
         </div>
         <a class="hover:text-white" href="${p}#how">How it works</a>
         <a class="hover:text-white" href="${p}#platform">Platform</a>
-        <a class="hover:text-white" href="${p}#about">About</a>
+        <a class="hover:text-white" href="${p}about/">About</a>
       </nav>
       <div class="ml-auto flex items-center gap-3 sm:gap-5 lg:ml-0">
         <a href="${p}app/" class="hidden whitespace-nowrap text-[15px] text-white/70 hover:text-white sm:inline">Sign in</a>
@@ -353,31 +353,35 @@ function header(p, current) {
         <p class="label text-white/50">Industries</p>
         <div class="mnav-ind">${ind}</div>
         <div class="mnav-main">
-          <a href="${p}#how">How it works</a><a href="${p}#platform">Platform</a><a href="${p}#about">About</a><a href="${p}#contact">Contact us</a><a href="${p}app/">Sign in</a>
+          <a href="${p}#how">How it works</a><a href="${p}#platform">Platform</a><a href="${p}about/">About</a><a href="${p}#contact">Contact us</a><a href="${p}app/">Sign in</a>
         </div>
       </div>
     </nav>
   </header>`;
 }
 
+// Laid out like enterprise software sites: a short company line and phone on the left, link columns,
+// then a legal row. No raw email addresses as links (support is "Contact support").
 function footer(p) {
-  const ind = INDUSTRIES.map(
-    (i) => `<a class="inline-block py-1 hover:text-white" href="${p}industries/${i.slug}/">${esc(i.name)}</a>`,
-  ).join('\n        ');
+  const link = (href, text) => `<a class="inline-block py-1 hover:text-white" href="${href}">${text}</a>`;
+  const col = (label, links) =>
+    `<nav class="flex flex-col gap-2 md:col-span-2" aria-label="${label}">
+        <div class="label text-white/60">${label}</div>
+        ${links.join('\n        ')}
+      </nav>`;
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
-    <div class="wrap grid gap-8 py-12 text-sm md:grid-cols-12">
-      <div class="md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-2">© <span data-year>2026</span> Bergeron Maps</p><p class="mt-4 max-w-xs">This site sets no cookies and uses no trackers or analytics. Scripts are served from this site only.</p></div>
-      <nav class="flex flex-col gap-2 md:col-span-3 md:col-start-6" aria-label="Industries">
-        <div class="label text-white/60">Industries</div>
-        ${ind}
-      </nav>
-      <nav class="flex flex-col gap-2 md:col-span-3 md:col-start-10" aria-label="Footer">
-        <div class="label text-white/60">Company</div>
-        <a class="inline-block py-1 hover:text-white" href="${p}#contact">Get your map now</a>
-        <a class="inline-block py-1 hover:text-white" href="${p}app/">Sign in</a>
-        <a class="inline-block py-1 hover:text-white" href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>
-        <a class="inline-block py-1 hover:text-white" href="${p}accessibility/">Accessibility</a>
-      </nav>
+    <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
+      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18025783856">(802) 578-3856</a></p></div>
+      ${col('Product', [link(`${p}#how`, 'How it works'), link(`${p}#platform`, 'Platform'), link(`${p}app/`, 'Sign in')])}
+      ${col(
+        'Industries',
+        INDUSTRIES.map((i) => link(`${p}industries/${i.slug}/`, esc(i.name))),
+      )}
+      ${col('Company', [link(`${p}about/`, 'About'), link(`${p}#contact`, 'Contact sales'), link('mailto:support@bergeronmaps.com', 'Contact support')])}
+    </div>
+    <div class="wrap flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6 text-[13px] text-white/50">
+      <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
+      <a class="hover:text-white" href="${p}accessibility/">Accessibility</a>
     </div>
   </footer>`;
 }
@@ -588,14 +592,10 @@ const heroPick = [
   ),
 ].join('\n            ');
 
-/** The accessibility statement: what the app supports, what it doesn't yet, and who to tell. */
-function accessibilityPage() {
+/** The shell every standalone page shares: head, header, footer. */
+function page({ path, title, desc, main }) {
   const p = '../';
-  const url = `${SITE}accessibility/`;
-  const title = 'Accessibility | Bergeron Maps';
-  const desc =
-    'How Bergeron Maps supports keyboard, screen reader and phone users, what we are still working on, and how to report a problem.';
-  const li = (items) => items.map((t) => `<li>${t}</li>`).join('\n            ');
+  const url = `${SITE}${path}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -627,7 +627,54 @@ function accessibilityPage() {
 
   ${header(p, '')}
 
-  <main id="main">
+  <main id="main">${main}</main>
+
+  ${footer(p)}
+
+  <script src="${p}nav.js" defer></script>
+</body>
+</html>
+`;
+}
+
+/** About: who runs the company. Its own page, as on most company sites, not a home page section. */
+function aboutPage() {
+  return page({
+    path: 'about/',
+    title: 'About | Bergeron Maps',
+    desc: 'Bergeron Maps is an independent company founded by Kegan and Alexander Bergeron. We make interactive facility maps that every person on a team can use.',
+    main: `
+    <section class="bg-ink text-white">
+      <div class="wrap pb-14 pt-16 lg:pt-24">
+        <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">Facility maps your whole team can use.</h1>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75" data-placeholder="about">Bergeron Maps is an independent company founded by cousins Kegan and Alexander Bergeron. Kegan builds the product. Alexander works with the operators who use it.</p>
+      </div>
+    </section>
+
+    <section class="bg-paper text-ink">
+      <div class="wrap grid gap-12 py-20 lg:grid-cols-12 lg:py-28">
+        <h2 class="h2 lg:col-span-5">Leadership</h2>
+        <div class="lg:col-span-6 lg:col-start-7">
+          <div class="grid border-t border-ink/15 sm:grid-cols-2">
+            <div class="border-b border-ink/15 py-5 sm:border-r sm:pr-6"><div class="font-semibold">Kegan Bergeron</div><div class="text-ink/60">Co-founder, product</div></div>
+            <div class="border-b border-ink/15 py-5 sm:pl-6"><div class="font-semibold">Alexander Bergeron</div><div class="text-ink/60">Co-founder, partnerships</div></div>
+          </div>
+          <p class="mt-10 text-lg text-ink/80">To talk about a map for your site, call <a class="underline" href="tel:+18025783856">(802) 578-3856</a> or <a class="underline" href="../#contact">contact sales</a>.</p>
+        </div>
+      </div>
+    </section>
+  `,
+  });
+}
+
+/** The accessibility statement: what the app supports, what it doesn't yet, and who to tell. */
+function accessibilityPage() {
+  const li = (items) => items.map((t) => `<li>${t}</li>`).join('\n            ');
+  return page({
+    path: 'accessibility/',
+    title: 'Accessibility | Bergeron Maps',
+    desc: 'How Bergeron Maps supports keyboard, screen reader and phone users, what we are still working on, and how to report a problem.',
+    main: `
     <section class="bg-ink text-white">
       <div class="wrap pb-14 pt-16 lg:pt-24">
         <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">Maps everyone on your site can use.</h1>
@@ -666,14 +713,8 @@ function accessibilityPage() {
         </div>
       </div>
     </section>
-  </main>
-
-  ${footer(p)}
-
-  <script src="${p}nav.js" defer></script>
-</body>
-</html>
-`;
+  `,
+  });
 }
 
 // Only write files when run directly (scripts/og-shots.mjs imports INDUSTRIES from here).
@@ -709,8 +750,15 @@ function build() {
 
   mkdirSync('site/accessibility', { recursive: true });
   writeFileSync('site/accessibility/index.html', accessibilityPage());
+  mkdirSync('site/about', { recursive: true });
+  writeFileSync('site/about/index.html', aboutPage());
 
-  const urls = [SITE, ...INDUSTRIES.map((i) => `${SITE}industries/${i.slug}/`), `${SITE}accessibility/`];
+  const urls = [
+    SITE,
+    ...INDUSTRIES.map((i) => `${SITE}industries/${i.slug}/`),
+    `${SITE}about/`,
+    `${SITE}accessibility/`,
+  ];
   writeFileSync(
     'site/sitemap.xml',
     [
