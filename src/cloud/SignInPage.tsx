@@ -67,7 +67,11 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
       /* the link still signs you in; you just land on the home page */
     }
     const base = `${window.location.origin}${window.location.pathname}`;
-    const { error: e } = await supabase.auth.signInWithOtp({ email: address, options: { emailRedirectTo: base } });
+    // A first sign-in stores the language, so that first email is already in it (rememberLanguage.ts).
+    const { error: e } = await supabase.auth.signInWithOtp({
+      email: address,
+      options: { emailRedirectTo: base, data: { lang: lang.code } },
+    });
     setBusy(false);
     if (e) setError(sendProblem(e));
     else {

@@ -1,5 +1,7 @@
 import { supabase } from './client';
 import type { Role } from './session';
+import type { LanguageCode } from '../i18n/languages';
+import { accessText, EMAILS } from '../i18n/emails';
 
 /** Who can do what on the Sites and people page, and the small helpers it shares. No React here. */
 
@@ -32,8 +34,8 @@ export const ACCESS_LABEL: Record<Access, string> = {
   employee: 'Employee (view only)',
 };
 
-/** Asks the site's Worker to email someone just given access. True only when the email went out. */
-export async function sendAccessEmail(company: string, email: string): Promise<boolean> {
+/** Asks the site's Worker to email someone just given access, in `lang`. True only when the email went out. */
+export async function sendAccessEmail(company: string, email: string, lang: LanguageCode): Promise<boolean> {
   try {
     const { data } = await supabase!.auth.getSession();
     const token = data.session?.access_token;
@@ -41,7 +43,7 @@ export async function sendAccessEmail(company: string, email: string): Promise<b
     const r = await fetch('/api/access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ company, email }),
+      body: JSON.stringify({ company, email, lang }),
     });
     return r.ok && (await r.json().catch(() => ({})))?.success === true;
   } catch {
@@ -93,4 +95,26 @@ export function describe(m: Member, sites: Site[]): string {
       : [...known, ...(others ? [`${others} other ${others === 1 ? 'site' : 'sites'}`] : [])].join(', ');
   if (m.role === 'manager' && m.facility_ids === null) return 'Regional manager (all sites)';
   return `${m.role === 'manager' ? 'Site manager' : 'Employee'}, ${where}`;
+}
+
+/** A link that opens the app in `lang` (?lang= goes before the #/route). English needs nothing. */
+export function langLink(href: string, lang: LanguageCode): string {
+  if (lang === 'en') return href;
+  const [base, route] = href.split(/#(.*)/s);
+  return `${base}${base.includes('?') ? '&' : '?'}lang=${encodeURIComponent(lang)}${route !== undefined ? `#${route}` : ''}`;
+}
+
+/** The message a manager can copy for someone just given access: the same words as the access email. */
+export function inviteText(o: {
+  lang: LanguageCode;
+  role: Role;
+  ids: string[] | null;
+  sites: Site[];
+  companyName: string;
+  who: string;
+}): string {
+  const site = o.ids?.length === 1 ? o.sites.find((x) => x.id === o.ids![0]) : undefined;
+  const kind = o.role === 'employee' ? 'view' : o.ids === null ? 'manageAll' : 'manage';
+  const href = langLink(site ? siteLink(site.slug) : window.location.origin + window.location.pathname, o.lang);
+  return accessText(EMAILS[o.lang], kind, site?.name ?? o.companyName, href, o.who);
 }
