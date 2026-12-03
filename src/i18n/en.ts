@@ -160,7 +160,7 @@ export const en = {
       case 'tooMany':
         return 'Too many sign-in emails were sent. Wait a minute and try again.';
       case 'wait':
-        return `A sign-in email was just sent. Wait ${p.seconds} seconds before asking for another.`;
+        return `A sign-in email was just sent. Wait ${p.seconds} ${p.seconds === 1 ? 'second' : 'seconds'} before asking for another.`;
       case 'sendFailed':
         return `We couldn’t send the sign-in email just now. Try again in a few minutes, or contact ${SUPPORT_EMAIL} if it keeps happening.`;
       case 'noAccount':

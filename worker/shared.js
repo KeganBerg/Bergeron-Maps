@@ -4,6 +4,10 @@
 
 export const INBOX = 'bergeronmaps@gmail.com';
 export const FROM = 'Bergeron Maps website <noreply@bergeronmaps.com>';
+// Customer emails come from plain "Bergeron Maps", and replies go to the public support address
+// (it forwards to INBOX), so the company Gmail address never shows.
+export const CUSTOMER_FROM = 'Bergeron Maps <noreply@bergeronmaps.com>';
+export const SUPPORT_EMAIL = 'support@bergeronmaps.com';
 // Pages allowed to call the API: the live site, the workers.dev test and preview addresses,
 // and local development.
 export const ORIGIN = /^https:\/\/((www\.)?bergeronmaps\.com|([a-z0-9-]+-)?bergeron-maps\.bergeronmaps\.workers\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -41,8 +45,7 @@ export const button = (href, label) =>
 export const para = (html) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;">${html}</p>`;
 
 /**
- * Sends one email to a customer through Resend, from the website address with replies to the
- * company inbox. A failure is logged, not thrown: the caller's real work already happened, and
+ * Sends one email to a customer through Resend, with replies to the support address. A failure is logged, not thrown: the caller's real work already happened, and
  * retrying it would repeat other emails.
  */
 export async function sendEmail(env, send, message) {
@@ -50,7 +53,7 @@ export async function sendEmail(env, send, message) {
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: FROM, reply_to: INBOX, ...message }),
+    body: JSON.stringify({ from: CUSTOMER_FROM, reply_to: SUPPORT_EMAIL, ...message }),
   });
   if (!res.ok) console.error('Customer email failed', res.status);
   return res.ok;

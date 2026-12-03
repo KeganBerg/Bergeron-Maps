@@ -182,7 +182,7 @@ export const pt: Messages = {
       case 'tooMany':
         return 'Muitos e-mails de login foram enviados. Espere um minuto e tente novamente.';
       case 'wait':
-        return `Um e-mail de login acabou de ser enviado. Espere ${p.seconds} segundos antes de pedir outro.`;
+        return `Um e-mail de login acabou de ser enviado. Espere ${p.seconds} ${p.seconds === 1 ? 'segundo' : 'segundos'} antes de pedir outro.`;
       case 'sendFailed':
         return `Não foi possível enviar o e-mail de login agora. Tente novamente em alguns minutos ou, se o problema continuar, escreva para ${SUPPORT_EMAIL}.`;
       case 'noAccount':

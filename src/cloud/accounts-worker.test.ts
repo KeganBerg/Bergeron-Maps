@@ -154,7 +154,10 @@ describe('opening and pausing', () => {
     const [mail] = emails(send);
     expect(mail.to).toEqual(['billing@example.com']);
     expect(mail.html).toContain('https://invoice.stripe.com/i/1');
-    expect(mail.html).toMatch(/halted/);
+    expect(mail.html).toMatch(/service is paused/);
+    // Customers see plain "Bergeron Maps" and reply to the public support address, never the company Gmail.
+    expect(mail.from).toBe('Bergeron Maps <noreply@bergeronmaps.com>');
+    expect(mail.reply_to).toBe('support@bergeronmaps.com');
   });
   it('a pause Stripe reports again (unpaid, then canceled) emails the customer only the first time', async () => {
     const answers = { 'customers/cus_1': { email: 'billing@example.com' }, 'invoices?customer=cus_1': { data: [] } };
@@ -228,11 +231,11 @@ describe('daily grace-period reminders', () => {
     expect(graceDaysLeft(inv, failedAt * 1000 + 9 * DAY + 1000)).toBe(1);
     expect(graceDaysLeft(inv, failedAt * 1000 + 10 * DAY)).toBe(0);
   });
-  it('says how many days are left, that service will be halted, and links to pay', () => {
+  it('says how many days are left, that service will stop, and links to pay', () => {
     const s = sub(7);
     const mail = reminderFor(s, s.now);
     expect(mail.to).toEqual(['billing@example.com']);
-    expect(mail.subject).toBe('Payment overdue: 3 days left before your Bergeron Maps service is halted');
+    expect(mail.subject).toBe('Payment overdue: 3 days left before your Bergeron Maps service stops');
     expect(mail.html).toContain('$1,000.00');
     expect(mail.html).toContain('https://invoice.stripe.com/i/1');
     expect(mail.html).not.toMatch(/·|&middot;/);

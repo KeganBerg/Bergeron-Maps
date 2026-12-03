@@ -180,7 +180,7 @@ export const es: Messages = {
       case 'tooMany':
         return 'Se enviaron demasiados correos de inicio de sesión. Espere un minuto e intente de nuevo.';
       case 'wait':
-        return `Se acaba de enviar un correo de inicio de sesión. Espere ${p.seconds} segundos antes de pedir otro.`;
+        return `Se acaba de enviar un correo de inicio de sesión. Espere ${p.seconds} ${p.seconds === 1 ? 'segundo' : 'segundos'} antes de pedir otro.`;
       case 'sendFailed':
         return `No pudimos enviar el correo de inicio de sesión en este momento. Intente de nuevo en unos minutos o, si el problema continúa, escriba a ${SUPPORT_EMAIL}.`;
       case 'noAccount':

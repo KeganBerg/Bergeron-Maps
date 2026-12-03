@@ -187,7 +187,7 @@ export const fr: Messages = {
       case 'tooMany':
         return 'Trop de courriels de connexion ont été envoyés. Attendez une minute et réessayez.';
       case 'wait':
-        return `Un courriel de connexion vient d’être envoyé. Attendez ${p.seconds}\u00a0secondes avant d’en demander un autre.`;
+        return `Un courriel de connexion vient d’être envoyé. Attendez ${p.seconds}\u00a0${one(p.seconds) ? 'seconde' : 'secondes'} avant d’en demander un autre.`;
       case 'sendFailed':
         return `Impossible d’envoyer le courriel de connexion pour le moment. Réessayez dans quelques minutes, ou écrivez à ${SUPPORT_EMAIL} si le problème persiste.`;
       case 'noAccount':
