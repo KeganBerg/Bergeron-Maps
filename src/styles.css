@@ -248,12 +248,14 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
 
 /* Dialogs */
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); display: grid; place-items: center; z-index: 50; padding: 16px; }
-.dialog { background: var(--panel); border-radius: 12px; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+.dialog { background: var(--panel); border-radius: 12px; width: min(440px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
 .dialog.wide { width: min(640px, 100%); }
 .dialog h2 { padding: 18px 20px 0; }
 .dialog-body { padding: 12px 20px; }
 .dialog-body p { margin: 8px 0; line-height: 1.45; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; }
+/* A long dialog on a phone scrolls under its buttons, so the main action is never cut off at the bottom. */
+.dialog > .dialog-footer { position: sticky; bottom: 0; background: var(--panel); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .form-grid label, label.stack { display: flex; flex-direction: column; gap: 6px; font-weight: var(--fw-regular); font-size: var(--fs-md); }
 .form-grid label .hint { display: inline; margin: 0; font-weight: var(--fw-regular); }
@@ -689,7 +691,8 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
   .home-header .brand-mark { padding-right: 0; border-right: 0; height: 15px !important; }
   .app-nav { padding: 0; }
   .nav-tab { padding: 10px 6px 8px; }
-  .account .btn { max-width: 140px; padding: 7px 10px; }
+  /* The company name gets whatever the menu button and logo leave, not a fixed 140px. */
+  .account .btn { max-width: min(260px, calc(100vw - 132px)); padding: 7px 10px; }
   .page-head h2 { font-size: var(--fs-xl); }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1; justify-content: center; }
@@ -977,6 +980,8 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .loc-head > span { display: flex; flex-direction: column; gap: var(--stack-gap); }
 .loc-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .loc-name { font-size: var(--fs-xl); }
+/* Phones: "Your role" goes under the site name instead of squeezing it into two lines. */
+@media (max-width: 760px) { .loc-head { flex-direction: column; gap: 4px; } }
 .loc-maps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .loc-map { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px;
   background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -1294,7 +1299,7 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 
 .training-questions { margin-bottom: 32px; }
 .training-questions h3 { margin-bottom: 4px; }
-.question-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 32px; }
+.question-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 8px 32px; }
 .question-groups h4 { margin: 16px 0 8px; }
 .question { border-top: 1px solid var(--border); padding: 10px 0; }
 .question:last-child { border-bottom: 1px solid var(--border); }
@@ -1544,9 +1549,13 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
   .admin-table th:nth-child(n + 4), .admin-table td:nth-child(n + 4) { display: none; }
   .admin-table th, .admin-table td { padding: 12px; }
   .admin-table { table-layout: fixed; }
-  .admin-table thead th:first-child { width: 45%; }
-  .admin-table thead th:nth-child(3) { width: 52px; }
-  .admin-table tbody th { white-space: normal; overflow-wrap: anywhere; }
+  .admin-table thead th:first-child { width: 42%; }
+  /* Wide enough for "12 of 12" against the contract; the status tag wraps instead of running under it. */
+  .admin-table thead th:nth-child(3) { width: 72px; }
+  .admin-table .num { padding-left: 4px; }
+  @media (max-width: 400px) { .admin-table th, .admin-table td { padding: 12px 8px; } .admin-table thead th:nth-child(3) { width: 64px; } }
+  .admin-table tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+  .admin-table td .status-tag { display: inline; line-height: 1.7; white-space: normal; overflow-wrap: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .admin-panel-top { margin-bottom: -4px; }
   .admin-company { gap: 20px; }
   .admin-company-head { flex-direction: column; align-items: stretch; gap: 12px; }
