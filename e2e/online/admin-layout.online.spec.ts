@@ -183,3 +183,27 @@ test('a phone folds the sections behind Menu, and the company panel fits the scr
   const details = await page.locator('.admin-todos li .muted').allTextContents();
   expect(new Set(details).size).toBe(details.length);
 });
+
+test('on the smallest phone the sites count and the company name in the top bar are not cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const sb = new MockSupabase(page);
+  sb.companies[0].max_sites = 12;
+  sb.companies[1].name = 'Test Company 1';
+  await sb.install(USERS.admin);
+  await page.goto('/#/admin');
+  await expect(page.getByTestId(`admin-pick-${COMPANY.name}`)).toBeVisible();
+  // "2 of 12" fits its column, inside the table's edge.
+  const cell = page
+    .getByRole('row', { name: new RegExp(`^${COMPANY.name} `) })
+    .locator('td.num')
+    .first();
+  await expect(cell).toHaveText('2 of 12');
+  const fits = await cell.evaluate((td) => {
+    const wrap = td.closest('.admin-table-wrap')!.getBoundingClientRect();
+    return td.scrollWidth <= td.clientWidth && td.getBoundingClientRect().right <= wrap.right;
+  });
+  expect(fits).toBe(true);
+  // The header shows the whole company name when there is room for it.
+  const name = page.locator('.account-name');
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+});
