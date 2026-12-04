@@ -12,8 +12,10 @@ import {
 import { preloadEditor } from '../lazyPages';
 import { navigate } from '../router';
 import { friendly } from '../errors/friendly';
-import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { ConfirmDialog } from '../ui/Dialog';
 import { NewMapDialog } from './NewMapDialog';
+import { PublicLinkDialog } from './PublicLinkDialog';
+import { ACCESS_TEXT, mapAccess } from '../model/mapAccess';
 import { MapThumb } from './MapThumb';
 import { Icon } from '../ui/icons';
 import { AppHeader } from './AppHeader';
@@ -104,7 +106,6 @@ export function HomePage({
   const [unpublishing, setUnpublishing] = useState<MapSummary | null>(null);
   const [purging, setPurging] = useState<MapSummary | null>(null);
   const [sharing, setSharing] = useState<MapSummary | null>(null);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -276,6 +277,16 @@ export function HomePage({
                       <span className="map-meta">
                         {plural(m.floorCount, 'floor')}, {plural(m.spaceCount, 'space')}
                       </span>
+                      {repo.setMapPublic && (
+                        <span
+                          className={`map-access ${mapAccess(m)}`}
+                          title={ACCESS_TEXT[mapAccess(m)].detail}
+                          data-testid={`access-${m.name}`}
+                        >
+                          <Icon name={m.isPublic && m.publishedAt ? 'share' : 'lock'} />
+                          {ACCESS_TEXT[mapAccess(m)].label}
+                        </span>
+                      )}
                       <span className="map-edited">Edited {when(m.updatedAt)}</span>
                     </button>
                     <div className="card-actions">
@@ -296,10 +307,7 @@ export function HomePage({
                       {m.publishedAt && repo.setMapPublic && m.siteSlug && (
                         <button
                           className={`btn small${m.isPublic ? ' is-public' : ''}`}
-                          onClick={() => {
-                            setCopied(false);
-                            setSharing(m);
-                          }}
+                          onClick={() => setSharing(m)}
                           data-testid={`public-${m.name}`}
                           title={
                             m.isPublic
@@ -439,7 +447,12 @@ export function HomePage({
             setTrashing(null);
             await act(() => repo.trashMap(trashing.id));
           }}
-          message={<p>You can restore it from “Recently deleted” for {TRASH_RETENTION_DAYS} days.</p>}
+          message={
+            <p>
+              You can restore it from “Recently deleted” for {TRASH_RETENTION_DAYS} days.
+              {trashing.isPublic && ' It also becomes private: the public link stops showing it.'}
+            </p>
+          }
         />
       )}
       {unpublishing && (
@@ -452,88 +465,37 @@ export function HomePage({
             await act(() => repo.unpublishMap(unpublishing.id));
           }}
           message={
-            <p>
-              Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each
-              site can have one published map at once.
-            </p>
+            <>
+              <p>
+                Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each
+                site can have one published map at once.
+              </p>
+              {unpublishing.isPublic && (
+                <p>This map is public now. Unpublishing also makes it private: the public link stops showing it.</p>
+              )}
+            </>
           }
         />
       )}
-      {sharing &&
-        (() => {
-          const link = `${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}`;
-          const setPublic = async (on: boolean) => {
-            const m = sharing;
+      {sharing && (
+        <PublicLinkDialog
+          map={sharing}
+          link={`${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}`}
+          onClose={() => setSharing(null)}
+          onChange={async (on) => {
+            let saved = true;
             try {
-              await repo.setMapPublic!(m.id, on);
-              setSharing(on ? { ...m, isPublic: true } : null);
+              await repo.setMapPublic!(sharing.id, on);
             } catch (e) {
+              saved = false;
               setSharing(null);
               setError(friendly(e, 'That didn’t go through. Try again.'));
             }
             await refresh();
-          };
-          return (
-            <Dialog
-              title={sharing.isPublic ? `“${sharing.name}” is public` : `Make “${sharing.name}” public?`}
-              onClose={() => setSharing(null)}
-              footer={
-                sharing.isPublic ? (
-                  <>
-                    <button
-                      className="btn danger-text"
-                      onClick={() => void setPublic(false)}
-                      data-testid="make-private"
-                    >
-                      Make private
-                    </button>
-                    <button className="btn primary" onClick={() => setSharing(null)}>
-                      Done
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="btn" onClick={() => setSharing(null)}>
-                      Cancel
-                    </button>
-                    <button className="btn primary" onClick={() => void setPublic(true)} data-testid="make-public">
-                      Make public
-                    </button>
-                  </>
-                )
-              }
-            >
-              {sharing.isPublic ? (
-                <>
-                  <p>
-                    Anyone with this link sees the published version of the public maps at {sharing.site}, without
-                    signing in.
-                  </p>
-                  <div className="share-link">
-                    <input
-                      readOnly
-                      value={link}
-                      aria-label="Public link"
-                      onFocus={(e) => e.currentTarget.select()}
-                      data-testid="public-link"
-                    />
-                    <button
-                      className="btn"
-                      onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}
-                    >
-                      {copied ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p>
-                  Anyone with the site’s public link will see the published version of this map, without signing in.
-                  Drafts and unpublished changes stay private.
-                </p>
-              )}
-            </Dialog>
-          );
-        })()}
+            return saved;
+          }}
+        />
+      )}
       {purging && (
         <ConfirmDialog
           title={`Permanently delete “${purging.name}”?`}

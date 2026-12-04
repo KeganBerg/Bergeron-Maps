@@ -93,7 +93,7 @@ test('a public map opens from the site link with no sign-in; private maps do not
   await expect(page.getByTestId('public-none')).toBeVisible();
 });
 
-test('a manager makes a published map public and gets its link', async ({ page }) => {
+test('a manager makes a published map public, gets its link, and makes it private again', async ({ page }) => {
   const sb = new MockSupabase(page);
   sb.maps.push({
     id: 'a0000000-0000-4000-8000-000000000003',
@@ -107,10 +107,23 @@ test('a manager makes a published map public and gets its link', async ({ page }
   sb.published.set('a0000000-0000-4000-8000-000000000003', { isPublic: false });
   await sb.install(USERS.siteManager);
   await page.goto('/');
+  await expect(page.getByTestId('access-Garage')).toHaveText('Private: signed-in staff only');
   await page.getByTestId('public-Garage').click();
+  // Making a map public needs the manager to say they understand who will see it.
+  await expect(page.getByTestId('make-public')).toBeDisabled();
+  await page.getByTestId('public-understood').check();
   await page.getByTestId('make-public').click();
   await expect(page.getByTestId('public-link')).toHaveValue(new RegExp(`#/view/${SITE_A.slug}$`));
   expect(sb.published.get('a0000000-0000-4000-8000-000000000003')?.isPublic).toBe(true);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('access-Garage')).toHaveText('Public: anyone with the link');
+
+  await page.getByTestId('public-Garage').click();
+  await page.getByTestId('make-private').click();
+  await expect(page.getByTestId('now-private')).toContainText('no longer shows this map');
+  expect(sb.published.get('a0000000-0000-4000-8000-000000000003')?.isPublic).toBe(false);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('access-Garage')).toHaveText('Private: signed-in staff only');
 });
 
 test('an admin sets up a company from a contract and deletes one by typing its name', async ({ page }) => {

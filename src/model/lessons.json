@@ -226,6 +226,39 @@
     ]
   },
   {
+    "slug": "choose-who-can-see-your-map",
+    "course": "managers",
+    "title": "Choose who can see your map",
+    "minutes": 2,
+    "topics": ["publish"],
+    "summary": "Keep a map private for your team, or make it public so anyone with the link can see it.",
+    "learn": [
+      "Every map starts private: only people who sign in to your site see it.",
+      "Make public lets anyone with the link see the published map.",
+      "Make private, unpublish or delete turns the public link off."
+    ],
+    "check": [
+      {
+        "question": "Who can see a new map?",
+        "options": ["Anyone on the internet", "Only people who sign in and belong to your site", "Only you"],
+        "answer": 1,
+        "why": "Every map starts private. The Maps page says Private under it."
+      },
+      {
+        "question": "What must you do before you can make a map public?",
+        "options": ["Publish it", "Print it", "Delete the draft"],
+        "answer": 0,
+        "why": "Only a published map can be public. Drafts are never public."
+      },
+      {
+        "question": "You unpublish a public map, then publish it again. Is it public?",
+        "options": ["Yes, it stays public", "Only for one day", "No, it is private until you choose Make public again"],
+        "answer": 2,
+        "why": "Unpublishing or deleting a map makes it private. Sharing it again is always your choice."
+      }
+    ]
+  },
+  {
     "slug": "join-your-site",
     "course": "employees",
     "title": "Join your site",

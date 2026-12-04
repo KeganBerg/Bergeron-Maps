@@ -9,7 +9,7 @@ burned in, a title card at the start (just the title, no line above it) and an e
 
 - `studio.ts`: opens a browser tab on bergeronmaps.com with the app behind it, the drawn pointer, and
   `shoot()`, which keeps each step on screen for as long as its narration lasts.
-- `v1-sign-in.ts` to `v6-search-objects.ts`: one video each, written as beats. A beat is what the narrator says
+- `v1-sign-in.ts` to `v7-public-or-private.ts`: one video each, written as beats. A beat is what the narrator says
   (`say`), an optional caption when it should read differently (space "1A1" is said "1 A 1"), and what
   happens on screen meanwhile (`do`).
 - `e1-join-your-site.ts` to `e4-your-sites-and-language.ts`: the employees course. Employees can only view

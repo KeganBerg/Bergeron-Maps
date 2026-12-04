@@ -53,6 +53,10 @@ export const QUESTIONS: QuestionGroup[] = [
         'How do I check the map before my team sees it?',
         'Choose Preview in the editor. It shows exactly what your employees will see.',
       ],
+      [
+        'Who can see my map? Is it public or private?',
+        'Every map is private at first. Only people who sign in and belong to your site can see it. On the Maps page, each map says Private or Public. To let visitors see it without signing in, publish the map, then choose Make public. To stop that, choose Public link, then Make private. Unpublishing or deleting a map also makes it private.',
+      ],
     ],
   ],
   [

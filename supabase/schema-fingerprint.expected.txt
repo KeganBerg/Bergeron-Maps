@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-248 objects, fingerprint f44244704246
+255 objects, fingerprint 8a3f6522c6c0
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -42,6 +42,7 @@ constraint maps.maps_draft_size d3c638a6
 constraint maps.maps_facility_id_fkey 6e5913b4 
 constraint maps.maps_name_check f42578d1 
 constraint maps.maps_pkey 4c6419b3 
+constraint maps.maps_private_unless_live aac6dc9e 
 constraint maps.maps_slot_check d9aa8a6d 
 constraint maps.maps_updated_by_fkey e0e8dee5 
 constraint memberships.memberships_company_id_fkey 328812a1 
@@ -63,6 +64,7 @@ constraint published_maps.published_maps_doc_size 010631d3
 constraint published_maps.published_maps_facility_id_fkey 6e5913b4 
 constraint published_maps.published_maps_map_id_fkey dba32ac9 
 constraint published_maps.published_maps_pkey d49b11e4 
+constraint published_maps.published_maps_private_unless_live aac6dc9e 
 constraint published_maps.published_maps_published_by_fkey f9035883 
 constraint support_messages.support_messages_author_fkey 1dccb022 
 constraint support_messages.support_messages_body_check 6a966aa7 
@@ -131,9 +133,11 @@ function log_action(p_company uuid, p_action text, p_target text, p_details json
 function map_copy_doc(p_kind text, p_id uuid, OUT doc jsonb, OUT company_id uuid) e433be09 
 function map_image_hash(p_src text) 902ad66c 
 function map_is_live(p_map uuid) 9ef6bc22 authenticated
+function maps_access_rules() b8e02c8d 
 function maps_after_move() 430a7bda 
 function maps_assign_slot() 9c7f8258 
 function maps_before_write() deafe54c authenticated
+function maps_private_unless_live() d5215e7c 
 function mark_support_ticket_seen(p_ticket uuid) 0b715575 authenticated
 function move_member(p_company uuid, p_email text, p_from uuid, p_to uuid) 4aa0d718 authenticated
 function my_locations() f14a06f2 authenticated
@@ -244,7 +248,10 @@ trigger facilities.facilities_protect_address 7b295f66
 trigger facilities.facilities_protect_columns 02bc51fc 
 trigger facilities.facilities_protect_maps 72d6e8fe 
 trigger map_versions.map_versions_prune_auto 17b1bd9f 
+trigger maps.maps_access_rules 090f79b5 
 trigger maps.maps_after_move d7019af1 
 trigger maps.maps_assign_slot a076db46 
 trigger maps.maps_before_write d7e5db2c 
+trigger maps.maps_private_unless_live e39ea24a 
+trigger published_maps.published_maps_private_unless_live 38ba5b41 
 type member_role 7ab858ee 
