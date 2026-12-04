@@ -136,10 +136,11 @@ describe('pausing until paid', () => {
     const [{ id: site, slug }] = (await db.query('select id, slug from facilities where company_id = $1', [c])).rows;
     const [{ id: map }] = await as<{ id: string }>(
       owner,
-      `insert into maps (facility_id, name, draft, is_public) values ($1, 'Visitor map', '{}'::jsonb, true) returning id`,
+      `insert into maps (facility_id, name, draft) values ($1, 'Visitor map', '{}'::jsonb) returning id`,
       [site],
     );
     await as(owner, 'select public.publish_map($1)', [map]);
+    await as(owner, 'update maps set is_public = true where id = $1', [map]);
     await as(owner, `select public.add_member($1, $2, 'manager')`, [c, `mgr${seq}@company.test`]);
     await db.query('insert into auth.sessions (user_id) values ($1)', [owner]);
     expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toHaveLength(1);

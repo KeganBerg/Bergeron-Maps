@@ -78,6 +78,7 @@ describe('training lessons', () => {
       'publish-and-preview',
       'get-your-team-on-the-map',
       'find-any-object-with-search',
+      'choose-who-can-see-your-map',
     ]);
     expect(courseLessons('employees').map((l) => l.slug)).toEqual([
       'join-your-site',

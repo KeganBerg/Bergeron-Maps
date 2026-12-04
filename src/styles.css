@@ -197,6 +197,10 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
 .map-open:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .map-open strong { font-size: var(--fs-xl); line-height: var(--lh-tight); margin-bottom: 4px; overflow-wrap: anywhere; }
 .map-meta { color: var(--text); font-size: var(--fs-base); }
+/* Who can see the map: always written out, so private and public never look alike. */
+.map-access { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-sm); color: var(--muted); }
+.map-access svg { width: 14px; height: 14px; flex: none; }
+.map-access.public { color: var(--primary); font-weight: 600; }
 /* Getting started: the account lead's first-steps checklist on the home page. */
 .getting-started { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin: 16px 0 8px; }
 .gs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -1001,6 +1005,8 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .admin-danger { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
 .share-link { display: flex; gap: 8px; }
 .share-link input { flex: 1; min-width: 0; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; cursor: pointer; }
+.check-row input { margin-top: 3px; flex: none; }
 .btn.is-public { border-color: var(--primary); }
 .people li > span.site-actions { flex-direction: row; }
 

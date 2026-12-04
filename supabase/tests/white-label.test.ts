@@ -410,9 +410,12 @@ describe('My Locations and public site links', () => {
       `insert into maps (facility_id, name, draft) values ($1, 'Staff map', $2) returning id`,
       [w.siteA, doc('staff')],
     );
-    // One live map per site: the visitor map is live but not public yet, the staff map is public but never published.
+    // One live map per site: the visitor map is live but not public yet; the staff map was never
+    // published, so it can't be made public (supabase/tests/public-private.test.ts).
     await as(w.siteManager, 'select public.publish_map($1)', [pub]);
-    await as(w.siteManager, 'update maps set is_public = true where id = $1', [priv]);
+    await expect(as(w.siteManager, 'update maps set is_public = true where id = $1', [priv])).rejects.toThrow(
+      /Publish this map before making it public/,
+    );
     expect(await as(null, 'select * from public.get_public_site($1)', [w.slugA])).toEqual([]);
     await as(w.siteManager, 'update maps set is_public = true, draft = $1 where id = $2', [
       doc('unpublished draft'),
