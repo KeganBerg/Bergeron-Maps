@@ -2,6 +2,7 @@ import { ASSET_BY_KEY } from '../../assets/library';
 import { spaceOutline, spaceSkew } from '../../assets/catalog/spaces';
 import { toLocal, toWorld } from '../shape';
 import type { Floor, MapObject } from '../types';
+import { objectBox } from '../geometry';
 import { COST, type Grid, buildingsAround, cellAt, clampedCell, eachCell } from './grid';
 import { DIRS } from './search';
 import { type PortalKind } from './portals';
@@ -187,6 +188,38 @@ export function approachOf(g: Grid, o: MapObject): Approach | null {
   const res = out.size ? out : null;
   byObj.set(o, res);
   return res;
+}
+
+/**
+ * What a tapped spot is on, when that's somewhere a route can't start in the
+ * open: a parking space (left like a car, to the lane in front), or a
+ * building on a site map (left by its nearest entrance, or from its edge
+ * when none is drawn). Undefined anywhere else.
+ */
+export function spotOn(floor: Floor, x: number, y: number): MapObject | undefined {
+  const shown = new Set(floor.layers.filter((l) => l.visible).map((l) => l.id));
+  const live = floor.objects.filter((o) => !o.hidden && shown.has(o.layerId));
+  const on = (o: MapObject, grow = 0) => {
+    const [lx, ly] = toLocal(o, x, y);
+    return lx > -grow && ly > -grow && lx < o.width + grow && ly < o.height + grow;
+  };
+  const space = live.find((o) => o.kind === 'space' && on(o));
+  if (space) return space;
+  const plan = !!floor.interiorOf || live.some((o) => o.kind === 'asset' && o.assetKey === 'outer-walls');
+  if (plan) return undefined;
+  const building = live.find(
+    (o) => o.kind === 'asset' && (ASSET_BY_KEY[o.assetKey]?.enterable || o.assetKey === 'custom-building') && on(o),
+  );
+  if (!building) return undefined;
+  const b = objectBox(building);
+  let door: MapObject | undefined;
+  for (const o of live) {
+    const def = o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
+    if (!def || (def.walk !== 'opener' && !def.entersBuilding) || o === building) continue;
+    if (o.x < b.x - 30 || o.x > b.x + b.width + 30 || o.y < b.y - 30 || o.y > b.y + b.height + 30) continue;
+    if (!door || Math.hypot(o.x - x, o.y - y) < Math.hypot(door.x - x, door.y - y)) door = o;
+  }
+  return door ?? building;
 }
 
 function nearestOpen(g: Grid, cost: Uint8Array, from: number): number {

@@ -18,6 +18,7 @@ import { floorGroup } from '../interiors';
 import { toLocal } from '../shape';
 import type { Floor, MapDocument, MapObject } from '../types';
 import { type Place, type Route, connectorKind } from '../route';
+import { spotOn } from '../route/places';
 import { wallHit } from './wallHits';
 
 /** How far (map px) a line may graze what it passes: lines are drawn a few px wide and corners are rounded. */
@@ -100,8 +101,10 @@ export function routeProblems(
   opts: { things?: boolean } = {},
 ): RouteProblem[] {
   const out: RouteProblem[] = [];
-  const ends = [from.objectId, to.objectId].filter((x): x is string => !!x);
   const floorOf = (id: string) => doc.floors.find((f) => f.id === id)!;
+  // A tapped spot on a space or in a building is that space or building's way out (see spotOn).
+  const endId = (p: Place) => p.objectId ?? spotOn(floorOf(p.floorId), p.x, p.y)?.id;
+  const ends = [endId(from), endId(to)].filter((x): x is string => !!x);
 
   for (const leg of route.legs) {
     const f = floorOf(leg.floorId);
@@ -191,7 +194,9 @@ export function routeProblems(
   const first = route.legs[0],
     last = route.legs[route.legs.length - 1];
   const endOk = (p: Place, x: number, y: number) => {
-    const o = p.objectId ? floorOf(p.floorId).objects.find((q) => q.id === p.objectId) : undefined;
+    // A tapped spot on a space or in a building starts from that space, or the building's way out.
+    const f = floorOf(p.floorId);
+    const o = p.objectId ? f.objects.find((q) => q.id === p.objectId) : spotOn(f, p.x, p.y);
     return o ? near(o, x, y, 90) : Math.hypot(x - p.x, y - p.y) < 150;
   };
   if (first && first.floorId === from.floorId && !endOk(from, first.points[0], first.points[1]))

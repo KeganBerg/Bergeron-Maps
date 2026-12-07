@@ -4,26 +4,27 @@ import { buildingOf, buildingTitle, floorGroup } from './interiors';
 import type { Box, Floor, MapDocument, MapObject } from './types';
 import { COST, type Grid, cellAt, cellX, cellY, clampedCell, floorGrid } from './route/grid';
 import {
-  BEND,
   DIRS,
   dedupe,
   KEEP_CLEAR,
   polyLength,
   roomAt,
-  roundCorners,
   search,
   searchTurns,
   simplify,
   square,
   trace,
+  openLine,
 } from './route/search';
-import { type End, type Place, approachOf, placeCells } from './route/places';
+import { BEND, roundCorners } from './route/smooth';
+import { type End, type Place, approachOf, placeCells, spotOn } from './route/places';
 import { type Portal, type PortalKind, nameOf, portals } from './route/portals';
 import { ENGLISH, type MapWords, type Way } from './words';
 export { type Grid, cellAt, floorGrid } from './route/grid';
 export { type Place } from './route/places';
 export { type PortalKind, connectorKind, isConnector, reaches } from './route/portals';
-export { roomAt, roundCorners } from './route/search';
+export { roomAt } from './route/search';
+export { roundCorners } from './route/smooth';
 
 /**
  * Walking directions. Each floor is turned into a grid of small squares, each
@@ -42,7 +43,7 @@ export { roomAt, roundCorners } from './route/search';
 
 // ---------------------------------------------------------------- routes
 // The parts: route/grid.ts (costs), route/cells.ts (the squares),
-// route/walls.ts (room walls and doorways), route/search.ts (path finding),
+// route/walls.ts (room walls and doorways), route/search.ts (path finding), route/smooth.ts (round corners),
 // route/places.ts (route ends), route/portals.ts (floor connections).
 
 export interface RouteLeg {
@@ -91,7 +92,8 @@ export type RouteResult = { ok: true; route: Route } | { ok: false; reason: 'sam
 function endOf(doc: MapDocument, p: Place): End | null {
   const floor = doc.floors.find((f) => f.id === p.floorId);
   if (!floor) return null;
-  const obj = p.objectId ? floor.objects.find((o) => o.id === p.objectId) : undefined;
+  // A spot tapped on a parking space or inside a building is that space, or the building's way out.
+  const obj = p.objectId ? floor.objects.find((o) => o.id === p.objectId) : spotOn(floor, p.x, p.y);
   return obj ? { floor, obj, x: obj.x, y: obj.y } : { floor, x: p.x, y: p.y };
 }
 
@@ -169,16 +171,6 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
   if (!inA && head.length && pts.length > 2 && near(head[head.length - 2], head[head.length - 1], 0)) pts.splice(0, 2);
   if (!inB && tail.length && pts.length > 2 && near(tail[0], tail[1], pts.length - 2)) pts.splice(pts.length - 2, 2);
   return { points: roundCorners(dedupe([...head, ...pts, ...tail]), BEND, curveFits(g)), cost: total };
-}
-
-/** Nothing solid (a wall, a parked car, furniture) on the straight line between two points. */
-function openLine(g: Grid, ax: number, ay: number, bx: number, by: number): boolean {
-  const steps = Math.ceil(Math.hypot(bx - ax, by - ay) / (g.cell * 0.5));
-  for (let s = 0; s <= steps; s++) {
-    const i = cellAt(g, ax + ((bx - ax) * s) / Math.max(1, steps), ay + ((by - ay) * s) / Math.max(1, steps));
-    if (i >= 0 && (g.wall[i] || g.spaceOnly[i])) return false;
-  }
-  return true;
 }
 
 /**

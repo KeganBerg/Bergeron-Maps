@@ -119,3 +119,63 @@ export function tower(n: number, kinds: string[], goesTo: 'next' | 'all' | 'unse
   });
   return { doc, floors };
 }
+
+/** Turns everything on a floor by `deg` round (cx, cy), as if the whole layout were drawn at an angle. */
+export function turnAll(f: Floor, deg: number, cx = 500, cy = 300) {
+  const a = (deg * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  for (const o of f.objects) {
+    const dx = o.x - cx,
+      dy = o.y - cy;
+    o.x = cx + dx * c - dy * s;
+    o.y = cy + dx * s + dy * c;
+    o.rotation = (o.rotation + deg) % 360;
+  }
+}
+
+export type StallKind = 'straight' | 'angled 60°' | 'angled 45°' | 'parallel' | 'compact';
+
+/**
+ * A lot of three rows of one kind of space round a lane (and a second lane
+ * below, when `lanes`), with an entrance and stairs, optionally with a grass
+ * divider between the last two rows, turned `deg` as a whole.
+ */
+export function lotOf(kind: StallKind, deg: number, islands: boolean, lanes: boolean) {
+  const doc = createMap('Lot');
+  const f = createFloor('Floor 1');
+  doc.floors = [f];
+  const parallel = kind === 'parallel';
+  const w = parallel ? 110 : kind === 'compact' ? 38 : 45;
+  const d = parallel ? 45 : kind === 'compact' ? 75 : 90;
+  const angle = kind === 'angled 60°' ? 60 : kind === 'angled 45°' ? 45 : undefined;
+  const n = parallel ? 7 : 16;
+  const row = (prefix: string, x: number, y: number, rotation: number) => {
+    const spec: RowSpec = {
+      ...DEFAULT_ROW,
+      id: `row${++ids}`,
+      count: n,
+      prefix,
+      spaceWidth: w,
+      spaceDepth: d,
+      ...(angle ? { angle } : {}),
+    };
+    f.rows[spec.id] = spec;
+    const sp = buildRowSpaces(spec, { x, y, rotation }, f.layers.find((l) => l.role === 'spaces')!.id);
+    if (parallel) sp.forEach((o) => (o.variant = 'parallel'));
+    f.objects.push(...sp);
+  };
+  const gap = islands ? 30 : 0;
+  if (lanes) {
+    put(f, 'road', 500, 300, 'Lane', { width: 1000, height: 120 });
+    put(f, 'road', 500, 420 + 2 * d + gap, 'Lane 2', { width: 1000, height: 120 });
+  }
+  row('A', 140, 240 - d / 2, 0);
+  row('B', 140 + (n - 1) * w, 360 + d / 2, 180);
+  if (islands) put(f, 'grass-divider', 140 + ((n - 1) * w) / 2, 360 + d + 15, 'Divider', { width: n * w, height: 30 });
+  row('C', 140, 360 + d + gap + d / 2, 0);
+  put(f, 'entrance', 30, 300, 'Entrance');
+  put(f, 'stairs', 1050, 420 + d, 'Stairs');
+  turnAll(f, deg);
+  return { doc, f };
+}

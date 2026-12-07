@@ -4,10 +4,12 @@ import { SCENES } from '../../scripts/industry-shots/scenes';
 import { ASSET_BY_KEY } from '../assets/library';
 import { dealerLot } from './fixtures/dealerLot';
 import { routeProblems } from './fixtures/routeChecks';
-import { GROUNDS, obstacleKeys, put, stage, tower } from './fixtures/routeScenes';
+import { GROUNDS, type StallKind, lotOf, obstacleKeys, put, stage, tower } from './fixtures/routeScenes';
 import { placeOf, placesOn, tripsBetween } from './fixtures/routeTrips';
 import { createQuickLot } from './quickLot';
-import { findRoute } from './route';
+import { findRoute, type Place } from './route';
+import { createInteriorFloor } from './interiors';
+import { objectBox } from './geometry';
 import type { MapDocument } from './types';
 
 /**
@@ -227,5 +229,104 @@ describe('directions between everything on the sample maps', () => {
     const res = tripsBetween(doc, placesOn(doc, 9), { things: true });
     expect(res.failed).toEqual([]);
     expect(res.problems).toEqual([]);
+  });
+});
+
+describe('directions in lots of every kind of space, drawn at any angle', () => {
+  const KINDS: StallKind[] = ['straight', 'angled 60°', 'angled 45°', 'parallel', 'compact'];
+  it.each(KINDS)('%s spaces', (kind) => {
+    const problems: string[] = [];
+    [0, 30, 45, 135, 200].forEach((deg, i) => {
+      for (const islands of [false, true]) {
+        const lanes = (i + (islands ? 1 : 0)) % 2 === 0;
+        const { doc, f } = lotOf(kind, deg, islands, lanes);
+        const sp = f.objects.filter((o) => o.kind === 'space');
+        const named = f.objects.filter((o) => o.kind === 'asset' && (o.name === 'Entrance' || o.name === 'Stairs'));
+        const picks = [...named, sp[2], sp[sp.length - 3], sp[Math.floor(sp.length / 2)]];
+        for (const a of picks)
+          for (const b of picks)
+            if (a !== b)
+              for (const p of trip(doc, { f, o: a }, { f, o: b }))
+                problems.push(
+                  `turned ${deg}°${islands ? ', grass between rows' : ''}${lanes ? '' : ', no lanes drawn'}, ${a.name || a.id} to ${b.name || b.id}: ${p}`,
+                );
+      }
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
+describe('directions from a spot tapped anywhere, on any floor', () => {
+  /** Two buildings on a lot, each with two floors inside. */
+  function campus(): MapDocument {
+    const doc = createQuickLot('Campus', { floors: 1, rows: 2, spacesPerRow: 8, accessible: 0 });
+    const site = doc.floors[0];
+    for (const [bx, name] of [
+      [600, 'North hall'],
+      [1000, 'South hall'],
+    ] as const) {
+      const b = put(site, 'office-building', bx, 150, name, { width: 240, height: 160 });
+      put(site, 'building-entrance', bx, 240, `${name} door`, { width: 70, height: 44, rotation: 180 });
+      const one = createInteriorFloor(doc, b);
+      const two = createInteriorFloor(doc, b);
+      doc.floors.push(one, two);
+      const shell = one.objects[0];
+      const [L, T, W, H] = [shell.x - shell.width / 2, shell.y - shell.height / 2, shell.width, shell.height];
+      put(one, 'double-door', shell.x, T + H, `${name} lobby doors`, { width: 36, height: 18 });
+      for (const f of [one, two]) {
+        const other = f === one ? two.id : one.id;
+        put(f, 'stairs', L + W - 60, T + H / 2, `${name} stairs`, { connectsTo: [other] });
+        put(f, 'elevator', L + W - 60, T + H / 2 + 90, `${name} elevator`, { connectsTo: [other] });
+        for (let i = 0; i < 3; i++)
+          put(f, 'private-office', L + 80 + i * 140, T + 80, `${name} ${f === one ? 1 : 2}0${i + 1}`, {
+            width: 130,
+            height: 130,
+          });
+      }
+    }
+    return doc;
+  }
+  const maps: [string, () => MapDocument][] = [
+    ['two buildings with floors inside', campus],
+    ['valet garage', SCENES.valet],
+    ['school campus', SCENES.school],
+    ['dealership', SCENES.dealership],
+    ['quick garage, three floors', () => createQuickLot('G', { floors: 3, rows: 4, spacesPerRow: 12, accessible: 2 })],
+  ];
+  it.each(maps)('%s', (_, make) => {
+    const doc = make();
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const named = placesOn(doc, 40).filter(({ o }) => o.kind === 'asset');
+    const goals = named.filter((_, i) => i % Math.max(1, Math.floor(named.length / 4)) === 0).slice(0, 4);
+    const problems: string[] = [];
+    for (const f of doc.floors) {
+      const boxes = f.objects.map(objectBox);
+      const x1 = Math.min(...boxes.map((b) => b.x)),
+        y1 = Math.min(...boxes.map((b) => b.y));
+      const x2 = Math.max(...boxes.map((b) => b.x + b.width)),
+        y2 = Math.max(...boxes.map((b) => b.y + b.height));
+      for (let k = 0; k < 5; k++) {
+        // Anywhere: a lane, grass, a parking space, inside a building.
+        const tap: Place = { floorId: f.id, x: x1 + rnd() * (x2 - x1), y: y1 + rnd() * (y2 - y1) };
+        for (const g of goals) {
+          const to = placeOf(g.f, g.o);
+          for (const [a, b] of [
+            [tap, to],
+            [to, tap],
+          ]) {
+            const r = findRoute(doc, a, b);
+            const tag = `${a === tap ? `tap on ${f.name} (${Math.round(tap.x)}, ${Math.round(tap.y)})` : g.o.name} to ${b === tap ? 'the tap' : g.o.name}`;
+            if (!r.ok) {
+              if (r.reason !== 'same') problems.push(`${tag}: no route`);
+              continue;
+            }
+            for (const p of routeProblems(doc, r.route, a, b, { things: true }))
+              problems.push(`${tag}: ${p.kind}: ${p.text}`);
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 });

@@ -16,6 +16,9 @@ export interface MapPalette {
   /** A thin edge around the ring that sets it apart from dark lines and asphalt (dark edge for a yellow ring, white for a blue one). */
   ringEdge: string;
   selection: string;
+  /** The walking route: its line, and the darker edge round it (like a car's map). */
+  route: string;
+  routeEdge: string;
   font: string;
 }
 
@@ -32,6 +35,8 @@ const PALETTES: Record<ThemeName, MapPalette> = {
     ring: '#2563eb',
     ringEdge: '#ffffff',
     selection: '#2563eb',
+    route: '#1a73e8',
+    routeEdge: '#0b4fb3',
     font: MAP_FONT,
   },
   night: {
@@ -43,6 +48,9 @@ const PALETTES: Record<ThemeName, MapPalette> = {
     ring: '#ffc629',
     ringEdge: '#000000',
     selection: '#ffc629',
+    // Blue, not the yellow of a highlighted space, so the line never runs into the space it leads to.
+    route: '#4da3ff',
+    routeEdge: '#0b2a55',
     font: MAP_FONT,
   },
   signage: {
@@ -54,6 +62,8 @@ const PALETTES: Record<ThemeName, MapPalette> = {
     ring: '#1d6fd8',
     ringEdge: '#ffffff',
     selection: '#0b2545',
+    route: '#1d6fd8',
+    routeEdge: '#0b2545',
     font: MAP_FONT,
   },
 };
