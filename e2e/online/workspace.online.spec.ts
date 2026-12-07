@@ -157,7 +157,7 @@ test('Training plays the videos inside the app, with the common questions and th
   await expect(page).toHaveURL(/#\/training$/);
   await expect(page.getByTestId('nav-training')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Common questions' })).toBeVisible();
-  await expect(page.getByTestId('course-progress')).toHaveText('0 of 6 videos done');
+  await expect(page.getByTestId('course-progress')).toHaveText('0 of 7 videos done');
   await page.getByTestId('training-start').click();
   const lesson = page.getByTestId('lesson-view');
   await expect(lesson.getByRole('heading', { name: 'Sign in and find your site' })).toBeVisible();
@@ -173,7 +173,7 @@ test('Training plays the videos inside the app, with the common questions and th
   await check.getByRole('button', { name: 'One hour' }).click();
   await check.getByRole('button', { name: 'Every site in your company' }).click();
   await expect(page.getByTestId('check-result')).toContainText('You got 2 of 3 right.');
-  await expect(page.getByTestId('course-progress')).toHaveText('1 of 6 videos done');
+  await expect(page.getByTestId('course-progress')).toHaveText('1 of 7 videos done');
   // Saved on the person's own sign-in, so it follows them to another device.
   await expect
     .poll(() => (sb.metadata.get(USERS.owner.id)?.training as { checks?: object } | undefined)?.checks)
@@ -182,7 +182,7 @@ test('Training plays the videos inside the app, with the common questions and th
   await expect(page).toHaveURL(/#\/training\/build-a-lot-in-four-answers$/);
 
   await page.goto('/#/training');
-  await expect(page.getByTestId('training-next')).toContainText('Build a lot in four answersVideo 2 of 6');
+  await expect(page.getByTestId('training-next')).toContainText('Build a lot in four answersVideo 2 of 7');
   await expect(page.getByTestId('training-sign-in-and-find-your-site')).toContainText('2 of 3 right');
 });
 
@@ -195,6 +195,7 @@ test('a person who has watched every video gets a certificate with their name', 
     'publish-and-preview',
     'get-your-team-on-the-map',
     'find-any-object-with-search',
+    'choose-who-can-see-your-map',
   ];
   sb.metadata.set(USERS.owner.id, { training: { done: Object.fromEntries(slugs.map((x) => [x, '2026-12-02'])) } });
   await sb.install(USERS.owner);
