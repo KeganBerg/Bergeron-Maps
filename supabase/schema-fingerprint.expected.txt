@@ -1,11 +1,9 @@
 scheduled jobs: pg_cron is off
-261 objects, fingerprint a2db16f47555
+255 objects, fingerprint 8a3f6522c6c0
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
-constraint companies.companies_business_type_check bb0e8062 
 constraint companies.companies_contract_term_months_check 59ee97a4 
 constraint companies.companies_created_by_fkey 1ceab562 
-constraint companies.companies_lead_source_check 5d8f631c 
 constraint companies.companies_max_sites_check 80a32ef5 
 constraint companies.companies_name_check f42578d1 
 constraint companies.companies_pkey 4c6419b3 
@@ -44,18 +42,13 @@ constraint maps.maps_draft_size d3c638a6
 constraint maps.maps_facility_id_fkey 6e5913b4 
 constraint maps.maps_name_check f42578d1 
 constraint maps.maps_pkey 4c6419b3 
+constraint maps.maps_private_unless_live aac6dc9e 
 constraint maps.maps_slot_check d9aa8a6d 
 constraint maps.maps_updated_by_fkey e0e8dee5 
 constraint memberships.memberships_company_id_fkey 328812a1 
 constraint memberships.memberships_company_id_user_id_key 60e14dc5 
 constraint memberships.memberships_pkey 4c6419b3 
 constraint memberships.memberships_user_id_fkey 85d8b2f5 
-constraint orders.orders_business_type_check bb0e8062 
-constraint orders.orders_company_id_fkey c393f886 
-constraint orders.orders_kind_check 0c9edcb4 
-constraint orders.orders_lead_source_check 5d8f631c 
-constraint orders.orders_locations_check 0f0396d5 
-constraint orders.orders_pkey c084b709 
 constraint paused_invitations.invitations_email_check cee62410 
 constraint paused_invitations.paused_invitations_company_fkey 328812a1 
 constraint paused_invitations.paused_invitations_company_id_email_key dd84de95 
@@ -71,6 +64,7 @@ constraint published_maps.published_maps_doc_size 010631d3
 constraint published_maps.published_maps_facility_id_fkey 6e5913b4 
 constraint published_maps.published_maps_map_id_fkey dba32ac9 
 constraint published_maps.published_maps_pkey d49b11e4 
+constraint published_maps.published_maps_private_unless_live aac6dc9e 
 constraint published_maps.published_maps_published_by_fkey f9035883 
 constraint support_messages.support_messages_author_fkey 1dccb022 
 constraint support_messages.support_messages_body_check 6a966aa7 
@@ -139,9 +133,11 @@ function log_action(p_company uuid, p_action text, p_target text, p_details json
 function map_copy_doc(p_kind text, p_id uuid, OUT doc jsonb, OUT company_id uuid) e433be09 
 function map_image_hash(p_src text) 902ad66c 
 function map_is_live(p_map uuid) 9ef6bc22 authenticated
+function maps_access_rules() b8e02c8d 
 function maps_after_move() 430a7bda 
 function maps_assign_slot() 9c7f8258 
 function maps_before_write() deafe54c authenticated
+function maps_private_unless_live() d5215e7c 
 function mark_support_ticket_seen(p_ticket uuid) 0b715575 authenticated
 function move_member(p_company uuid, p_email text, p_from uuid, p_to uuid) 4aa0d718 authenticated
 function my_locations() f14a06f2 authenticated
@@ -151,7 +147,6 @@ function new_join_code() 687d78f4
 function on_auth_user_created() 625185a2 authenticated
 function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text) b556859a authenticated
 function provision_paid_account(p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer) 0a803f5c 
-function provision_paid_order(p_session text, p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer, p_business_type text, p_lead_source text) 3b4d349b 
 function prune_auto_versions() d14d97a0 
 function publish_map(p_map uuid) 54ad0539 authenticated
 function purge_expired_trash() 01eb4274 
@@ -196,8 +191,6 @@ index maps_pkey ba72d99d
 index memberships_company_id_user_id_key d08ae10f 
 index memberships_pkey 43b28d1f 
 index memberships_user_id_idx 2c6ba2c3 
-index orders_company_idx 493dfdf3 
-index orders_pkey 4ab0d3d9 
 index paused_invitations_company_id_email_key 9e2d0f5b 
 index paused_invitations_pkey ce7fb1b6 
 index paused_memberships_company_id_user_id_key f1f9405c 
@@ -229,12 +222,11 @@ policy maps.maps_purge 5883fbaf
 policy maps.maps_read d25145f8 
 policy maps.maps_update b6cd4fa3 
 policy memberships.memberships_read 416a3418 
-policy orders.orders_admin_read 76bbd4ed 
 policy published_maps.published_read b6051c97 
 policy support_messages.support_messages_read df6da8b7 
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
-table companies edaa2301 true
+table companies 6fc5cb78 true
 table facilities 13a8527c true
 table form_sends 1b431c6f true
 table invitations 2826f599 true
@@ -243,7 +235,6 @@ table manager_requests 218eb4f7 true
 table map_versions f6b6cd69 true
 table maps 92fb1e66 true
 table memberships d80c1b71 true
-table orders 8a926244 true
 table paused_invitations 2826f599 true
 table paused_memberships d80c1b71 true
 table platform_admins f26bdfe2 true
@@ -257,7 +248,10 @@ trigger facilities.facilities_protect_address 7b295f66
 trigger facilities.facilities_protect_columns 02bc51fc 
 trigger facilities.facilities_protect_maps 72d6e8fe 
 trigger map_versions.map_versions_prune_auto 17b1bd9f 
+trigger maps.maps_access_rules 090f79b5 
 trigger maps.maps_after_move d7019af1 
 trigger maps.maps_assign_slot a076db46 
 trigger maps.maps_before_write d7e5db2c 
+trigger maps.maps_private_unless_live e39ea24a 
+trigger published_maps.published_maps_private_unless_live 38ba5b41 
 type member_role 7ab858ee 
