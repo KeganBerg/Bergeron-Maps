@@ -4,6 +4,11 @@
 // Visitors who ask for reduced motion get the same results without the motion (and clips that wait
 // for them to press play).
 (function () {
+  // Words on translated pages (bergeronmaps.com/es/ and the rest) come from <lang>/strings.js, written by
+  // scripts/site-i18n.mjs from site/i18n/. English pages have none, so the English here is shown.
+  var tr = function (s, v) { var m = (window.BM_STRINGS || {})[s] || s; return v ? m.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }) : m; };
+  // Pictures are at the site root, also from a translated page one folder down.
+  var root = new URL('.', document.querySelector('script[src$="try.js"]').src).href;
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -24,11 +29,11 @@
       // Same layout and size as the live garage: the map on the left, the phone on the right.
       el.className = 'hero-layer grid items-start gap-6 p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_290px] lg:gap-8 lg:p-8';
       el.setAttribute('aria-hidden', 'true');
-      var src = 'img/industries/' + scene, project = b.getAttribute('data-project');
+      var src = root + 'img/industries/' + scene, project = b.getAttribute('data-project');
       el.innerHTML =
-        '<div><img class="hero-shot" src="' + src + '-map.webp" width="2000" height="1408" loading="lazy" decoding="async" alt="' + project + ', as the app draws it" />' +
-        '<p class="mt-3 text-sm text-white/60">' + project + ', drawn by the app. The phone shows the same map in use.</p></div>' +
-        '<div class="mx-auto w-full max-w-[230px] sm:max-w-[290px]"><video class="shot shot-phone w-full" width="624" height="1248" muted loop playsinline preload="none" src="' + src + '-phone.mp4" aria-label="Clip of the same map on a phone: a search for ' + b.getAttribute('data-find') + ', which lights up on the map"></video></div>';
+        '<div><img class="hero-shot" src="' + src + '-map.webp" width="2000" height="1408" loading="lazy" decoding="async" alt="' + tr('{project}, as the app draws it', { project: project }) + '" />' +
+        '<p class="mt-3 text-sm text-white/60">' + tr('{project}, drawn by the app. The phone shows the same map in use.', { project: project }) + '</p></div>' +
+        '<div class="mx-auto w-full max-w-[230px] sm:max-w-[290px]"><video class="shot shot-phone w-full" width="624" height="1248" muted loop playsinline preload="none" src="' + src + '-phone.mp4" aria-label="' + tr('Clip of the same map on a phone: a search for {find}, which lights up on the map', { find: b.getAttribute('data-find') }) + '"></video></div>';
       if (still) el.querySelectorAll('video').forEach(function (v) { v.controls = true; v.poster = v.src.replace('.mp4', '.webp'); v.preload = 'metadata'; });
       stage.appendChild(el);
       layers[scene] = { el: el, img: el.querySelector('img'), videos: [].slice.call(el.querySelectorAll('video')),
@@ -121,14 +126,14 @@
     range.value = count;
   }
   function done() {
-    if (!count) { tip.setAttribute('opacity', '0'); say.textContent = 'The lot is empty.'; return; }
+    if (!count) { tip.setAttribute('opacity', '0'); say.textContent = tr('The lot is empty.'); return; }
     if (!still) { row.classList.remove('try-settle'); void row.getBoundingClientRect(); row.classList.add('try-settle'); }
-    var text = count === 1 ? '1 space, A1' : count + ' spaces, A1 to A' + count;
+    var text = count === 1 ? tr('1 space, A1') : tr('{n} spaces, A1 to A{n}', { n: count });
     tip.querySelector('text').textContent = text;
     var tx = Math.min(X0 + (start + count) * W - 176, VW - 184), tx2 = Math.max(8, tx);
     tip.setAttribute('transform', 'translate(' + tx2 + ' ' + (TOP + H + 6) + ')');
     tip.setAttribute('opacity', '1');
-    say.textContent = 'Row drawn: ' + text + '.';
+    say.textContent = tr('Row drawn: {text}.', { text: text });
   }
 
   lot.addEventListener('pointerdown', function (e) {

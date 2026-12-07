@@ -1,16 +1,28 @@
-/* bergeronmaps.com, every page: the Industries menu, the phone menu, the footer year and the savings calculator. */
+/* bergeronmaps.com, every page: the header menus (Industries, Language), the phone menu, the offer of the visitor's language, the footer year and the savings calculator. */
 (function () {
+  // Words on translated pages (bergeronmaps.com/es/ and the rest) come from <lang>/strings.js, written by
+  // scripts/site-i18n.mjs from site/i18n/. English pages have none, so the English here is shown.
+  var tr = function (s, v) { var m = (window.BM_STRINGS || {})[s] || s; return v ? m.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }) : m; };
+  // Numbers in the page's own language (1,234 in English, 1 234 in French).
+  var locale = document.documentElement.getAttribute('data-locale') || 'en-US';
+  var money = window.Intl ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }) : null;
+  var whole = function (v) { return Math.round(v).toLocaleString(locale); };
+  var dollars = function (v) { return money ? money.format(Math.round(v)) : '$' + whole(v); };
   [].forEach.call(document.querySelectorAll('[data-year]'), function (el) { el.textContent = new Date().getFullYear(); });
 
-  // Industries menu: opens on hover with a mouse (CSS), and on click, Enter or Space for touch and keyboards.
-  var drop = document.querySelector('[data-menu]');
-  var dropBtn = drop && drop.querySelector('button');
-  function setDrop(open) { if (!drop) return; drop.classList.toggle('open', open); dropBtn.setAttribute('aria-expanded', String(open)); }
-  if (drop) {
-    dropBtn.addEventListener('click', function () { setDrop(!drop.classList.contains('open')); });
-    drop.addEventListener('focusout', function (e) { if (!drop.contains(e.relatedTarget)) setDrop(false); });
-    drop.addEventListener('mouseleave', function () { setDrop(false); });
-  }
+  // Header menus (Industries, Language): open on hover with a mouse (CSS), and on click, Enter or Space
+  // for touch and keyboards. One open at a time.
+  var drops = [].slice.call(document.querySelectorAll('[data-menu]'));
+  function setDrop(drop, open) { drop.classList.toggle('open', open); drop.querySelector('button').setAttribute('aria-expanded', String(open)); }
+  drops.forEach(function (drop) {
+    drop.querySelector('button').addEventListener('click', function () {
+      var open = !drop.classList.contains('open');
+      drops.forEach(function (d) { if (d !== drop) setDrop(d, false); });
+      setDrop(drop, open);
+    });
+    drop.addEventListener('focusout', function (e) { if (!drop.contains(e.relatedTarget)) setDrop(drop, false); });
+    drop.addEventListener('mouseleave', function () { setDrop(drop, false); });
+  });
 
   // Phone and tablet menu.
   var burger = document.querySelector('.nav-burger'), mnav = document.getElementById('mnav');
@@ -23,21 +35,53 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (drop && drop.classList.contains('open')) { setDrop(false); dropBtn.focus(); }
+    drops.forEach(function (d) { if (d.classList.contains('open')) { setDrop(d, false); d.querySelector('button').focus(); } });
     if (mnav && mnav.classList.contains('open')) { setMenu(false); burger.focus(); }
   });
   document.addEventListener('click', function (e) {
-    if (drop && !drop.contains(e.target)) setDrop(false);
+    drops.forEach(function (d) { if (!d.contains(e.target)) setDrop(d, false); });
     if (mnav && mnav.classList.contains('open') && !mnav.contains(e.target) && !burger.contains(e.target)) setMenu(false);
   });
+
+  // Offer the visitor's own language, once, on an English page. Never switch by itself: people often
+  // read English on a phone set to another language, and a page that jumps is hard to share.
+  offerLanguage();
+  function offerLanguage() {
+    var links = document.querySelector('[data-lang-links]');
+    if (!links || document.documentElement.lang !== 'en') return;
+    try { if (localStorage.getItem('bm.siteLanguageOffer')) return; } catch { return; }
+    var wanted = null;
+    (navigator.languages || [navigator.language]).some(function (tag) {
+      var p = String(tag || '').toLowerCase().split(/[-_]/);
+      if (p[0] === 'en') return true; // English comes first for this visitor: nothing to offer.
+      var code = p[0] === 'fil' ? 'tl' : p[0] === 'zh' ? (p.indexOf('hant') >= 0 || /^(tw|hk|mo)$/.test(p[1] || '') || /^(tw|hk|mo)$/.test(p[2] || '') ? 'zh-Hant' : 'zh-Hans') : p[0] === 'pt' ? 'pt-BR' : p[0];
+      wanted = links.querySelector('a[hreflang="' + code + '"]');
+      return !!wanted;
+    });
+    if (!wanted) return;
+    var bar = document.createElement('div');
+    bar.className = 'lang-offer';
+    bar.setAttribute('lang', wanted.getAttribute('lang'));
+    var go = document.createElement('a'), no = document.createElement('button');
+    go.href = wanted.getAttribute('href');
+    go.textContent = wanted.getAttribute('data-offer');
+    no.type = 'button';
+    no.textContent = wanted.getAttribute('data-close');
+    function remember() { try { localStorage.setItem('bm.siteLanguageOffer', '1'); } catch { /* private mode */ } }
+    go.addEventListener('click', remember);
+    no.addEventListener('click', function () { remember(); bar.remove(); });
+    bar.appendChild(go); bar.appendChild(no);
+    var head = document.querySelector('.site-head');
+    if (head) head.parentNode.insertBefore(bar, head); else document.body.prepend(bar);
+  }
 
   // Savings calculator on the dealership and valet pages: the visitor's own numbers, nothing stored or sent.
   // The results count up or down to each new figure (400ms, ease-out) so the change reads as a change,
   // not a flicker. Visitors who ask for reduced motion get the new figure straight away.
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-  function countTo(el, prefix) {
+  function countTo(el, format) {
     var shown = 0, target = 0, frame = 0;
-    function paint(v) { el.textContent = prefix + Math.round(v).toLocaleString('en-US'); }
+    function paint(v) { el.textContent = format(v); }
     return function (next, animate) {
       target = next;
       cancelAnimationFrame(frame);
@@ -53,8 +97,8 @@
     };
   }
   [].forEach.call(document.querySelectorAll('[data-calc]'), function (form) {
-    var setHours = countTo(form.querySelector('[data-out="h"]'), '');
-    var setCost = countTo(form.querySelector('[data-out="d"]'), '$');
+    var setHours = countTo(form.querySelector('[data-out="h"]'), whole);
+    var setCost = countTo(form.querySelector('[data-out="d"]'), dollars);
     // Screen readers hear the final figures once, from this hidden line, rather than every step of the count.
     var said = document.createElement('p');
     said.setAttribute('aria-live', 'polite');
@@ -67,7 +111,7 @@
       setHours(hours, animate);
       setCost(cost, animate);
       // Only as the visitor changes a number, not the starting figures as the page loads.
-      if (animate) said.textContent = hours.toLocaleString('en-US') + ' labor hours a month, $' + cost.toLocaleString('en-US') + ' labor cost a month.';
+      if (animate) said.textContent = tr('{hours} labor hours a month, {cost} labor cost a month.', { hours: whole(hours), cost: dollars(cost) });
     }
     form.addEventListener('input', function () { update(true); });
     form.addEventListener('submit', function (e) { e.preventDefault(); });
