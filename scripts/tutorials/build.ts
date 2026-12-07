@@ -18,7 +18,8 @@ const OUT = join(HERE, 'out');
 const FINAL = process.env.FINAL || join(OUT, 'final');
 const BRAND = join(HERE, '../../src/assets/brand');
 const CARD_SECONDS = 3.5;
-const PACE = 1.08;
+/** Human voices play at their own speed; the old generated voice was sped up by 1.08. */
+const PACE = 1;
 const FONT = 'Inter';
 
 /**
@@ -55,8 +56,7 @@ function trimmedVoice(id: string, i: number) {
   mkdirSync(dirname(out), { recursive: true });
   const trimEnd = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04';
   const fade = 'afade=t=in:d=0.03';
-  // A little quicker than the voice service reads, but still easy to follow for people whose
-  // first language isn't English (atempo keeps the pitch).
+  // The team's own recorded voice keeps its natural speed (PACE 1); atempo keeps the pitch if it changes.
   const pace = `atempo=${PACE}`;
   run([
     '-i',
