@@ -14,7 +14,7 @@ const env = {
   STRIPE_WEBHOOK_SECRET: 'whsec_test',
   RESEND_API_KEY: 're_test',
 };
-const buyer = { company: 'Company', name: 'Pat Lee', email: 'Pat@Example.com', locations: 3 };
+const buyer = { company: 'Company', name: 'Pat Lee', email: 'Pat@Example.com', locations: 3, agreedToTerms: true };
 const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
   new Request('https://bergeronmaps.com/api/checkout', {
     method: 'POST',
@@ -60,7 +60,10 @@ describe('POST /api/checkout', () => {
     expect(form.get('subscription_data[metadata][locations]')).toBe('3');
     expect(form.get('metadata[term_months]')).toBe('12');
     expect(form.get('metadata[assisted_setup]')).toBe('no');
-    expect(form.get('custom_text[submit][message]')).toMatch(/^12-month term\. .*non-refundable/);
+    expect(form.get('custom_text[submit][message]')).toMatch(
+      /^12-month term, paid monthly, that renews automatically.*non-refundable/,
+    );
+    expect(form.get('metadata[terms_version]')).toBe('2026-12-10');
     expect(form.get('success_url')).toBe(
       'https://bergeronmaps.com/get-your-map/?checkout=done&session_id={CHECKOUT_SESSION_ID}',
     );
@@ -113,7 +116,15 @@ describe('POST /api/checkout', () => {
     expect(empty.status).toBe(503);
     expect((await empty.json()).error).toBe('Not set up: STRIPE_MONTHLY_PRICE is empty');
     expect((await checkout(post('nope'), env, send)).status).toBe(400);
-    for (const bad of [{ email: 'x' }, { company: '' }, { locations: 0 }, { locations: 2.5 }, { locations: 21 }])
+    for (const bad of [
+      { email: 'x' },
+      { company: '' },
+      { locations: 0 },
+      { locations: 2.5 },
+      { locations: 21 },
+      { agreedToTerms: undefined },
+      { agreedToTerms: 'yes' },
+    ])
       expect((await checkout(post({ ...buyer, ...bad }), env, send)).status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });

@@ -22,7 +22,7 @@ import { accountChange, applyAccountChange } from './accounts.js';
 import { invoicePaid } from './invoices.js';
 import { overVisitorLimit } from './limits.js';
 import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
-import { MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS, checkoutForm, findCustomerByEmail, readBusinessType, readLeadSource, BUSINESS_TYPES } from './orders.js';
+import { MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS, TERMS_VERSION, checkoutForm, findCustomerByEmail, readBusinessType, readLeadSource, BUSINESS_TYPES } from './orders.js';
 
 const STRIPE_API = 'https://api.stripe.com/v1';
 export { STRIPE_VERSION, MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS };
@@ -74,7 +74,7 @@ export async function checkout(request, env, send = fetch) {
   }
   const form = checkoutForm({
     setupPrice, monthlyPrice, locations: order.locations, customer: existing, email: order.email,
-    note: `${order.term}-month term. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
+    note: `${order.term}-month term, paid monthly, that renews automatically unless either side gives 30 days' notice before it ends. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
     successUrl: `${back}?checkout=done&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${back}?checkout=canceled`,
     facts: {
@@ -82,6 +82,8 @@ export async function checkout(request, env, send = fetch) {
       term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
       source: 'get-your-map-now', order_kind: existing ? 'more_locations' : 'new',
       business_type: order.businessType, lead_source: order.leadSource,
+      // The buyer ticked "I agree" on the purchase page (readOrder refuses an order without it).
+      terms_version: TERMS_VERSION, terms_accepted: 'checkbox on the purchase page',
     },
   });
   // A referral code typed by the buyer: the customer who owns it gets one month free once this
@@ -126,6 +128,8 @@ export function readOrder(data) {
   if (!company || !name) return 'Company and name are needed';
   if (!EMAIL.test(email)) return 'A valid email is needed';
   if (!Number.isInteger(locations) || locations < 1) return 'Choose how many locations';
+  // The attorney's rule: an affirmative "I agree" before payment (site/get-your-map/page.js).
+  if (data.agreedToTerms !== true) return 'Agree to the Terms of Use first';
   if (locations > MAX_LOCATIONS) return `For more than ${MAX_LOCATIONS} locations, contact us`;
   const term = data.term == null || data.term === '' ? 12 : Number(data.term);
   if (!TERMS.includes(term)) return 'Choose a 6 or 12 month term';
