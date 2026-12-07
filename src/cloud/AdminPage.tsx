@@ -27,12 +27,13 @@ import { AdminTable } from './AdminTable';
 import { lastSeen, loadAdminData } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
+import { NewSalePanel } from './NewSalePanel';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce } from './mapImages';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
-const TOOL_LABEL: Record<AdminTool, string> = { setup: 'Set up a company', backups: 'Backups' };
+const TOOL_LABEL: Record<AdminTool, string> = { setup: 'Set up a company', sale: 'New sale', backups: 'Backups' };
 
 /** The companies list order this admin last picked, kept in this browser. */
 const ORDER_KEY = 'bm.admin-order';
@@ -192,6 +193,14 @@ export function AdminPage({
             data-testid="admin-tool-backups"
           >
             <Icon name="history" size={16} /> Backups
+          </a>
+          <a
+            href="#/admin?tool=sale"
+            className={`btn${shownTool === 'sale' ? ' on' : ''}`}
+            onClick={clear}
+            data-testid="admin-tool-sale"
+          >
+            <Icon name="card" size={16} /> New sale
           </a>
           <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
             <Icon name="plus" size={16} /> Set up a company
@@ -358,6 +367,7 @@ export function AdminPage({
                   }}
                 />
               )}
+              {shownTool === 'sale' && <NewSalePanel setNote={setNote} setError={setError} />}
               {shownTool === 'backups' && (
                 <BackupsPanel
                   {...status}

@@ -5,6 +5,7 @@
 //   POST /api/checkout and /api/stripe-webhook  Get Your Map Now payments (worker/stripe.js),
 //                      which also open and pause accounts (worker/accounts.js).
 //   POST /api/billing and /api/billing-portal  the account lead's Billing page (worker/billing.js).
+//   POST /api/send-invoice  an admin's invoice from All accounts (worker/invoices.js).
 //   POST /api/support  a manager's support ticket, emailed to support@ (worker/support.js).
 //   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
 // Once a day it also emails grace-period reminders (worker/grace.js).
@@ -21,6 +22,7 @@ import { support } from './support.js';
 import { emailWords, accessText } from '../src/i18n/emails.ts';
 import { languageOf } from '../src/i18n/languages.ts';
 import { readSketch } from './sketch.js';
+import { sendInvoice } from './invoices.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
 
@@ -35,6 +37,7 @@ export default {
     if (url.pathname === '/api/billing') return billing(request, env);
     if (url.pathname === '/api/billing-portal') return billingPortal(request, env);
     if (url.pathname === '/api/add-locations') return addLocations(request, env);
+    if (url.pathname === '/api/send-invoice') return sendInvoice(request, env);
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/sketch') return readSketch(request, env);
     return env.ASSETS.fetch(request);
