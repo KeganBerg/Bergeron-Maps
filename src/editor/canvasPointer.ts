@@ -3,9 +3,10 @@ import { boxContains, objectBox, normalizeRotation, unionBoxes } from '../model/
 import { snapEdges, type Placement } from '../model/edgeSnap';
 import { edgeTargets } from './edgeTargets';
 import { snapMove, snapToGrid, type Guide } from '../model/snapping';
-import { simplifyStroke, toLocal } from '../model/shape';
+import { simplifyStroke } from '../model/shape';
+import { onObject } from '../model/hitShape';
 import { DEFAULT_ROW } from '../model/rows';
-import type { Box, MapObject } from '../model/types';
+import type { Box } from '../model/types';
 import '../render/konvaSetup';
 import { PanZoomTracker } from '../render/panZoom';
 import { currentFloor, selectionBox, useEditor } from './store';
@@ -276,16 +277,18 @@ export function canvasPointerHandlers(ctx: PointerContext) {
       else gesture.current = { type: 'touch-tap', id: '', additive };
       return;
     }
-    // Pressing inside an object that is already selected drags it, even where
+    // Pressing on an object that is already selected drags it, even where
     // something else is drawn over it (a sidewalk, a zone, a road's paint, the
     // map photo) or where its own hit area is covered. A click without a drag
-    // still picks whatever is on top.
+    // still picks whatever is on top. "On" means its drawn shape, not its box:
+    // an angled stall's box reaches over its neighbours, so a press on the next
+    // stall that moved the mouse a few pixels dragged the picked one instead.
     if (!additive && st.selection.length && !(id && st.selection.includes(id))) {
       const f = currentFloor(st)!;
       const usable = new Set(f.layers.filter((l) => l.visible && !l.locked).map((l) => l.id));
       const selSet = new Set(st.selection);
       const under = f.objects.some(
-        (o) => selSet.has(o.id) && !o.locked && !o.hidden && usable.has(o.layerId) && insideBox(o, w),
+        (o) => selSet.has(o.id) && !o.locked && !o.hidden && usable.has(o.layerId) && onObject(o, w.x, w.y),
       );
       if (under) {
         const moving = f.objects.filter((o) => selSet.has(o.id) && !o.locked);
@@ -550,10 +553,4 @@ export function canvasPointerHandlers(ctx: PointerContext) {
   };
 
   return { toWorld, pointer, objFromTarget, onPointerDown, onPointerMove, onPointerUp };
-}
-
-/** Is the world point inside the object's (rotated) box? */
-function insideBox(o: MapObject, w: { x: number; y: number }): boolean {
-  const [lx, ly] = toLocal(o, w.x, w.y);
-  return lx >= 0 && ly >= 0 && lx <= o.width && ly <= o.height;
 }
