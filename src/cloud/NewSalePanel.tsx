@@ -20,10 +20,10 @@ import { emailInvoice, takePaymentNow } from './sale';
 export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' | 'setError'>) {
   const [form, setForm] = useState<SaleForm>(EMPTY_SALE);
   const [busy, setBusy] = useState<SaleWay | null>(null);
-  const [invoiceUrl, setInvoiceUrl] = useState('');
+  const [sent, setSent] = useState<{ note: string; url: string } | null>(null);
   // One id per filled-in order, so a second tap on "Email an invoice" can't send a second invoice.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const set = (k: keyof SaleForm) => (e: { target: { value: string } }) => {
+  const set = (k: Exclude<keyof SaleForm, 'agreed'>) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setRequestId(crypto.randomUUID());
   };
@@ -35,7 +35,7 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
     setBusy(way);
     setError(null);
     setNote(null);
-    setInvoiceUrl('');
+    setSent(null);
     if (way === 'checkout') {
       const failed = await takePaymentNow(form);
       // On success the browser is already leaving for Stripe; keep the button busy until it does.
@@ -48,8 +48,8 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
     const r = await emailInvoice(form, requestId);
     setBusy(null);
     if (!r.ok) return setError(r.error);
-    setNote(invoiceSentNote(form, r.number, r.amountDue));
-    setInvoiceUrl(r.url);
+    // Kept in the panel (not a passing toast), with the invoice link, so it can be read out or copied.
+    setSent({ note: invoiceSentNote(form, r.number, r.amountDue), url: r.url });
   };
 
   return (
@@ -128,6 +128,21 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
             ))}
           </select>
         </label>
+        <label className="check" data-testid="sale-agree">
+          <input
+            type="checkbox"
+            checked={form.agreed}
+            onChange={(e) => setForm((f) => ({ ...f, agreed: e.target.checked }))}
+          />
+          <span>
+            The customer read the{' '}
+            <a href="/terms/" target="_blank" rel="noreferrer">
+              Terms of Use
+            </a>{' '}
+            and agrees, including the fixed term that renews automatically. Needed to take payment now; an invoice is
+            accepted by paying it.
+          </span>
+        </label>
         {summary && (
           <p className="muted small" data-testid="sale-summary">
             {summary}
@@ -148,11 +163,14 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
           </button>
         </div>
       </form>
-      {invoiceUrl && (
-        <p className="small">
-          <a href={invoiceUrl} target="_blank" rel="noreferrer" data-testid="sale-invoice-link">
-            Open the invoice
-          </a>
+      {sent && (
+        <p className="small" role="status" data-testid="sale-sent">
+          {sent.note}{' '}
+          {sent.url && (
+            <a href={sent.url} target="_blank" rel="noreferrer" data-testid="sale-invoice-link">
+              Open the invoice
+            </a>
+          )}
         </p>
       )}
     </section>

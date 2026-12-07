@@ -17,7 +17,7 @@
 import { ORIGIN, EMAIL, reply } from './shared.js';
 import { overVisitorLimit } from './limits.js';
 import { stripeCall, StripeError } from './stripe-api.js';
-import { MONTHLY_STARTS_AFTER_DAYS, findCustomerByEmail, readBusinessType } from './orders.js';
+import { MONTHLY_STARTS_AFTER_DAYS, TERMS_VERSION, findCustomerByEmail, readBusinessType } from './orders.js';
 
 export const INVOICE_SOURCE = 'admin-invoice';
 // Invoices may be bigger than self-serve orders: the admin has spoken with the customer.
@@ -71,12 +71,14 @@ export function invoiceSubscriptionForm({ customer, setupPrice, monthlyPrice, or
     // Whatever the customer pays the invoice with is kept for the monthly charges.
     'payment_settings[save_default_payment_method]': 'on_subscription',
     'expand[]': 'latest_invoice',
+    // Shown on the invoice: paying it is how the customer accepts the terms (click-to-accept, per the attorney).
+    description: `Bergeron Maps, ${order.locations} location${order.locations === 1 ? '' : 's'}, ${order.term}-month term paid monthly that renews automatically unless either side gives 30 days' notice. The setup fee is non-refundable. By paying this invoice you agree to the Terms of Use at bergeronmaps.com/terms/.`,
   });
   const facts = {
     company: order.company, contact_name: order.name, locations: String(order.locations),
     term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
     source: INVOICE_SOURCE, order_kind: existing ? 'more_locations' : 'new', business_type: order.businessType,
-    contact_email: order.email,
+    contact_email: order.email, terms_version: TERMS_VERSION, terms_accepted: 'by paying the invoice',
   };
   for (const [k, v] of Object.entries(facts)) if (v) form.set(`metadata[${k}]`, v);
   return form;

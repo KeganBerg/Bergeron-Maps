@@ -43,7 +43,12 @@ function services({ admin = true, existing = null as string | null, failSend = f
     if (url.endsWith('/v1/invoices/in_1/send'))
       return failSend
         ? json({ error: { message: 'No email' } }, 400)
-        : json({ id: 'in_1', number: 'BM-0001', amount_due: 750000, hosted_invoice_url: 'https://invoice.stripe.com/i/1' });
+        : json({
+            id: 'in_1',
+            number: 'BM-0001',
+            amount_due: 750000,
+            hosted_invoice_url: 'https://invoice.stripe.com/i/1',
+          });
     if (url.includes('/v1/subscriptions/sub_9') && init.method === 'DELETE') return json({ id: 'sub_9' });
     if (url.includes('/v1/subscriptions/sub_9')) return json({ id: 'sub_9' });
     return json({}, 404);
@@ -74,7 +79,13 @@ describe('the invoice form', () => {
   });
 
   it('bills the setup fees now and the monthly fee per location later, by email', () => {
-    const f = invoiceSubscriptionForm({ customer: 'cus_1', setupPrice: 'price_s', monthlyPrice: 'price_m', order: ORDER, existing: null });
+    const f = invoiceSubscriptionForm({
+      customer: 'cus_1',
+      setupPrice: 'price_s',
+      monthlyPrice: 'price_m',
+      order: ORDER,
+      existing: null,
+    });
     expect(f.get('items[0][price]')).toBe('price_m');
     expect(f.get('items[0][quantity]')).toBe('3');
     expect(f.get('add_invoice_items[0][price]')).toBe('price_s');
@@ -87,7 +98,16 @@ describe('the invoice form', () => {
     expect(f.get('metadata[source]')).toBe('admin-invoice');
     expect(f.get('metadata[order_kind]')).toBe('new');
     expect(f.get('metadata[contact_email]')).toBe('pat@example.com');
-    const more = invoiceSubscriptionForm({ customer: 'cus_1', setupPrice: 's', monthlyPrice: 'm', order: ORDER, existing: 'cus_1' });
+    // Paying the invoice is how the customer accepts the terms, so the invoice says so.
+    expect(f.get('description')).toMatch(/renews automatically.*By paying this invoice you agree to the Terms of Use/);
+    expect(f.get('metadata[terms_accepted]')).toBe('by paying the invoice');
+    const more = invoiceSubscriptionForm({
+      customer: 'cus_1',
+      setupPrice: 's',
+      monthlyPrice: 'm',
+      order: ORDER,
+      existing: 'cus_1',
+    });
     expect(more.get('metadata[order_kind]')).toBe('more_locations');
   });
 });
@@ -116,8 +136,15 @@ describe('POST /api/send-invoice', () => {
     });
     expect(form(send, '/v1/customers').get('email')).toBe('pat@example.com');
     expect(form(send, '/v1/subscriptions').get('customer')).toBe('cus_new');
-    const keys = calls(send).map(([, i]) => (i.headers as Record<string, string>)?.['idempotency-key']).filter(Boolean);
-    expect(keys).toEqual(['invoice-req-1-customer', 'invoice-req-1-subscription', 'invoice-req-1-finalize', 'invoice-req-1-send']);
+    const keys = calls(send)
+      .map(([, i]) => (i.headers as Record<string, string>)?.['idempotency-key'])
+      .filter(Boolean);
+    expect(keys).toEqual([
+      'invoice-req-1-customer',
+      'invoice-req-1-subscription',
+      'invoice-req-1-finalize',
+      'invoice-req-1-send',
+    ]);
   });
 
   it('bills an existing customer as more locations for their account', async () => {
@@ -175,7 +202,10 @@ describe('a paid invoice', () => {
     expect(invoicePaid(PAID.data.object)).toMatchObject({ subscription: 'sub_9', paidAt: 1800000000 });
     const monthly = { ...PAID.data.object, billing_reason: 'subscription_cycle' };
     expect(invoicePaid(monthly)).toBeNull();
-    const checkout = { ...PAID.data.object, parent: { subscription_details: { metadata: { source: 'get-your-map-now' } } } };
+    const checkout = {
+      ...PAID.data.object,
+      parent: { subscription_details: { metadata: { source: 'get-your-map-now' } } },
+    };
     expect(invoicePaid(checkout)).toBeNull();
     expect(accountChange({ type: 'invoice.paid', data: { object: monthly } })).toBeNull();
     expect(describeEvent({ type: 'invoice.paid', data: { object: monthly } })).toBeNull();

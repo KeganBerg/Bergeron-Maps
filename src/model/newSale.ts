@@ -14,6 +14,8 @@ export interface SaleForm {
   term: '6' | '12';
   businessType: string;
   dueDays: string;
+  /** The customer read the Terms of Use and agreed (needed to take payment on this device). */
+  agreed: boolean;
 }
 
 export type SaleWay = 'checkout' | 'invoice';
@@ -41,6 +43,7 @@ export const EMPTY_SALE: SaleForm = {
   term: '12',
   businessType: '',
   dueDays: '14',
+  agreed: false,
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -63,6 +66,8 @@ export function saleProblem(form: SaleForm, way: SaleWay): string | null {
     return way === 'checkout'
       ? `The payment page takes up to ${MAX_CHECKOUT_LOCATIONS} locations. Email an invoice for more.`
       : `An invoice takes up to ${MAX_INVOICE_LOCATIONS} locations.`;
+  // The attorney's rule for taking payment: an affirmative "I agree" first. An invoice is accepted by paying it.
+  if (way === 'checkout' && !form.agreed) return 'Have the customer read the Terms of Use and tick that they agree.';
   return null;
 }
 
@@ -85,6 +90,7 @@ export function checkoutBody(form: SaleForm) {
     businessType: form.businessType,
     returnPath: '/get-your-map/',
     source: { source: 'in-person sale' },
+    agreedToTerms: form.agreed,
   };
 }
 
