@@ -43,10 +43,7 @@ export function PublicLinkDialog({
           </button>
         }
       >
-        <p data-testid="now-private">
-          The public link no longer shows this map. Only people who sign in and belong to {map.site} can see it.
-        </p>
-        <p>People who opened the map before may still have a saved copy, a printout or a screenshot.</p>
+        <p data-testid="now-private">Only signed-in staff at {map.site} can see it now.</p>
       </Dialog>
     );
 
@@ -71,10 +68,7 @@ export function PublicLinkDialog({
           </>
         }
       >
-        <p>
-          Anyone with this link can see the published map at {map.site} without signing in. Drafts and changes you
-          haven’t published stay private.
-        </p>
+        <p>Anyone with this link can see it, no sign-in needed.</p>
         <div className="share-link">
           <input
             readOnly
@@ -87,9 +81,6 @@ export function PublicLinkDialog({
             {copied ? 'Copied' : 'Copy'}
           </button>
         </div>
-        <p className="muted">
-          Make private turns the link off for this map. Unpublishing or deleting the map also makes it private.
-        </p>
       </Dialog>
     );
 
@@ -113,12 +104,7 @@ export function PublicLinkDialog({
         </>
       }
     >
-      <p>
-        Right now only people who sign in and belong to {map.site} can see this map. If you make it public, anyone with
-        the site’s public link can see the published map without signing in. They can also share the link, save the map
-        or print it.
-      </p>
-      <p>Drafts and changes you haven’t published stay private.</p>
+      <p>Anyone with the link will see the published map, no sign-in needed.</p>
       <label className="check-row">
         <input
           type="checkbox"
@@ -126,7 +112,7 @@ export function PublicLinkDialog({
           onChange={(e) => setUnderstood(e.target.checked)}
           data-testid="public-understood"
         />
-        <span>I understand that anyone with the link can see this map. It shows nothing that must stay private.</span>
+        <span>Nothing on this map needs to stay private</span>
       </label>
     </Dialog>
   );

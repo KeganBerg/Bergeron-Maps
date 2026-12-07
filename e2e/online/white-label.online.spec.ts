@@ -120,7 +120,7 @@ test('a manager makes a published map public, gets its link, and makes it privat
 
   await page.getByTestId('public-Garage').click();
   await page.getByTestId('make-private').click();
-  await expect(page.getByTestId('now-private')).toContainText('no longer shows this map');
+  await expect(page.getByTestId('now-private')).toContainText('Only signed-in staff');
   expect(sb.published.get('a0000000-0000-4000-8000-000000000003')?.isPublic).toBe(false);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('access-Garage')).toHaveText('Private: signed-in staff only');

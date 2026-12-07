@@ -39,8 +39,8 @@ export const video: Video = {
       },
     },
     {
-      cue: 'The window explains who will see the map. The pointer moves over the text.',
-      say: 'Read this carefully. Anyone with the public link can see the map. They can also share it, save it or print it.',
+      cue: 'The window says who will see the map. The pointer moves over the text.',
+      say: 'Anyone with the public link will see the map, without signing in. They can also share it or print it.',
       do: async (s) => {
         await s.pause(600);
         await s.moveTo(s.page.locator('.dialog p').first(), 1200);
@@ -48,7 +48,7 @@ export const video: Video = {
     },
     {
       cue: 'The pointer ticks the box, then clicks Make public.',
-      say: 'If nothing on the map must stay private, tick the box. Then choose Make public.',
+      say: 'If nothing on the map needs to stay private, tick the box. Then choose Make public.',
       do: async (s) => {
         await s.click(s.page.getByTestId('public-understood'), 900);
         await s.pause(500);

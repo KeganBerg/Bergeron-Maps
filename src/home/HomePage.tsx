@@ -450,7 +450,7 @@ export function HomePage({
           message={
             <p>
               You can restore it from “Recently deleted” for {TRASH_RETENTION_DAYS} days.
-              {trashing.isPublic && ' It also becomes private: the public link stops showing it.'}
+              {trashing.isPublic && ' It will also become private.'}
             </p>
           }
         />
@@ -470,9 +470,7 @@ export function HomePage({
                 Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each
                 site can have one published map at once.
               </p>
-              {unpublishing.isPublic && (
-                <p>This map is public now. Unpublishing also makes it private: the public link stops showing it.</p>
-              )}
+              {unpublishing.isPublic && <p>It will also become private.</p>}
             </>
           }
         />
