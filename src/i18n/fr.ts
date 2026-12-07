@@ -77,7 +77,7 @@ export const fr: Messages = {
   floorShown: (floor) => `Affiché\u00a0: ${floor}.`,
   floorShownWithRoute: (floor) => `Affiché\u00a0: ${floor}, avec l’itinéraire.`,
 
-  searchPlaceholder: 'Trouver une place, par exemple B16',
+  searchPlaceholder: 'Trouver une place, p. ex. B16',
   searchLabel: 'Trouver une place de stationnement',
   searchResults: 'Résultats de la recherche',
   noMatchFor: (q) =>
