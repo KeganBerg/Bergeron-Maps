@@ -18,6 +18,8 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      ALL_BROWSERS: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +32,10 @@ jobs:
       - run: npm run format
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit firefox
-      # Real mouse, wheel and touch input in Chromium, WebKit (Safari) and Firefox, desktop and phone sizes.
+      # Pull requests test in Chromium only. WebKit (Safari) and Firefox run once a change reaches main
+      # (or the merge queue): they add about 6 minutes and rarely catch something Chromium doesn't.
+      - run: npx playwright install --with-deps ${{ env.ALL_BROWSERS && 'chromium webkit firefox' || 'chromium' }}
+      # Real mouse, wheel and touch input, desktop and phone sizes.
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

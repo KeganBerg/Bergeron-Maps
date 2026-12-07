@@ -2,16 +2,19 @@ import { defineConfig, devices } from '@playwright/test';
 
 /** Specs that drive real mouse, keyboard and wheel input: these also run in WebKit (Safari) and Firefox. */
 const REAL_INPUT = /(click-accuracy|action-sequence|workflow|audit-regressions|regressions|editor|interiors|directions|pro-editing|editor-audit)\.spec\.ts/;
-// WebKit and Firefox are installed in CI; locally only Chromium may be present. Phone specs stay on
+// WebKit and Firefox run when ALL_BROWSERS is set: CI sets it on main and in the merge queue, not on
+// pull requests (to save Actions minutes). Locally only Chromium may be present. Phone specs stay on
 // Chromium: they send multi-finger touch through Chrome DevTools, and Playwright's WebKit touch sends
 // touch events without the pointer events a real iPhone sends, so it can't stand in for one.
-const ALL_BROWSERS = !!process.env.CI || !!process.env.ALL_BROWSERS;
+const ALL_BROWSERS = !!process.env.ALL_BROWSERS;
 
 export default defineConfig({
   testDir: 'e2e',
   testIgnore: /_dbg/,
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
+  // GitHub's runners have 4 cores; Playwright's default of half of them left two idle.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:5174',

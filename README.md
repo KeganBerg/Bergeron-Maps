@@ -21,7 +21,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `src/render/` | Konva shapes shared by the editor and the viewer. |
 | `supabase/migrations/` | The database: tables, row-level security and functions, in order. The source of truth for the schema. |
 | `supabase/tests/` | Database tests (permissions, concurrency, backups) run against a real Postgres. |
-| `e2e/` | Playwright browser tests (Chrome, Safari, Firefox; desktop and phone). `e2e/online/` runs the online app against a mock Supabase. |
+| `e2e/` | Playwright browser tests (Chrome, Safari, Firefox; desktop and phone). Pull requests run Chrome only; Safari and Firefox run on main. Set `ALL_BROWSERS=1` to run them locally. `e2e/online/` runs the online app against a mock Supabase. |
 | `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`. Bergeron Maps University (the tutorial videos, common questions and how to get help) is Training inside the app, with its videos in `public/training/`; old `/university/` links redirect there (`deploy/cloudflare/_redirects`). |
 | `scripts/` | Build, deploy, screenshot, load-test and uptime scripts, and the tutorial videos (`scripts/tutorials/`). |
 | `docs/` | Architecture, runbooks and rules (see below). |

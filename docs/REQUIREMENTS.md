@@ -185,7 +185,7 @@ Last updated: 2026-11-24. Rows marked Tested are covered by automated tests that
 
 | ID | Requirement | Status |
 |---|---|---|
-| 22 | This matrix; automated tests of key workflows; re-run after changes | Done: about 285 unit tests, 190 browser tests (each in Chrome, Safari and Firefox) and 105 database tests run in CI on every push |
+| 22 | This matrix; automated tests of key workflows; re-run after changes | Done: about 285 unit tests, 190 browser tests and 105 database tests run in CI on every pull request (browser tests in Chrome; Safari and Firefox too once a change reaches main) |
 
 ## Part 23: Usability testing
 
