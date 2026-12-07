@@ -328,6 +328,7 @@ export function OnlineApp() {
         canAddSite={canManageCompany(membership) && !siteParam}
         gettingStarted={membership.role === 'owner' && !siteParam}
         startNewMap={query.get('start') === 'map'}
+        company={membership.companyName}
       />
     );
   })();

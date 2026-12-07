@@ -1,6 +1,8 @@
 import { qrSvg } from '../model/qr';
 import { MAP_FONT } from '../theme';
-import type { FloorImage } from './view';
+import monogram from '../assets/brand/monogram.svg?raw';
+import wordmark from '../assets/brand/wordmark.svg?raw';
+import type { FloorImage } from '../editor/view';
 
 /**
  * Printed "You are here" signs: a QR code that opens the map on the sign's floor with
@@ -21,7 +23,7 @@ export const SIGN_SIZES: { key: SignSize; label: string; page: string; use: stri
 /** QR width in inches, with and without the floor map on the sign. */
 const QR_IN: Record<SignSize, { map: number; alone: number }> = {
   card: { map: 2.5, alone: 2.5 },
-  letter: { map: 4, alone: 5.5 },
+  letter: { map: 4, alone: 5 },
   poster: { map: 6.5, alone: 8 },
 };
 export const qrInches = (size: SignSize, withMap: boolean) => QR_IN[size][withMap && size !== 'card' ? 'map' : 'alone'];
@@ -34,15 +36,36 @@ const PAGE_IN: Record<SignSize, { w: number; h: number; margin: number }> = {
   letter: { w: 8.5, h: 11, margin: 0.5 },
   poster: { w: 11, h: 17, margin: 0.6 },
 };
+/**
+ * The maker's logo at the foot of every sign. White-label companies will swap it for their
+ * own; anything else on the sign comes from their map. Markup is trusted SVG drawn in
+ * currentColor (src/assets/brand), never text set in a font.
+ */
+export interface SignBrand {
+  name: string;
+  logo: string;
+}
+
+export const BERGERON_SIGN_BRAND: SignBrand = {
+  name: 'Bergeron Maps',
+  logo: `<span class="mark">${monogram}</span><span class="word">${wordmark}</span>`,
+};
+
 export interface SignContent {
   url: string;
   /** What the sign is at, e.g. "Elevator 1". */
   place: string;
   floor: string;
-  mapName: string;
+  /** The site's name, e.g. "Site Name"; the map's name where the site isn't known. */
+  site: string;
+  /** The company's name, online; left off in browser-only mode. */
+  company?: string;
   size: SignSize;
   /** The floor picture with the pin already drawn on it; left out on a card. */
   mapPicture?: string;
+  /** The code only opens for people signed in to the site (a private map): the sign says so. */
+  signIn?: boolean;
+  brand?: SignBrand;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -53,27 +76,42 @@ export const readableLink = (url: string) =>
     .replace(/\//g, '/<wbr>')
     .replace(/\?/g, '<wbr>?');
 
+/**
+ * One sign fills one page. Black on white with a single type face, so it prints on any office
+ * printer and reads from a distance: the floor is the biggest thing on it, then the code.
+ */
 export function signStyles(size: SignSize): string {
   const p = PAGE_IN[size];
   const scale = size === 'card' ? 0.55 : size === 'letter' ? 1 : 1.4;
   const pt = (n: number) => `${Math.round(n * scale * 10) / 10}pt`;
+  // Small fixed gaps: the code's block takes the spare height and centers itself, so long
+  // names still leave room for the code at its full printed size.
+  const gap = size === 'card' ? 0.06 : 0.1;
   return `@page { size: ${SIGN_SIZES.find((s) => s.key === size)!.page}; margin: ${p.margin}in; }
     * { box-sizing: border-box; }
     html, body { margin: 0; background: #fff; color: #000; font-family: ${MAP_FONT}; }
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .sign { width: ${p.w - p.margin * 2}in; height: ${p.h - p.margin * 2 - 0.05}in; display: flex; flex-direction: column; gap: ${size === 'card' ? 0.12 : 0.22}in; overflow: hidden; }
-    .head { background: #000; color: #fff; padding: ${size === 'card' ? '0.12in 0.16in' : '0.2in 0.3in'}; border-radius: 0.08in; }
-    .head h1 { margin: 0; font-size: ${pt(46)}; line-height: 1; text-transform: uppercase; font-weight: 700; }
-    .head p { margin: ${size === 'card' ? 0.05 : 0.08}in 0 0; font-size: ${pt(22)}; font-weight: 600; line-height: 1.15; }
+    .sign { width: ${p.w - p.margin * 2}in; height: ${p.h - p.margin * 2 - 0.05}in; display: flex; flex-direction: column; gap: ${gap}in; overflow: hidden; break-inside: avoid; }
+    .sign + .sign { break-before: page; }
+    .where { margin: 0; font-size: ${pt(16)}; line-height: 1.25; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .where span { font-weight: 400; color: #333; }
+    .here { border-top: ${size === 'card' ? 3 : 6}px solid #000; padding-top: ${gap * 2}in; }
+    .here h1 { margin: 0; font-size: ${pt(56)}; line-height: 1.05; font-weight: 700; }
+    .here p { margin: ${size === 'card' ? 0.04 : 0.08}in 0 0; font-size: ${pt(24)}; line-height: 1.2; font-weight: 600; }
     .map { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
     .map img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; border: 1px solid #000; }
     .scan { display: flex; align-items: center; gap: ${size === 'card' ? 0.14 : 0.3}in; ${size === 'card' ? 'flex-direction: column; text-align: center;' : ''} }
     .sign.alone .scan { flex: 1 1 auto; flex-direction: column; justify-content: center; text-align: center; }
+    .sign.alone .scan p { max-width: ${size === 'card' ? 3 : size === 'letter' ? 5.5 : 8}in; margin-left: auto; margin-right: auto; }
     .qr { flex: none; display: block; }
-    .scan h2 { margin: 0 0 0.06in; font-size: ${pt(28)}; line-height: 1.1; font-weight: 700; }
+    .scan h2 { margin: 0 0 0.06in; font-size: ${pt(28)}; line-height: 1.2; font-weight: 700; }
     .scan p { margin: 0 0 0.06in; font-size: ${pt(15)}; line-height: 1.3; }
-    .scan .link { font-size: ${pt(11)}; color: #222; word-break: break-word; }
-    .foot { flex: none; font-size: ${pt(11)}; color: #222; border-top: 1px solid #000; padding-top: 0.06in; }`;
+    .scan .link { font-size: ${pt(11)}; color: #333; word-break: break-word; }
+    .foot { flex: none; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid #000; padding-top: ${size === 'card' ? 0.06 : 0.1}in; }
+    .logo { display: flex; align-items: center; gap: ${pt(8)}; color: #000; }
+    .logo svg { display: block; height: 100%; width: auto; }
+    .logo .mark { display: block; height: ${pt(14)}; }
+    .logo .word { display: block; height: ${pt(8)}; }`;
 }
 
 export function signBody(c: SignContent): string {
@@ -86,15 +124,20 @@ export function signBody(c: SignContent): string {
     c.mapPicture && c.size !== 'card'
       ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(`${c.floor} map with ${c.place} marked`)}" data-testid="sign-map"></div>`
       : '';
+  const brand = c.brand ?? BERGERON_SIGN_BRAND;
+  const how = c.signIn
+    ? 'Point your phone’s camera at the code and sign in. The map opens on this floor, ready to find any space or place.'
+    : 'Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.';
   return `<div class="sign ${map ? 'with-map' : 'alone'} ${c.size}" data-testid="sign">
-    <div class="head"><h1>You are here</h1><p>${esc(c.place)}, ${esc(c.floor)}</p></div>
+    <p class="where">${esc(c.site)}${c.company ? `<span>, ${esc(c.company)}</span>` : ''}</p>
+    <div class="here"><h1>${esc(c.floor)}</h1><p>You are here: ${esc(c.place)}</p></div>
     ${map}
     <div class="scan">${qr}<div>
       <h2>Scan for directions</h2>
-      <p>Point your phone’s camera at the code. The map opens right here, ready to find any space or place.</p>
+      <p>${how}</p>
       <p class="link">${readableLink(c.url)}</p>
     </div></div>
-    <div class="foot">${esc(c.mapName)}</div>
+    <div class="foot"><span class="logo" role="img" aria-label="${esc(brand.name)}">${brand.logo}</span></div>
   </div>`;
 }
 
@@ -123,7 +166,7 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
   // The tag above the pin, kept inside the picture.
   const font = Math.round(r * 1.5);
   ctx.font = `700 ${font}px ${MAP_FONT}`;
-  const text = 'YOU ARE HERE';
+  const text = 'You are here';
   const tw = ctx.measureText(text).width;
   const pad = font * 0.45;
   const w = tw + pad * 2,
@@ -140,17 +183,20 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
 }
 
 /**
- * Fills a print window (opened by the caller while the click still counts) with the sign
- * and opens the print dialog once its pictures are ready.
+ * Fills a print window (opened by the caller while the click still counts) with the signs,
+ * one to a page, and opens the print dialog once their pictures are ready. All signs in one
+ * print share a size.
  */
-export async function printSign(w: Window, c: SignContent) {
+export async function printSigns(w: Window, signs: SignContent[]) {
+  if (signs.length === 0) return;
   const d = w.document;
-  d.title = `You are here: ${c.place}, ${c.floor}`;
+  const first = signs[0];
+  d.title = signs.length === 1 ? `You are here: ${first.place}, ${first.floor}` : `You are here signs: ${first.site}`;
   d.head.innerHTML = '';
   const style = d.createElement('style');
-  style.textContent = signStyles(c.size);
+  style.textContent = signStyles(first.size);
   d.head.appendChild(style);
-  d.body.innerHTML = signBody(c);
+  d.body.innerHTML = signs.map(signBody).join('');
   await d.fonts?.ready;
   await Promise.all([...d.images].map((im) => im.decode().catch(() => undefined)));
   w.focus();

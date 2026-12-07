@@ -76,3 +76,33 @@ test('a private map’s sign warns that only signed-in people can open it', asyn
   expect(url).toMatch(new RegExp(`#/view/${ID}\\?from=${ent.id}$`));
   await expect(page.getByTestId('sign-warning')).toContainText('make the map public');
 });
+
+test('the Maps page signs name the company and site, and a private map offers Make public', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  twoMaps(sb, false);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('signs-Garage').click();
+  await expect(page.getByTestId('floor-signs-private')).toContainText('only people signed in');
+  const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
+  await signs.evaluate(() => (window.print = () => undefined));
+  await expect(signs.getByTestId('sign')).toHaveCount(2);
+  await expect(signs.getByTestId('sign').first()).toContainText(`${SITE_A.name}, ${COMPANY.name}`);
+  await expect(signs.getByTestId('sign').first()).toContainText('sign in');
+  await signs.close();
+  await page.getByTestId('floor-signs-make-public').click();
+  await expect(page.getByRole('dialog')).toContainText('public');
+});
+
+test('a public map’s floor signs hold the site’s public link', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  twoMaps(sb, true);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  await page.getByTestId('signs-Garage').click();
+  await expect(page.getByTestId('floor-signs-private')).toHaveCount(0);
+  const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
+  await signs.evaluate(() => (window.print = () => undefined));
+  await expect(signs.locator('.link').first()).toContainText(`/view/${SITE_A.slug}/${ID}?from=`);
+  await expect(signs.getByTestId('sign').first()).not.toContainText('sign in');
+});
