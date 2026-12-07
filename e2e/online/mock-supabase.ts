@@ -14,6 +14,8 @@ interface Company {
   id: string;
   name: string;
   max_sites?: number | null;
+  /** Set for a company opened by a Stripe order. */
+  stripe_customer_id?: string | null;
 }
 interface Site {
   id: string;
@@ -892,6 +894,10 @@ export class MockSupabase {
           facility_ids: null,
         });
       return json(c.id);
+    }
+    if (rpc === 'admin_stripe_customer') {
+      const c = this.companies.find((x) => x.id === args.p_company);
+      return json(u.admin ? (c?.stripe_customer_id ?? null) : null);
     }
     if (rpc === 'admin_delete_company') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can delete a company.');

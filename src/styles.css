@@ -1576,3 +1576,5 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
   .admin-danger .site-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .admin-danger .btn { justify-content: center; }
 }
+.stripe-cancel-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--danger); border-radius: 6px; }
+.stripe-cancel-step p { margin: 0; }

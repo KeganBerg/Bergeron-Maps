@@ -130,6 +130,20 @@ describe('opening an account for a paid order', () => {
   });
 });
 
+describe('the Stripe customer for Delete Company (migration 20261207010000)', () => {
+  it('only Bergeron Maps admins can read it', async () => {
+    const [{ company_id: c }] = await provision(customer, ownerEmail);
+    const staffEmail = `staff${seq}@bergeronmaps.test`;
+    await db.query('insert into platform_admins (email) values ($1)', [staffEmail]);
+    const staff = await user(staffEmail);
+    const ask = (who: string | null) =>
+      as<{ id: string | null }>(who, 'select public.admin_stripe_customer($1) as id', [c]);
+    expect((await ask(staff))[0].id).toBe(customer);
+    expect((await ask(owner))[0].id).toBeNull();
+    await expect(ask(null)).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('pausing until paid', () => {
   it("takes away everyone's access and public links, and gives it all back on payment", async () => {
     const [{ company_id: c }] = await provision(customer, ownerEmail);

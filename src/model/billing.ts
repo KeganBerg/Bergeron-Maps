@@ -74,3 +74,17 @@ export function billingRows(b: BillingFacts): BillingRow[] {
   else if (b.ends) rows.push({ label: 'Ends', value: day(b.ends) });
   return rows;
 }
+
+/**
+ * The customer's page in the Stripe Dashboard, where an admin cancels their subscriptions before
+ * deleting the company. Stripe opens test-mode customers from the same address once the
+ * Dashboard is switched to the sandbox.
+ */
+export function stripeCustomerUrl(customerId: string): string {
+  return `https://dashboard.stripe.com/customers/${encodeURIComponent(customerId)}`;
+}
+
+/** Delete Company may go ahead: the name is typed, and a paid company's Stripe billing is cancelled first. */
+export function canDeleteCompany(typed: string, name: string, paid: boolean, cancelledInStripe: boolean): boolean {
+  return typed.trim() === name && (!paid || cancelledInStripe);
+}
