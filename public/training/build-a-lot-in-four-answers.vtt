@@ -1,121 +1,121 @@
 WEBVTT
 
 1
-00:00:04.101 --> 00:00:09.241
+00:00:04.101 --> 00:00:09.410
 In this video you’ll build a parking map by entering four numbers.
 
 2
-00:00:09.241 --> 00:00:12.434
+00:00:09.410 --> 00:00:12.707
 Then you’ll change it to match your site.
 
 3
-00:00:12.889 --> 00:00:18.376
+00:00:13.161 --> 00:00:17.980
 On the Maps page, find your site and choose Add the first map.
 
 4
-00:00:18.376 --> 00:00:22.889
+00:00:17.980 --> 00:00:21.944
 If the site already has a map, use Add map instead.
 
 5
-00:00:23.341 --> 00:00:28.341
+00:00:22.395 --> 00:00:27.165
 Give the map a name your team will recognize, like Main garage.
 
 6
-00:00:28.792 --> 00:00:31.649
+00:00:27.615 --> 00:00:30.151
 Build it for me is already selected.
 
 7
-00:00:31.649 --> 00:00:33.792
+00:00:30.151 --> 00:00:32.053
 Now enter the four numbers.
 
 8
-00:00:34.243 --> 00:00:37.183
+00:00:32.504 --> 00:00:35.906
 Floors. Use one for a surface lot.
 
 9
-00:00:37.183 --> 00:00:38.826
+00:00:35.906 --> 00:00:37.807
 Our garage has two.
 
 10
-00:00:39.279 --> 00:00:44.298
+00:00:38.258 --> 00:00:43.071
 Rows per floor. Rows are lettered A, B, C, and so on.
 
 11
-00:00:44.298 --> 00:00:45.529
+00:00:43.071 --> 00:00:44.252
 We have four.
 
 12
-00:00:45.980 --> 00:00:49.489
+00:00:44.703 --> 00:00:48.657
 Spaces per row. They’re numbered one, two, three.
 
 13
-00:00:49.489 --> 00:00:50.563
+00:00:48.657 --> 00:00:49.867
 We have twelve.
 
 14
-00:00:51.016 --> 00:00:55.599
+00:00:50.317 --> 00:00:54.865
 And accessible spaces. They go at the start of row A.
 
 15
-00:00:56.050 --> 00:00:58.483
+00:00:55.317 --> 00:00:57.640
 The preview updates as you type.
 
 16
-00:00:58.483 --> 00:01:02.741
+00:00:57.640 --> 00:01:01.705
 Lanes, the entrance, ramps and stairs are added for you.
 
 17
-00:01:02.741 --> 00:01:06.467
+00:01:01.705 --> 00:01:05.262
 Check each floor with the tabs under the preview.
 
 18
-00:01:06.920 --> 00:01:10.151
+00:01:05.716 --> 00:01:09.032
 The button says how many spaces you’ll get.
 
 19
-00:01:10.151 --> 00:01:11.503
+00:01:09.032 --> 00:01:10.420
 Choose Create map.
 
 20
-00:01:11.957 --> 00:01:14.437
+00:01:10.874 --> 00:01:13.005
 Here’s your map in the editor.
 
 21
-00:01:14.437 --> 00:01:20.803
+00:01:13.005 --> 00:01:18.474
 Each space number starts with the floor, then the row letter, then the space.
 
 22
-00:01:20.803 --> 00:01:22.374
+00:01:18.474 --> 00:01:19.824
 So this one is 1A1.
 
 23
-00:01:22.826 --> 00:01:26.134
+00:01:20.276 --> 00:01:22.912
 Now change the map to match your site.
 
 24
-00:01:26.134 --> 00:01:30.226
+00:01:22.912 --> 00:01:26.172
 Click a row, and its settings open on the left.
 
 25
-00:01:30.226 --> 00:01:34.493
+00:01:26.172 --> 00:01:29.571
 If this row has ten spaces, change Spaces to ten.
 
 26
-00:01:34.946 --> 00:01:37.749
+00:01:30.025 --> 00:01:33.699
 To change one space, double-click it.
 
 27
-00:01:37.749 --> 00:01:40.779
+00:01:33.699 --> 00:01:37.672
 Here we make space 1D6 a reserved space.
 
 28
-00:01:41.231 --> 00:01:44.564
+00:01:38.123 --> 00:01:40.833
 Switch floors with the tabs at the bottom.
 
 29
-00:01:45.018 --> 00:01:49.641
+00:01:41.285 --> 00:01:45.411
 Everything saves as you go. You’ll see Saved at the top.
 
 30
-00:01:49.641 --> 00:01:53.768
+00:01:45.411 --> 00:01:49.095
 Your team won’t see any of this until you publish.
