@@ -172,9 +172,15 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
 
 ## Before taking real money
 
-- The terms page is on the site (`/terms/`, a draft until the attorney approves it). Then set the
+- The Terms of Use page is on the site (`/terms/`, a draft until the attorney approves it; it follows
+  the MSA). The purchase page already asks for an "I agree" tick, with the price, the fixed term and the
+  automatic renewal shown, before it opens Stripe (the attorney's rule), and `/api/checkout` refuses an
+  order without it. Each order carries `terms_version` in its metadata (`TERMS_VERSION` in
+  `worker/orders.js`): change it whenever the terms page changes. Optionally also set the
   `STRIPE_TERMS` secret to `required` and add the terms link (`https://bergeronmaps.com/terms/`) in
-  Stripe → Settings → Business → Public details.
+  Stripe → Settings → Business → Public details, so Stripe's page shows a second box.
+- The terms say the term is fixed and renews automatically, so in Stripe → Settings → Billing →
+  Customer portal, turn off "Cancel subscriptions" (cancellations go through support@).
 - Sales tax: decide with an accountant. Stripe Tax costs extra per transaction, so it stays off until then.
 - Link the purchase page from the site (the "Get your map now" buttons) and add it to the sitemap only
   once it works end to end in live mode, and remove the "nothing links to the purchase page" test then.

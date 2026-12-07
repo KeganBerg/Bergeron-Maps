@@ -180,7 +180,8 @@
       <div class="field"><label for="em">Work email</label><input type="email" id="em" required maxlength="200" autocomplete="email" placeholder="name@company.com" /></div>
     </div>
     <div class="field"><label for="ref">Referral code <span class="opt">(optional)</span></label><input type="text" id="ref" maxlength="20" autocomplete="off" placeholder="BM-XXXXXX" /></div>
-    <p class="hint">By continuing, you agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a>. Our <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> explains how we use your details.</p>
+    <label class="agree"><input type="checkbox" id="agree" /><span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a> for my company, including the fixed <span class="o-term">12</span>-month term that renews automatically unless either side gives 30 days' notice, and that the setup fee is non-refundable.</span></label>
+    <p class="hint">Our <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> explains how we use your details.</p>
     <p class="form-error" id="f2-err" role="alert" hidden></p>
     <div class="actions">
       <button class="btn btn-line" type="button" id="back1">Back</button>
@@ -194,6 +195,7 @@
     <div class="total"><span>Due today</span><span class="big o-today">$2,500</span></div>
     <div class="monthly"><span>Then, from <span class="o-date"></span>, on a <span class="o-term">12</span>-month term</span><b class="o-month">$500 a month</b></div>
     <p class="secure">The setup fee is a one-time onboarding and setup fee and is non-refundable.</p>
+    <p class="renew">The <span class="o-term">12</span>-month term renews automatically for another <span class="o-term">12</span> months unless either side gives notice at least 30 days before it ends. Fees are paid monthly for the whole term.</p>
   </aside>
 </section>
 

@@ -720,7 +720,7 @@ function accessibilityPage() {
 }
 
 /**
- * A legal page (privacy policy, terms of service). The text lives in site/src/legal/<file>.html, as
+ * A legal page (privacy policy, terms of use). The text lives in site/src/legal/<file>.html, as
  * the lawyer-reviewed wording, so this only wraps it in the site's header, footer and type styles
  * (the .legal rules in site/src/input.css).
  */
@@ -761,9 +761,9 @@ const LEGAL_PAGES = [
   {
     path: 'terms/',
     file: 'terms.html',
-    title: 'Terms of Service | Bergeron Maps',
-    heading: 'Terms of Service',
-    desc: 'The terms for buying and using a Bergeron Maps subscription: fees, term, cancellation, your content and support.',
+    title: 'Terms of Use | Bergeron Maps',
+    heading: 'Terms of Use',
+    desc: 'The terms for buying and using a Bergeron Maps subscription: fees, term and renewal, your content and support.',
     effective: 'December 10, 2026',
   },
 ];

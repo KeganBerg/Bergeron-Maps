@@ -7,6 +7,9 @@ import { stripeCall } from './stripe-api.js';
 
 // Kegan's rule: the monthly fee starts 30 days after the setup payment.
 export const MONTHLY_STARTS_AFTER_DAYS = 30;
+// The Terms of Use the buyer ticks "I agree" to (site/src/legal/terms.html), by effective date. Saved on
+// the Stripe order so we can show which version each customer accepted; change it with the page.
+export const TERMS_VERSION = '2026-12-10';
 // Bigger orders go through a conversation first (the assisted path in the sales plan).
 export const MAX_LOCATIONS = 20;
 // Tags these Checkout pages in the Stripe Dashboard so this flow can be told apart from others.
