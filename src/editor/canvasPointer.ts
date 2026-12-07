@@ -515,6 +515,7 @@ export function canvasPointerHandlers(ctx: PointerContext) {
           rotation: normalizeRotation(rot),
         },
         count,
+        { from: draft.a, length: len },
       );
     }
   };

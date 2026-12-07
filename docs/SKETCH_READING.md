@@ -25,7 +25,11 @@ sure about is listed under "Check these".
 5. `src/home/SketchPhotoMode.tsx` shows the draft beside the list of rows to check.
 
 If the Worker isn't set up (no key), `GET /api/sketch` answers `{ on: false }` and the option goes back to
-"Draw over a photo", which only lays the photo under a blank map.
+"Draw over a photo", which lays the photo under a blank map. That path costs nothing and fixes scale the
+same way, from the counts: when a row is drawn along the photo with the row tool and its real count is
+typed, the row dialog offers "Resize the sketch photo so this row fits" (on by default). The photo is scaled
+about the row's start so the drawn line becomes that row's real length (`src/model/photoFit.ts`), in the
+same undo step as the row. Every later row drawn on that photo then guesses its count right.
 
 ## How well it reads (test, 2026-12-02)
 
