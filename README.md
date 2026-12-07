@@ -51,7 +51,8 @@ npm run test:e2e   # browser tests (Playwright); run `npx playwright install` on
 npm run test:db    # database tests; needs DATABASE_URL pointing at a Postgres 16 you can create databases on
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request and every push to `main`. A newer commit on a
+pull request cancels the older run.
 
 ## Deploy
 

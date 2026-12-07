@@ -1,10 +1,19 @@
 name: CI
 
+# Branches run CI through their pull request only. A plain `push:` trigger ran every PR commit twice
+# (once for the push, once for the pull request): double the Actions minutes and two failure emails.
 on:
   push:
+    branches: [main]
   pull_request:
   # GitHub merge queue: runs the suite on main with the PR merged in, before it lands.
   merge_group:
+
+# A newer commit on the same pull request stops the older run, which nobody needs any more.
+# Runs on main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
