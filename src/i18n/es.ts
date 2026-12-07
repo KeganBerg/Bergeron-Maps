@@ -118,6 +118,8 @@ export const es: Messages = {
   whereFrom: '¿Desde dónde sale?',
   tapOnMap: 'Toque en el mapa el lugar donde está',
   tapNow: 'Toque el lugar donde está ahora',
+  whichFloor: '¿En qué piso está?',
+  tapOnFloor: (floor: string) => `Toque el lugar donde está en ${floor}`,
   cancel: 'Cancelar',
   to: (place) => `Destino: ${place}`,
   finding: 'Buscando el camino…',

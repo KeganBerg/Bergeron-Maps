@@ -3,6 +3,7 @@ import { objectBox } from '../geometry';
 import { buildingName, floorGroup, interiorFloors } from '../interiors';
 import { toLocal, toWorld } from '../shape';
 import type { AssetObject, Floor, MapDocument, MapObject } from '../types';
+import { COST } from './grid';
 import { type End } from './places';
 import { ENGLISH, type MapWords, symbolName } from '../words';
 
@@ -25,7 +26,7 @@ export interface Portal {
 export function connectorKind(key: string): PortalKind {
   if (key.startsWith('elevator')) return 'elevator';
   if (key === 'escalator') return 'escalator';
-  if (key.includes('ramp')) return 'ramp';
+  if (key.includes('ramp') || key.startsWith('level-')) return 'ramp';
   if (key === 'walkway' || key === 'pedestrian-bridge') return 'walkway';
   return 'stairs';
 }
@@ -88,7 +89,9 @@ export function portals(doc: MapDocument): Portal[] {
         out.push({
           kind,
           name: nameOf(o, ASSET_BY_KEY[o.assetKey]?.name ?? 'Stairs'),
-          penalty,
+          // Paired with one drawn somewhere else on the other floor (that floor shows only one stair, say):
+          // the walk between where the two are drawn still counts, so it's never a shortcut across the building.
+          penalty: penalty + (best ? bestD * (COST.road / 10) : 0),
           a: { floor: f, obj: o, x: o.x, y: o.y },
           b: best
             ? { floor: to, obj: best, x: best.x, y: best.y }

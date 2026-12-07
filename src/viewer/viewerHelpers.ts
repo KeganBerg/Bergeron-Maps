@@ -140,15 +140,17 @@ export function viewerAnnouncement({
     : dir
       ? dir.stage === 'pick'
         ? t.sayPick(dir.goal.name)
-        : dir.stage === 'tap'
-          ? t.sayTap
-          : dir.stage === 'busy'
-            ? t.finding
-            : dir.stage === 'none'
-              ? dir.reason === 'same'
-                ? t.alreadyThere
-                : t.sayNoWay(dir.goal.name, dir.start.name)
-              : t.sayRoute(dir.goal.name, feet(dir.route.length), minutes(dir.route), dir.route.steps.length)
+        : dir.stage === 'floor'
+          ? t.whichFloor
+          : dir.stage === 'tap'
+            ? t.sayTap
+            : dir.stage === 'busy'
+              ? t.finding
+              : dir.stage === 'none'
+                ? dir.reason === 'same'
+                  ? t.alreadyThere
+                  : t.sayNoWay(dir.goal.name, dir.start.name)
+                : t.sayRoute(dir.goal.name, feet(dir.route.length), minutes(dir.route), dir.route.steps.length)
       : listOpen
         ? t.sayList(floorTitle(doc, floor, t.words))
         : // Typing in the search box while a card is open reads out what the search found, not the card again.

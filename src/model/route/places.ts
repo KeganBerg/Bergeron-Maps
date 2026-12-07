@@ -48,9 +48,17 @@ export function placeCells(g: Grid, e: End, cost: Uint8Array, throughWalls = fal
     const def = e.obj.kind === 'asset' ? ASSET_BY_KEY[e.obj.assetKey] : undefined;
     // Big places (a building, a lot) are reached at their edge, small ones anywhere on them.
     // Walls stay walls: a room is walked into through its doorway.
+    // Not across parked cars: a zone drawn round a row of spaces is reached on its open ground,
+    // and something solid (a desk, a kiosk, a zone that is all spaces) from right beside it.
+    const parked: number[] = [];
     eachCell(g, e.obj, def, 0, (i) => {
-      if (!g.wall[i]) cells.push(i);
+      if (!g.wall[i]) (g.spaceOnly[i] ? parked : cells).push(i);
     });
+    if (!cells.length)
+      eachCell(g, e.obj, def, g.cell * 1.5, (i) => {
+        if (!g.wall[i] && !g.spaceOnly[i] && g.cost[i] > 0) cells.push(i);
+      });
+    if (!cells.length) cells.push(...parked);
     // Inside a building on a site map: into the building, then to it.
     for (const b of buildingsAround(e.floor, e.obj)) eachCell(g, b, undefined, g.cell * 0.5, (i) => cells.push(i));
     if (throughWalls && g.closed.has(e.obj))

@@ -16,6 +16,8 @@ export interface Start extends Place {
 /** Directions, from asking where you are to the route on the map. */
 export type Directions =
   | { stage: 'pick'; goal: Goal }
+  /** Which floor are you on? (asked before a tap, on a map with more than one floor) */
+  | { stage: 'floor'; goal: Goal }
   | { stage: 'tap'; goal: Goal }
   | { stage: 'busy'; goal: Goal; start: Start }
   | { stage: 'route'; goal: Goal; start: Start; route: Route }

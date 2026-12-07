@@ -111,6 +111,8 @@ export const vi: Messages = {
   whereFrom: 'Bạn bắt đầu từ đâu?',
   tapOnMap: 'Chạm vào vị trí của bạn trên bản đồ',
   tapNow: 'Chạm vào vị trí hiện tại của bạn',
+  whichFloor: 'Bạn đang ở tầng nào?',
+  tapOnFloor: (floor: string) => `Chạm vào vị trí của bạn ở ${floor}`,
   cancel: 'Hủy',
   to: (place) => `Đến ${place}`,
   finding: 'Đang tìm đường…',

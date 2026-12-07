@@ -24,7 +24,6 @@ export const COST = {
   area: 16, // service bays, loading areas, sports fields
   edge: 45, // a room's walls when there's no other way in at all (see Grid.wall)
   land: 50, // grass, flower beds, trees
-  thing: 80, // furniture, vehicles, kiosks: squeeze past only if there's no other way
   squeeze: 120, // between parked cars, used only when there is no other way at all
 } as const;
 
@@ -215,7 +214,8 @@ function buildGrid(floor: Floor): Grid {
         paint(g, o, def, 0, (c) => (c === 0 ? 0 : COST.land));
         break;
       case 'thing':
-        paint(g, o, def, 0, (c) => (c === 0 ? 0 : Math.max(c, COST.thing)));
+        // Furniture, vehicles, kiosks: walked round like a parked car, and squeezed past only like one.
+        paint(g, o, def, 0, set(0), g.spaceOnly);
         break;
       case 'room':
         // The floor now, the walls once every room's floor is down (so a later room can't paint over them).
@@ -247,6 +247,7 @@ function buildGrid(floor: Floor): Grid {
   // The aisles between and around the rows, where none are drawn.
   if (ground === COST.bare) distanceToBlocked(g);
   const lot = ground === COST.bare ? paintLots(g, COST.bare, items) : null;
+  closeSlots(g);
   for (const p of items) {
     if (p.role !== 'opener') continue;
     paint(g, p.o, p.def, openerGrow(p.o), opened, undefined, true);
@@ -343,6 +344,34 @@ function paintLots(g: Grid, bare: number, items: Painted[]): Uint8Array | null {
     });
   }
   return out;
+}
+
+/** Squares this small or smaller leave a slot too narrow to walk when they're the only way between two things. */
+const SLOT_CELL = 10;
+
+/**
+ * A slot one square wide between a parked car (or furniture) and something
+ * else solid is a crack where two drawings nearly touch, not a way through:
+ * it's closed, and squeezed through only like the car itself. Only on fine
+ * grids, where one square is narrower than a person. Doors and gates are
+ * painted after this, so they stay open.
+ */
+function closeSlots(g: Grid) {
+  if (g.cell > SLOT_CELL) return;
+  const { cols, rows, cost, spaceOnly } = g;
+  const shut: number[] = [];
+  const solid = (i: number) => cost[i] === 0;
+  for (let r = 1; r < rows - 1; r++)
+    for (let c = 1; c < cols - 1; c++) {
+      const i = r * cols + c;
+      if (cost[i] === 0) continue;
+      const across = (a: number, b: number) => solid(a) && solid(b) && (spaceOnly[a] || spaceOnly[b]);
+      if (across(i - 1, i + 1) || across(i - cols, i + cols)) shut.push(i);
+    }
+  for (const i of shut) {
+    cost[i] = 0;
+    spaceOnly[i] = 1;
+  }
 }
 
 /** Map px from every square to the nearest blocked one. */

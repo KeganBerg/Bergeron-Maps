@@ -148,8 +148,11 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
   // Start and finish on the places themselves; buildings and big areas at their edge.
   // Not to the middle of something drawn on a wall (a sign, say): that's in the wall. Stop at its face.
   const inWall = (e: End) => !!g.wall[clampedCell(g, e.x, e.y)];
-  let head = (from.obj && isBig(from.obj)) || inWall(from) ? [] : [from.x, from.y];
-  let tail = (to.obj && isBig(to.obj)) || inWall(to) ? [] : [to.x, to.y];
+  // Nor across parked cars or furniture to reach its middle (a zone drawn round a row of spaces, say): stop at its edge.
+  const n = pts.length;
+  const solidTo = (e: End, x: number, y: number) => n < 2 || !openLine(g, e.x, e.y, x, y);
+  let head = (from.obj && isBig(from.obj)) || inWall(from) || solidTo(from, pts[0], pts[1]) ? [] : [from.x, from.y];
+  let tail = (to.obj && isBig(to.obj)) || inWall(to) || solidTo(to, pts[n - 2], pts[n - 1]) ? [] : [to.x, to.y];
   // Parking spaces: from the middle of the lane, straight along the stall.
   const inA = from.obj ? approachOf(g, from.obj)?.get(cells[0]) : undefined;
   if (inA) {
@@ -166,6 +169,16 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
   if (!inA && head.length && pts.length > 2 && near(head[head.length - 2], head[head.length - 1], 0)) pts.splice(0, 2);
   if (!inB && tail.length && pts.length > 2 && near(tail[0], tail[1], pts.length - 2)) pts.splice(pts.length - 2, 2);
   return { points: roundCorners(dedupe([...head, ...pts, ...tail]), BEND, curveFits(g)), cost: total };
+}
+
+/** Nothing solid (a wall, a parked car, furniture) on the straight line between two points. */
+function openLine(g: Grid, ax: number, ay: number, bx: number, by: number): boolean {
+  const steps = Math.ceil(Math.hypot(bx - ax, by - ay) / (g.cell * 0.5));
+  for (let s = 0; s <= steps; s++) {
+    const i = cellAt(g, ax + ((bx - ax) * s) / Math.max(1, steps), ay + ((by - ay) * s) / Math.max(1, steps));
+    if (i >= 0 && (g.wall[i] || g.spaceOnly[i])) return false;
+  }
+  return true;
 }
 
 /**
@@ -529,7 +542,10 @@ function changeStep(
   const dir: Way = p.kind === 'walkway' ? 'across' : up ? 'up' : 'down';
   // "Up ramp to F3" already says where it goes.
   const says = new RegExp(`(^|\\s)${out.floor.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i').test(name);
-  return says
+  // "Down ramp from F2", walked up to F2: say which way.
+  const against = dir === 'up' ? /\bdown\b/i : dir === 'down' ? /\bup\b/i : null;
+  const plain = says && !against?.test(name);
+  return plain
     ? { floorId, kind: p.kind, text: words.take(name), tag: name, toFloorId: out.floor.id, x, y }
     : {
         floorId,
