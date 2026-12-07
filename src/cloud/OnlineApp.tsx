@@ -257,6 +257,7 @@ export function OnlineApp() {
           account={accountMenu}
           onRequestsChanged={() => setRequestsTick((t) => t + 1)}
           onRenamed={s.refresh}
+          canBuyLocations={billing.kind === 'on'}
         />
       );
     if (parts[0] === 'billing' && membership.role === 'owner' && billing.kind !== 'off')
@@ -267,6 +268,7 @@ export function OnlineApp() {
           state={billing}
           nav={nav}
           account={accountMenu}
+          added={query.get('added')}
         />
       );
 

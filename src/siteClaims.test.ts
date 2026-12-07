@@ -37,7 +37,10 @@ const PURCHASE_TRUTHS = ['online payment is not live', 'prices are not published
  * same rules as the purchase page apply. The lawyers' name for the signed agreement contains
  * "White-Label"; it is the document's title, not a feature claim, so only that exact title is skipped.
  */
-const LEGAL_PAGES = ['privacy', 'terms'].flatMap((n) => [join('site', n, 'index.html'), join('site', 'src', 'legal', `${n}.html`)]);
+const LEGAL_PAGES = ['privacy', 'terms'].flatMap((n) => [
+  join('site', n, 'index.html'),
+  join('site', 'src', 'legal', `${n}.html`),
+]);
 const AGREEMENT_TITLE = /Master White-Label Software License & SaaS Subscription Agreement/g;
 
 function pages(dir: string): string[] {

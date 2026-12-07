@@ -83,6 +83,22 @@
   function fail(el, msg) { el.textContent = msg; el.hidden = false; }
 
   function start() {
+    // Where this visit came from, kept for the visit only (sessionStorage), so an order can say how the
+    // buyer found us (readLeadSource in worker/orders.js). The first page of the visit wins. The same
+    // few lines are in site/get-your-map/page.js, for visitors who land straight on the purchase page.
+    (function () {
+      try {
+        if (!sessionStorage.getItem('bm-source')) {
+          var q = new URLSearchParams(location.search), ref = '';
+          try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch { ref = ''; }
+          if (ref === location.hostname) ref = '';
+          sessionStorage.setItem('bm-source', JSON.stringify({
+            source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '',
+            referrer: ref, landing: location.pathname, direct: !ref && !q.get('utm_source'),
+          }));
+        }
+      } catch { /* private browsing: no record */ }
+    })();
     // Choices can come from a quote link (?n=3&term=6&site=valet) or from before a canceled payment.
     var q = new URLSearchParams(location.search);
     var saved = load();
@@ -167,6 +183,8 @@
       btn.disabled = true; btn.textContent = 'Opening secure payment…';
       var body = { company: company, name: name, email: email, locations: state.n, term: Number(state.term), returnPath: '/get-your-map/' };
       if (ref) body.referralCode = ref;
+      body.businessType = state.kind;
+      try { body.source = JSON.parse(sessionStorage.getItem('bm-source') || 'null') || undefined; } catch { /* none */ }
       fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (out) {

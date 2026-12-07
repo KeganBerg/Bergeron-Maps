@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
-import { billingRows, billingStatus } from '../model/billing';
+import { addedNote, billingRows, billingStatus } from '../model/billing';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
+import { AddLocations } from './AddLocations';
 import { openBillingPortal, type BillingState } from './billing';
 
 /**
@@ -15,10 +16,13 @@ export function BillingPage({
   state,
   nav,
   account,
+  added = null,
 }: {
   companyId: string;
   companyName: string;
   state: BillingState & { reload: () => void };
+  /** ?added=N on the way back from paying for more locations. */
+  added?: string | null;
   nav?: ReactNode;
   account?: ReactNode;
 }) {
@@ -36,6 +40,9 @@ export function BillingPage({
   };
   const b = state.kind === 'on' ? state.billing : null;
   const status = b && billingStatus(b);
+  const note = addedNote(added);
+  // More locations only while the plan is in good standing: not overdue, paused or ending.
+  const canAdd = Boolean(b && status?.tone === 'ok' && b.status !== 'incomplete');
 
   return (
     <div className="home">
@@ -46,6 +53,11 @@ export function BillingPage({
             Billing <span className="page-sub">{companyName}</span>
           </h2>
         </div>
+        {note && (
+          <p className="billing-added" role="status" data-testid="billing-added">
+            {note}
+          </p>
+        )}
         <section className="panel-card billing-card">
           {state.kind === 'loading' && <p className="muted">Loading…</p>}
           {state.kind === 'failed' && (
@@ -100,6 +112,7 @@ export function BillingPage({
             </div>
           )}
         </section>
+        {canAdd && <AddLocations companyId={companyId} />}
         <p className="muted small billing-help">
           Questions about a payment? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
           <a href={`mailto:${SUPPORT_EMAIL}?subject=Billing%20question`}>{SUPPORT_EMAIL}</a>.

@@ -15,7 +15,9 @@ for launch stays in an HTML comment.
 reading the copy.
 
 The purchase page (`site/get-your-map/`) really takes payment through Stripe, so prices and
-payment are allowed there and nowhere else. Until sales go live it stays unlinked, `noindex` and
+payment are allowed there and on the legal pages (`site/privacy/`, `site/terms/`, written from
+`site/src/legal/`), which describe how buying works, and nowhere else. The privacy policy names the
+signed agreement by its legal title, which contains "White-Label"; the test skips only that exact title. Until sales go live it stays unlinked, `noindex` and
 out of the sitemap, and the test checks that too.
 
 ## Checklist for any change to the site or the app

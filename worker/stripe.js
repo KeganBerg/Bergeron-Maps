@@ -5,7 +5,8 @@
 //                             setup fee charged today and the monthly fee starting 30 days later,
 //                             both times the number of locations.
 //   POST /api/stripe-webhook  Stripe's signed events: emails the company inbox about new orders,
-//                             failed payments, cancellations, refunds and disputes.
+//                             unfinished checkouts, failed payments, cancellations, refunds and
+//                             disputes.
 //   GET  /api/checkout-test   a bare test form, only while the Stripe key is a test key.
 //
 // Stripe is called over plain HTTPS (fetch) rather than with the stripe package, like the
@@ -19,15 +20,11 @@ import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
 import { accountChange, applyAccountChange } from './accounts.js';
 import { overVisitorLimit } from './limits.js';
+import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
+import { MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS, checkoutForm, findCustomerByEmail, readBusinessType, readLeadSource, BUSINESS_TYPES } from './orders.js';
 
 const STRIPE_API = 'https://api.stripe.com/v1';
-export { STRIPE_VERSION };
-// Tags these Checkout pages in the Stripe Dashboard so this flow can be told apart from others.
-const INTEGRATION_ID = 'get-your-map-now-qmwvhtrk';
-// Bigger orders go through a conversation first (the assisted path in the sales plan).
-export const MAX_LOCATIONS = 20;
-// Kegan's rule: the monthly fee starts 30 days after the setup payment.
-export const MONTHLY_STARTS_AFTER_DAYS = 30;
+export { STRIPE_VERSION, MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS };
 // Contract terms (Alex, 2026-11-24): 6 or 12 months at the same monthly price. Recorded on the
 // order for the agreement; Stripe bills monthly either way.
 export const TERMS = [6, 12];
@@ -65,36 +62,27 @@ export async function checkout(request, env, send = fetch) {
   if (typeof order === 'string') return reply(400, { success: false, error: order });
 
   const back = `${origin}${order.returnPath}`;
-  const form = new URLSearchParams({
-    mode: 'subscription',
-    'line_items[0][price]': setupPrice,
-    'line_items[0][quantity]': String(order.locations),
-    'line_items[1][price]': monthlyPrice,
-    'line_items[1][quantity]': String(order.locations),
-    // The monthly price waits 30 days; the one-time setup price is charged today.
-    'subscription_data[trial_period_days]': String(MONTHLY_STARTS_AFTER_DAYS),
-    customer_email: order.email,
-    billing_address_collection: 'required',
-    'phone_number_collection[enabled]': 'true',
-    'tax_id_collection[enabled]': 'true',
-    'custom_text[submit][message]': `${order.term}-month term. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
-    success_url: `${back}?checkout=done&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${back}?checkout=canceled`,
-    integration_identifier: INTEGRATION_ID,
-    // Managed Payments (Stripe as reseller, for an extra fee) is on by default for new Stripe
-    // accounts and refuses custom_text. Bergeron Maps sells directly, so it stays off.
-    'managed_payments[enabled]': 'false',
-  });
-  // The same facts on the Checkout page and on the subscription, so either can be traced back.
-  const facts = {
-    company: order.company, contact_name: order.name, locations: String(order.locations),
-    term_months: String(order.term), assisted_setup: order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
-    source: 'get-your-map-now',
-  };
-  for (const [k, v] of Object.entries(facts)) {
-    form.set(`metadata[${k}]`, v);
-    form.set(`subscription_data[metadata][${k}]`, v);
+  // A buyer whose email already has a Stripe customer (they bought before) pays as that customer,
+  // so the order adds locations to their company instead of opening a second one
+  // (provision_paid_order, migration 20261207000000).
+  let existing = null;
+  try { existing = await findCustomerByEmail(env, send, order.email); } catch (e) {
+    if (!(e instanceof StripeError)) throw e;
+    console.error('Customer lookup failed', e.status, e.message);
+    return reply(502, { success: false, error: 'Payment service failed' });
   }
+  const form = checkoutForm({
+    setupPrice, monthlyPrice, locations: order.locations, customer: existing, email: order.email,
+    note: `${order.term}-month term. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
+    successUrl: `${back}?checkout=done&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${back}?checkout=canceled`,
+    facts: {
+      company: order.company, contact_name: order.name, locations: String(order.locations),
+      term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
+      source: 'get-your-map-now', order_kind: existing ? 'more_locations' : 'new',
+      business_type: order.businessType, lead_source: order.leadSource,
+    },
+  });
   // A referral code typed by the buyer: the customer who owns it gets one month free once this
   // order is paid (settleReferral in the webhook).
   if (data.referralCode != null && String(data.referralCode).trim()) {
@@ -105,7 +93,7 @@ export async function checkout(request, env, send = fetch) {
       console.error('Referral lookup failed', e.status, e.message);
       return reply(502, { success: false, error: 'Payment service failed' });
     }
-    if (!referrer || referrer.email === order.email) return reply(400, { success: false, error: "That referral code wasn't found" });
+    if (!referrer || referrer.email === order.email || referrer.id === existing) return reply(400, { success: false, error: "That referral code wasn't found" });
     form.set('metadata[referred_by]', referrer.id);
     form.set('metadata[referral_code]', code);
   }
@@ -143,7 +131,7 @@ export function readOrder(data) {
   // Only a page on this same site, so the redirect can't be pointed somewhere else.
   const path = String(data.returnPath || '/get-your-map/');
   const returnPath = /^\/[a-z0-9/_-]*$/i.test(path) && !path.startsWith('//') ? path : '/get-your-map/';
-  return { company, name, email, locations, term, returnPath };
+  return { company, name, email, locations, term, returnPath, businessType: readBusinessType(data.businessType), leadSource: readLeadSource(data.source) };
 }
 
 /** POST /api/stripe-webhook. Answers 200 once handled, so Stripe stops retrying. */
@@ -197,6 +185,10 @@ export async function stripeWebhook(request, env, send = fetch, now = Date.now()
   });
   // A failed email answers 500 so Stripe sends the event again later.
   if (!res.ok) return reply(500, { received: false });
+  // The buyer's one reminder goes only after the inbox has the lead, so a retried event can't
+  // send it twice (abandoned.js).
+  const reminder = event.type === 'checkout.session.expired' ? abandonedReminder(event.data.object) : null;
+  if (reminder) await sendAbandonedReminder(env, send, reminder);
   return reply(200, { received: true, emailed: true });
 }
 
@@ -253,6 +245,9 @@ export function describeEvent(event) {
         ['Assisted setup', m.assisted_setup === 'yes' && 'Yes, help build their first maps'],
         ['Paid today', o.amount_total != null && money(o.amount_total, o.currency)],
         ['Referred with code', m.referral_code],
+        ['Business type', BUSINESS_TYPES[m.business_type]],
+        ['Lead source', m.lead_source],
+        ['Order', m.order_kind === 'more_locations' && 'More locations for an existing account'],
       ],
       // Paid orders also settle the referral (stripeWebhook).
       paidOrder,
@@ -268,6 +263,14 @@ export function describeEvent(event) {
       return order('Bank payment cleared, order paid', true);
     case 'checkout.session.async_payment_failed':
       return order('Bank payment failed');
+    case 'checkout.session.expired': {
+      // Someone started paying and left (Stripe closes an unpaid Checkout page after 24 hours).
+      // A lead worth a call; the buyer gets one reminder too (abandoned.js).
+      const note = order('Checkout not finished');
+      note.rows = note.rows.map(([k, v]) => [k === 'Paid today' ? 'Not paid' : k, v]);
+      note.rows.push(['Email', o.customer_details?.email || o.customer_email]);
+      return note;
+    }
     case 'invoice.payment_failed':
       return {
         title: `Payment failed: ${o.customer_name || o.customer_email || 'a customer'}`,
@@ -297,7 +300,10 @@ export function describeEvent(event) {
     case 'customer.subscription.deleted':
       return {
         title: `Subscription canceled: ${o.metadata?.company || 'a customer'}`,
-        rows: [['Company', o.metadata?.company], ['Locations', o.metadata?.locations], ['Reason', o.cancellation_details?.reason]],
+        rows: [
+          ['Company', o.metadata?.company], ['Locations', o.metadata?.locations], ['Reason', o.cancellation_details?.reason],
+          ['Account', o.metadata?.order_kind === 'more_locations' && 'Not paused: these were extra locations. Lower the site limit in All accounts by hand.'],
+        ],
         link: `${dash}subscriptions/${o.id}`,
         button: 'Open the subscription in Stripe',
       };

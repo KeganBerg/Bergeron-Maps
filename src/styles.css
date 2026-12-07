@@ -1425,6 +1425,12 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .billing-actions p { margin: 0; }
 .home-main > p.billing-help { margin-top: 16px; text-align: left; }
+.billing-card + .billing-card { margin-top: 16px; }
+.billing-card h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.billing-add { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.billing-add input { width: 96px; }
+.billing-add p { margin: 0; }
+.billing-added { max-width: 640px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--ok); background: var(--panel); }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 /* "From a photo of your sketch" in the New map dialog (src/home/SketchPhotoMode.tsx). */
 .sketch-read { display: grid; gap: 14px; }

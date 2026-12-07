@@ -35,6 +35,7 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
    | `charge.refunded` | Refund issued |
    | `charge.dispute.created` | Card dispute opened, with the respond-by date |
    | `radar.early_fraud_warning.created` | Fraud warning on a payment |
+   | `checkout.session.expired` | Checkout not finished (a lead to call); the buyer also gets one reminder email |
 
    Monthly renewals, retries of failed cards and receipts are Stripe Billing's job; nothing in our code
    runs them. Stripe's Customer portal lets customers change their card or cancel.
@@ -43,8 +44,37 @@ Each order records `term_months` (6 or 12) and `assisted_setup` (`yes` for 5 or 
 team helps build the first maps) in the Checkout and subscription metadata, and the order email shows
 both. Stripe bills monthly either way; the term is for the agreement.
 
-Not built yet (on purpose, waiting on decisions in the onboarding plan): the terms page, sales tax and
-white-label ($5,000).
+Each order also records the business type picked on the page (`business_type`) and where the buyer
+came from (`lead_source`: ad campaign tags such as `utm_source`, the site that sent them and the first
+page of the visit, kept in the browser for that visit only by `site/nav.js`). Both show in the order
+email and are saved on the company and in the `orders` table.
+
+Not built yet (on purpose, waiting on decisions): sales tax and white-label ($5,000).
+
+## Repeat buyers and more locations
+
+A buyer whose email already belongs to a Stripe customer pays as that customer, so the order adds
+locations to their existing company instead of opening a second one. The account lead can also buy
+more locations on the app's Billing page (**Add locations**, `POST /api/add-locations` in
+`worker/billing.js`): same prices, Stripe's own page, and back to Billing afterwards. Either way the
+webhook records the order once in `orders` (keyed by the Checkout page, so a repeated event adds
+nothing), raises the company's site limit by that many, and emails the buyer that the new locations
+are ready to add under Sites and people. Code: `worker/orders.js` and `provision_paid_order` in
+`supabase/migrations/20261207000000_orders.sql`.
+
+Each later purchase is its own subscription, so its monthly fee starts 30 days after its own setup
+fee (Kegan's rule). The Billing page adds them up into one plan. Canceling one of these later
+subscriptions does not pause the account; the order email says to lower the site limit in All
+accounts by hand. Not paying any of them still pauses the whole company after the grace period.
+
+## Checkout not finished
+
+Stripe closes an unpaid Checkout page after 24 hours and sends `checkout.session.expired`. The inbox
+gets "Checkout not finished" with the company, contact, email, what they chose and where they came
+from, and the buyer gets one email, "Your Bergeron Maps order isn't finished", whose button reopens
+the purchase page with their choices filled in (`worker/abandoned.js`). Only first orders from the
+purchase page get it, never existing customers or purchases from the Billing page, and it is never
+sent twice.
 
 ## Opening and pausing accounts
 
@@ -117,7 +147,7 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
    **Invoices: Read**, **Products: Read**, **Prices: Read** and **Customer portal: Write**; leave everything else at None. (Customers and
    Subscriptions are for referral codes, credits and the app's Billing page; Invoices for the pay link in reminders; Customer portal for the Billing page's "Change card or see invoices" button.) Create it and keep the `rk_test_…` value on screen for step 5.
 4. **Webhook.** Developers → Webhooks → **Add destination** → your account → choose these events:
-   the nine in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
+   the ten in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
    reveal the **Signing secret** (`whsec_…`).
 5. **Cloudflare secrets.** Cloudflare → Workers & Pages → **bergeron-maps** → Settings → Variables and
    Secrets → **Add**. Pick type **Secret** for every one (plain text variables are wiped by each deploy):
@@ -142,7 +172,8 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
 
 ## Before taking real money
 
-- A terms page on the site, then the `STRIPE_TERMS` secret set to `required` and the terms link added in
+- The terms page is on the site (`/terms/`, a draft until the attorney approves it). Then set the
+  `STRIPE_TERMS` secret to `required` and add the terms link (`https://bergeronmaps.com/terms/`) in
   Stripe → Settings → Business → Public details.
 - Sales tax: decide with an accountant. Stripe Tax costs extra per transaction, so it stays off until then.
 - Link the purchase page from the site (the "Get your map now" buttons) and add it to the sitemap only
