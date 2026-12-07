@@ -32,6 +32,14 @@ const NOT_LIVE: [RegExp, string][] = [
 const BUY_PAGE = join('site', 'get-your-map', 'index.html');
 const PURCHASE_TRUTHS = ['online payment is not live', 'prices are not published on the site yet'];
 
+/**
+ * The privacy policy and terms describe how buying works (Stripe, the prices), which is true, so the
+ * same rules as the purchase page apply. The lawyers' name for the signed agreement contains
+ * "White-Label"; it is the document's title, not a feature claim, so only that exact title is skipped.
+ */
+const LEGAL_PAGES = ['privacy', 'terms'].flatMap((n) => [join('site', n, 'index.html'), join('site', 'src', 'legal', `${n}.html`)]);
+const AGREEMENT_TITLE = /Master White-Label Software License & SaaS Subscription Agreement/g;
+
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -64,10 +72,12 @@ describe('site claims', () => {
   it('the site promises nothing the app does not do', () => {
     const found: string[] = [];
     for (const f of pages('site')) {
-      const lines = readable(readFileSync(f, 'utf8')).split('\n');
+      const legal = LEGAL_PAGES.includes(f);
+      const text = readable(readFileSync(f, 'utf8'));
+      const lines = (legal ? text.replace(AGREEMENT_TITLE, 'the MSA') : text).split('\n');
       // The purchase page really takes payment (worker/stripe.js), so prices and payment are true
       // there. Every other claim on it is still checked.
-      const rules = f === BUY_PAGE ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
+      const rules = f === BUY_PAGE || legal ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
       for (const line of lines)
         for (const [re, why] of rules) {
           const m = line.match(re);

@@ -355,3 +355,18 @@ p, li, dd { text-wrap: pretty; }
 @keyframes page-in { from { opacity: 0; translate: 0 8px; } }
 /* Visitors who ask for reduced motion get menus that open at once. */
 @media (prefers-reduced-motion: reduce) { .nav-menu, .mnav, .nav-drop button svg { transition: none; } }
+
+/* Legal pages (privacy, terms): long text in one readable column. */
+.legal { max-width: 46rem; color: rgb(11 11 11 / 0.85); line-height: 1.65; }
+.legal h2 { margin: 3rem 0 1rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; color: var(--color-ink); }
+.legal h2:first-child { margin-top: 0; }
+.legal h3 { margin: 2rem 0 0.75rem; font-size: 1.15rem; font-weight: 600; color: var(--color-ink); }
+.legal p, .legal ul, .legal ol { margin: 0 0 1rem; }
+.legal ul { list-style: disc; padding-left: 1.25rem; }
+.legal ol { list-style: decimal; padding-left: 1.25rem; }
+.legal li { margin: 0.35rem 0; }
+.legal a { text-decoration: underline; }
+.legal-table { overflow-x: auto; margin: 1.5rem 0; }
+.legal table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.legal th, .legal td { border-top: 1px solid rgb(11 11 11 / 0.15); padding: 0.75rem 1rem 0.75rem 0; text-align: left; vertical-align: top; }
+.legal th { font-weight: 600; }
