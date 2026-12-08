@@ -53,3 +53,21 @@ test('a link can open the map in a language (?lang=zh), for signs printed in tha
   await expect(page.getByTestId('viewer-search')).toHaveAttribute('placeholder', '查找车位，例如 B16');
   await expect(page.getByTestId('language-picker')).toHaveValue('zh');
 });
+
+test('the floor and update time under the map name fit on a small phone in every language', async ({ page }) => {
+  const id = await seedLot(page);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const lang of ['en', 'es', 'zh', 'zh-Hant', 'tl', 'vi', 'fr', 'ht', 'pt']) {
+      await page.goto(`/#/view/${id}?lang=${lang}`);
+      const line = page.getByTestId('viewer-updated');
+      await expect(line).toContainText('Floor 1');
+      // One line, nothing hidden: a cut-off line here once read "Floor 1, na-updat..." on a 320px phone.
+      const { height, cut } = await line.evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        cut: el.scrollWidth > el.clientWidth + 1,
+      }));
+      expect({ width, lang, cut, oneLine: height < 20 }).toEqual({ width, lang, cut: false, oneLine: true });
+    }
+  }
+});

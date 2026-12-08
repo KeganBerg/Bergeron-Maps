@@ -31,15 +31,15 @@ export function ViewerHeader({
   const t = useT();
   const language = useLanguageInfo();
   return (
-    <header className="viewer-header">
+    <header className={`viewer-header${onBack ? '' : ' no-back'}`}>
       {onBack && (
-        <button className="icon-btn" aria-label={preview ? t.backToEditor : t.allMaps} onClick={onBack}>
+        <button className="icon-btn back" aria-label={preview ? t.backToEditor : t.allMaps} onClick={onBack}>
           <Icon name="back" />
         </button>
       )}
       <div className="titles">
         <h1 data-testid="viewer-facility">{mapName}</h1>
-        <span className="muted small">
+        <span className="muted small" data-testid="viewer-updated">
           {(preview ? t.draftWhen : t.updatedWhen)(floorName, ago(updatedAt, language))}
         </span>
       </div>
