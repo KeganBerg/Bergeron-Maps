@@ -28,7 +28,7 @@ export function gettingStartedSteps(sites: string[], maps: { publishedAt?: strin
     {
       key: 'map',
       label: 'Build your first map',
-      hint: 'Answer four questions and the builder lays out the rows, or draw over a photo of your sketch.',
+      hint: 'Answer four questions and the builder lays out the rows, or start from a photo of your sketch.',
       done: maps.length > 0,
       lesson: 'build',
     },

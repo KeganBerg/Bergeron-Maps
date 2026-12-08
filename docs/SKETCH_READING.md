@@ -41,6 +41,16 @@ the check step; that is why the map is never made without it.
 Best results: photo from straight above, whole page in frame, good light, and the number of spaces written
 next to each row.
 
+## Taking the photo in the app
+
+On phones and tablets the screen offers "Take a photo of your sketch" (`src/home/SketchCamera.tsx`). It opens
+the back camera full screen with a page-shaped frame, and shows one plain hint at a time until the shot is
+right: hold the phone flat, find more light, move closer so the page fills the frame, hold still. The frame
+and the shutter turn green when it looks good. The checks (`src/model/sketchFrame.ts`) run on the device a
+few times a second on a small grey copy of the picture, so they cost nothing. Tilt comes from the phone's
+motion sensor when it shares it (iPhones ask first). The photo is cropped to the frame, plus a small margin,
+before it is read. "Choose from your photos" stays for a photo already taken.
+
 ## Cost and limits
 
 About 10 cents a photo (about $0.31 for the three test photos). To keep a script or a stuck button from
