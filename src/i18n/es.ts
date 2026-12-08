@@ -71,7 +71,7 @@ export const es: Messages = {
   floorShown: (floor) => `Se muestra ${floor}.`,
   floorShownWithRoute: (floor) => `Se muestra ${floor}, con la ruta.`,
 
-  searchPlaceholder: 'Buscar un espacio, por ejemplo B16',
+  searchPlaceholder: 'Buscar un espacio, p. ej. B16',
   searchLabel: 'Buscar un espacio de estacionamiento',
   searchResults: 'Resultados de la búsqueda',
   noMatchFor: (q) => `No hay ningún espacio ni lugar llamado “${q}” en este mapa. Revise el número e intente de nuevo.`,

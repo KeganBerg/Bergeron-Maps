@@ -16,7 +16,7 @@ attendants, security) read another language first.
   phone gets Simplified. A pick is kept on
   the device (`localStorage`, key `bm.language`).
 - A link can ask for a language: `…/app/#/view/<site-link>?lang=es` (codes: `en`, `es`, `zh`,
-  `zh-Hant`, `tl`, `vi`, `fr`). Useful for signs printed in
+  `zh-Hant`, `tl`, `vi`, `fr`, `ht`, `pt`). Useful for signs printed in
   one language. It isn't saved; the picker is.
 - Names typed on the map (map, floor, space numbers, "Entrance", "North stairs") are never
   translated. Only the words around them are. A symbol nobody named ("Elevator", "Restroom") is
@@ -33,7 +33,7 @@ attendants, security) read another language first.
 
 ## Code
 
-- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `zhHant.ts`, `tl.ts`, `vi.ts`, `fr.ts` must have
+- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `zhHant.ts`, `tl.ts`, `vi.ts`, `fr.ts`, `ht.ts`, `pt.ts` must have
   the same keys or TypeScript fails. Sentences with a name or number are functions, so each
   language can order the words and handle plurals its own way.
 - `src/i18n/symbols/<lang>.ts`: symbol names, by asset key.
@@ -47,7 +47,7 @@ attendants, security) read another language first.
 
 ## Adding a sentence
 
-Add it to `en.ts`, then to the six other files. Keep it plain and short: readers may be new to
+Add it to `en.ts`, then to the eight other files. Keep it plain and short: readers may be new to
 English and new to apps.
 
 ## Review needed
@@ -59,6 +59,25 @@ accuracy, so each language needs a professional native speaker's sign-off before
 customers. The review sheets (one spreadsheet per language: English beside the translation, with
 where each line appears, an OK column, a correction column and a sign-off block) are in the project
 files under `translations/`. Copy the reviewer's corrections into the matching file in `src/i18n/`.
+
+Questions from the 2026-12-07 review, for whoever signs off each language:
+
+- Chinese (both): "经理/經理" for "your manager". "主管" may be more natural for a parking
+  attendant's supervisor, especially in Taiwan. Traditional uses "下架" for a map taken down.
+- Vietnamese: "Dốc" for a ramp in the side view key ("Đường dốc" is longer but clearer), and
+  "Khu nhận xe" / "Khu giao xe" for valet pickup and drop-off, which are worded from the
+  customer's side (an attendant may read them the other way round).
+- Haitian Creole: "Chanm machin" for a mechanical room, since "machin" usually means a car, and
+  "tankou B16" for "e.g. B16" in the search box.
+- Tagalog: "Maghanap ng parking" (the search box's spoken label) says "parking", while every
+  other line says "puwesto".
+- Spanish: "Área de entrega de vehículos" names both the valet drop-off area and the area where
+  a sold car is handed over ("... a clientes").
+- Portuguese: "site" (in "Faça login para abrir seu site") reads as "website"; a reviewer may
+  prefer "local" or "unidade".
+
+The search hint ("Find a space, e.g. B16") must fit a 320 px phone in every language;
+`e2e/language.mobile.spec.ts` checks it.
 
 Points worth a reviewer's attention:
 

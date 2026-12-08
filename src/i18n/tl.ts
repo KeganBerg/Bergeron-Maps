@@ -148,7 +148,8 @@ export const tl: Messages = {
   continueHere: 'Magpatuloy sa tab na ito',
   signingIn: 'Nagsa-sign in…',
   checkEmail: 'Tingnan ang iyong email',
-  sentTo: ['Nagpadala kami ng link at code para mag-sign in sa ', '.'],
+  // The address goes right after "sa": "para mag-sign in sa <email>" read as signing in to the email.
+  sentTo: ['Nagpadala kami sa ', ' ng link at code para mag-sign in.'],
   code: 'Code',
   signIn: 'Mag-sign in',
   differentEmail: 'Gumamit ng ibang email',
