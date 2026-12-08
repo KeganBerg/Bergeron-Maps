@@ -1597,3 +1597,7 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
   .admin-danger .site-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .admin-danger .btn { justify-content: center; }
 }
+.floor-signs { list-style: none; margin: 12px 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
+.floor-signs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
+.floor-signs li + li { border-top: 1px solid var(--border); }
+.callout .btn { margin-top: 8px; }

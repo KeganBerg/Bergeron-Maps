@@ -170,11 +170,12 @@ test('the checklist stays after the map is live, until QR signs are printed and 
   await expect(list.getByTestId('gs-publish')).toHaveClass(/done/);
   await expect(list.getByTestId('gs-sign')).not.toHaveClass(/done/);
   await expect(list.getByTestId('gs-team')).not.toHaveClass(/done/);
-  await list.getByTestId('gs-sign').getByRole('button', { name: 'Open map' }).click();
-  await expect(page).toHaveURL(new RegExp(`#/edit/${doc.id}`));
-
-  // A sign printed from the editor ticks the step; a second person with access finishes the list.
-  await page.evaluate(() => localStorage.setItem('bm-sign-printed', '1'));
+  // The step opens the QR signs window for the live map; printing ticks it.
+  await list.getByTestId('gs-sign').getByRole('button', { name: 'QR signs' }).click();
+  const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
+  await signs.evaluate(() => (window.print = () => undefined));
+  await signs.close();
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.goto('/');
   await expect(list.getByTestId('gs-sign')).toHaveClass(/done/);
   sb.members.push({ ...sb.members[0], user_id: USERS.siteManager.id, email: USERS.siteManager.email, role: 'manager' });

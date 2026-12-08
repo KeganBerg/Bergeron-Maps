@@ -335,6 +335,7 @@ export function OnlineApp() {
         gettingStarted={membership.role === 'owner' && !siteParam}
         people={people}
         startNewMap={query.get('start') === 'map'}
+        company={membership.companyName}
       />
     );
   })();
