@@ -1797,5 +1797,8 @@
   "Picture space must be between 1 MB and 10,240 MB.": "El espacio para imágenes debe estar entre 1 MB y 10.240 MB.",
   "That company doesn't exist.": "Esa empresa no existe.",
   "Only the company's owners and managers can tidy its pictures.": "Solo los responsables de la cuenta y los gerentes de la empresa pueden ordenar sus imágenes.",
-  "Unknown version": "Versión desconocida"
+  "Unknown version": "Versión desconocida",
+  "your site": "su sitio",
+  "{shown} of {n} person": "{shown} de {n} persona",
+  "{shown} of {n} people": "{shown} de {n} personas"
 }

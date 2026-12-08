@@ -32,7 +32,7 @@ import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
 import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
-import { backupCompany, backupFileName, serializeBackup } from './backup';
+import { backupCompany, backupFileName, saveFile, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
 import { friendly, supabase } from './client';
 
@@ -53,18 +53,6 @@ function readOrder(): CompanyOrder {
     /* no storage: the default */
   }
   return 'az';
-}
-
-/** Saves text as a file in the browser's downloads. */
-function saveFile(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**

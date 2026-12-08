@@ -1,8 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createMap } from '../../src/model/factory';
 import { COMPANY, MockSupabase, SITE_A, SITE_B, USERS } from './mock-supabase';
 
 /** Fourth access audit (2026-11-19): accounts, roles and sharing, with a stand-in Supabase server. */
+
+/** The Give someone access form (the header's language picker is a combobox too). */
+const giveAccess = (page: Page) =>
+  page.locator('section', { has: page.getByRole('heading', { name: 'Give someone access' }) });
 
 test('an admin who also joined a company as an employee still manages it as an owner', async ({ page }) => {
   const sb = new MockSupabase(page);
@@ -34,8 +38,8 @@ test('giving an employee a second site adds it instead of replacing their first'
   await sb.install(USERS.owner);
   await page.goto('/#/team');
   await page.getByPlaceholder('name@company.com').fill(USERS.employee.email);
-  await page.getByRole('combobox').first().selectOption({ label: 'Employee (view only)' });
-  await page.getByRole('combobox').nth(1).selectOption({ label: SITE_B.name });
+  await giveAccess(page).getByRole('combobox').first().selectOption({ label: 'Employee (view only)' });
+  await giveAccess(page).getByRole('combobox').nth(1).selectOption({ label: SITE_B.name });
   await page.getByRole('button', { name: 'Give access' }).click();
   await expect(page.getByRole('status')).toContainText(`access is now Employee, ${SITE_A.name}, ${SITE_B.name}`);
   expect(sb.members.find((m) => m.email === USERS.employee.email)?.facility_ids).toEqual([SITE_A.id, SITE_B.id]);
@@ -46,7 +50,7 @@ test('making an employee a site manager elsewhere says what it replaces before c
   await sb.install(USERS.owner);
   await page.goto('/#/team');
   await page.getByPlaceholder('name@company.com').fill(USERS.employee.email);
-  await page.getByRole('combobox').nth(1).selectOption({ label: SITE_B.name });
+  await giveAccess(page).getByRole('combobox').nth(1).selectOption({ label: SITE_B.name });
   await page.getByRole('button', { name: 'Give access' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(`They’re Employee, ${SITE_A.name} now`);
@@ -136,7 +140,7 @@ test('the access email goes out in the language the manager picks', async ({ pag
   });
   await page.goto('/#/team');
   await page.getByPlaceholder('name@company.com').fill('nueva@example.com');
-  await page.getByRole('combobox').first().selectOption({ label: 'Employee (view only)' });
+  await giveAccess(page).getByRole('combobox').first().selectOption({ label: 'Employee (view only)' });
   await page.getByLabel('Email language').selectOption('es');
   await page.getByRole('button', { name: 'Give access' }).click();
   await expect(page.getByRole('status')).toContainText('We’ve emailed them');

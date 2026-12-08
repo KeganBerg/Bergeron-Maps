@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../ui/icons';
 import { modLabel } from './useKeyboard';
 import { DropdownSelect, type DropdownOption } from '../ui/DropdownSelect';
 import { DownloadMenu } from './DownloadMenu';
+import { LanguagePicker } from '../ui/LanguagePicker';
 import { useEditor, type SaveStatus } from './store';
 import { fitFloor, zoomBy } from './view';
 
@@ -259,6 +260,7 @@ export function TopBar({
       </div>
 
       <div className="group">
+        <LanguagePicker compact />
         <ToolButton
           icon="help"
           label={t('Help and support: videos for the editor, shortcuts, and how to reach us')}

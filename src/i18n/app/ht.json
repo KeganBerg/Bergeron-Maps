@@ -1797,5 +1797,8 @@
   "Picture space must be between 1 MB and 10,240 MB.": "Espas pou foto dwe ant 1 MB ak 10 240 MB.",
   "That company doesn't exist.": "Konpayi sa a pa egziste.",
   "Only the company's owners and managers can tidy its pictures.": "Se sèlman responsab kont ak manadjè konpayi an ki ka ranje foto li yo.",
-  "Unknown version": "Vèsyon enkoni"
+  "Unknown version": "Vèsyon enkoni",
+  "your site": "sit ou a",
+  "{shown} of {n} person": "{shown} sou {n} moun",
+  "{shown} of {n} people": "{shown} sou {n} moun"
 }

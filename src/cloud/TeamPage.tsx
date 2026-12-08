@@ -4,7 +4,6 @@ import { isAppPage } from '../model/appPages';
 import { AppHeader } from '../home/AppHeader';
 import { useRoute } from '../router';
 import { ConfirmDialog } from '../ui/Dialog';
-import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/MoreMenu';
 import { Toast } from '../ui/Toast';
 import { PeopleTable } from './PeopleTable';
@@ -30,7 +29,9 @@ import {
   type Site,
 } from './teamAccess';
 import {
+  AddSiteForm,
   GiveAccessForm,
+  LinkEditForm,
   ManagerRequests,
   MoveMemberDialog,
   RemoveMemberDialog,
@@ -435,32 +436,12 @@ export function TeamPage({
                       )}
                       {s.address && <span className="muted small">{s.address}</span>}
                       {editingLink?.id === s.id ? (
-                        <form
-                          className="link-edit"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void saveLink();
-                          }}
-                        >
-                          <span className="muted small">…/#/</span>
-                          <input
-                            autoFocus
-                            value={editingLink.value}
-                            maxLength={50}
-                            aria-label={t('Link name')}
-                            data-testid="slug-input"
-                            onChange={(e) => setEditingLink({ id: s.id, value: e.target.value })}
-                          />
-                          <button className="btn small primary">{t('Save')}</button>
-                          <button type="button" className="btn small" onClick={() => setEditingLink(null)}>
-                            {t('Cancel')}
-                          </button>
-                          <span className="muted small link-warning" data-testid="slug-warning">
-                            {t(
-                              'Printed QR signs and links already shared with the old name stop working. Print new signs after you change it.',
-                            )}
-                          </span>
-                        </form>
+                        <LinkEditForm
+                          value={editingLink.value}
+                          onChange={(value) => setEditingLink({ id: s.id, value })}
+                          onSave={() => void saveLink()}
+                          onCancel={() => setEditingLink(null)}
+                        />
                       ) : (
                         <span className="muted small site-url">{shortLink(siteLink(s.slug))}</span>
                       )}
@@ -517,25 +498,7 @@ export function TeamPage({
               </ul>
               {full && maxSites !== null && <SiteLimit count={sites.length} max={maxSites} canBuy={canBuyLocations} />}
               {full && <PictureSpaceNote companyId={company} />}
-              {full && !atLimit && (
-                <form
-                  className="inline-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void addSite();
-                  }}
-                >
-                  <input
-                    value={newSite}
-                    onChange={(e) => setNewSite(e.target.value)}
-                    placeholder={t('Site Name')}
-                    maxLength={120}
-                  />
-                  <button className="btn" disabled={!newSite.trim()}>
-                    <Icon name="plus" size={14} /> {t('Add site')}
-                  </button>
-                </form>
-              )}
+              {full && !atLimit && <AddSiteForm value={newSite} onChange={setNewSite} onAdd={() => void addSite()} />}
             </section>
 
             {full && requests.length > 0 && (
@@ -602,7 +565,7 @@ export function TeamPage({
             onlyMySites(removing)
               ? removing
                   .facility_ids!.filter((id) => mySites!.includes(id))
-                  .map((id) => sites.find((x) => x.id === id)?.name ?? 'your site')
+                  .map((id) => sites.find((x) => x.id === id)?.name ?? t('your site'))
               : null
           }
           onCancel={() => setRemoving(null)}

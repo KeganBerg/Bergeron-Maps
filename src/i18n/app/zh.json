@@ -1797,5 +1797,8 @@
   "Picture space must be between 1 MB and 10,240 MB.": "图片空间必须在 1 MB 到 10,240 MB 之间。",
   "That company doesn't exist.": "该公司不存在。",
   "Only the company's owners and managers can tidy its pictures.": "只有公司的账户负责人和经理可以整理其图片。",
-  "Unknown version": "未知版本"
+  "Unknown version": "未知版本",
+  "your site": "您的场地",
+  "{shown} of {n} person": "{shown}/{n} 人",
+  "{shown} of {n} people": "{shown}/{n} 人"
 }

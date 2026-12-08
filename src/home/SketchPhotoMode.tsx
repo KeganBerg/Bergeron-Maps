@@ -114,9 +114,7 @@ export function SketchPhotoMode({
             <li>{t('Take each photo from straight above, with the whole page in the picture and good light.')}</li>
             <li>{t('One photo for each page. A page may hold more than one floor.')}</li>
             <li>
-              {t(
-                'Write the number of spaces next to each row, such as “23 spaces”. The map is sized from them.',
-              )}
+              {t('Write the number of spaces next to each row, such as “23 spaces”. The map is sized from them.')}
             </li>
             <li>{t('You check every count before the map is made, and can change anything after.')}</li>
           </ul>

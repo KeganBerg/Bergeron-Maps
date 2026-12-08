@@ -70,7 +70,9 @@ export function PeopleTable<P extends Person>({
           </select>
         )}
         <span className="muted small" data-testid="people-count">
-          {filtered ? `${shown.length} of ${people.length}` : people.length} {people.length === 1 ? 'person' : 'people'}
+          {filtered
+            ? t.n(people.length, '{shown} of {n} person', '{shown} of {n} people', { shown: shown.length })
+            : t.n(people.length, '{n} person', '{n} people')}
         </span>
       </div>
       <table className="data-table people-table" data-testid="people-table">

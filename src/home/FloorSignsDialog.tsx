@@ -181,7 +181,10 @@ export function FloorSignsDialog({
               <br />
               <span className="muted small">
                 {t(s.use)}{' '}
-{t('QR code {inches} in wide, scans from up to about {feet} ft.', { inches: qrInches(s.key, false), feet: scanFeet(qrInches(s.key, false)) })}
+                {t('QR code {inches} in wide, scans from up to about {feet} ft.', {
+                  inches: qrInches(s.key, false),
+                  feet: scanFeet(qrInches(s.key, false)),
+                })}
               </span>
             </span>
           </label>

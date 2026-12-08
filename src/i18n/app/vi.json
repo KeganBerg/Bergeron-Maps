@@ -1797,5 +1797,8 @@
   "Picture space must be between 1 MB and 10,240 MB.": "Dung lượng ảnh phải từ 1 MB đến 10.240 MB.",
   "That company doesn't exist.": "Công ty đó không tồn tại.",
   "Only the company's owners and managers can tidy its pictures.": "Chỉ người phụ trách tài khoản và quản lý của công ty mới có thể dọn dẹp ảnh của công ty.",
-  "Unknown version": "Phiên bản không xác định"
+  "Unknown version": "Phiên bản không xác định",
+  "your site": "cơ sở của bạn",
+  "{shown} of {n} person": "{shown}/{n} người",
+  "{shown} of {n} people": "{shown}/{n} người"
 }

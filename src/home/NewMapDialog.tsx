@@ -214,10 +214,13 @@ export function NewMapDialog({
               <LotPreview doc={preview} />
               <figcaption>
                 {spec.floors > 1
-                  ? t('{floors} floors, {spaces} spaces. Lanes, entrance, ramps and stairs are added for you. Move or renumber anything afterward.', {
-                      floors: spec.floors,
-                      spaces: total,
-                    })
+                  ? t(
+                      '{floors} floors, {spaces} spaces. Lanes, entrance, ramps and stairs are added for you. Move or renumber anything afterward.',
+                      {
+                        floors: spec.floors,
+                        spaces: total,
+                      },
+                    )
                   : t.n(
                       total,
                       '{n} space. Lanes, entrance and exit are added for you. Move or renumber anything afterward.',

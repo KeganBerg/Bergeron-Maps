@@ -41,7 +41,6 @@ function groupBySite(maps: MapSummary[], sites: string[] = []): [string, MapSumm
   return [...by.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-
 /**
  * A site's maps laid out in its numbered slots. Maps without a slot (only
  * possible for sites that had more than the limit before slots existed) come
@@ -175,7 +174,9 @@ export function HomePage({
     setError(null);
     const src = await repo.getMap(m.id).catch(() => null);
     if (!src) {
-      setError(tr('“{name}” couldn’t be copied. It may have been deleted. Refresh the page and try again.', { name: m.name }));
+      setError(
+        tr('“{name}” couldn’t be copied. It may have been deleted. Refresh the page and try again.', { name: m.name }),
+      );
       return;
     }
     const now = new Date().toISOString();
@@ -206,7 +207,12 @@ export function HomePage({
       const stored = await repo.createMap(doc);
       navigate(`/edit/${stored.id}`);
     } catch (e) {
-      setError(tr('“{name}” couldn’t be imported. {reason}', { name: file.name, reason: e instanceof Error ? e.message : '' }).trim());
+      setError(
+        tr('“{name}” couldn’t be imported. {reason}', {
+          name: file.name,
+          reason: e instanceof Error ? e.message : '',
+        }).trim(),
+      );
     } finally {
       importing.current = false;
       if (fileInput.current) fileInput.current.value = '';
@@ -432,9 +438,7 @@ export function HomePage({
                 <li key={m.id}>
                   <span>
                     <strong>{m.name}</strong>{' '}
-                    <span className="muted small">
-                      {t('deleted {when}', { when: when(m.deletedAt!) })}
-                    </span>
+                    <span className="muted small">{t('deleted {when}', { when: when(m.deletedAt!) })}</span>
                   </span>
                   <span className="btn-row">
                     <button

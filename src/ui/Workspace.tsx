@@ -73,7 +73,11 @@ export function WorkspaceNav({
         {replies > 0 && (
           <span
             className="nav-count"
-            aria-label={t.n(replies, '{n} new reply on your support tickets', '{n} new replies on your support tickets')}
+            aria-label={t.n(
+              replies,
+              '{n} new reply on your support tickets',
+              '{n} new replies on your support tickets',
+            )}
             data-testid="help-replies"
           >
             {badgeCount(replies)}

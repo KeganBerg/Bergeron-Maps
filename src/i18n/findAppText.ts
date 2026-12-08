@@ -78,7 +78,7 @@ export const lessonSentences = (lessons: LessonText[]) =>
   ]);
 
 /** Words worth translating: real words, not "A12" or "P1", and not the arrow sign (drawn as a sign). */
-const sampleWords = (s: string) => /[A-Za-z]{2,}/.test(s) && !/^[A-Z]+\d+$/.test(s) && !s.includes('→');
+const sampleWords = (s: string) => /[A-Za-z]{2,}/.test(s) && !/^[A-Z]+\d+$/.test(s) && !s.includes('\u2192');
 
 /** Every sentence, mapped to the first file it was found in. */
 export function findAppText(root = '.'): Map<string, string> {

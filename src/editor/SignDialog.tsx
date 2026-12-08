@@ -103,12 +103,10 @@ export function SignDialog({
     // Opened before anything slow, while the click still counts, so pop-up blockers allow it.
     const w = window.open('', '_blank');
     if (!w) {
-      useEditor
-        .getState()
-        .notify({
-          tone: 'error',
-          message: tr('The print window was blocked. Allow pop-ups for this site and try again.'),
-        });
+      useEditor.getState().notify({
+        tone: 'error',
+        message: tr('The print window was blocked. Allow pop-ups for this site and try again.'),
+      });
       return;
     }
     setBusy(true);

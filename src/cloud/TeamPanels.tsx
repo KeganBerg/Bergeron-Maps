@@ -4,6 +4,7 @@ import { useTr } from '../i18n/appText';
 import { LANGUAGES, type LanguageCode } from '../i18n/languages';
 import type { Dispatch, RefCallback, SetStateAction } from 'react';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { Icon } from '../ui/icons';
 import { ACCESS_LABEL, describe, type Access, type ManagerRequest, type Member, type Site } from './teamAccess';
 import type { Role } from './session';
 
@@ -293,5 +294,75 @@ export function RemoveMemberDialog({
         )
       }
     />
+  );
+}
+
+/** Renames a site's link in place (…/#/<name>), with the warning that printed signs stop working. */
+export function LinkEditForm({
+  value,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTr();
+  return (
+    <form
+      className="link-edit"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+    >
+      <span className="muted small">…/#/</span>
+      <input
+        autoFocus
+        value={value}
+        maxLength={50}
+        aria-label={t('Link name')}
+        data-testid="slug-input"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button className="btn small primary">{t('Save')}</button>
+      <button type="button" className="btn small" onClick={onCancel}>
+        {t('Cancel')}
+      </button>
+      <span className="muted small link-warning" data-testid="slug-warning">
+        {t(
+          'Printed QR signs and links already shared with the old name stop working. Print new signs after you change it.',
+        )}
+      </span>
+    </form>
+  );
+}
+
+/** The Add site row under the site list. */
+export function AddSiteForm({
+  value,
+  onChange,
+  onAdd,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onAdd: () => void;
+}) {
+  const t = useTr();
+  return (
+    <form
+      className="inline-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAdd();
+      }}
+    >
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('Site Name')} maxLength={120} />
+      <button className="btn" disabled={!value.trim()}>
+        <Icon name="plus" size={14} /> {t('Add site')}
+      </button>
+    </form>
   );
 }

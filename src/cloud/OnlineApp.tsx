@@ -21,6 +21,7 @@ import { openTickets } from '../ui/Help';
 import { WorkspaceNav } from '../ui/Workspace';
 import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu, recordCompanyUse } from './AccountMenu';
+import { LanguagePicker } from '../ui/LanguagePicker';
 import { setSupportCompany } from './SupportTicket';
 import { useBilling } from './billing';
 import { BillingPage } from './BillingPage';
@@ -214,14 +215,18 @@ export function OnlineApp() {
   // Ctrl K jumps to any company, site or map from every page an admin can open (cloud/QuickSwitcher.tsx).
   const switcher = s.isAdmin ? <QuickSwitcher email={s.email ?? ''} onOpen={switchCompany} /> : null;
   const screen = (() => {
+    // The globe sits beside the account menu on every signed-in page, so the whole app can switch language.
     const accountMenu = (
-      <AccountMenu
-        email={s.email ?? ''}
-        memberships={s.memberships}
-        current={membership}
-        onSwitch={switchCompany}
-        showLocations={!s.isAdmin && !s.memberships.some(canEdit)}
-      />
+      <>
+        <LanguagePicker compact />
+        <AccountMenu
+          email={s.email ?? ''}
+          memberships={s.memberships}
+          current={membership}
+          onSwitch={switchCompany}
+          showLocations={!s.isAdmin && !s.memberships.some(canEdit)}
+        />
+      </>
     );
     const editor = !!membership && canEdit(membership);
     // Support tickets are for the people who manage the company (cloud/SupportTicket.tsx).

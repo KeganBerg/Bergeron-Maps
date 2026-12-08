@@ -1797,5 +1797,8 @@
   "Picture space must be between 1 MB and 10,240 MB.": "Dapat nasa pagitan ng 1 MB at 10,240 MB ang espasyo para sa larawan.",
   "That company doesn't exist.": "Hindi umiiral ang kumpanyang iyon.",
   "Only the company's owners and managers can tidy its pictures.": "Ang mga account lead at manager lang ng kumpanya ang puwedeng mag-ayos ng mga larawan nito.",
-  "Unknown version": "Hindi kilalang bersyon"
+  "Unknown version": "Hindi kilalang bersyon",
+  "your site": "ang site mo",
+  "{shown} of {n} person": "{shown} sa {n} tao",
+  "{shown} of {n} people": "{shown} sa {n} tao"
 }
