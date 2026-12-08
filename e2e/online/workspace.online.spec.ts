@@ -147,6 +147,42 @@ test('the account lead starts with two ways in, and every step links its video',
   await expect(page.getByRole('dialog', { name: `New map at ${SITE_A.name}` })).toBeVisible();
 });
 
+test('the checklist stays after the map is live, until QR signs are printed and the team has access', async ({
+  page,
+}) => {
+  const sb = new MockSupabase(page);
+  const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
+  sb.published.set(doc.id, { isPublic: false, revision: 1, doc: doc as unknown as Record<string, unknown> });
+  // Only the account lead has access so far.
+  sb.members = sb.members.filter((m) => m.user_id === USERS.owner.id);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  const list = page.getByTestId('getting-started');
+  await expect(list.getByTestId('gs-publish')).toHaveClass(/done/);
+  await expect(list.getByTestId('gs-sign')).not.toHaveClass(/done/);
+  await expect(list.getByTestId('gs-team')).not.toHaveClass(/done/);
+  await list.getByTestId('gs-sign').getByRole('button', { name: 'Open map' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/edit/${doc.id}`));
+
+  // A sign printed from the editor ticks the step; a second person with access finishes the list.
+  await page.evaluate(() => localStorage.setItem('bm-sign-printed', '1'));
+  await page.goto('/');
+  await expect(list.getByTestId('gs-sign')).toHaveClass(/done/);
+  sb.members.push({ ...sb.members[0], user_id: USERS.siteManager.id, email: USERS.siteManager.email, role: 'manager' });
+  await page.reload();
+  await expect(page.getByTestId('map-list')).toBeVisible();
+  await expect(list).toHaveCount(0);
+});
+
 test('Training plays the videos inside the app, with the common questions and the words to read along', async ({
   page,
 }) => {

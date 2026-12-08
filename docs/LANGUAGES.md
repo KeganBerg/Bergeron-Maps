@@ -26,7 +26,7 @@ attendants, security) read another language first.
 - The sign-in email and the access email (sent after Give access) are translated too, from `src/i18n/emails.ts`
   (docs/EMAIL.md). The sign-in email uses the language the person last used, kept in their user metadata;
   the access email uses the language the manager picks.
-- The editor, admin pages, billing emails, the marketing site and Bergeron Maps University are English only
+- The editor, admin pages, billing emails and Bergeron Maps University are English only
   for now. Sign-in errors are translated too: `src/cloud/signInProblem.ts` turns the server's
   English error into a reason, and each language says it (`signInProblem`). Only an error that
   matches no known reason shows the server's English, and only to English readers.
@@ -77,3 +77,24 @@ Points worth a reviewer's attention:
   ("2 desanm"). Search also finds places by their French names, which many Haitians read.
 - Portuguese: Brazilian usage ("vaga", "andar", "e-mail", "você"). Names from the map follow "até"
   or a colon, because a name's gender (for "no", "do", "ao") isn't known.
+
+## Marketing site
+
+bergeronmaps.com is in the same nine languages, at `/es/`, `/zh/`, `/zh-hant/`, `/tl/`, `/vi/`, `/fr/`,
+`/ht/` and `/pt/` (English stays at the root). Home, About, Accessibility and the industry pages are
+translated; Get your map and the 404 page stay English for now.
+
+- Picking: a globe and the language name in the header (computer), the first rows of the menu (phone),
+  and a list in the footer. An English page offers the visitor's phone or browser language once in a
+  bar at the top ("Ver este sitio en español"); it never switches by itself.
+- `scripts/site-i18n.mjs` (run by `npm run build:site`) reads every English page, cuts it into units
+  (`scripts/site-i18n/units.mjs`), and writes the translated copy into `site/<folder>/`. Those folders
+  are generated and not in git. Each page gets `hreflang` links and the sitemap lists every language.
+- Words live in `site/i18n/<code>.json`, keyed by an id made from the English text. `site/i18n/en.json`
+  is generated: when English text changes, its id changes and the build warns that the unit is
+  untranslated. `src/siteI18n.test.ts` fails if any language is missing a unit or has a stale one.
+- Words that site scripts write (search results, form messages) are written as `tr('English text')`
+  and land in `<folder>/strings.js`.
+- `translate="no"` keeps a part English (the editor demo, which is English in the app too);
+  `translate="yes"` inside it turns translation back on.
+- The same native-speaker review applies: the site wording is machine-drafted.

@@ -1220,7 +1220,7 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .help-links .btn { text-decoration: none; color: var(--text); }
 .watch-how { flex: none; white-space: nowrap; color: var(--primary); }
 /* Phones: the step's words take the row, and its video link and button sit under them. */
-@media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; row-gap: 8px; } .gs-steps li .gs-text { flex: 1 1 calc(100% - 36px); } .gs-steps li .watch-how { margin-left: 36px; } }
+@media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; row-gap: 8px; } .gs-steps li .gs-text { flex: 1 1 calc(100% - 36px); } .gs-steps li .watch-how, .gs-steps li .gs-text + .btn { margin-left: 36px; } }
 /* The welcome card (home/Welcome.tsx): two equal choices side by side, stacked on phones. */
 .welcome { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin: 16px 0 8px; }
 .welcome > p { margin: 4px 0 14px; }
