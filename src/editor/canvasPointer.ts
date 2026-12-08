@@ -4,7 +4,7 @@ import { snapEdges, type Placement } from '../model/edgeSnap';
 import { edgeTargets } from './edgeTargets';
 import { snapMove, snapToGrid, type Guide } from '../model/snapping';
 import { simplifyStroke } from '../model/shape';
-import { onObject } from '../model/hitShape';
+import { onObject, spaceUnderGround } from '../model/hitShape';
 import { DEFAULT_ROW } from '../model/rows';
 import type { Box } from '../model/types';
 import '../render/konvaSetup';
@@ -130,9 +130,18 @@ export function canvasPointerHandlers(ctx: PointerContext) {
   });
   const pointer = () => stageRef.current!.getPointerPosition() ?? { x: 0, y: 0 };
 
+  /** The object a press on `t` picks: what is drawn there, or the parking space on a road or lot (spaceUnderGround). */
   const objFromTarget = (t: Konva.Node): string | null => {
     const g = t.hasName('obj') ? t : t.findAncestor('.obj');
-    return g ? g.id() : null;
+    if (!g) return null;
+    const f = currentFloor(useEditor.getState());
+    const p = stageRef.current?.getPointerPosition();
+    if (!f || !p) return g.id();
+    const open = new Set(f.layers.filter((l) => l.visible && !l.locked).map((l) => l.id));
+    const w = toWorld(p);
+    const hit = f.objects.find((o) => o.id === g.id());
+    const space = spaceUnderGround(hit, f.objects, w.x, w.y, (o) => open.has(o.layerId) && !o.locked && !o.hidden);
+    return space?.id ?? g.id();
   };
 
   /**
