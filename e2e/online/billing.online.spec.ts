@@ -67,3 +67,28 @@ test('managers never see Billing, and the app never asks for it', async ({ page 
   await expect(page.getByTestId('nav-billing')).toHaveCount(0);
   expect(asked).toEqual([]);
 });
+
+test('the account lead buys more locations on Stripe and comes back to a note', async ({ page }) => {
+  await worker(page, { success: true, on: true, billing: PLAN });
+  const bought: unknown[] = [];
+  await page.route('**/api/add-locations', async (route) => {
+    bought.push(JSON.parse(route.request().postData() || '{}'));
+    await route.fulfill({ json: { success: true, url: 'https://checkout.stripe.com/c/pay/cs_more' } });
+  });
+  await page.route('https://checkout.stripe.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Stripe checkout</h1>' }),
+  );
+  await new MockSupabase(page).install(USERS.owner);
+  await page.goto('/#/billing');
+  const count = page.getByTestId('add-locations-count');
+  await count.fill('25');
+  await expect(page.getByTestId('add-locations-buy')).toBeDisabled();
+  await count.fill('2');
+  await expect(page.getByTestId('add-locations')).toContainText('2 more locations: $5,000 today for setup');
+  await page.getByTestId('add-locations-buy').click();
+  await expect(page.getByRole('heading', { name: 'Stripe checkout' })).toBeVisible();
+  expect(bought).toEqual([{ locations: 2, company: expect.any(String) }]);
+
+  await page.goto('/#/billing?added=2');
+  await expect(page.getByTestId('billing-added')).toHaveText(/Room for 2 more locations/);
+});

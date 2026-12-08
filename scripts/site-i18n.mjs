@@ -19,6 +19,9 @@ import { JSDOM } from 'jsdom';
 import { pageUnits, scriptStrings, unitId } from './site-i18n/units.mjs';
 import { SITE_LANGUAGES, TRANSLATED_PAGES, pathIn, picker } from './site-i18n/languages.mjs';
 
+// Pages that exist in English only and still belong in the sitemap.
+const ENGLISH_ONLY_PAGES = ['privacy/', 'terms/'];
+
 const SITE = 'https://bergeronmaps.com/';
 export const SCRIPTS = ['site/main.js', 'site/nav.js', 'site/try.js', 'site/clips.js'];
 const fileOf = (path) => `site/${path}index.html`;
@@ -173,6 +176,8 @@ function build() {
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
       ...TRANSLATED_PAGES.map(entry),
+      // English-only pages (the legal pages, scripts/site-pages.mjs LEGAL_PAGES): no other languages to list.
+      ...ENGLISH_ONLY_PAGES.map((path) => `  <url><loc>${SITE}${path}</loc></url>`),
       '</urlset>',
       '',
     ].join('\n'),

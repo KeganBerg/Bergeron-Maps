@@ -16,7 +16,7 @@
 import { INBOX, FROM, CUSTOMER_FROM, SUPPORT_EMAIL, ORIGIN, footerWith, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
-import { billing, billingPortal } from './billing.js';
+import { addLocations, billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
 import { support } from './support.js';
 import { emailWords, accessText } from '../src/i18n/emails.ts';
@@ -36,6 +36,7 @@ export default {
     if (url.pathname === '/api/stripe-webhook') return stripeWebhook(request, env);
     if (url.pathname === '/api/billing') return billing(request, env);
     if (url.pathname === '/api/billing-portal') return billingPortal(request, env);
+    if (url.pathname === '/api/add-locations') return addLocations(request, env);
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/sketch') return readSketch(request, env);
     if (url.pathname === '/api/maintenance') return maintenance(request, env);

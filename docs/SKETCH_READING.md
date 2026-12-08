@@ -25,7 +25,11 @@ sure about is listed under "Check these".
 5. `src/home/SketchPhotoMode.tsx` shows the draft beside the list of rows to check.
 
 If the Worker isn't set up (no key), `GET /api/sketch` answers `{ on: false }` and the option goes back to
-"Draw over a photo", which only lays the photo under a blank map.
+"Draw over a photo", which lays the photo under a blank map. That path costs nothing and fixes scale the
+same way, from the counts: when a row is drawn along the photo with the row tool and its real count is
+typed, the row dialog offers "Resize the sketch photo so this row fits" (on by default). The photo is scaled
+about the row's start so the drawn line becomes that row's real length (`src/model/photoFit.ts`), in the
+same undo step as the row. Every later row drawn on that photo then guesses its count right.
 
 ## How well it reads (test, 2026-12-02)
 
@@ -36,6 +40,16 @@ the check step; that is why the map is never made without it.
 
 Best results: photo from straight above, whole page in frame, good light, and the number of spaces written
 next to each row.
+
+## Taking the photo in the app
+
+On phones and tablets the screen offers "Take a photo of your sketch" (`src/home/SketchCamera.tsx`). It opens
+the back camera full screen with a page-shaped frame, and shows one plain hint at a time until the shot is
+right: hold the phone flat, find more light, move closer so the page fills the frame, hold still. The frame
+and the shutter turn green when it looks good. The checks (`src/model/sketchFrame.ts`) run on the device a
+few times a second on a small grey copy of the picture, so they cost nothing. Tilt comes from the phone's
+motion sensor when it shares it (iPhones ask first). The photo is cropped to the frame, plus a small margin,
+before it is read. "Choose from your photos" stays for a photo already taken.
 
 ## Cost and limits
 

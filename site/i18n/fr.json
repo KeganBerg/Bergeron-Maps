@@ -56,7 +56,7 @@
   "6489fd28a3": "B1 à B5",
   "939efb943d": "rampe montante",
   "b0cb40d160": "Partez de votre croquis",
-  "d40e302818": "Prenez une photo de votre dessin et tracez par-dessus, ou répondez à quatre questions et laissez l’assistant disposer les rangées, les voies et les rampes pour vous.",
+  "7b08410f17": "Prenez une photo de votre dessin et l’application la lit pour en faire une ébauche de plan à vérifier, ou répondez à quatre questions et laissez l’assistant disposer les rangées, les voies et les rampes pour vous.",
   "701f481aaa": "VOITURIER",
   "8f32e5ab85": "Publiez-la pour votre équipe",
   "a00eee0534": "Ajoutez des gestionnaires et des employés par courriel : ils reçoivent un courriel qui leur explique comment se connecter. Vous pouvez aussi partager un code de site de six caractères. Les modifications restent en brouillon jusqu’à ce que vous publiiez.",
@@ -461,5 +461,7 @@
   "ac0c0b81b7": "Rangée dessinée : {text}.",
   "5d12bd5355": "Lecture",
   "b532728d10": "Mettre les vidéos en pause",
-  "4eacb29447": "Lire les vidéos"
+  "4eacb29447": "Lire les vidéos",
+  "cf01481f62": "Confidentialité",
+  "a55a275aa6": "Conditions"
 }

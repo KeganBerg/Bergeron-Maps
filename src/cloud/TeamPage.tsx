@@ -7,6 +7,7 @@ import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/MoreMenu';
 import { Toast } from '../ui/Toast';
 import { PeopleTable } from './PeopleTable';
+import { SiteLimit } from './SiteLimit';
 import { useMotion } from '../ui/motion';
 import { friendly, supabase } from './client';
 import { publicSiteLink } from './PublicSitePage';
@@ -58,7 +59,10 @@ export function TeamPage({
   account,
   onRequestsChanged,
   onRenamed,
+  canBuyLocations = false,
 }: {
+  /** The Billing page is on, so more locations can be bought there. */
+  canBuyLocations?: boolean;
   membership: Membership;
   email?: string;
   nav: React.ReactNode;
@@ -473,12 +477,7 @@ export function TeamPage({
                   </li>
                 ))}
               </ul>
-              {full && maxSites !== null && (
-                <p className="muted small" data-testid="site-limit">
-                  {sites.length} of {maxSites} contracted {maxSites === 1 ? 'site' : 'sites'}.
-                  {atLimit && ' To add a site, contact Bergeron Maps to update your contract.'}
-                </p>
-              )}
+              {full && maxSites !== null && <SiteLimit count={sites.length} max={maxSites} canBuy={canBuyLocations} />}
               {full && !atLimit && (
                 <form
                   className="inline-form"

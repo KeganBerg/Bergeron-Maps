@@ -247,10 +247,7 @@ export function NewMapDialog({
               <li>Take the photo from straight above, with the whole page in the picture.</li>
               <li>Use one photo for each floor.</li>
               <li>JPG, PNG or WebP, up to 15 MB.</li>
-              <li>
-                Sketches aren&apos;t to scale: unlock the photo in Layers and stretch it until a sketched space matches
-                a drawn one.
-              </li>
+              <li>Draw one row along the sketch and type how many spaces it has. The photo resizes to fit.</li>
             </ul>
             {canRead && (
               <button type="button" className="link small" onClick={() => setDrawOver(false)}>

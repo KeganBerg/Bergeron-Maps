@@ -386,6 +386,8 @@ function footer(p, path) {
     <div class="wrap flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6 text-[13px] text-white/50">
       <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
       <a class="hover:text-white" href="${p}accessibility/">Accessibility</a>
+      <a class="hover:text-white" href="${p}privacy/">Privacy</a>
+      <a class="hover:text-white" href="${p}terms/">Terms</a>
       <div class="w-full sm:ml-auto sm:w-auto">${picker('foot', path, 'en')}</div>
     </div>
   </footer>`;
@@ -722,6 +724,55 @@ function accessibilityPage() {
   });
 }
 
+/**
+ * A legal page (privacy policy, terms of use). The text lives in site/src/legal/<file>.html, as
+ * the lawyer-reviewed wording, so this only wraps it in the site's header, footer and type styles
+ * (the .legal rules in site/src/input.css).
+ */
+function legalPage({ path, title, heading, desc, effective, file }) {
+  const body = readFileSync(`site/src/legal/${file}`, 'utf8').replace(/<!--[\s\S]*?-->\s*/g, '');
+  return page({
+    path,
+    title,
+    desc,
+    main: `
+    <section class="bg-ink text-white">
+      <div class="wrap pb-14 pt-16 lg:pt-24">
+        <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${heading}</h1>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">Bergeron Maps LLC. Effective ${effective}.</p>
+      </div>
+    </section>
+
+    <section class="bg-paper text-ink">
+      <div class="wrap py-16 lg:py-24">
+        <div class="legal">
+${body}
+        </div>
+      </div>
+    </section>
+  `,
+  });
+}
+
+const LEGAL_PAGES = [
+  {
+    path: 'privacy/',
+    file: 'privacy.html',
+    title: 'Privacy Policy | Bergeron Maps',
+    heading: 'Privacy Policy',
+    desc: 'What information Bergeron Maps collects, how it is used and shared, and the choices you have.',
+    effective: 'December 10, 2026',
+  },
+  {
+    path: 'terms/',
+    file: 'terms.html',
+    title: 'Terms of Use | Bergeron Maps',
+    heading: 'Terms of Use',
+    desc: 'The terms for buying and using a Bergeron Maps subscription: fees, term and renewal, your content and support.',
+    effective: 'December 10, 2026',
+  },
+];
+
 // Only write files when run directly (scripts/og-shots.mjs imports INDUSTRIES from here).
 if (import.meta.url === pathToFileURL(process.argv[1]).href) build();
 
@@ -760,6 +811,10 @@ function build() {
   writeFileSync('site/accessibility/index.html', accessibilityPage());
   mkdirSync('site/about', { recursive: true });
   writeFileSync('site/about/index.html', aboutPage());
+  for (const legal of LEGAL_PAGES) {
+    mkdirSync(`site/${legal.path}`, { recursive: true });
+    writeFileSync(`site/${legal.path}index.html`, legalPage(legal));
+  }
 
   // sitemap.xml is written by scripts/site-i18n.mjs, with every language of every page.
   console.log('site pages:', INDUSTRIES.map((i) => i.slug).join(', '));

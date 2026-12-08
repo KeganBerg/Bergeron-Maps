@@ -4,7 +4,7 @@ import { COMPANY, MockSupabase, USERS } from './mock-supabase';
 
 /**
  * The End User License Agreement's one-time "I agree" screen, and scheduled maintenance: the notice
- * under the top bar and scheduling a window from All accounts (docs/REQUIREMENTS.md K-10, K-11).
+ * under the top bar and scheduling a window from All accounts (docs/REQUIREMENTS.md K-11, K-12).
  */
 
 test('a person who hasn’t agreed sees the agreement screen once, and the record keeps what the EULA asks', async ({
