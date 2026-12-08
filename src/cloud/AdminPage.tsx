@@ -29,7 +29,7 @@ import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
 import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
-import { removeCompanyImages, runPictureMoveOnce } from './mapImages';
+import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
@@ -158,8 +158,9 @@ export function AdminPage({
   };
   useEffect(() => {
     void load();
-    // Pictures in maps saved before file storage existed move out on their own, in the background (cloud/mapImages.ts).
-    void runPictureMoveOnce(supabase!);
+    // Pictures in maps saved before file storage existed move out on their own, in the background, then pictures
+    // no map uses are cleared once a day so they stop counting against each company's space (cloud/mapImages.ts).
+    void runPictureMoveOnce(supabase!).then(() => tidyPicturesDaily(supabase!));
   }, []);
 
   const q = filter.trim();

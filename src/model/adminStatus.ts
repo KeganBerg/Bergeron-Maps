@@ -5,6 +5,7 @@
  */
 import type { AdminCompany } from './adminAccounts';
 import { needsSetup } from './companySetup';
+import { isFull, nearlyFull, pictureSpaceLine } from './pictureSpace';
 
 /** One thing a company still needs before it is fully running. */
 export interface CompanyTodo {
@@ -84,6 +85,13 @@ export function companyTodos(c: AdminCompany): CompanyTodo[] {
       status: 'Requests waiting',
       title: `${requests} manager ${requests === 1 ? 'request' : 'requests'} waiting`,
       detail: 'Someone asked to manage a site. Approve or decline it below.',
+    });
+  if (c.picture_space && nearlyFull(c.picture_space))
+    todos.push({
+      key: 'picture-space',
+      status: isFull(c.picture_space) ? 'Picture space full' : 'Picture space low',
+      title: isFull(c.picture_space) ? 'Picture space is full' : 'Picture space is almost full',
+      detail: `${pictureSpaceLine(c.picture_space)} New pictures are refused once it is full. Use Change above to give them more.`,
     });
   if (!c.people.some((p) => p.role === 'owner'))
     todos.push({
