@@ -195,6 +195,10 @@ export class MockSupabase {
   }[] = [];
   /** Companies sent to admin_restore_company, as received. */
   restoredPayloads: Record<string, unknown>[] = [];
+  /** White-label branding by company id (table company_branding, migration 20261208000000). */
+  branding = new Map<string, Record<string, unknown>>();
+  /** Logos and icons in the public brand-assets bucket, by path. */
+  brandFiles = new Map<string, { type: string; body: Buffer }>();
   /** Map pictures in file storage (bucket map-images), by path. */
   files = new Map<string, { type: string; body: Buffer }>();
   /** Set to act like a project where the step 16 SQL (the map-images bucket) hasn't been run. */
@@ -367,6 +371,38 @@ export class MockSupabase {
       return json({ Key: `map-images/${name}` });
     }
 
+    // ---- file storage: logos and icons (public brand-assets bucket). Only the account lead of a
+    // white-label company, or an admin, may add files to its folder.
+    const brandFile = /^\/storage\/v1\/object\/(?:public\/)?brand-assets\/(.+)$/.exec(path);
+    if (brandFile && req.method() === 'GET') {
+      const f = this.brandFiles.get(decodeURIComponent(brandFile[1]));
+      if (!f) return json({ statusCode: '404', error: 'not_found', message: 'Object not found' }, 404);
+      return route.fulfill({
+        status: 200,
+        contentType: f.type,
+        headers: { 'access-control-allow-origin': '*' },
+        body: f.body,
+      });
+    }
+    if (brandFile && req.method() === 'POST') {
+      const who = this.who(route);
+      const name = decodeURIComponent(brandFile[1]);
+      const company = name.split('/')[0];
+      const on = this.branding.get(company)?.enabled === true;
+      const may =
+        who && (who.admin || (on && this.memberOf(who).some((m) => m.company_id === company && m.role === 'owner')));
+      if (!may)
+        return json(
+          { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
+          400,
+        );
+      this.brandFiles.set(name, {
+        type: req.headers()['content-type'] ?? 'application/octet-stream',
+        body: req.postDataBuffer() ?? Buffer.alloc(0),
+      });
+      return json({ Key: `brand-assets/${name}` });
+    }
+
     // ---- the one thing visitors who aren't signed in can call
     if (path === '/rest/v1/rpc/get_public_site') {
       const site = this.sites.find((s) => s.slug === String((req.postDataJSON() ?? {}).p_slug));
@@ -397,6 +433,21 @@ export class MockSupabase {
       single ? (list.length ? json(list[0]) : json({ code: 'PGRST116', message: 'no rows' }, 406)) : json(list);
     const eq = (k: string) => url.searchParams.get(k)?.replace(/^eq\./, '');
 
+    if (path === '/rest/v1/company_branding') {
+      const company = eq('company_id') ?? '';
+      const row = this.branding.get(company);
+      const may = u.admin || this.memberOf(u).some((m) => m.company_id === company);
+      const full = {
+        enabled: false,
+        display_name: null,
+        logo_path: null,
+        icon_path: null,
+        brand_color: null,
+        bar_color: null,
+        ...row,
+      };
+      return rows(row && may ? [full] : []);
+    }
     if (path === '/rest/v1/support_tickets') {
       const select = url.searchParams.get('select') ?? '';
       const mine = this.tickets.filter((t) => t.created_by === u.id || u.admin);
@@ -642,6 +693,29 @@ export class MockSupabase {
     const rpc = path.startsWith('/rest/v1/rpc/') ? path.slice('/rest/v1/rpc/'.length) : null;
     const args = (req.postDataJSON() ?? {}) as Record<string, string>;
     if (rpc === 'is_platform_admin') return json(!!u.admin);
+    if (rpc === 'admin_set_white_label') {
+      if (!u.admin) return json({ code: '42501', message: 'Only Bergeron Maps can turn white-label on or off.' }, 403);
+      const company = String(args.p_company);
+      this.branding.set(company, { ...this.branding.get(company), enabled: (args.p_on as unknown) === true });
+      return json(null);
+    }
+    if (rpc === 'set_company_branding') {
+      const company = String(args.p_company);
+      const row = this.branding.get(company);
+      const lead = this.memberOf(u).some((m) => m.company_id === company && m.role === 'owner');
+      if (!row?.enabled || !(u.admin || lead))
+        return json({ code: '42501', message: 'Only the account lead can change branding.' }, 403);
+      const blank = (v: unknown) => (v === '' || v == null ? null : String(v));
+      this.branding.set(company, {
+        ...row,
+        display_name: blank(args.p_display_name),
+        logo_path: blank(args.p_logo_path),
+        icon_path: blank(args.p_icon_path),
+        brand_color: blank(args.p_brand_color)?.toLowerCase() ?? null,
+        bar_color: blank(args.p_bar_color)?.toLowerCase() ?? null,
+      });
+      return json(null);
+    }
     if (rpc === 'publish_map' || rpc === 'unpublish_map') {
       const m = this.maps.find((x) => x.id === String((req.postDataJSON() ?? {}).p_map));
       if (!m || !this.canManage(u, this.sites.find((s) => s.id === m.facility_id)!))

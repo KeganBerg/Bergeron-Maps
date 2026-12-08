@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-255 objects, fingerprint 8a3f6522c6c0
+267 objects, fingerprint 912c0a346cb9
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -8,13 +8,19 @@ constraint companies.companies_max_sites_check 80a32ef5
 constraint companies.companies_name_check f42578d1 
 constraint companies.companies_pkey 4c6419b3 
 constraint companies.companies_stripe_customer_id_key 233ac048 
+constraint company_branding.company_branding_bar_color_check fd7dbf59 
+constraint company_branding.company_branding_brand_color_check 5a546cf7 
+constraint company_branding.company_branding_company_id_fkey 328812a1 
+constraint company_branding.company_branding_display_name_check 58799a1c 
+constraint company_branding.company_branding_pkey 8c7bb112 
+constraint company_branding.company_branding_updated_by_fkey e0e8dee5 
 constraint facilities.facilities_address_check 12801802 
 constraint facilities.facilities_company_id_fkey 328812a1 
 constraint facilities.facilities_join_code_check 342d5842 
 constraint facilities.facilities_join_code_key fc0bf15b 
 constraint facilities.facilities_name_check f42578d1 
 constraint facilities.facilities_pkey 4c6419b3 
-constraint facilities.facilities_slug_check 9a7ef128 
+constraint facilities.facilities_slug_check 663908af 
 constraint facilities.facilities_slug_key 68739727 
 constraint form_sends.form_sends_form_check 21d44f33 
 constraint form_sends.form_sends_pkey e436ee5e 
@@ -95,10 +101,12 @@ function admin_overview() c371f0b5 authenticated
 function admin_restore_company(p_backup jsonb) 63d24888 authenticated
 function admin_restore_missing(p_backup jsonb) de43e7d6 authenticated
 function admin_restore_versions(p_map uuid, p_versions jsonb) 604d6c93 authenticated
+function admin_set_white_label(p_company uuid, p_on boolean) 95b0cce4 authenticated
 function admin_swap_inline_image(p_company uuid, p_hash text, p_url text) ba8c25d4 authenticated
 function admin_swap_map_image(p_map uuid, p_hash text, p_url text, p_src text) a54280b0 authenticated
 function block_password_sign_in(event jsonb) e86d37de 
 function can_add_map_image(p_folder text) d9c988f8 authenticated
+function can_edit_branding(p_company text) 98b4fd29 authenticated
 function can_edit_facility(p_facility uuid) 72653af5 authenticated
 function can_manage_company(p_company uuid) bb6a90ea authenticated
 function can_view_facility(p_facility uuid) ad724639 authenticated
@@ -156,6 +164,7 @@ function reply_support_ticket(p_ticket uuid, p_body text) 2110ba5c authenticated
 function request_manager_access(p_facility uuid, p_note text) 3b15761c authenticated
 function rotate_join_code(p_facility uuid) 92489618 authenticated
 function set_account_paused(p_customer text, p_paused boolean) ef4f06ea 
+function set_company_branding(p_company uuid, p_display_name text, p_logo_path text, p_icon_path text, p_brand_color text, p_bar_color text) c2960049 authenticated
 function set_site_address(p_facility uuid, p_address text) 8d0e805b authenticated
 function set_site_limit(p_company uuid, p_max_sites integer) 259d378d authenticated
 function setup_company(p_name text, p_site_name text, p_site_address text, p_lead_email text, p_max_sites integer) 466b4cb9 authenticated
@@ -165,12 +174,13 @@ function space_count(m maps) 511d47c5 authenticated
 function space_count(p published_maps) 58e8ae71 authenticated
 function support_unread() 76e4a3f2 authenticated
 function take_form_send(p_form text, p_daily_limit integer) 5a66b30e 
-function unique_slug(p_name text, p_except uuid) 81076c78 
+function unique_slug(p_name text, p_except uuid) 6ca57e6d 
 function unpublish_map(p_map uuid) 028034b2 authenticated
 index audit_log_company_id_created_at_idx 1efb4b6d 
 index audit_log_pkey 699c2e83 
 index companies_pkey 5432bdbc 
 index companies_stripe_customer_id_key 243e4781 
+index company_branding_pkey abc1bf36 
 index facilities_company_id_idx c4e0b71e 
 index facilities_join_code_key 586b4750 
 index facilities_pkey 074666ca 
@@ -209,6 +219,7 @@ index support_tickets_recent 0ca9e906
 policy audit_log.audit_read 1f47789b 
 policy companies.companies_read e117602c 
 policy companies.companies_rename 4084ac9c 
+policy company_branding.company_branding_read 93678f19 
 policy facilities.facilities_delete 1aeb5170 
 policy facilities.facilities_insert 2d0e82e2 
 policy facilities.facilities_read dd90b6f2 
@@ -227,6 +238,7 @@ policy support_messages.support_messages_read df6da8b7
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
 table companies 6fc5cb78 true
+table company_branding e39c72ef true
 table facilities 13a8527c true
 table form_sends 1b431c6f true
 table invitations 2826f599 true
