@@ -36,7 +36,7 @@ describe('New sale', () => {
   });
 
   it('needs the customer to agree to the terms before paying on this device, not for an invoice', () => {
-    expect(saleProblem({ ...SALE, agreed: false }, 'checkout')).toMatch(/Terms of Use/);
+    expect(saleProblem({ ...SALE, agreed: false }, 'checkout')).toMatch(/Customer Agreement/);
     expect(saleProblem({ ...SALE, agreed: false }, 'invoice')).toBeNull();
   });
 

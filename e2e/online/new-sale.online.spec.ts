@@ -37,7 +37,7 @@ test('an admin fills in a sale once, then emails an invoice or opens Stripe for 
 
   // Paying here needs the customer's "I agree" first.
   await page.getByTestId('sale-checkout').click();
-  await expect(page.getByRole('alert')).toContainText('Terms of Use');
+  await expect(page.getByRole('alert')).toContainText('Customer Agreement');
   expect(checkout).toBeNull();
   await page.getByTestId('sale-agree').locator('input').check();
   await page.getByTestId('sale-checkout').click();

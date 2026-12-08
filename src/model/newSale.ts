@@ -14,7 +14,7 @@ export interface SaleForm {
   term: '6' | '12';
   businessType: string;
   dueDays: string;
-  /** The customer read the Terms of Use and agreed (needed to take payment on this device). */
+  /** The customer read the Customer Agreement and agreed (needed to take payment on this device). */
   agreed: boolean;
 }
 
@@ -67,7 +67,7 @@ export function saleProblem(form: SaleForm, way: SaleWay): string | null {
       ? `The payment page takes up to ${MAX_CHECKOUT_LOCATIONS} locations. Email an invoice for more.`
       : `An invoice takes up to ${MAX_INVOICE_LOCATIONS} locations.`;
   // The attorney's rule for taking payment: an affirmative "I agree" first. An invoice is accepted by paying it.
-  if (way === 'checkout' && !form.agreed) return 'Have the customer read the Terms of Use and tick that they agree.';
+  if (way === 'checkout' && !form.agreed) return 'Have the customer read the Customer Agreement and tick that they agree.';
   return null;
 }
 

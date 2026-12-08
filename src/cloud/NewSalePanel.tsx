@@ -136,11 +136,11 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
           />
           <span>
             The customer read the{' '}
-            <a href="/terms/" target="_blank" rel="noreferrer">
-              Terms of Use
+            <a href="/customer-agreement/" target="_blank" rel="noreferrer">
+              Customer Agreement
             </a>{' '}
-            and agrees, including the fixed term that renews automatically. Needed to take payment now; an invoice is
-            accepted by paying it.
+            and agrees for their company, including the fixed term that renews automatically. Needed to take payment
+            now; an invoice is accepted by paying it.
           </span>
         </label>
         {summary && (

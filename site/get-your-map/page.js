@@ -178,7 +178,7 @@
       if (!name) { $('nm').setAttribute('aria-invalid', 'true'); $('nm').focus(); return fail(err, 'Add your name.'); }
       if (!EMAIL.test(email)) { $('em').setAttribute('aria-invalid', 'true'); $('em').focus(); return fail(err, 'Enter a work email, like name@company.com.'); }
       // The attorney's rule: an affirmative tick, with price, term and renewal shown, before payment.
-      if (!$('agree').checked) { $('agree').setAttribute('aria-invalid', 'true'); $('agree').focus(); return fail(err, 'Tick the box to agree to the Terms of Use.'); }
+      if (!$('agree').checked) { $('agree').setAttribute('aria-invalid', 'true'); $('agree').focus(); return fail(err, 'Tick the box to agree to the Customer Agreement.'); }
       $('agree').removeAttribute('aria-invalid');
       err.hidden = true;
       save({ company: company, name: name, email: email, ref: ref });

@@ -72,7 +72,7 @@ export function invoiceSubscriptionForm({ customer, setupPrice, monthlyPrice, or
     'payment_settings[save_default_payment_method]': 'on_subscription',
     'expand[]': 'latest_invoice',
     // Shown on the invoice: paying it is how the customer accepts the terms (click-to-accept, per the attorney).
-    description: `Bergeron Maps, ${order.locations} location${order.locations === 1 ? '' : 's'}, ${order.term}-month term paid monthly that renews automatically unless either side gives 30 days' notice. The setup fee is non-refundable. By paying this invoice you agree to the Terms of Use at bergeronmaps.com/terms/.`,
+    description: `Bergeron Maps, ${order.locations} location${order.locations === 1 ? '' : 's'}, ${order.term}-month term paid monthly that renews automatically unless either side gives 30 days' notice. The setup fee is non-refundable. By paying this invoice you agree, for your company, to the Customer Agreement at bergeronmaps.com/customer-agreement/.`,
   });
   const facts = {
     company: order.company, contact_name: order.name, locations: String(order.locations),

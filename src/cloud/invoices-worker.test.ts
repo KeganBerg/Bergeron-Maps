@@ -99,7 +99,7 @@ describe('the invoice form', () => {
     expect(f.get('metadata[order_kind]')).toBe('new');
     expect(f.get('metadata[contact_email]')).toBe('pat@example.com');
     // Paying the invoice is how the customer accepts the terms, so the invoice says so.
-    expect(f.get('description')).toMatch(/renews automatically.*By paying this invoice you agree to the Terms of Use/);
+    expect(f.get('description')).toMatch(/renews automatically.*By paying this invoice you agree, for your company, to the Customer Agreement/);
     expect(f.get('metadata[terms_accepted]')).toBe('by paying the invoice');
     const more = invoiceSubscriptionForm({
       customer: 'cus_1',
