@@ -49,7 +49,7 @@ test('a printed sign scans to its floor and spot, at every size', async ({ page 
     const [sign] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('sign-print').click()]);
     await sign.evaluate(() => (window.print = () => undefined));
     await expect(sign.getByTestId('sign')).toContainText('Floor 2');
-    await expect(sign.getByTestId('sign')).toContainText('You are here: Elevator 1');
+    await expect(sign.getByTestId('sign')).toContainText('Elevator 1');
     // On the page at the size it prints at (96 CSS px to the inch).
     const qr = (await sign.getByTestId('sign-qr').boundingBox())!;
     expect(qr.width / 96).toBeCloseTo({ card: 2.5, letter: 4, poster: 6.5 }[size], 1);
@@ -106,7 +106,7 @@ test('the Maps page prints a sign for every floor, each scanning to its own floo
     expect(await s.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   const third = signs.getByTestId('sign').nth(2);
   await expect(third).toContainText('Floor 3');
-  await expect(third).toContainText('You are here: Stairway 1');
+  await expect(third).toContainText('Stairway 1');
   const url = await readQr(page, await third.getByTestId('sign-qr').screenshot());
   expect(url).toContain('?from=');
   await signs.close();

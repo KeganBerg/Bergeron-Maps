@@ -103,6 +103,11 @@ test('a public map’s floor signs hold the site’s public link', async ({ page
   await expect(page.getByTestId('floor-signs-private')).toHaveCount(0);
   const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
   await signs.evaluate(() => (window.print = () => undefined));
-  await expect(signs.locator('.link').first()).toContainText(`/view/${SITE_A.slug}/${ID}?from=`);
+  // The code holds the public link; the sign doesn't print the long address itself.
+  await expect(signs.getByTestId('sign-qr').first()).toHaveAttribute(
+    'data-link',
+    new RegExp(`/view/${SITE_A.slug}/${ID}\\?from=`),
+  );
+  await expect(signs.getByTestId('sign').first()).not.toContainText('/view/');
   await expect(signs.getByTestId('sign').first()).not.toContainText('sign in');
 });

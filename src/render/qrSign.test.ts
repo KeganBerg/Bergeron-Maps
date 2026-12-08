@@ -14,7 +14,7 @@ describe('printed QR sign', () => {
   it('names the site, company, floor and spot, with the logo at the foot', () => {
     const html = signBody(sign);
     expect(html).toContain('<p class="where">Site Name<span>, Company</span></p>');
-    expect(html).toContain('<h1>Floor 2</h1><p>You are here: Elevator 1</p>');
+    expect(html).toContain('<h1>Floor 2</h1><p>Elevator 1</p>');
     expect(html).toContain('aria-label="Bergeron Maps"');
     expect(html).not.toContain('sign in');
   });

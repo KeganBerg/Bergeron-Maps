@@ -70,12 +70,6 @@ export interface SignContent {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-/** The link as people would type it: no https://, broken after slashes so it wraps cleanly. */
-export const readableLink = (url: string) =>
-  esc(url.replace(/^https?:\/\//, ''))
-    .replace(/\//g, '/<wbr>')
-    .replace(/\?/g, '<wbr>?');
-
 /**
  * One sign fills one page. Black on white with a single type face, so it prints on any office
  * printer and reads from a distance: the floor is the biggest thing on it, then the code.
@@ -106,7 +100,6 @@ export function signStyles(size: SignSize): string {
     .qr { flex: none; display: block; }
     .scan h2 { margin: 0 0 0.06in; font-size: ${pt(28)}; line-height: 1.2; font-weight: 700; }
     .scan p { margin: 0 0 0.06in; font-size: ${pt(15)}; line-height: 1.3; }
-    .scan .link { font-size: ${pt(11)}; color: #333; word-break: break-word; }
     .foot { flex: none; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid #000; padding-top: ${size === 'card' ? 0.06 : 0.1}in; }
     .logo { display: flex; align-items: center; gap: ${pt(8)}; color: #000; }
     .logo svg { display: block; height: 100%; width: auto; }
@@ -118,7 +111,7 @@ export function signBody(c: SignContent): string {
   const qrIn = qrInches(c.size, !!c.mapPicture);
   const qr = qrSvg(c.url, { label: `QR code: opens the map at ${c.place}` }).replace(
     '<svg ',
-    `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" `,
+    `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" data-link="${esc(c.url)}" `,
   );
   const map =
     c.mapPicture && c.size !== 'card'
@@ -130,12 +123,11 @@ export function signBody(c: SignContent): string {
     : 'Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.';
   return `<div class="sign ${map ? 'with-map' : 'alone'} ${c.size}" data-testid="sign">
     <p class="where">${esc(c.site)}${c.company ? `<span>, ${esc(c.company)}</span>` : ''}</p>
-    <div class="here"><h1>${esc(c.floor)}</h1><p>You are here: ${esc(c.place)}</p></div>
+    <div class="here"><h1>${esc(c.floor)}</h1><p>${esc(c.place)}</p></div>
     ${map}
     <div class="scan">${qr}<div>
       <h2>Scan for directions</h2>
       <p>${how}</p>
-      <p class="link">${readableLink(c.url)}</p>
     </div></div>
     <div class="foot"><span class="logo" role="img" aria-label="${esc(brand.name)}">${brand.logo}</span></div>
   </div>`;
@@ -191,7 +183,7 @@ export async function printSigns(w: Window, signs: SignContent[]) {
   if (signs.length === 0) return;
   const d = w.document;
   const first = signs[0];
-  d.title = signs.length === 1 ? `You are here: ${first.place}, ${first.floor}` : `You are here signs: ${first.site}`;
+  d.title = signs.length === 1 ? `QR sign: ${first.place}, ${first.floor}` : `QR signs: ${first.site}`;
   d.head.innerHTML = '';
   const style = d.createElement('style');
   style.textContent = signStyles(first.size);
