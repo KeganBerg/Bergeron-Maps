@@ -474,6 +474,7 @@ function industryPage(ind) {
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   ${HEAD_ICONS(p)}
   <link rel="stylesheet" href="${p}styles.css" />
+  <script src="${p}display.js"></script>
   <link rel="preload" as="image" href="${p}img/industries/${ind.scene}-editor.webp" fetchpriority="high" />
 </head>
 <body>
@@ -627,6 +628,7 @@ function page({ path, title, desc, main, noindex = false }) {
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   ${HEAD_ICONS(p)}
   <link rel="stylesheet" href="${p}styles.css" />
+  <script src="${p}display.js"></script>
 </head>
 <body>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-sign focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
@@ -702,6 +704,7 @@ function accessibilityPage() {
               'Text and controls meet the WCAG AA contrast ratios in all three color themes, including the dark night theme.',
               'Buttons on phones are at least 44 pixels, and the map can be zoomed with two fingers.',
               'This website respects the reduced motion setting and sets no cookies.',
+              'On this website, the text size and contrast button in the header, or in the phone menu, makes the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.',
             ])}
           </ul>
         </div>
