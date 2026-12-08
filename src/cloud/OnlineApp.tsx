@@ -21,6 +21,7 @@ import { useRememberLanguage } from './rememberLanguage';
 import { SignInPage, takeReturnRoute } from './SignInPage';
 import { useHandoffState } from './linkHandoff';
 import { useTrainingProgress } from './trainingStore';
+import { usePeopleCount } from './usePeopleCount';
 import { LESSONS } from '../model/lessons';
 import { lessonsLeft } from '../model/trainingProgress';
 import { SupabaseRepository } from './supabaseRepository';
@@ -126,6 +127,9 @@ export function OnlineApp() {
   // company up (names and addresses) before anything else. Bergeron Maps admins never get this
   // screen, even in a company they lead (a test purchase): they set companies up from All accounts.
   const [setupTick, setSetupTick] = useState(0);
+  // Only the account lead's home shows the checklist, so only they ask who has access.
+  const leadsHome = membership?.role === 'owner' && !siteParam && parts[0] === undefined;
+  const people = usePeopleCount(leadsHome ? membership!.companyId : null);
   const setupDue = useNeedsSetup(
     membership?.companyId ?? null,
     membership?.role === 'owner' && !siteParam && !s.isAdmin,
@@ -329,6 +333,7 @@ export function OnlineApp() {
         title={siteParam ? 'Your site' : `${membership.companyName} sites`}
         canAddSite={canManageCompany(membership) && !siteParam}
         gettingStarted={membership.role === 'owner' && !siteParam}
+        people={people}
         startNewMap={query.get('start') === 'map'}
       />
     );

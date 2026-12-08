@@ -73,7 +73,7 @@ export const ht: Messages = {
   floorShown: (floor) => `${floor} parèt sou ekran an.`,
   floorShownWithRoute: (floor) => `${floor} parèt sou ekran an, ak wout la.`,
 
-  searchPlaceholder: 'Chèche yon plas, pa egzanp B16',
+  searchPlaceholder: 'Chèche yon plas, tankou B16',
   searchLabel: 'Chèche yon plas pakin',
   searchResults: 'Rezilta rechèch la',
   noMatchFor: (q) => `Pa gen okenn plas ni kote ki rele “${q}” sou kat sa a. Verifye nimewo a epi eseye ankò.`,
@@ -154,7 +154,8 @@ export const ht: Messages = {
   continueHere: 'Kontinye nan onglè sa a',
   signingIn: 'Ap konekte…',
   checkEmail: 'Gade imèl ou',
-  sentTo: ['Nou voye yon lyen ak yon kòd pou konekte nan ', '.'],
+  // The address goes right after "voye nan": "pou konekte nan <email>" read as signing in to the email.
+  sentTo: ['Nou voye nan ', ' yon lyen ak yon kòd pou konekte.'],
   code: 'Kòd',
   signIn: 'Konekte',
   differentEmail: 'Sèvi ak yon lòt imèl',

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MapObject } from '../model/types';
 import { qrSvg } from '../model/qr';
 import type { MapRepository } from '../storage/repository';
+import { markSignPrinted } from '../model/gettingStarted';
 import { Dialog } from '../ui/Dialog';
 import { objectDisplayName } from './CanvasStage';
 import { pinnedPicture, printSign, qrInches, scanFeet, SIGN_SIZES, type SignSize } from './qrSign';
@@ -97,6 +98,7 @@ export function SignDialog({
       const img = mapOn ? await floorImage() : null;
       const mapPicture = img ? await pinnedPicture(img, { x: obj.x, y: obj.y }) : undefined;
       await printSign(w, { url: link.url, place, floor: floor.name, mapName: doc.name, size, mapPicture });
+      markSignPrinted();
     } finally {
       setBusy(false);
     }

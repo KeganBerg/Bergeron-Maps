@@ -35,8 +35,9 @@ export const zhHant: Messages = {
     walkTo: (place) => z`步行至${place}`,
     goInside: (b) => z`進入${b}`,
     leave: (b) => z`離開${b}`,
-    // "經由" (by way of) fits elevators, stairs, escalators and ramps alike.
-    take: (name) => z`經由${name}前往`,
+    // "經由" (by way of) fits elevators, stairs, escalators and ramps alike. With no floor after it,
+    // "經由…前往" would end mid-sentence, so a name that already says where it goes takes "使用" (use).
+    take: (name) => z`使用${name}`,
     takeTo: (name, way, floor) =>
       way === 'up'
         ? z`經由${name}上樓至${floor}`

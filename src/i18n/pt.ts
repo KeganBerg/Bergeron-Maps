@@ -75,7 +75,7 @@ export const pt: Messages = {
   floorShown: (floor) => `Mostrando: ${floor}.`,
   floorShownWithRoute: (floor) => `Mostrando: ${floor}, com o trajeto.`,
 
-  searchPlaceholder: 'Buscar uma vaga, por exemplo B16',
+  searchPlaceholder: 'Buscar uma vaga, ex.: B16',
   searchLabel: 'Buscar uma vaga de estacionamento',
   searchResults: 'Resultados da busca',
   noMatchFor: (q) => `Nenhuma vaga ou local chamado “${q}” neste mapa. Confira o número e tente novamente.`,
