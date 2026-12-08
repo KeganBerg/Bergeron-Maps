@@ -20,3 +20,6 @@ site/vi/
 site/fr/
 site/ht/
 site/pt/
+
+# Taste skill check output
+.taste-skill/
