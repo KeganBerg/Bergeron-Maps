@@ -229,3 +229,67 @@ test('editor: with B5 picked in an angled row, a press on B4 that moves a little
   }, where.before);
   expect(b5Moved).toBe(false);
 });
+
+test('a drive lane whose box lies over a row: clicking the space picks the space, in the editor and the viewer', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // A quick lot whose first drive lane sits on the spaces layer, above the rows, and reaches 40 px into them.
+  const id = await page.evaluate(async () => {
+    const { createQuickLot } = await import('/src/model/quickLot.ts');
+    const { repository } = await import('/src/storage/indexedDbRepository.ts');
+    const doc = createQuickLot('Lane Lot', { floors: 1, rows: 2, spacesPerRow: 12, accessible: 0 });
+    const f = doc.floors[0];
+    const lane = f.objects.find((o) => o.kind === 'asset' && o.name === 'Drive lane 1')!;
+    const spaces = f.objects.find((o) => o.kind === 'space')!.layerId;
+    f.objects = [...f.objects.filter((o) => o !== lane), { ...lane, layerId: spaces, height: lane.height + 80 }];
+    await repository.createMap(doc);
+    await repository.publishMap(doc.id);
+    return doc.id;
+  });
+  /** A point 20 px (map) above the bottom of space A5, where the lane covers it. */
+  const a5 = () =>
+    page.evaluate(() => {
+      type N = {
+        attrs: { x: number; y: number; offsetY: number };
+        findOne: (s: string) => { text: () => string } | undefined;
+      };
+      const st = (
+        window as unknown as {
+          Konva: {
+            stages: {
+              find: (s: string) => N[];
+              container: () => HTMLElement;
+              x: () => number;
+              y: () => number;
+              scaleX: () => number;
+            }[];
+          };
+        }
+      ).Konva.stages[0];
+      const n = st.find('.obj').find((o) => o.findOne('Text')?.text() === 'A5')!;
+      const b = st.container().getBoundingClientRect();
+      return {
+        x: b.left + st.x() + n.attrs.x * st.scaleX(),
+        y: b.top + st.y() + (n.attrs.y + n.attrs.offsetY - 20) * st.scaleX(),
+      };
+    });
+
+  await page.goto(`/#/edit/${id}`);
+  await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
+  await settle(page);
+  const p = await a5();
+  await page.mouse.click(p.x, p.y);
+  // The first click on a row picks the whole row (A1 to A12), not the lane.
+  await expect.poll(() => editorSelection(page)).toContain('A5');
+  await page.waitForTimeout(450);
+  await page.mouse.dblclick(p.x, p.y);
+  await expect.poll(() => editorSelection(page)).toEqual(['A5']);
+
+  await page.goto(`/#/view/${id}`);
+  await expect(page.getByTestId('viewer-facility')).toHaveText('Lane Lot');
+  await page.waitForTimeout(800);
+  const q = await a5();
+  await page.mouse.click(q.x, q.y);
+  await expect(page.getByTestId('info-card').locator('strong')).toHaveText('Space A5');
+});

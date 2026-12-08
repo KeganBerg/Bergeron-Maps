@@ -29,3 +29,35 @@ export function onObject(o: MapObject, x: number, y: number): boolean {
   const rings = hitOutline(o);
   return !rings || insideRings(rings, lx, ly);
 }
+
+/**
+ * Ground that parking is painted on: roads, drive lanes, lots, grass, canopies.
+ * Not walls or other things that block the way.
+ */
+export function isGround(o: MapObject): boolean {
+  if (o.kind !== 'asset') return false;
+  const def = ASSET_BY_KEY[o.assetKey];
+  return def?.layer === 'structure' && def.walk !== 'block';
+}
+
+/**
+ * The parking space a press at (x, y) means when Konva found ground on top
+ * there. A stall is what people point at, even where a drive lane's box was
+ * moved or stretched over it, or sits on a higher layer: clicking A5 used to
+ * pick the lane below the row. Where spaces overlap, the last in the list
+ * wins; `canPick` leaves out hidden and locked ones.
+ */
+export function spaceUnderGround(
+  hit: MapObject | undefined,
+  objects: MapObject[],
+  x: number,
+  y: number,
+  canPick: (o: MapObject) => boolean,
+): MapObject | undefined {
+  if (!hit || !isGround(hit)) return undefined;
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+    if (o.kind === 'space' && canPick(o) && onObject(o, x, y)) return o;
+  }
+  return undefined;
+}
