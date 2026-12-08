@@ -25,6 +25,15 @@ describe('workspace sections', () => {
     expect(sectionOf('billing')).toBe('billing');
   });
 
+  it('adds Branding after Billing for a white-label account lead', () => {
+    expect(
+      workspaceSections({ editor: true, setupDue: false, billing: true, branding: true, isAdmin: false }).map(
+        (s) => s.key,
+      ),
+    ).toEqual(['team', 'maps', 'billing', 'branding', 'training']);
+    expect(sectionOf('branding')).toBe('branding');
+  });
+
   it('runs All accounts, Sites & people, Maps, Billing for an admin who leads a company', () => {
     expect(
       workspaceSections({ editor: true, setupDue: false, billing: true, isAdmin: true }).map((s) => s.label),

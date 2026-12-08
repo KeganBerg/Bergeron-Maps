@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitOutline, onObject } from './hitShape';
+import { hitOutline, onObject, spaceUnderGround } from './hitShape';
 import { buildRowSpaces, DEFAULT_ROW } from './rows';
 import type { AssetObject, SpaceObject } from './types';
 
@@ -76,5 +76,43 @@ describe('onObject', () => {
     expect(hitOutline(box)).toBeNull();
     expect(onObject(box, 0, 13)).toBe(true); // the turned square's corner
     expect(onObject(box, 11, 11)).toBe(false);
+  });
+});
+
+describe('spaceUnderGround', () => {
+  const lane: AssetObject = {
+    id: 'lane',
+    kind: 'asset',
+    assetKey: 'road',
+    layerId: 'L',
+    x: 360,
+    y: 270,
+    width: 720,
+    height: 120,
+    rotation: 0,
+  };
+  const wall: AssetObject = { ...lane, id: 'wall', assetKey: 'wall' };
+  const sign: AssetObject = { ...lane, id: 'sign', assetKey: 'ev-charger', width: 20, height: 20 };
+  // Row B along y = 200 (spaces 45 by 90, so they reach down to y = 245): the lane's box above reaches up to y = 210.
+  const spaces = row();
+  const all = [...spaces, lane, wall, sign];
+  const any = () => true;
+
+  it('a press on a road where a space is picks the space', () => {
+    const b4 = spaces[3];
+    expect(spaceUnderGround(lane, all, b4.x, 230, any)?.id).toBe(b4.id);
+  });
+
+  it('only roads and other ground give way: walls, signs and spaces keep the press', () => {
+    const b4 = spaces[3];
+    expect(spaceUnderGround(wall, all, b4.x, 230, any)).toBeUndefined();
+    expect(spaceUnderGround(sign, all, b4.x, 230, any)).toBeUndefined();
+    expect(spaceUnderGround(spaces[2], all, b4.x, 230, any)).toBeUndefined();
+  });
+
+  it('the road keeps a press away from the spaces, and hidden or locked spaces are skipped', () => {
+    expect(spaceUnderGround(lane, all, 300, 300, any)).toBeUndefined();
+    const b4 = spaces[3];
+    expect(spaceUnderGround(lane, all, b4.x, 230, (o) => o.id !== b4.id)).toBeUndefined();
   });
 });

@@ -114,7 +114,7 @@ test('training and help are in the side bar and the editor, with the videos for 
   await expect(page.getByTestId('nav-training-left')).toHaveText(String(lessonCount - 2));
   await page.getByTestId('nav-help').click();
   const help = page.getByTestId('help-dialog');
-  await expect(help).toContainText('(802) 578-3856');
+  await expect(help).toContainText('(802) 635-5329');
   // A video opens right inside Help, under its row.
   await help.getByTestId('lesson-get-your-team-on-the-map').click();
   await expect(help.getByTestId('lesson-video-get-your-team-on-the-map')).toHaveAttribute(

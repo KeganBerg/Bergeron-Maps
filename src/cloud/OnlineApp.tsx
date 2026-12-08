@@ -2,6 +2,7 @@ import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdminPage,
+  BrandingPage,
   EditorPage,
   EulaPage,
   preloadAdmin,
@@ -21,6 +22,7 @@ import { ViewerPage } from '../viewer/ViewerPage';
 import { AccountMenu, recordCompanyUse } from './AccountMenu';
 import { setSupportCompany } from './SupportTicket';
 import { useBilling } from './billing';
+import { useBranding } from './brandingStore';
 import { BillingPage } from './BillingPage';
 import { supabase } from './client';
 import { MyLocationsPage } from './MyLocationsPage';
@@ -153,6 +155,9 @@ export function OnlineApp() {
 
   // Billing shows for the account lead of a company opened by an order, once live payments are on.
   const billing = useBilling(membership?.companyId ?? null, membership?.role === 'owner' && !siteParam);
+  // Branding shows for the account lead once the white-label add-on is turned on (cloud/BrandingPage.tsx).
+  const branding = useBranding(membership?.role === 'owner' ? membership.companyId : null);
+  const brandingOn = membership?.role === 'owner' && !siteParam && branding.branding.enabled;
 
   // Fetch the code for the tabs this person can open while they look at the current one.
   const mayEdit = !!membership && canEdit(membership);
@@ -227,6 +232,7 @@ export function OnlineApp() {
       editor,
       setupDue: !!setupDue,
       billing: billing.kind === 'on' || billing.kind === 'failed',
+      branding: brandingOn,
       isAdmin: s.isAdmin,
     });
     const nav = sections.length ? (
@@ -299,6 +305,18 @@ export function OnlineApp() {
           nav={nav}
           account={accountMenu}
           added={query.get('added')}
+        />
+      );
+
+    if (parts[0] === 'branding' && brandingOn)
+      return (
+        <BrandingPage
+          companyId={membership.companyId}
+          companyName={membership.companyName}
+          branding={branding.branding}
+          onSaved={branding.reload}
+          nav={nav}
+          account={accountMenu}
         />
       );
 

@@ -183,7 +183,7 @@ ${para(link
     ? 'The button below signs you straight in. It works once, within an hour. After that, sign in with this email address and we email you a new link, so there is no password to remember.'
     : `Sign in with this email address (${esc(o.email)}). We email you a sign-in link, so there is no password to remember.`)}
 ${button(esc(link || fallback), 'Sign in to Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18025783856" style="color:#0b0b0b;">(802) 578-3856</a> or reply to this email.</p>`);
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
   return sendEmail(env, send, {
     to: [o.email],
     subject: 'Your Bergeron Maps account is open',
@@ -199,7 +199,7 @@ async function moreLocationsEmail(env, send, o) {
 ${para(`Thank you for your order. Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}.`)}
 ${para('Sign in, open Sites and people, and add each new location by name. The monthly fee for them starts 30 days from today.')}
 ${button(esc(APP_URL), 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18025783856" style="color:#0b0b0b;">(802) 578-3856</a> or reply to this email.</p>`);
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
   return sendEmail(env, send, {
     to: [o.email],
     subject: `Your new Bergeron Maps location${n === 1 ? ' is' : 's are'} ready`,

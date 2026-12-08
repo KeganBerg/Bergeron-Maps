@@ -22,6 +22,7 @@ import {
   fromHint,
   linkTo,
   searchSummary,
+  tappedObject,
   useSettled,
 } from './viewerHelpers';
 import { type Directions, type Start, redoDirections } from './directionsTypes';
@@ -335,8 +336,7 @@ export function ViewerPage({
 
   const onTap = (e: Konva.KonvaEventObject<Event>) => {
     if (mapMoved()) return; // the end of a drag or pinch, not a tap
-    const g = e.target.hasName('obj') ? e.target : e.target.findAncestor('.obj');
-    const o = g ? floor.objects.find((x) => x.id === g.id()) : undefined;
+    const o = tappedObject(floor, e.target);
     if (dir?.stage === 'tap') {
       // Starting from what was tapped (an elevator, your car's space), or just that spot.
       const p = e.target.getStage()!.getRelativePointerPosition();

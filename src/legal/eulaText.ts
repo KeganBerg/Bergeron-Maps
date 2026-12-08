@@ -128,7 +128,7 @@ export const EULA_TEXT: { intro: string[]; sections: EulaSection[] } = {
         '11.5. No Employment or Agency Relationship. This EULA does not create an employment, agency, partnership, joint venture, or fiduciary relationship between you and Bergeron Maps.',
         '11.6. Entire EULA; Changes. This EULA is the entire agreement between you and Bergeron Maps concerning your individual access to and use of the Services, subject to the MSA and applicable privacy notices. Bergeron Maps may update this EULA by providing notice through the Services or another reasonable method. Where applicable law requires renewed affirmative acceptance, continued access will be conditioned on that acceptance. A change does not retroactively alter rights or liabilities arising before its effective date.',
         '11.7. Electronic Acceptance. Electronic acceptance and records of acceptance may be used to evidence your agreement to this EULA to the extent permitted by applicable law.',
-        '11.8. Contact. Questions about this EULA may be directed to Bergeron Maps LLC at support@bergeronmaps.com or (802) 578-3856, or by mail at 1125 21st Street, Apt 1, West Palm Beach, FL 33407. Privacy questions may be sent to privacy@bergeronmaps.com.',
+        '11.8. Contact. Questions about this EULA may be directed to Bergeron Maps LLC at support@bergeronmaps.com or (802) 635-5329, or by mail at 1125 21st Street, Apt 1, West Palm Beach, FL 33407. Privacy questions may be sent to privacy@bergeronmaps.com.',
       ],
     },
   ],
