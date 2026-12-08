@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { newReferralCode, readReferralCode } from '../../worker/referrals.js';
+// @ts-expect-error plain JS module run by the Cloudflare Worker
+import { abandonedReminder, sendAbandonedReminder } from '../../worker/abandoned.js';
 // prettier-ignore
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { checkout, checkoutTestPage, stripeWebhook, verifySignature, hmacHex, readOrder, describeEvent, STRIPE_VERSION } from '../../worker/stripe.js';
@@ -12,21 +14,26 @@ const env = {
   STRIPE_WEBHOOK_SECRET: 'whsec_test',
   RESEND_API_KEY: 're_test',
 };
-const buyer = { company: 'Company', name: 'Pat Lee', email: 'Pat@Example.com', locations: 3 };
+const buyer = { company: 'Company', name: 'Pat Lee', email: 'Pat@Example.com', locations: 3, agreedToTerms: true };
 const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
   new Request('https://bergeronmaps.com/api/checkout', {
     method: 'POST',
     headers: { origin, 'content-type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
-const stripeOk = () =>
-  vi.fn(
-    async () =>
-      new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), {
-        status: 200,
-      }),
+/** Stripe answering: no customer with that email yet (or `existing`), then the new Checkout page. */
+const stripeOk = (existing: string | null = null) =>
+  vi.fn(async (url: string) =>
+    url.includes('/v1/customers?')
+      ? new Response(JSON.stringify({ data: existing ? [{ id: existing }] : [] }), { status: 200 })
+      : new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), {
+          status: 200,
+        }),
   );
 type Call = [string, RequestInit];
+/** The call that made the Checkout page (the first one looks up the buyer's email). */
+const checkoutCall = (send: ReturnType<typeof stripeOk>) =>
+  send.mock.calls.find(([url]) => String(url).endsWith('/checkout/sessions')) as unknown as Call;
 
 describe('POST /api/checkout', () => {
   it('starts one Checkout page: setup fee today and the monthly fee 30 days later, both per location', async () => {
@@ -34,8 +41,9 @@ describe('POST /api/checkout', () => {
     const res = await checkout(post(buyer), env, send);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
-    const [url, init] = send.mock.calls[0] as unknown as Call;
+    const [url, init] = checkoutCall(send);
     expect(url).toBe('https://api.stripe.com/v1/checkout/sessions');
+    expect(String(send.mock.calls[0][0])).toBe('https://api.stripe.com/v1/customers?email=pat%40example.com&limit=1');
     const headers = init.headers as Record<string, string>;
     expect(headers.authorization).toBe('Bearer rk_test_abc');
     expect(headers['stripe-version']).toBe(STRIPE_VERSION);
@@ -52,7 +60,10 @@ describe('POST /api/checkout', () => {
     expect(form.get('subscription_data[metadata][locations]')).toBe('3');
     expect(form.get('metadata[term_months]')).toBe('12');
     expect(form.get('metadata[assisted_setup]')).toBe('no');
-    expect(form.get('custom_text[submit][message]')).toMatch(/^12-month term\. .*non-refundable/);
+    expect(form.get('custom_text[submit][message]')).toMatch(
+      /^12-month term, paid monthly, that renews automatically.*non-refundable/,
+    );
+    expect(form.get('metadata[terms_version]')).toBe('msa-2026-12-08-draft');
     expect(form.get('success_url')).toBe(
       'https://bergeronmaps.com/get-your-map/?checkout=done&session_id={CHECKOUT_SESSION_ID}',
     );
@@ -77,7 +88,7 @@ describe('POST /api/checkout', () => {
       { ...env, STRIPE_SETUP_PRICE: 'price_setup\n', STRIPE_SECRET_KEY: ' rk_test_abc ' },
       send,
     );
-    const [, init] = send.mock.calls[0] as unknown as Call;
+    const [, init] = checkoutCall(send);
     expect(new URLSearchParams(String(init.body)).get('line_items[0][price]')).toBe('price_setup');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer rk_test_abc');
     const res = await checkout(post(buyer), { ...env, STRIPE_SETUP_PRICE: 'prod_123' }, stripeOk());
@@ -87,7 +98,7 @@ describe('POST /api/checkout', () => {
   it('asks for agreement to the terms when turned on', async () => {
     const send = stripeOk();
     await checkout(post(buyer), { ...env, STRIPE_TERMS: 'required' }, send);
-    const form = new URLSearchParams(String((send.mock.calls[0] as unknown as Call)[1].body));
+    const form = new URLSearchParams(String(checkoutCall(send)[1].body));
     expect(form.get('consent_collection[terms_of_service]')).toBe('required');
   });
   it('refuses live keys until sales are turned on', async () => {
@@ -105,13 +116,23 @@ describe('POST /api/checkout', () => {
     expect(empty.status).toBe(503);
     expect((await empty.json()).error).toBe('Not set up: STRIPE_MONTHLY_PRICE is empty');
     expect((await checkout(post('nope'), env, send)).status).toBe(400);
-    for (const bad of [{ email: 'x' }, { company: '' }, { locations: 0 }, { locations: 2.5 }, { locations: 21 }])
+    for (const bad of [
+      { email: 'x' },
+      { company: '' },
+      { locations: 0 },
+      { locations: 2.5 },
+      { locations: 21 },
+      { agreedToTerms: undefined },
+      { agreedToTerms: 'yes' },
+    ])
       expect((await checkout(post({ ...buyer, ...bad }), env, send)).status).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
   it('says the payment service failed when Stripe refuses', async () => {
-    const send = vi.fn(
-      async () => new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 400 }),
+    const send = vi.fn(async (url: string) =>
+      url.includes('/v1/customers?')
+        ? new Response('{"data":[]}', { status: 200 })
+        : new Response(JSON.stringify({ error: { message: 'No such price' } }), { status: 400 }),
     );
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await checkout(post(buyer), env, send);
@@ -120,6 +141,40 @@ describe('POST /api/checkout', () => {
     expect((await res.json()).error).toBe('Payment service failed: No such price');
     const live = await checkout(post(buyer), { ...env, STRIPE_SECRET_KEY: 'rk_live_x', CHECKOUT_LIVE: 'true' }, send);
     expect((await live.json()).error).toBe('Payment service failed');
+  });
+  it('records the business type and where the buyer came from', async () => {
+    const send = stripeOk();
+    const source = {
+      source: 'google',
+      medium: 'cpc',
+      campaign: 'valet-fl',
+      referrer: 'www.google.com',
+      landing: '/industries/valet/',
+    };
+    await checkout(post({ ...buyer, businessType: 'valet', source }), env, send);
+    const form = new URLSearchParams(String(checkoutCall(send)[1].body));
+    expect(form.get('metadata[business_type]')).toBe('valet');
+    expect(form.get('subscription_data[metadata][business_type]')).toBe('valet');
+    expect(form.get('metadata[lead_source]')).toBe(
+      'campaign: google, cpc, valet-fl; came from www.google.com; first page /industries/valet/',
+    );
+    expect(form.get('metadata[order_kind]')).toBe('new');
+    // Anything else is left off rather than stored.
+    expect(readOrder({ ...buyer, businessType: '<script>' }).businessType).toBe('');
+    expect(readOrder({ ...buyer, source: { direct: true } }).leadSource).toBe('direct visit');
+    expect(readOrder({ ...buyer, source: 'nope' }).leadSource).toBe('');
+  });
+  it('a buyer who already has an account pays as that customer, so the order adds to their company', async () => {
+    const send = stripeOk('cus_known');
+    await checkout(post({ ...buyer, locations: 6 }), env, send);
+    const form = new URLSearchParams(String(checkoutCall(send)[1].body));
+    expect(form.get('customer')).toBe('cus_known');
+    expect(form.has('customer_email')).toBe(false);
+    expect(form.get('customer_update[name]')).toBe('auto');
+    expect(form.get('metadata[order_kind]')).toBe('more_locations');
+    expect(form.get('subscription_data[metadata][order_kind]')).toBe('more_locations');
+    // Assisted setup is for a first order.
+    expect(form.get('metadata[assisted_setup]')).toBe('no');
   });
   it('only sends buyers back to a page on this site', () => {
     expect(readOrder({ ...buyer, returnPath: '/get-your-map/' }).returnPath).toBe('/get-your-map/');
@@ -338,5 +393,63 @@ describe('grace period emails', () => {
     expect(describeEvent(update('past_due', 'active'))?.title).toMatch(/active again/);
     expect(describeEvent(update('trialing', 'active'))).toBeNull();
     expect(describeEvent({ type: 'customer.subscription.updated', data: { object: { status: 'active' } } })).toBeNull();
+  });
+});
+
+describe('checkout not finished', () => {
+  const expired = (extra: Record<string, unknown> = {}, meta: Record<string, string> = {}) => ({
+    type: 'checkout.session.expired',
+    livemode: false,
+    data: {
+      object: {
+        id: 'cs_old',
+        status: 'expired',
+        payment_status: 'unpaid',
+        customer: null,
+        customer_email: 'pat@example.com',
+        amount_total: 750000,
+        currency: 'usd',
+        metadata: {
+          company: 'Company',
+          locations: '3',
+          term_months: '6',
+          business_type: 'valet',
+          source: 'get-your-map-now',
+          order_kind: 'new',
+          ...meta,
+        },
+        ...extra,
+      },
+    },
+  });
+
+  it('tells the inbox about the lead, with the email and what they nearly paid', () => {
+    const note = describeEvent(expired());
+    expect(note.title).toBe('Checkout not finished: Company');
+    expect(note.rows).toContainEqual(['Email', 'pat@example.com']);
+    expect(note.rows).toContainEqual(['Not paid', '$7,500.00']);
+    expect(note.rows).toContainEqual(['Business type', 'Valet']);
+  });
+
+  it('sends the buyer one reminder that reopens the order with their choices', async () => {
+    const r = abandonedReminder(expired().data.object);
+    expect(r).toEqual({
+      to: 'pat@example.com',
+      company: 'Company',
+      link: 'https://bergeronmaps.com/get-your-map/?n=3&term=6&site=valet',
+    });
+    const send = vi.fn(async () => new Response('{}', { status: 200 }));
+    expect(await sendAbandonedReminder({ RESEND_API_KEY: 're_test' }, send, r)).toBe(true);
+    const mail = JSON.parse(String((send.mock.calls[0] as unknown as Call)[1].body));
+    expect(mail.to).toEqual(['pat@example.com']);
+    expect(mail.html).toContain('only reminder');
+  });
+
+  it('no reminder for an existing customer, an order from the app, a paid page, or no email', () => {
+    expect(abandonedReminder(expired({ customer: 'cus_1' }).data.object)).toBeNull();
+    expect(abandonedReminder(expired({}, { source: 'app-billing' }).data.object)).toBeNull();
+    expect(abandonedReminder(expired({}, { order_kind: 'more_locations' }).data.object)).toBeNull();
+    expect(abandonedReminder(expired({ payment_status: 'paid' }).data.object)).toBeNull();
+    expect(abandonedReminder(expired({ customer_email: null }).data.object)).toBeNull();
   });
 });

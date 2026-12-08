@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { gettingStartedSteps, showGettingStarted } from '../model/gettingStarted';
+import { gettingStartedSteps, mapToOpen, showGettingStarted, signPrinted } from '../model/gettingStarted';
 import { navigate } from '../router';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { Icon } from '../ui/icons';
@@ -8,18 +8,23 @@ import { WatchHow } from './WatchHow';
 const HIDDEN_KEY = 'bm-getting-started-hidden';
 
 /**
- * The account lead's checklist on the home page after buying online: name the site, build a
- * map, publish it, give the team access. Each step links to where it's done, and the help line
- * says how to reach us. It goes away once a map is live, or when hidden.
+ * The account lead's checklist on the home page after buying online: add the site, build a
+ * map, publish it, print QR signs, give the team access. Each step links to where it's done, and
+ * the help line says how to reach us. It goes away once every step is done, or when hidden.
  */
 export function GettingStarted({
   sites,
   maps,
+  people,
   onBuild,
+  onSigns,
 }: {
   sites: string[];
-  maps: { publishedAt?: string | null }[];
+  maps: { id: string; publishedAt?: string | null }[];
+  people: number | null;
   onBuild: () => void;
+  /** Opens the QR signs window for a live map (the same one as its card's QR signs button). */
+  onSigns: (mapId: string) => void;
 }) {
   const [hidden, setHidden] = useState(() => {
     try {
@@ -28,7 +33,8 @@ export function GettingStarted({
       return false;
     }
   });
-  const steps = gettingStartedSteps(sites, maps);
+  const steps = gettingStartedSteps({ sites, maps, signPrinted: signPrinted(), people });
+  const signMap = mapToOpen(maps);
   if (!showGettingStarted(steps, hidden)) return null;
   const hide = () => {
     try {
@@ -46,6 +52,14 @@ export function GettingStarted({
     ) : key === 'map' ? (
       <button className="btn small primary" onClick={onBuild}>
         Build a map
+      </button>
+    ) : key === 'sign' && signMap?.publishedAt ? (
+      <button className="btn small" onClick={() => onSigns(signMap.id)}>
+        QR signs
+      </button>
+    ) : key === 'sign' && signMap ? (
+      <button className="btn small" onClick={() => navigate(`/edit/${signMap.id}`)}>
+        Open map
       </button>
     ) : key === 'team' ? (
       <button className="btn small" onClick={() => navigate('/team')}>

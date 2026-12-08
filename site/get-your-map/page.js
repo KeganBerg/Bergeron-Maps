@@ -83,6 +83,22 @@
   function fail(el, msg) { el.textContent = msg; el.hidden = false; }
 
   function start() {
+    // Where this visit came from, kept for the visit only (sessionStorage), so an order can say how the
+    // buyer found us (readLeadSource in worker/orders.js). The first page of the visit wins. The same
+    // few lines are in site/get-your-map/page.js, for visitors who land straight on the purchase page.
+    (function () {
+      try {
+        if (!sessionStorage.getItem('bm-source')) {
+          var q = new URLSearchParams(location.search), ref = '';
+          try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch { ref = ''; }
+          if (ref === location.hostname) ref = '';
+          sessionStorage.setItem('bm-source', JSON.stringify({
+            source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '',
+            referrer: ref, landing: location.pathname, direct: !ref && !q.get('utm_source'),
+          }));
+        }
+      } catch { /* private browsing: no record */ }
+    })();
     // Choices can come from a quote link (?n=3&term=6&site=valet) or from before a canceled payment.
     var q = new URLSearchParams(location.search);
     var saved = load();
@@ -147,7 +163,7 @@
         }),
       }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (out) {
         $('t-send').disabled = false;
-        if (!out.success) return fail($('t-err'), "That didn't send. Please call (802) 578-3856 or email sales@bergeronmaps.com instead.");
+        if (!out.success) return fail($('t-err'), "That didn't send. Please call (802) 635-5329 or email sales@bergeronmaps.com instead.");
         $('t-to').textContent = email; $('talk-form').hidden = true; $('talk-done').hidden = false; $('talk-done').focus();
       }, function () { $('t-send').disabled = false; fail($('t-err'), "That didn't send. Check your connection and try again."); });
     });
@@ -161,19 +177,24 @@
       if (!company) { $('co').setAttribute('aria-invalid', 'true'); $('co').focus(); return fail(err, 'Add your company name.'); }
       if (!name) { $('nm').setAttribute('aria-invalid', 'true'); $('nm').focus(); return fail(err, 'Add your name.'); }
       if (!EMAIL.test(email)) { $('em').setAttribute('aria-invalid', 'true'); $('em').focus(); return fail(err, 'Enter a work email, like name@company.com.'); }
+      // The attorney's rule: an affirmative tick, with price, term and renewal shown, before payment.
+      if (!$('agree').checked) { $('agree').setAttribute('aria-invalid', 'true'); $('agree').focus(); return fail(err, 'Tick the box to agree to the Customer Agreement.'); }
+      $('agree').removeAttribute('aria-invalid');
       err.hidden = true;
       save({ company: company, name: name, email: email, ref: ref });
       var btn = $('pay');
       btn.disabled = true; btn.textContent = 'Opening secure payment…';
-      var body = { company: company, name: name, email: email, locations: state.n, term: Number(state.term), returnPath: '/get-your-map/' };
+      var body = { company: company, name: name, email: email, locations: state.n, term: Number(state.term), returnPath: '/get-your-map/', agreedToTerms: true };
       if (ref) body.referralCode = ref;
+      body.businessType = state.kind;
+      try { body.source = JSON.parse(sessionStorage.getItem('bm-source') || 'null') || undefined; } catch { /* none */ }
       fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (out) {
           if (out.success && out.url) { show(3); location.href = out.url; return; }
           btn.disabled = false; btn.textContent = 'Continue to secure payment';
           var msg = out.error === 'Not open yet' || out.error === 'Not set up'
-            ? 'Online payment isn’t open yet. Call (802) 578-3856 or email sales@bergeronmaps.com and we’ll set up your order.'
+            ? 'Online payment isn’t open yet. Call (802) 635-5329 or email sales@bergeronmaps.com and we’ll set up your order.'
             : (out.error || 'Something went wrong.') + '.';
           fail(err, msg.replace(/\.\.$/, '.'));
         }, function () {

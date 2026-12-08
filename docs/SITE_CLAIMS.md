@@ -15,7 +15,9 @@ for launch stays in an HTML comment.
 reading the copy.
 
 The purchase page (`site/get-your-map/`) really takes payment through Stripe, so prices and
-payment are allowed there and nowhere else. Until sales go live it stays unlinked, `noindex` and
+payment are allowed there and on the legal pages (`site/privacy/`, `site/terms/`, written from
+`site/src/legal/`), which describe how buying works, and nowhere else. The privacy policy names the
+signed agreement by its legal title, which contains "White-Label"; the test skips only that exact title. Until sales go live it stays unlinked, `noindex` and
 out of the sitemap, and the test checks that too.
 
 ## Checklist for any change to the site or the app
@@ -48,7 +50,8 @@ Where each claim is backed in the app. Update this when the site or the app chan
 
 | Site claim | Where it lives in the app |
 | --- | --- |
-| Trace over a photo of your sketch | Layers > Upload site plan or aerial photo (`src/editor/LayersPanel.tsx`), curve handles to match it |
+| The app reads a photo of your sketch into a draft map to check | New map > From a photo of your sketch (`worker/sketch.js`, `src/home/SketchPhotoMode.tsx`, docs/SKETCH_READING.md), live since 2026-12-07 when the Worker secrets were set; every row is checked before the map is made |
+| Draw over a photo of your sketch | New map > Draw over a photo, or Layers > Upload site plan or aerial photo (`src/editor/LayersPanel.tsx`); the first row's real count resizes the photo (`src/model/photoFit.ts`) |
 | Answer four questions and the builder lays out rows, lanes and ramps | New map > Build it for me (`src/model/quickLot.ts`: floors, rows, spaces per row, accessible spaces) |
 | Add people by email and they get an email telling them how to sign in, or a six-character site code | Team page > Give access (`add_member`), then the access email (`sendAccessEmail` in `src/cloud/TeamPage.tsx`, Worker `/api/access`, PR #109); site join code (`get_join_code`, Join site needs 6 characters) |
 | Edits stay in draft until you publish | Editor Publish and Preview, viewer shows the published version |
@@ -66,4 +69,4 @@ Where each claim is backed in the app. Update this when the site or the app chan
 | Reserved and accessible spaces are marked | Reserved, accessible and other space variants |
 | List view, keyboard use, contrast, 44 px targets (accessibility page) | Viewer list of spaces and places, docs/ACCESSIBILITY.md |
 | "We'll build the first map with you" | A service the team provides, not an app feature |
-| Bergeron Maps University, included (purchase page) | Training in the app's side bar: the videos, common questions and help. Help is a person answering bergeronmaps@gmail.com or the support line (802) 578-3856. Re-check the answers in `src/model/questions.ts` when a button they name changes |
+| Bergeron Maps University, included (purchase page) | Training in the app's side bar: the videos, common questions and help. Help is a person answering bergeronmaps@gmail.com or the support line (802) 635-5329. Re-check the answers in `src/model/questions.ts` when a button they name changes |

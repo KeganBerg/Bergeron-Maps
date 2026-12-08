@@ -2,14 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MapObject } from '../model/types';
 import { qrSvg } from '../model/qr';
 import type { MapRepository } from '../storage/repository';
+import { markSignPrinted } from '../model/gettingStarted';
 import { Dialog } from '../ui/Dialog';
 import { objectDisplayName } from './CanvasStage';
-import { pinnedPicture, printSign, qrInches, scanFeet, SIGN_SIZES, type SignSize } from './qrSign';
+import { pinnedPicture, printSigns, qrInches, scanFeet, SIGN_SIZES, type SignSize } from '../render/qrSign';
+import { signNeedsSignIn, signUrl } from '../model/signSpots';
 import { currentFloor, useEditor } from './store';
 import { floorImage } from './view';
 
 export interface SignLink {
   url: string;
+  /** The site the map belongs to, for the top of the sign. */
+  site?: string;
+  /** The code asks people to sign in (a private map, online). */
+  signIn: boolean;
   /** Things to sort out before the sign goes up, in plain words. */
   warnings: string[];
 }
@@ -20,17 +26,14 @@ export interface SignLink {
  * map, so a site with two live maps still opens the right one.
  */
 export async function signLink(repo: MapRepository, mapId: string, objectId: string, place: string): Promise<SignLink> {
-  const base = `${window.location.origin}${window.location.pathname}#/view/`;
-  const from = `?from=${encodeURIComponent(objectId)}`;
+  const base = `${window.location.origin}${window.location.pathname}`;
   const warnings: string[] = [];
   const [published, summary] = await Promise.all([
     repo.getPublishedMap(mapId).catch(() => null),
-    repo.setMapPublic
-      ? repo.listMaps().then(
-          (l) => l.find((m) => m.id === mapId),
-          () => undefined,
-        )
-      : Promise.resolve(undefined),
+    repo.listMaps().then(
+      (l) => l.find((m) => m.id === mapId),
+      () => undefined,
+    ),
   ]);
   if (!published)
     warnings.push(
@@ -40,12 +43,14 @@ export async function signLink(repo: MapRepository, mapId: string, objectId: str
     warnings.push(
       `${place} was added after the last publish. Publish the map so the sign’s code shows “You are here”.`,
     );
-  if (summary?.isPublic && summary.siteSlug) return { url: `${base}${summary.siteSlug}/${mapId}${from}`, warnings };
-  if (repo.setMapPublic)
+  const online = !!repo.setMapPublic;
+  const signIn = signNeedsSignIn(online, summary?.isPublic, summary?.siteSlug);
+  if (signIn)
     warnings.push(
       'Only people signed in to this site can open this code. To let visitors scan it, make the map public on the Maps page, then make the sign again.',
     );
-  return { url: `${base}${mapId}${from}`, warnings };
+  const url = signUrl({ base, mapId, objectId, siteSlug: summary?.siteSlug, isPublic: summary?.isPublic });
+  return { url, site: summary?.site, signIn, warnings };
 }
 
 /** Make a printed "You are here" sign for one object: pick a size, check the link, print. */
@@ -96,7 +101,10 @@ export function SignDialog({
     try {
       const img = mapOn ? await floorImage() : null;
       const mapPicture = img ? await pinnedPicture(img, { x: obj.x, y: obj.y }) : undefined;
-      await printSign(w, { url: link.url, place, floor: floor.name, mapName: doc.name, size, mapPicture });
+      await printSigns(w, [
+        { url: link.url, place, floor: floor.name, site: link.site || doc.name, size, mapPicture, signIn: link.signIn },
+      ]);
+      markSignPrinted();
     } finally {
       setBusy(false);
     }

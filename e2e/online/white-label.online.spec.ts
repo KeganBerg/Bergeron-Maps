@@ -150,6 +150,24 @@ test('an admin sets up a company from a contract and deletes one by typing its n
   expect(sb.companies.some((c) => c.name === 'New Company')).toBe(false);
 });
 
+test('a company that pays through Stripe can only be deleted once its billing is cancelled there', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  sb.companies.find((c) => c.id === COMPANY.id)!.stripe_customer_id = 'cus_paid1';
+  await sb.install(USERS.admin);
+  await page.goto(`/#/admin?company=${COMPANY.id}`);
+  await page.getByTestId(`delete-company-${COMPANY.name}`).click();
+  await expect(page.getByTestId('delete-company-stripe-link')).toHaveAttribute(
+    'href',
+    'https://dashboard.stripe.com/customers/cus_paid1',
+  );
+  const name = page.getByTestId('delete-company-name');
+  await expect(name).toBeDisabled();
+  await page.getByTestId('delete-company-stripe-done').check();
+  await name.fill(COMPANY.name);
+  await page.getByTestId('delete-company-confirm').click();
+  await expect(page.getByTestId(`admin-company-${COMPANY.name}`)).toHaveCount(0);
+});
+
 test('a site that still has maps cannot be deleted; the admin is told how to clear it', async ({ page }) => {
   const sb = new MockSupabase(page);
   sb.maps.push({

@@ -73,7 +73,7 @@ export const ht: Messages = {
   floorShown: (floor) => `${floor} parèt sou ekran an.`,
   floorShownWithRoute: (floor) => `${floor} parèt sou ekran an, ak wout la.`,
 
-  searchPlaceholder: 'Chèche yon plas, pa egzanp B16',
+  searchPlaceholder: 'Chèche yon plas, tankou B16',
   searchLabel: 'Chèche yon plas pakin',
   searchResults: 'Rezilta rechèch la',
   noMatchFor: (q) => `Pa gen okenn plas ni kote ki rele “${q}” sou kat sa a. Verifye nimewo a epi eseye ankò.`,
@@ -156,7 +156,8 @@ export const ht: Messages = {
   continueHere: 'Kontinye nan onglè sa a',
   signingIn: 'Ap konekte…',
   checkEmail: 'Gade imèl ou',
-  sentTo: ['Nou voye yon lyen ak yon kòd pou konekte nan ', '.'],
+  // The address goes right after "voye nan": "pou konekte nan <email>" read as signing in to the email.
+  sentTo: ['Nou voye nan ', ' yon lyen ak yon kòd pou konekte.'],
   code: 'Kòd',
   signIn: 'Konekte',
   differentEmail: 'Sèvi ak yon lòt imèl',
@@ -196,4 +197,21 @@ export const ht: Messages = {
         return ht.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: 'Anvan ou kòmanse',
+  eulaIntro:
+    'Tanpri li Akò Lisans Itilizatè Final la. Li esplike kijan ou ka itilize Bergeron Maps ak kat ki ladan l yo. Chwazi Mwen dakò pou kontinye.',
+  eulaChanged:
+    'Akò Lisans Itilizatè Final la chanje. Tanpri li nouvo vèsyon an. Chwazi Mwen dakò pou kontinye itilize Bergeron Maps.',
+  eulaRead: 'Li akò a',
+  eulaEnglishOnly: 'Akò a an angle.',
+  eulaAgree: 'Mwen dakò',
+  signOut: 'Dekonekte',
+  eulaFailed: 'Nou pa t ka anrejistre repons ou. Tcheke koneksyon ou epi eseye ankò.',
+  easternTime: 'lè Lès',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Antretyen pwograme: ${day}, soti ${from} rive ${to}. Bergeron Maps ka pa disponib nan moman sa a.`,
+  maintenanceNow: (to: string) => `Gen antretyen k ap fèt jiska ${to}. Kèk bagay ka pa mache pou yon ti tan.`,
+  hideNotice: 'Kache avi sa a',
 };

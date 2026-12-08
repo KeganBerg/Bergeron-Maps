@@ -177,6 +177,26 @@ export const en = {
         return p.message;
     }
   },
+
+  // The End User License Agreement, agreed to once after signing in (cloud/EulaGate.tsx). The agreement
+  // itself stays in English, as the attorney wrote it.
+  eulaTitle: 'Before you start',
+  eulaIntro:
+    'Please read the End User License Agreement. It explains how you may use Bergeron Maps and the maps in it. Choose I agree to continue.',
+  eulaChanged:
+    'The End User License Agreement has changed. Please read the new version. Choose I agree to keep using Bergeron Maps.',
+  eulaRead: 'Read the agreement',
+  eulaEnglishOnly: 'The agreement is in English.',
+  eulaAgree: 'I agree',
+  signOut: 'Sign out',
+  eulaFailed: 'Your answer couldn’t be saved. Check your connection and try again.',
+  easternTime: 'Eastern Time',
+
+  // Scheduled maintenance (cloud/MaintenanceNotice.tsx), in Eastern Time as the SLA states it.
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Scheduled maintenance: ${day}, ${from} to ${to}. Bergeron Maps may not be available then.`,
+  maintenanceNow: (to: string) => `Maintenance is under way until ${to}. Some things may not work for a short time.`,
+  hideNotice: 'Hide this notice',
 };
 
 export type Messages = typeof en;

@@ -224,7 +224,15 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .success .ok { width: 56px; height: 56px; border-radius: 50%; background: var(--sign); display: grid; place-items: center; color: var(--ink); flex: none; }
 .success h2 { font-size: var(--fs-xl); }
 .secure { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #9c998f; }
+.renew { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #9c998f; }
 
 .foot { border-top: 1px solid var(--line); padding: 24px 0 40px; font-size: var(--fs-sm); color: var(--muted); }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 [tabindex="-1"]:focus { outline: none; }
+.foot a + a { margin-left: 16px; }
+.hint a { color: inherit; text-decoration: underline; }
+/* The "I agree" box before payment (the attorney's rule: an affirmative tick). */
+.agree { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; font-size: var(--fs-sm); line-height: 1.5; cursor: pointer; }
+.agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--ink); }
+.agree input[aria-invalid="true"] { outline: 2px solid #b42318; outline-offset: 2px; }
+.agree a { color: inherit; text-decoration: underline; }

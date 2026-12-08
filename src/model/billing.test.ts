@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { billingRows, billingStatus, day, money, type BillingFacts } from './billing';
+import {
+  addedNote,
+  billingRows,
+  billingStatus,
+  canDeleteCompany,
+  day,
+  money,
+  moreLocationsSummary,
+  readMoreLocations,
+  stripeCustomerUrl,
+  type BillingFacts,
+} from './billing';
 
 const JAN_3 = Date.UTC(2027, 0, 3, 17) / 1000;
 const plan = (over: Partial<BillingFacts> = {}): BillingFacts => ({
@@ -50,5 +61,43 @@ describe('billing page wording', () => {
     expect(billingStatus(plan({ status: 'canceled', next: null, ends: JAN_3 })).text).toBe(
       'Your plan ended on January 3, 2027.',
     );
+  });
+});
+
+describe('deleting a paid company', () => {
+  it('links to the customer in Stripe', () => {
+    expect(stripeCustomerUrl('cus_123')).toBe('https://dashboard.stripe.com/customers/cus_123');
+  });
+
+  it('needs the Stripe cancellation ticked for a paid company, and the name either way', () => {
+    expect(canDeleteCompany('Company', 'Company', true, false)).toBe(false);
+    expect(canDeleteCompany('Company', 'Company', true, true)).toBe(true);
+    expect(canDeleteCompany('Company', 'Company', false, false)).toBe(true);
+    expect(canDeleteCompany('Compan', 'Company', true, true)).toBe(false);
+  });
+});
+
+describe('buying more locations', () => {
+  it('reads only a whole number from 1 to 20', () => {
+    expect(readMoreLocations('3')).toBe(3);
+    expect(readMoreLocations(' 20 ')).toBe(20);
+    for (const bad of ['0', '21', '1.5', '', 'two']) expect(readMoreLocations(bad)).toBeNull();
+  });
+
+  it('says what it costs today and each month, and when the monthly fee starts', () => {
+    const dec7 = Date.UTC(2026, 11, 7, 17);
+    expect(moreLocationsSummary(2, dec7)).toBe(
+      '2 more locations: $5,000 today for setup (non-refundable), then $1,000 a month from January 6, 2027.',
+    );
+    expect(moreLocationsSummary(1, dec7)).toMatch(/^1 more location: \$2,500 today/);
+  });
+
+  it('confirms the purchase on the way back from Stripe', () => {
+    expect(addedNote('2')).toBe(
+      'Payment received. Room for 2 more locations is added within a minute: open Sites and people to add them by name.',
+    );
+    expect(addedNote('1')).toMatch(/Room for 1 more location is added.*add it by name/);
+    expect(addedNote(null)).toBeNull();
+    expect(addedNote('lots')).toBeNull();
   });
 });

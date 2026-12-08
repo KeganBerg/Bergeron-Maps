@@ -11,3 +11,12 @@ loadtest-out
 _site
 .wrangler
 scripts/tutorials/out/
+# Translated copies of the marketing site, written by scripts/site-i18n.mjs
+site/es/
+site/zh/
+site/zh-hant/
+site/tl/
+site/vi/
+site/fr/
+site/ht/
+site/pt/

@@ -32,6 +32,25 @@ const NOT_LIVE: [RegExp, string][] = [
 const BUY_PAGE = join('site', 'get-your-map', 'index.html');
 const PURCHASE_TRUTHS = ['online payment is not live', 'prices are not published on the site yet'];
 
+/**
+ * The privacy policy and terms describe how buying works (Stripe, the prices), which is true, so the
+ * same rules as the purchase page apply. The lawyers' name for the signed agreement contains
+ * "White-Label"; it is the document's title, not a feature claim, so only that exact title is skipped.
+ */
+const LEGAL_PAGES = ['privacy', 'terms'].flatMap((n) => [
+  join('site', n, 'index.html'),
+  join('site', 'src', 'legal', `${n}.html`),
+]);
+// The Customer Agreement is the MSA buyers accept: a contract, which names plan options that are not built
+// yet (white-label, custom domains). It is not checked for claims; instead it must stay out of search and
+// be linked only from the purchase page (the test below).
+const CONTRACT_PAGES = [
+  join('site', 'customer-agreement', 'index.html'),
+  join('site', 'src', 'legal', 'customer-agreement.html'),
+];
+const LEGAL_DISCLAIMERS = ['the product does not track anything', 'there is no public API or integration'];
+const AGREEMENT_TITLE = /Master White-Label Software License & SaaS Subscription Agreement/g;
+
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -64,17 +83,32 @@ describe('site claims', () => {
   it('the site promises nothing the app does not do', () => {
     const found: string[] = [];
     for (const f of pages('site')) {
-      const lines = readable(readFileSync(f, 'utf8')).split('\n');
+      if (CONTRACT_PAGES.includes(f)) continue;
+      const legal = LEGAL_PAGES.includes(f);
+      const text = readable(readFileSync(f, 'utf8'));
+      const lines = (legal ? text.replace(AGREEMENT_TITLE, 'the MSA') : text).split('\n');
       // The purchase page really takes payment (worker/stripe.js), so prices and payment are true
       // there. Every other claim on it is still checked.
-      const rules = f === BUY_PAGE ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
+      const rules = f === BUY_PAGE || legal ? NOT_LIVE.filter(([, why]) => !PURCHASE_TRUTHS.includes(why)) : NOT_LIVE;
+      // The Terms of Use mention tracking and API responses only to forbid or disclaim them
+      // ("does not track vehicles or people in real time", "scrape ... API responses").
+      const checked = legal ? rules.filter(([, why]) => !LEGAL_DISCLAIMERS.includes(why)) : rules;
       for (const line of lines)
-        for (const [re, why] of rules) {
+        for (const [re, why] of checked) {
           const m = line.match(re);
           if (m) found.push(`${f}: "${m[0]}" (${why})`);
         }
     }
     expect(found).toEqual([]);
+  });
+
+  it('the Customer Agreement stays out of search and is linked only from the purchase page', () => {
+    expect(readFileSync(CONTRACT_PAGES[0], 'utf8')).toMatch(/<meta name="robots" content="noindex"/);
+    const linking = pages('site').filter(
+      (f) => f !== BUY_PAGE && !CONTRACT_PAGES.includes(f) && /customer-agreement/.test(readFileSync(f, 'utf8')),
+    );
+    expect(linking).toEqual([]);
+    expect(readFileSync('site/sitemap.xml', 'utf8')).not.toMatch(/customer-agreement/);
   });
 
   it('nothing links to the purchase page until sales go live', () => {

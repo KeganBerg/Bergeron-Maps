@@ -130,6 +130,73 @@ describe('opening an account for a paid order', () => {
   });
 });
 
+describe('the Stripe customer for Delete Company (migration 20261207010000)', () => {
+  it('only Bergeron Maps admins can read it', async () => {
+    const [{ company_id: c }] = await provision(customer, ownerEmail);
+    const staffEmail = `staff${seq}@bergeronmaps.test`;
+    await db.query('insert into platform_admins (email) values ($1)', [staffEmail]);
+    const staff = await user(staffEmail);
+    const ask = (who: string | null) =>
+      as<{ id: string | null }>(who, 'select public.admin_stripe_customer($1) as id', [c]);
+    expect((await ask(staff))[0].id).toBe(customer);
+    expect((await ask(owner))[0].id).toBeNull();
+    await expect(ask(null)).rejects.toThrow(/permission denied/);
+  });
+});
+
+const order = (session: string, cust: string, email: string, locations = 2, type: string | null = 'valet') =>
+  as<{ company_id: string; created: boolean; added: boolean }>(
+    'worker',
+    `select * from public.provision_paid_order($1, $2, 'sub_1', 'Company', $3, $4, 12, $5, 'utm: google / cpc')`,
+    [session, cust, email, locations, type],
+  );
+
+describe('orders (migration 20261207000000)', () => {
+  it('a first order opens the company and records the business type and lead source', async () => {
+    const [r] = await order(`cs_${seq}a`, customer, ownerEmail, 3);
+    expect(r.created).toBe(true);
+    expect(r.added).toBe(false);
+    const [co] = (
+      await db.query('select max_sites, business_type, lead_source from companies where id = $1', [r.company_id])
+    ).rows;
+    expect(co).toEqual({ max_sites: 3, business_type: 'valet', lead_source: 'utm: google / cpc' });
+    expect((await db.query('select kind, locations from orders where company_id = $1', [r.company_id])).rows).toEqual([
+      { kind: 'new', locations: 3 },
+    ]);
+  });
+
+  it('a later order from the same customer adds locations to the same company', async () => {
+    const [first] = await order(`cs_${seq}a`, customer, ownerEmail, 2);
+    const [more] = await order(`cs_${seq}b`, customer, ownerEmail, 3);
+    expect(more).toEqual({ company_id: first.company_id, created: false, added: true });
+    expect(
+      (await db.query('select max_sites from companies where id = $1', [first.company_id])).rows[0].max_sites,
+    ).toBe(5);
+    expect(
+      (await db.query('select count(*)::int n from companies where stripe_customer_id = $1', [customer])).rows[0].n,
+    ).toBe(1);
+  });
+
+  it('a repeated webhook for the same Checkout page changes nothing', async () => {
+    const [first] = await order(`cs_${seq}a`, customer, ownerEmail, 2);
+    await order(`cs_${seq}b`, customer, ownerEmail, 1);
+    const [again] = await order(`cs_${seq}b`, customer, ownerEmail, 1);
+    expect(again).toEqual({ company_id: first.company_id, created: false, added: false });
+    expect(
+      (await db.query('select max_sites from companies where id = $1', [first.company_id])).rows[0].max_sites,
+    ).toBe(3);
+  });
+
+  it('only the Worker may record orders, and only admins may read them', async () => {
+    await expect(
+      as(owner, `select * from public.provision_paid_order('cs_x', 'cus_x', '', 'Co', 'a@b.co', 1)`),
+    ).rejects.toThrow(/permission denied/);
+    await order(`cs_${seq}a`, customer, ownerEmail);
+    expect(await as(owner, 'select * from orders')).toEqual([]);
+    await expect(as(null, 'select * from orders')).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('pausing until paid', () => {
   it("takes away everyone's access and public links, and gives it all back on payment", async () => {
     const [{ company_id: c }] = await provision(customer, ownerEmail);

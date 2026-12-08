@@ -89,6 +89,12 @@ export interface AssetDef {
   /** A way into a building from outside (directions go in and out of floor plans here). */
   entersBuilding?: boolean;
   /**
+   * A good place for a printed "You are here" QR sign, where visitors arrive on a floor:
+   * 1 is the best (elevators), then stairs, then doors. The Maps page's QR signs pick the
+   * best one on each floor (src/model/signSpots.ts). Missing = not picked on its own.
+   */
+  signSpot?: 1 | 2 | 3 | 4;
+  /**
    * What clicking the tile creates. 'asset' (default) is a drawn object;
    * 'space' a numbered parking space; 'text' a text box; 'background' and
    * 'image' open a file picker; 'soon' is listed but not built yet.

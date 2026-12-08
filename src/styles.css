@@ -171,8 +171,27 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
    beside the page on wide screens (like the map editor's panels) or as tabs under the bar on narrow
    ones, and the page using the rest of the window. Pages with no sections (sign-in, public site,
    My Locations) keep one centred column. */
-.home { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'header' 'nav' 'main'; }
+.home { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'header' 'notice' 'nav' 'main'; }
 .home > .home-header { grid-area: header; }
+/* Scheduled maintenance (cloud/MaintenanceNotice.tsx): one quiet line under the top bar, across the window. */
+.home > .maint-notice { grid-area: notice; }
+.maint-notice { display: flex; align-items: center; gap: 10px; padding: 8px 24px; background: var(--panel); border-bottom: 1px solid var(--border); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-body); }
+.maint-notice > svg { flex: none; }
+.maint-notice > span { flex: 1; min-width: 0; color: var(--text); }
+.maint-notice .link { flex: none; font-size: var(--fs-sm); }
+@media (max-width: 640px) { .maint-notice { padding: 8px 16px; align-items: flex-start; } }
+/* The End User License Agreement (cloud/EulaPage.tsx): a plain reading column. */
+.legal-doc { max-width: 760px; margin: 0 auto; line-height: var(--lh-body); }
+.legal-doc h2 { margin: 8px 0 4px; }
+.legal-doc h3 { margin: 28px 0 8px; font-size: var(--fs-lg); }
+.legal-doc p { margin: 0 0 12px; }
+.legal-doc .legal-meta { color: var(--muted); margin-bottom: 24px; }
+.admin-panel .maint-panel h4 { margin: 28px 0 4px; }
+.maint-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.maint-list li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+.maint-list li > span { flex: 1; min-width: 0; }
+.warn-text { color: #8a5a00; margin: 0; font-size: var(--fs-sm); }
+.eula-read { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .home > .app-nav { grid-area: nav; }
 .home > main { grid-area: main; min-width: 0; }
 .home-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--border); }
@@ -674,7 +693,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* Wide screens: a side bar of sections beside the page, and the window doesn't scroll as a whole; the
    page (or each pane of it) scrolls on its own, like the map editor. */
 @media (min-width: 1024px) {
-  .home:has(> .app-nav) { height: 100%; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
+  .home:has(> .app-nav) { height: 100%; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'header header' 'notice notice' 'nav main'; }
   .home:has(> .app-nav) > main { overflow-y: auto; }
   .app-nav { flex-direction: column; gap: 2px; padding: 16px 12px; background: var(--panel); color: var(--text); border-bottom: 0; border-right: 1px solid var(--border); overflow-y: auto; }
   .app-nav .nav-tab { flex: none; justify-content: flex-start; gap: 12px; padding: 9px 12px; border: 0; border-radius: 6px; opacity: 1; color: var(--muted); font-size: var(--fs-base); }
@@ -1220,7 +1239,7 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .help-links .btn { text-decoration: none; color: var(--text); }
 .watch-how { flex: none; white-space: nowrap; color: var(--primary); }
 /* Phones: the step's words take the row, and its video link and button sit under them. */
-@media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; row-gap: 8px; } .gs-steps li .gs-text { flex: 1 1 calc(100% - 36px); } .gs-steps li .watch-how { margin-left: 36px; } }
+@media (max-width: 600px) { .gs-steps li { flex-wrap: wrap; row-gap: 8px; } .gs-steps li .gs-text { flex: 1 1 calc(100% - 36px); } .gs-steps li .watch-how, .gs-steps li .gs-text + .btn { margin-left: 36px; } }
 /* The welcome card (home/Welcome.tsx): two equal choices side by side, stacked on phones. */
 .welcome { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin: 16px 0 8px; }
 .welcome > p { margin: 4px 0 14px; }
@@ -1431,9 +1450,30 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .billing-actions p { margin: 0; }
 .home-main > p.billing-help { margin-top: 16px; text-align: left; }
+.billing-card + .billing-card { margin-top: 16px; }
+.billing-card h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.billing-add { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.billing-add input { width: 96px; }
+.billing-add p { margin: 0; }
+.billing-added { max-width: 640px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--ok); background: var(--panel); }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 /* "From a photo of your sketch" in the New map dialog (src/home/SketchPhotoMode.tsx). */
 .sketch-read { display: grid; gap: 14px; }
+/* Camera for photographing a sketch (home/SketchCamera.tsx): the live picture fills the screen, a
+   page-shaped frame shows where the page goes, and one hint at a time says what to change. */
+.sketch-camera { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #000; color: #fff; }
+.sketch-camera-view { position: relative; flex: 1; overflow: hidden; }
+.sketch-camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sketch-camera-guide { position: absolute; inset: 0; }
+.sketch-camera-guide .frame { stroke: #fff; stroke-width: 3; transition: stroke 160ms ease-out; }
+.sketch-camera-guide .frame.ready { stroke: #4ade80; }
+.sketch-camera-hint { position: absolute; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.7); font-size: var(--fs-lg); font-weight: var(--fw-semibold); text-align: center; }
+.sketch-camera-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); background: #000; }
+.sketch-camera-cancel { justify-self: start; background: none; border: 0; color: #fff; font: inherit; font-size: var(--fs-lg); padding: 10px 4px; }
+.sketch-camera-shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: rgba(255, 255, 255, 0.25); padding: 0; transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.sketch-camera-shutter.ready { background: #fff; border-color: #4ade80; }
+.sketch-camera-shutter:disabled { opacity: 0.4; }
+.sketch-camera-spacer { justify-self: end; }
 .sketch-check { display: grid; gap: 14px; }
 .sketch-floor { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .sketch-floor:last-child { border-bottom: 0; }
@@ -1576,3 +1616,9 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
   .admin-danger .site-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .admin-danger .btn { justify-content: center; }
 }
+.stripe-cancel-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--danger); border-radius: 6px; }
+.stripe-cancel-step p { margin: 0; }
+.floor-signs { list-style: none; margin: 12px 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
+.floor-signs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
+.floor-signs li + li { border-top: 1px solid var(--border); }
+.callout .btn { margin-top: 8px; }

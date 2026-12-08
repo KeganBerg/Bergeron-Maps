@@ -75,7 +75,7 @@ export const pt: Messages = {
   floorShown: (floor) => `Mostrando: ${floor}.`,
   floorShownWithRoute: (floor) => `Mostrando: ${floor}, com o trajeto.`,
 
-  searchPlaceholder: 'Buscar uma vaga, por exemplo B16',
+  searchPlaceholder: 'Buscar uma vaga, ex.: B16',
   searchLabel: 'Buscar uma vaga de estacionamento',
   searchResults: 'Resultados da busca',
   noMatchFor: (q) => `Nenhuma vaga ou local chamado “${q}” neste mapa. Confira o número e tente novamente.`,
@@ -199,4 +199,22 @@ export const pt: Messages = {
         return pt.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: 'Antes de começar',
+  eulaIntro:
+    'Leia o Contrato de Licença de Usuário Final. Ele explica como você pode usar o Bergeron Maps e os mapas nele. Escolha Concordo para continuar.',
+  eulaChanged:
+    'O Contrato de Licença de Usuário Final mudou. Leia a nova versão. Escolha Concordo para continuar usando o Bergeron Maps.',
+  eulaRead: 'Ler o contrato',
+  eulaEnglishOnly: 'O contrato está em inglês.',
+  eulaAgree: 'Concordo',
+  signOut: 'Sair',
+  eulaFailed: 'Não foi possível salvar sua resposta. Verifique sua conexão e tente novamente.',
+  easternTime: 'horário do Leste',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Manutenção programada: ${day}, de ${from} até ${to}. O Bergeron Maps pode ficar indisponível nesse horário.`,
+  maintenanceNow: (to: string) =>
+    `Manutenção em andamento até ${to}. Algumas funções podem não funcionar por um curto período.`,
+  hideNotice: 'Ocultar este aviso',
 };

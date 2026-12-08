@@ -13,14 +13,18 @@ export type BillingState =
   | { kind: 'on'; billing: BillingFacts | null }
   | { kind: 'failed'; error: string };
 
-async function callWorker(path: string, company: string): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+async function callWorker(
+  path: string,
+  company: string,
+  extra: Record<string, unknown> = {},
+): Promise<{ ok: boolean; body: Record<string, unknown> }> {
   const { data } = await supabase!.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { ok: false, body: {} };
   const r = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ company }),
+    body: JSON.stringify({ ...extra, company }),
   });
   const body = ((await r.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   return { ok: r.ok && body.success === true, body };
@@ -60,5 +64,21 @@ export async function openBillingPortal(company: string): Promise<string | null>
     return null;
   } catch {
     return 'Stripe’s billing page could not be opened. Check your connection.';
+  }
+}
+
+/**
+ * Opens Stripe's payment page for `locations` more locations (worker/billing.js addLocations).
+ * Stripe brings the lead back to the Billing page. Answers an error to show, if any.
+ */
+export async function buyMoreLocations(company: string, locations: number): Promise<string | null> {
+  try {
+    const { ok, body } = await callWorker('/api/add-locations', company, { locations });
+    if (!ok || typeof body.url !== 'string')
+      return String(body.error || 'The payment page could not be opened. Try again.');
+    window.location.assign(body.url);
+    return null;
+  } catch {
+    return 'The payment page could not be opened. Check your connection.';
   }
 }

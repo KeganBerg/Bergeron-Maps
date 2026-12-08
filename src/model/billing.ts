@@ -74,3 +74,47 @@ export function billingRows(b: BillingFacts): BillingRow[] {
   else if (b.ends) rows.push({ label: 'Ends', value: day(b.ends) });
   return rows;
 }
+
+/**
+ * The customer's page in the Stripe Dashboard, where an admin cancels their subscriptions before
+ * deleting the company. Stripe opens test-mode customers from the same address once the
+ * Dashboard is switched to the sandbox.
+ */
+export function stripeCustomerUrl(customerId: string): string {
+  return `https://dashboard.stripe.com/customers/${encodeURIComponent(customerId)}`;
+}
+
+/** Delete Company may go ahead: the name is typed, and a paid company's Stripe billing is cancelled first. */
+export function canDeleteCompany(typed: string, name: string, paid: boolean, cancelledInStripe: boolean): boolean {
+  return typed.trim() === name && (!paid || cancelledInStripe);
+}
+
+/**
+ * Prices for more locations bought on the Billing page, in cents: the same as the purchase page
+ * (site/get-your-map/page.js) and the Stripe prices behind both. Stripe's own page shows the
+ * final amounts before anyone pays; these only describe them.
+ */
+export const SETUP_FEE_CENTS = 250000;
+export const MONTHLY_FEE_CENTS = 50000;
+/** The most locations one purchase from the Billing page may add (MAX_LOCATIONS in worker/orders.js). */
+export const MAX_MORE_LOCATIONS = 20;
+
+/** Reads the number typed for more locations: a whole number from 1 to MAX_MORE_LOCATIONS, or null. */
+export function readMoreLocations(text: string): number | null {
+  const n = Number(text.trim());
+  return Number.isInteger(n) && n >= 1 && n <= MAX_MORE_LOCATIONS ? n : null;
+}
+
+/** What buying `n` more locations costs, in one sentence. The monthly fee starts 30 days later. */
+export function moreLocationsSummary(n: number, now = Date.now()): string {
+  const starts = day(Math.floor(now / 1000) + 30 * 86400);
+  const what = `${n} more ${n === 1 ? 'location' : 'locations'}`;
+  return `${what}: ${money(n * SETUP_FEE_CENTS)} today for setup (non-refundable), then ${money(n * MONTHLY_FEE_CENTS)} a month from ${starts}.`;
+}
+
+/** The note after Stripe brings the account lead back from paying for more locations (?added=N). */
+export function addedNote(added: string | null): string | null {
+  const n = added === null ? null : readMoreLocations(added);
+  if (n === null) return null;
+  return `Payment received. Room for ${n} more ${n === 1 ? 'location' : 'locations'} is added within a minute: open Sites and people to add ${n === 1 ? 'it' : 'them'} by name.`;
+}

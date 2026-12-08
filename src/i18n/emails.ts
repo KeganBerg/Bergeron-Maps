@@ -40,6 +40,15 @@ export interface EmailWords {
     open: string;
     signInWith: (email: string) => string;
   };
+  /** The scheduled maintenance notice (worker/maintenance.js), in Eastern Time as the SLA states it. */
+  maintenance: {
+    subject: (day: string) => string;
+    heading: string;
+    when: (day: string, from: string, to: string) => string;
+    during: string;
+    /** The language's words for Eastern Time, after the end time. */
+    zone: string;
+  };
   /** Between site names in a list. */
   comma: string;
 }
@@ -71,6 +80,13 @@ const en: EmailWords = {
     signInWith: (email) =>
       `Sign in with ${email}. We’ll email you a sign-in link and code, so there’s no password to set.`,
   },
+  maintenance: {
+    subject: (day) => `Scheduled maintenance on ${day}`,
+    heading: 'Scheduled maintenance',
+    when: (day, from, to) => `Bergeron Maps will have scheduled maintenance on ${day}, from ${from} to ${to}.`,
+    during: 'During this time, the app and your maps may not open. Nothing is lost, and you don’t need to do anything.',
+    zone: 'Eastern Time',
+  },
   comma: ', ',
 };
 
@@ -101,6 +117,14 @@ const es: EmailWords = {
     signInWith: (email) =>
       `Inicie sesión con ${email}. Le enviaremos por correo un enlace y un código para iniciar sesión, así que no tiene que crear una contraseña.`,
   },
+  maintenance: {
+    subject: (day) => `Mantenimiento programado el ${day}`,
+    heading: 'Mantenimiento programado',
+    when: (day, from, to) => `Bergeron Maps tendrá mantenimiento programado el ${day}, de ${from} a ${to}.`,
+    during:
+      'Durante ese tiempo, es posible que la aplicación y sus mapas no abran. No se pierde nada y no tiene que hacer nada.',
+    zone: 'hora del Este',
+  },
   comma: ', ',
 };
 
@@ -128,6 +152,13 @@ const zh: EmailWords = {
     open: '打开 Bergeron Maps',
     signInWith: (email) => `请使用 ${email} 登录。我们会通过邮件向您发送登录链接和验证码，无需设置密码。`,
   },
+  maintenance: {
+    subject: (day) => `计划维护：${day}`,
+    heading: '计划维护',
+    when: (day, from, to) => `Bergeron Maps 将于 ${day} ${from} 至 ${to} 进行计划维护。`,
+    during: '在此期间，应用和您的地图可能无法打开。不会丢失任何内容，您无需进行任何操作。',
+    zone: '美国东部时间',
+  },
   comma: '、',
 };
 
@@ -154,6 +185,13 @@ const zhHant: EmailWords = {
           : `您現在可以在 Bergeron Maps 上管理 ${where}。`,
     open: '開啟 Bergeron Maps',
     signInWith: (email) => `請使用 ${email} 登入。我們會用電子郵件寄給您登入連結和驗證碼，不需要設定密碼。`,
+  },
+  maintenance: {
+    subject: (day) => `預定維護：${day}`,
+    heading: '預定維護',
+    when: (day, from, to) => `Bergeron Maps 將於 ${day} ${from} 至 ${to} 進行預定維護。`,
+    during: '在此期間，應用程式和您的地圖可能無法開啟。不會遺失任何內容，您不需要做任何事。',
+    zone: '美國東部時間',
   },
   comma: '、',
 };
@@ -187,6 +225,15 @@ const tl: EmailWords = {
     signInWith: (email) =>
       `Mag-sign in gamit ang ${email}. Padadalhan ka namin ng link at code sa email para mag-sign in, kaya hindi mo kailangang gumawa ng password.`,
   },
+  maintenance: {
+    subject: (day) => `Nakatakdang maintenance sa ${day}`,
+    heading: 'Nakatakdang maintenance',
+    when: (day, from, to) =>
+      `Magkakaroon ng nakatakdang maintenance ang Bergeron Maps sa ${day}, mula ${from} hanggang ${to}.`,
+    during:
+      'Sa oras na iyon, maaaring hindi bumukas ang app at ang inyong mga mapa. Walang mawawala, at wala kayong kailangang gawin.',
+    zone: 'oras sa Eastern Time',
+  },
   comma: ', ',
 };
 
@@ -217,6 +264,14 @@ const vi: EmailWords = {
     open: 'Mở Bergeron Maps',
     signInWith: (email) =>
       `Hãy đăng nhập bằng ${email}. Chúng tôi sẽ gửi email cho bạn liên kết và mã đăng nhập, nên bạn không cần đặt mật khẩu.`,
+  },
+  maintenance: {
+    subject: (day) => `Bảo trì theo lịch vào ${day}`,
+    heading: 'Bảo trì theo lịch',
+    when: (day, from, to) => `Bergeron Maps sẽ bảo trì theo lịch vào ${day}, từ ${from} đến ${to}.`,
+    during:
+      'Trong thời gian này, ứng dụng và bản đồ của bạn có thể không mở được. Không có gì bị mất và bạn không cần làm gì.',
+    zone: 'giờ miền Đông',
   },
   comma: ', ',
 };
@@ -250,6 +305,14 @@ const fr: EmailWords = {
     signInWith: (email) =>
       `Connectez-vous avec ${email}. Nous vous enverrons par courriel un lien et un code de connexion, sans mot de passe à créer.`,
   },
+  maintenance: {
+    subject: (day) => `Maintenance prévue le ${day}`,
+    heading: 'Maintenance prévue',
+    when: (day, from, to) => `Bergeron Maps fera une maintenance prévue le ${day}, de ${from} à ${to}.`,
+    during:
+      'Pendant ce temps, l’application et vos cartes pourraient ne pas s’ouvrir. Rien n’est perdu et vous n’avez rien à faire.',
+    zone: 'heure de l’Est',
+  },
   comma: ', ',
 };
 
@@ -281,6 +344,13 @@ const ht: EmailWords = {
     signInWith: (email) =>
       `Konekte ak ${email}. N ap voye yon lyen ak yon kòd pou konekte nan imèl ou, kidonk ou pa bezwen kreye modpas.`,
   },
+  maintenance: {
+    subject: (day) => `Antretyen pwograme ${day}`,
+    heading: 'Antretyen pwograme',
+    when: (day, from, to) => `Bergeron Maps ap fè yon antretyen pwograme ${day}, soti ${from} rive ${to}.`,
+    during: 'Pandan tan sa a, aplikasyon an ak kat ou yo ka pa louvri. Anyen pa pèdi, epi ou pa bezwen fè anyen.',
+    zone: 'lè Lès',
+  },
   comma: ', ',
 };
 
@@ -310,6 +380,13 @@ const pt: EmailWords = {
     open: 'Abrir a Bergeron Maps',
     signInWith: (email) =>
       `Faça login com ${email}. Vamos enviar um link e um código de login para o seu e-mail, então não é preciso criar senha.`,
+  },
+  maintenance: {
+    subject: (day) => `Manutenção programada: ${day}`,
+    heading: 'Manutenção programada',
+    when: (day, from, to) => `O Bergeron Maps passará por manutenção programada: ${day}, de ${from} até ${to}.`,
+    during: 'Nesse período, o aplicativo e seus mapas podem não abrir. Nada é perdido e você não precisa fazer nada.',
+    zone: 'horário do Leste',
   },
   comma: ', ',
 };

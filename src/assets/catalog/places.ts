@@ -30,7 +30,7 @@ export const PEDESTRIAN = [
     width: 120, height: 60, layer: 'structure', fill: P.asphalt, stroke: P.paint, strokeWidth: 0, keywords: ['zebra', 'crossing', 'continental'],
     draw: (c) => `<rect width="${c.w}" height="${c.h}" ${F(c)}/>${along(c, 14, (x) => `<rect x="${r2(x - 4)}" y="3" width="8" height="${c.h - 6}" fill="${P.paint}"/>`, 7)}`,
   }),
-  pd('ped-entrance', 'Pedestrian entrance', { walk: 'opener', entersBuilding: true, draw: doorIcon(P.go, false), width: 80, height: 44, layer: 'landmarks', fill: '#cfe3f0', stroke: P.ink, strokeWidth: 1, keywords: ['entry', 'walk in', 'door'], labelPos: 'below' }),
+  pd('ped-entrance', 'Pedestrian entrance', { signSpot: 3, walk: 'opener', entersBuilding: true, draw: doorIcon(P.go, false), width: 80, height: 44, layer: 'landmarks', fill: '#cfe3f0', stroke: P.ink, strokeWidth: 1, keywords: ['entry', 'walk in', 'door'], labelPos: 'below' }),
   pd('ped-exit', 'Pedestrian exit', { walk: 'opener', entersBuilding: true, draw: doorIcon(P.danger, true), width: 80, height: 44, layer: 'landmarks', fill: '#cfe3f0', stroke: P.ink, strokeWidth: 1, keywords: ['exit', 'walk out', 'door'], labelPos: 'below' }),
   pd('safety-island', 'Safety island', {
     width: 140, height: 36, layer: 'structure', fill: P.concrete, stroke: P.concreteEdge, strokeWidth: 2, keywords: ['refuge', 'median', 'pedestrian island'],
@@ -38,11 +38,11 @@ export const PEDESTRIAN = [
   }),
   z(pd, 'ped-only-zone', 'Pedestrian-only zone', 'walk', P.teal, { also: ['Zones and boundaries'], keywords: ['no vehicles', 'plaza', 'walk only'] }),
   z(pd, 'waiting-area', 'Waiting area', 'clock', P.info, { walk: 'walk', keywords: ['wait', 'bench', 'seating'] }),
-  pd('lobby-entrance', 'Lobby entrance', { walk: 'opener', entersBuilding: true,
+  pd('lobby-entrance', 'Lobby entrance', { signSpot: 3, walk: 'opener', entersBuilding: true,
     width: 90, height: 40, layer: 'landmarks', fill: '#cfe3f0', stroke: P.ink, strokeWidth: 1, keywords: ['lobby', 'front door', 'glass doors', 'hotel'], labelPos: 'below',
     draw: icon(90, 40, (c) => `<rect x="0" y="4" width="22" height="7" fill="${P.wall}"/><rect x="68" y="4" width="22" height="7" fill="${P.wall}"/><rect x="22" y="5" width="23" height="5" ${FS(c)}/><rect x="45" y="5" width="23" height="5" ${FS(c)}/><path d="M45 5v5" stroke="${P.ink}" stroke-width="1"/><path d="M45 15v20M39 29l6 6 6-6" fill="none" stroke="${P.go}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`),
   }),
-  pd('building-entrance', 'Building entrance', { walk: 'opener', entersBuilding: true,
+  pd('building-entrance', 'Building entrance', { signSpot: 3, walk: 'opener', entersBuilding: true,
     width: 70, height: 44, layer: 'landmarks', fill: '#b98a5a', stroke: P.ink, strokeWidth: 1, keywords: ['front door', 'entry', 'main door'], labelPos: 'below',
     draw: icon(70, 44, (c) => `<rect x="10" y="0" width="50" height="14" fill="${P.roof}" stroke="${P.inkSoft}" stroke-width="0.8" stroke-dasharray="3 2"/><rect x="0" y="4" width="22" height="7" fill="${P.wall}"/><rect x="48" y="4" width="22" height="7" fill="${P.wall}"/><rect x="22" y="5.5" width="26" height="4" ${FS(c)}/><path d="M22 9.5 A26 26 0 0 0 48 35" fill="none" stroke="${P.inkSoft}" stroke-width="0.8" stroke-dasharray="2 2"/><path d="M35 40V20M29 26l6-6 6 6" fill="none" stroke="${P.go}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`),
   }),
@@ -84,30 +84,30 @@ const levelBadge = (dir: 'up' | 'down' | 'both') => icon(44, 44, (c) => {
 const garageOpening = (inbound: boolean) => icon(120, 44, (c) => `<rect x="0" y="0" width="14" height="10" fill="${P.wall}"/><rect x="106" y="0" width="14" height="10" fill="${P.wall}"/><rect x="14" y="0" width="92" height="44" fill="${c.fill}" fill-opacity="${Math.min(c.fo, 0.22)}"/><path d="M14 2H106" stroke="${P.inkSoft}" stroke-width="1" stroke-dasharray="4 3"/>${inbound ? `<path d="M42 14v24M32 28l10 10 10-10" fill="none" stroke="${c.fill}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="M42 38V14M32 24l10-10 10 10" fill="none" stroke="${c.fill}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}<g${c.upsideDown ? ' transform="rotate(180 76 26)"' : ''}><rect x="60" y="19.5" width="32" height="13" rx="2" ${FS(c)}/>${text(76, 26.3, 7, inbound ? 'ENTER' : 'EXIT', '#fff')}</g>`);
 
 export const GARAGE = [
-  ga('stairs', 'Staircase', {
+  ga('stairs', 'Staircase', { signSpot: 2,
     ...CONNECT, namePrefix: 'Stairway', width: 50, height: 100, fill: '#e6e1d6', stroke: P.ink, strokeWidth: 1.2, keywords: ['stairs', 'steps', 'stairway'],
     draw: (c) => `${boxRect(c)}${treads(0, 6, c.w, c.h - 6)}<path d="M${r2(c.w / 2)} ${r2(c.h - 8)} V12 M${r2(c.w / 2 - 6)} 18 L${r2(c.w / 2)} 12 L${r2(c.w / 2 + 6)} 18" fill="none" stroke="${P.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
   }),
-  ga('stairwell', 'Stairwell', {
+  ga('stairwell', 'Stairwell', { signSpot: 2,
     ...CONNECT, width: 110, height: 110, fill: '#e6e1d6', stroke: P.wall, strokeWidth: 3, keywords: ['stair tower', 'stair core', 'fire stairs'], label: 'Stairs', labelPos: 'center',
     draw: (c) => {
       const pad = c.sw + 2, fw = (c.w - pad * 2) / 2 - 2, land = (c.h - pad * 2) * 0.28;
       return `${boxRect(c)}${treads(pad, pad + land, fw, c.h - pad * 2 - land)}${treads(c.w / 2 + 2, pad + land, fw, c.h - pad * 2 - land)}<path d="M${r2(c.w / 2)} ${r2(pad + land)} V${r2(c.h - pad)}" stroke="${P.wall}" stroke-width="2"/><path d="M${r2(pad + fw / 2)} ${r2(c.h - pad - 4)} V${r2(pad + land * 0.5)} H${r2(c.w - pad - fw / 2)} V${r2(c.h - pad - 10)}" fill="none" stroke="${P.ink}" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M${r2(c.w - pad - fw / 2 - 4)} ${r2(c.h - pad - 14)} l4 5 4 -5" fill="none" stroke="${P.ink}" stroke-width="1.4"/>`;
     },
   }),
-  ga('elevator', 'Elevator', {
+  ga('elevator', 'Elevator', { signSpot: 1,
     ...CONNECT, width: 54, height: 54, fill: '#dfe3ea', stroke: P.ink, strokeWidth: 1.5, keywords: ['lift'],
     draw: icon(54, 54, (c) => `${raisedShadow(3, 3, 48, 46, 1)}${elevatorCar(3, 3, 46, c)}${glyph('elevator', 27, 24, 18, P.violet)}`),
   }),
-  ga('elevator-bank', 'Elevator bank', {
+  ga('elevator-bank', 'Elevator bank', { signSpot: 1,
     ...CONNECT, width: 150, height: 56, fill: '#dfe3ea', stroke: P.ink, strokeWidth: 1.5, keywords: ['lifts', 'elevators'],
     draw: icon(150, 56, (c) => `${[0, 1, 2].map((i) => elevatorCar(4 + i * 48, 4, 44, c)).join('')}${[0, 1, 2].map((i) => glyph('elevator', 26 + i * 48, 24, 14, P.violet)).join('')}`),
   }),
-  ga('escalator', 'Escalator', {
+  ga('escalator', 'Escalator', { signSpot: 2,
     ...CONNECT, width: 36, height: 120, fill: '#d3d8de', stroke: P.ink, strokeWidth: 1.2, keywords: ['moving stairs'],
     draw: (c) => `${boxRect(c, 2)}<rect x="0" y="0" width="5" height="${c.h}" fill="${P.ink}" fill-opacity="0.7"/><rect x="${c.w - 5}" y="0" width="5" height="${c.h}" fill="${P.ink}" fill-opacity="0.7"/>${treads(5, 14, c.w - 10, c.h - 28, 5)}<path d="M${r2(c.w / 2)} ${r2(c.h - 18)} V${r2(c.h * 0.2)} M${r2(c.w / 2 - 7)} ${r2(c.h * 0.2 + 8)} L${r2(c.w / 2)} ${r2(c.h * 0.2)} L${r2(c.w / 2 + 7)} ${r2(c.h * 0.2 + 8)}" fill="none" stroke="${P.info}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
   }),
-  ga('elevator-lobby', 'Elevator lobby', {
+  ga('elevator-lobby', 'Elevator lobby', { signSpot: 1,
     layer: 'structure', width: 170, height: 110, fill: P.room, stroke: P.wall, strokeWidth: 3, keywords: ['lift lobby', 'core'], label: 'Elevator lobby', labelPos: 'center', connector: true,
     draw: (c) => `${boxRect(c)}${[0, 1].map((i) => elevatorCar(c.w / 2 - 50 + i * 54, c.sw, 46, { ...c, fill: '#dfe3ea', fo: 1, stroke: P.ink, sw: 1.2 })).join('')}`,
   }),
@@ -118,7 +118,7 @@ export const GARAGE = [
   ga('level-up', 'Up-to-next-floor indicator', { ...CONNECT, draw: levelBadge('up'), width: 40, height: 40, fill: P.go, stroke: '#145c33', strokeWidth: 1, keywords: ['up', 'next level', 'upstairs'] }),
   ga('level-down', 'Down-to-next-floor indicator', { ...CONNECT, draw: levelBadge('down'), width: 40, height: 40, fill: P.info, stroke: '#163f80', strokeWidth: 1, keywords: ['down', 'lower level', 'downstairs'] }),
   ga('floor-connection', 'Floor connection', { ...CONNECT, draw: levelBadge('both'), width: 40, height: 40, fill: P.violet, stroke: '#4a3180', strokeWidth: 1, keywords: ['link', 'connects', 'levels', 'transfer'] }),
-  ga('entrance', 'Garage entrance', { walk: 'opener', entersBuilding: true, draw: garageOpening(true), width: 120, height: 44, layer: 'landmarks', fill: P.go, stroke: '#145c33', strokeWidth: 0.8, keywords: ['entry', 'in', 'enter', 'garage'], labelPos: 'below' }),
+  ga('entrance', 'Garage entrance', { signSpot: 4, walk: 'opener', entersBuilding: true, draw: garageOpening(true), width: 120, height: 44, layer: 'landmarks', fill: P.go, stroke: '#145c33', strokeWidth: 0.8, keywords: ['entry', 'in', 'enter', 'garage'], labelPos: 'below' }),
   ga('exit', 'Garage exit', { walk: 'opener', draw: garageOpening(false), width: 120, height: 44, layer: 'landmarks', fill: P.danger, stroke: '#8a1f1a', strokeWidth: 0.8, keywords: ['exit', 'out', 'leave', 'egress'], labelPos: 'below' }),
   ga('floor-marker', 'Floor designation marker', {
     width: 48, height: 48, layer: 'labels', fill: '#c8102e', stroke: '#ffffff', strokeWidth: 2, keywords: ['level', 'floor', 'p1', 'deck'], label: 'P1', labelPos: 'inside',

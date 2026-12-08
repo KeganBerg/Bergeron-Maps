@@ -2,10 +2,10 @@
 //  - site/index.html: the header and footer between <!--NAV-->…<!--/NAV--> and <!--FOOT-->…<!--/FOOT--> are rewritten.
 //  - site/industries/<slug>/index.html: one page per industry, written from INDUSTRIES below.
 //  - site/404.html: the shared header between <!--NAV-->…<!--/NAV-->.
-//  - site/sitemap.xml
 // Runs in `npm run build:site`. Clips and stills come from the real app (scripts/industry-shots/clips.mjs).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { picker } from './site-i18n/languages.mjs';
 
 const SITE = 'https://bergeronmaps.com/';
 const home = readFileSync('site/index.html', 'utf8');
@@ -322,7 +322,9 @@ export const INDUSTRIES = [
 const caret =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
-function header(p, current) {
+/** `path`: this page's path from the site root, for the language picker; null on the 404 page (served at any path). */
+function header(p, current, path) {
+  const lang = (kind) => (path == null ? '' : picker(kind, path, 'en'));
   const ind = INDUSTRIES.map(
     (i) => `<a href="${p}industries/${i.slug}/"${current === i.slug ? ' aria-current="page"' : ''}>${esc(i.name)}</a>`,
   ).join('');
@@ -333,7 +335,7 @@ function header(p, current) {
         ${MARK}
         <img src="${p}wordmark.svg" alt="" width="738" height="52" class="h-[11px] w-auto max-[479px]:hidden sm:h-[13px]" />
       </a>
-      <nav class="ml-auto hidden items-center gap-8 text-[15px] text-white/70 lg:flex" aria-label="Main">
+      <nav class="ml-auto hidden items-center gap-5 whitespace-nowrap text-[15px] text-white/70 lg:flex xl:gap-8" aria-label="Main">
         <div class="nav-drop" data-menu>
           <button type="button" class="flex items-center gap-1 hover:text-white${current ? ' text-white' : ''}" aria-expanded="false" aria-controls="ind-menu">Industries ${caret}</button>
           <div class="nav-menu" id="ind-menu">${ind}</div>
@@ -343,6 +345,7 @@ function header(p, current) {
         <a class="hover:text-white" href="${p}about/">About</a>
       </nav>
       <div class="ml-auto flex items-center gap-3 sm:gap-5 lg:ml-0">
+        <div class="hidden text-[15px] text-white/70 lg:block">${lang('head')}</div>
         <a href="${p}app/" class="hidden whitespace-nowrap text-[15px] text-white/70 hover:text-white sm:inline">Sign in</a>
         <a href="${p}#contact" class="btn btn-sign whitespace-nowrap !px-3 text-[14px] sm:!px-5 sm:text-[15px]" data-cta>Get your map now</a>
         <button type="button" class="nav-burger lg:hidden" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><span></span><span></span><span></span></button>
@@ -350,6 +353,7 @@ function header(p, current) {
     </div>
     <nav class="mnav lg:hidden" id="mnav" aria-label="Menu">
       <div class="wrap py-4">
+        ${lang('menu')}
         <p class="label text-white/50">Industries</p>
         <div class="mnav-ind">${ind}</div>
         <div class="mnav-main">
@@ -362,7 +366,7 @@ function header(p, current) {
 
 // Laid out like enterprise software sites: a short company line and phone on the left, link columns,
 // then a legal row. No raw email addresses as links (support is "Contact support").
-function footer(p) {
+function footer(p, path) {
   const link = (href, text) => `<a class="inline-block py-1 hover:text-white" href="${href}">${text}</a>`;
   const col = (label, links) =>
     `<nav class="flex flex-col gap-2 md:col-span-2" aria-label="${label}">
@@ -371,7 +375,7 @@ function footer(p) {
       </nav>`;
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
-      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18025783856">(802) 578-3856</a></p></div>
+      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
       ${col('Product', [link(`${p}#how`, 'How it works'), link(`${p}#platform`, 'Platform'), link(`${p}app/`, 'Sign in')])}
       ${col(
         'Industries',
@@ -382,6 +386,9 @@ function footer(p) {
     <div class="wrap flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6 text-[13px] text-white/50">
       <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
       <a class="hover:text-white" href="${p}accessibility/">Accessibility</a>
+      <a class="hover:text-white" href="${p}privacy/">Privacy</a>
+      <a class="hover:text-white" href="${p}terms/">Terms</a>
+      <div class="w-full sm:ml-auto sm:w-auto">${picker('foot', path, 'en')}</div>
     </div>
   </footer>`;
 }
@@ -473,7 +480,7 @@ function industryPage(ind) {
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-sign focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
   <!-- Generated by scripts/site-pages.mjs. Edit the script, not this file. -->
 
-  ${header(p, ind.slug)}
+  ${header(p, ind.slug, `industries/${ind.slug}/`)}
 
   <main id="main">
     <section class="bg-ink text-white">
@@ -566,7 +573,7 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${
     </section>
   </main>
 
-  ${footer(p)}
+  ${footer(p, `industries/${ind.slug}/`)}
 
   <script src="${p}nav.js" defer></script>
   <script src="${p}clips.js" defer></script>
@@ -593,7 +600,7 @@ const heroPick = [
 ].join('\n            ');
 
 /** The shell every standalone page shares: head, header, footer. */
-function page({ path, title, desc, main }) {
+function page({ path, title, desc, main, noindex = false }) {
   const p = '../';
   const url = `${SITE}${path}`;
   return `<!doctype html>
@@ -614,7 +621,7 @@ function page({ path, title, desc, main }) {
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Bergeron Maps: a parking site map in the editor, with a space found by search on a phone" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="canonical" href="${url}" />
+  <link rel="canonical" href="${url}" />${noindex ? '\n  <meta name="robots" content="noindex" />' : ''}
   <meta name="theme-color" content="#0b0b0b" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -625,11 +632,11 @@ function page({ path, title, desc, main }) {
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-sign focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
   <!-- Generated by scripts/site-pages.mjs. Edit the script, not this file. -->
 
-  ${header(p, '')}
+  ${header(p, '', path)}
 
   <main id="main">${main}</main>
 
-  ${footer(p)}
+  ${footer(p, path)}
 
   <script src="${p}nav.js" defer></script>
 </body>
@@ -659,7 +666,7 @@ function aboutPage() {
             <div class="border-b border-ink/15 py-5 sm:border-r sm:pr-6"><div class="font-semibold">Kegan Bergeron</div><div class="text-ink/60">Co-founder, product</div></div>
             <div class="border-b border-ink/15 py-5 sm:pl-6"><div class="font-semibold">Alexander Bergeron</div><div class="text-ink/60">Co-founder, partnerships</div></div>
           </div>
-          <p class="mt-10 text-lg text-ink/80">To talk about a map for your site, call <a class="underline" href="tel:+18025783856">(802) 578-3856</a> or <a class="underline" href="../#contact">contact sales</a>.</p>
+          <p class="mt-10 text-lg text-ink/80">To talk about a map for your site, call <a class="underline" href="tel:+18026355329">(802) 635-5329</a> or <a class="underline" href="../#contact">contact sales</a>.</p>
         </div>
       </div>
     </section>
@@ -717,6 +724,68 @@ function accessibilityPage() {
   });
 }
 
+/**
+ * A legal page (privacy policy, terms of use). The text lives in site/src/legal/<file>.html, as
+ * the lawyer-reviewed wording, so this only wraps it in the site's header, footer and type styles
+ * (the .legal rules in site/src/input.css).
+ */
+function legalPage({ path, title, heading, desc, effective, draft, noindex, file }) {
+  const body = readFileSync(`site/src/legal/${file}`, 'utf8').replace(/<!--[\s\S]*?-->\s*/g, '');
+  return page({
+    path,
+    title,
+    desc,
+    noindex,
+    main: `
+    <section class="bg-ink text-white">
+      <div class="wrap pb-14 pt-16 lg:pt-24">
+        <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${heading}</h1>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">${draft ? 'Bergeron Maps LLC. Draft, pending review by our attorney.' : `Bergeron Maps LLC. Effective ${effective}.`}</p>
+      </div>
+    </section>
+
+    <section class="bg-paper text-ink">
+      <div class="wrap py-16 lg:py-24">
+        <div class="legal">
+${body}
+        </div>
+      </div>
+    </section>
+  `,
+  });
+}
+
+const LEGAL_PAGES = [
+  {
+    path: 'privacy/',
+    file: 'privacy.html',
+    title: 'Privacy Policy | Bergeron Maps',
+    heading: 'Privacy Policy',
+    desc: 'What information Bergeron Maps collects, how it is used and shared, and the choices you have.',
+    effective: 'December 10, 2026',
+  },
+  {
+    path: 'terms/',
+    file: 'terms.html',
+    title: 'Terms of Use | Bergeron Maps',
+    heading: 'Terms of Use',
+    desc: 'The terms for visiting the Bergeron Maps website and viewing maps hosted on Bergeron Maps.',
+    draft: true,
+  },
+  {
+    // The agreement a buyer accepts at checkout ("I agree" on the purchase page): the MSA. A contract,
+    // so it names plan options (white-label) that are not built yet; it stays out of search and is
+    // linked only from the purchase page (src/siteClaims.test.ts checks both).
+    path: 'customer-agreement/',
+    noindex: true,
+    file: 'customer-agreement.html',
+    title: 'Customer Agreement | Bergeron Maps',
+    heading: 'Customer Agreement',
+    desc: 'The Master White-Label Software License and SaaS Subscription Agreement between Bergeron Maps and its business customers.',
+    draft: true,
+  },
+];
+
 // Only write files when run directly (scripts/og-shots.mjs imports INDUSTRIES from here).
 if (import.meta.url === pathToFileURL(process.argv[1]).href) build();
 
@@ -731,15 +800,18 @@ function build() {
       /<!--HERO-PICK-->[\s\S]*?<!--\/HERO-PICK-->/,
       `<!--HERO-PICK-->\n            ${heroPick}\n            <!--/HERO-PICK-->`,
     )
-    .replace(/<!--NAV-->[\s\S]*?<!--\/NAV-->/, `<!--NAV-->\n  ${header('', '')}\n  <!--/NAV-->`)
-    .replace(/<!--FOOT-->[\s\S]*?<!--\/FOOT-->/, `<!--FOOT-->\n  ${footer('')}\n  <!--/FOOT-->`);
+    .replace(/<!--NAV-->[\s\S]*?<!--\/NAV-->/, `<!--NAV-->\n  ${header('', '', '')}\n  <!--/NAV-->`)
+    .replace(/<!--FOOT-->[\s\S]*?<!--\/FOOT-->/, `<!--FOOT-->\n  ${footer('', '')}\n  <!--/FOOT-->`);
   if (!out.includes('<!--NAV-->') || !out.includes('<!--FOOT-->'))
     throw new Error('site/index.html needs <!--NAV--> and <!--FOOT--> markers');
   writeFileSync('site/index.html', out);
 
   // 404 page: same header as every other page, with root-relative links (it is served at any path).
   const notFound = readFileSync('site/404.html', 'utf8');
-  const nf = notFound.replace(/<!--NAV-->[\s\S]*?<!--\/NAV-->/, `<!--NAV-->\n  ${header('/', '')}\n  <!--/NAV-->`);
+  const nf = notFound.replace(
+    /<!--NAV-->[\s\S]*?<!--\/NAV-->/,
+    `<!--NAV-->\n  ${header('/', '', null)}\n  <!--/NAV-->`,
+  );
   if (!nf.includes('<!--NAV-->')) throw new Error('site/404.html needs <!--NAV--> markers');
   writeFileSync('site/404.html', nf);
 
@@ -752,22 +824,11 @@ function build() {
   writeFileSync('site/accessibility/index.html', accessibilityPage());
   mkdirSync('site/about', { recursive: true });
   writeFileSync('site/about/index.html', aboutPage());
+  for (const legal of LEGAL_PAGES) {
+    mkdirSync(`site/${legal.path}`, { recursive: true });
+    writeFileSync(`site/${legal.path}index.html`, legalPage(legal));
+  }
 
-  const urls = [
-    SITE,
-    ...INDUSTRIES.map((i) => `${SITE}industries/${i.slug}/`),
-    `${SITE}about/`,
-    `${SITE}accessibility/`,
-  ];
-  writeFileSync(
-    'site/sitemap.xml',
-    [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...urls.map((u) => `  <url><loc>${u}</loc></url>`),
-      '</urlset>',
-      '',
-    ].join('\n'),
-  );
+  // sitemap.xml is written by scripts/site-i18n.mjs, with every language of every page.
   console.log('site pages:', INDUSTRIES.map((i) => i.slug).join(', '));
 }
