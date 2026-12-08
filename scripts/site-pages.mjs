@@ -383,12 +383,15 @@ function footer(p, path) {
       )}
       ${col('Company', [link(`${p}about/`, 'About'), link(`${p}#contact`, 'Contact sales'), link('mailto:support@bergeronmaps.com', 'Contact support')])}
     </div>
-    <div class="wrap flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6 text-[13px] text-white/50">
-      <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
-      <a class="hover:text-white" href="${p}accessibility/">Accessibility</a>
-      <a class="hover:text-white" href="${p}privacy/">Privacy</a>
-      <a class="hover:text-white" href="${p}terms/">Terms</a>
-      <div class="w-full sm:ml-auto sm:w-auto">${picker('foot', path, 'en')}</div>
+    <!-- The rule sits on an inner row so it spans the content width, not the page padding. -->
+    <div class="wrap text-[13px] text-white/50">
+      <div class="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 py-6">
+        <p>© <span data-year>2026</span> Bergeron Maps. All rights reserved.</p>
+        <a class="hover:text-white" href="${p}accessibility/">Accessibility</a>
+        <a class="hover:text-white" href="${p}privacy/">Privacy</a>
+        <a class="hover:text-white" href="${p}terms/">Terms</a>
+        <div class="w-full">${picker('foot', path, 'en')}</div>
+      </div>
     </div>
   </footer>`;
 }
