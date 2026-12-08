@@ -600,7 +600,7 @@ const heroPick = [
 ].join('\n            ');
 
 /** The shell every standalone page shares: head, header, footer. */
-function page({ path, title, desc, main }) {
+function page({ path, title, desc, main, noindex = false }) {
   const p = '../';
   const url = `${SITE}${path}`;
   return `<!doctype html>
@@ -621,7 +621,7 @@ function page({ path, title, desc, main }) {
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Bergeron Maps: a parking site map in the editor, with a space found by search on a phone" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="canonical" href="${url}" />
+  <link rel="canonical" href="${url}" />${noindex ? '\n  <meta name="robots" content="noindex" />' : ''}
   <meta name="theme-color" content="#0b0b0b" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -729,17 +729,18 @@ function accessibilityPage() {
  * the lawyer-reviewed wording, so this only wraps it in the site's header, footer and type styles
  * (the .legal rules in site/src/input.css).
  */
-function legalPage({ path, title, heading, desc, effective, file }) {
+function legalPage({ path, title, heading, desc, effective, draft, noindex, file }) {
   const body = readFileSync(`site/src/legal/${file}`, 'utf8').replace(/<!--[\s\S]*?-->\s*/g, '');
   return page({
     path,
     title,
     desc,
+    noindex,
     main: `
     <section class="bg-ink text-white">
       <div class="wrap pb-14 pt-16 lg:pt-24">
         <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${heading}</h1>
-        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">Bergeron Maps LLC. Effective ${effective}.</p>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">${draft ? 'Bergeron Maps LLC. Draft, pending review by our attorney.' : `Bergeron Maps LLC. Effective ${effective}.`}</p>
       </div>
     </section>
 
@@ -768,8 +769,20 @@ const LEGAL_PAGES = [
     file: 'terms.html',
     title: 'Terms of Use | Bergeron Maps',
     heading: 'Terms of Use',
-    desc: 'The terms for buying and using a Bergeron Maps subscription: fees, term and renewal, your content and support.',
-    effective: 'December 10, 2026',
+    desc: 'The terms for visiting the Bergeron Maps website and viewing maps hosted on Bergeron Maps.',
+    draft: true,
+  },
+  {
+    // The agreement a buyer accepts at checkout ("I agree" on the purchase page): the MSA. A contract,
+    // so it names plan options (white-label) that are not built yet; it stays out of search and is
+    // linked only from the purchase page (src/siteClaims.test.ts checks both).
+    path: 'customer-agreement/',
+    noindex: true,
+    file: 'customer-agreement.html',
+    title: 'Customer Agreement | Bergeron Maps',
+    heading: 'Customer Agreement',
+    desc: 'The Master White-Label Software License and SaaS Subscription Agreement between Bergeron Maps and its business customers.',
+    draft: true,
   },
 ];
 

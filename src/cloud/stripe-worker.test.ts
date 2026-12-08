@@ -63,7 +63,7 @@ describe('POST /api/checkout', () => {
     expect(form.get('custom_text[submit][message]')).toMatch(
       /^12-month term, paid monthly, that renews automatically.*non-refundable/,
     );
-    expect(form.get('metadata[terms_version]')).toBe('2026-12-10');
+    expect(form.get('metadata[terms_version]')).toBe('msa-2026-12-08-draft');
     expect(form.get('success_url')).toBe(
       'https://bergeronmaps.com/get-your-map/?checkout=done&session_id={CHECKOUT_SESSION_ID}',
     );

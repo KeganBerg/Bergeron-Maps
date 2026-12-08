@@ -128,7 +128,7 @@ export function readOrder(data) {
   if (!EMAIL.test(email)) return 'A valid email is needed';
   if (!Number.isInteger(locations) || locations < 1) return 'Choose how many locations';
   // The attorney's rule: an affirmative "I agree" before payment (site/get-your-map/page.js).
-  if (data.agreedToTerms !== true) return 'Agree to the Terms of Use first';
+  if (data.agreedToTerms !== true) return 'Agree to the Customer Agreement first';
   if (locations > MAX_LOCATIONS) return `For more than ${MAX_LOCATIONS} locations, contact us`;
   const term = data.term == null || data.term === '' ? 12 : Number(data.term);
   if (!TERMS.includes(term)) return 'Choose a 6 or 12 month term';

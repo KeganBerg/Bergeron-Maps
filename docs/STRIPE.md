@@ -172,12 +172,12 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
 
 ## Before taking real money
 
-- The Terms of Use page is on the site (`/terms/`, a draft until the attorney approves it; it follows
-  the MSA). The purchase page already asks for an "I agree" tick, with the price, the fixed term and the
-  automatic renewal shown, before it opens Stripe (the attorney's rule), and `/api/checkout` refuses an
-  order without it. Each order carries `terms_version` in its metadata (`TERMS_VERSION` in
+- Buyers accept the Customer Agreement (`/customer-agreement/`, Scott Haft's MSA; `/terms/` is his Terms of
+  Use for website visitors and map viewers). Both are drafts until the attorney signs off. The purchase page
+  asks for an "I agree" tick, with the price, the fixed term and the automatic renewal shown, before it opens
+  Stripe (the attorney's rule), and `/api/checkout` refuses an order without it. Each order carries `terms_version` in its metadata (`TERMS_VERSION` in
   `worker/orders.js`): change it whenever the terms page changes. Optionally also set the
-  `STRIPE_TERMS` secret to `required` and add the terms link (`https://bergeronmaps.com/terms/`) in
+  `STRIPE_TERMS` secret to `required` and add the agreement link (`https://bergeronmaps.com/customer-agreement/`) in
   Stripe → Settings → Business → Public details, so Stripe's page shows a second box.
 - The terms say the term is fixed and renews automatically, so in Stripe → Settings → Billing →
   Customer portal, turn off "Cancel subscriptions" (cancellations go through support@).
