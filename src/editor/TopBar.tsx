@@ -155,7 +155,12 @@ export function TopBar({
           testId="redo"
         />
         <span className="sep" />
-        <ToolButton icon="cut" label={t('Cut ({mod}X)', { mod: modLabel })} onClick={() => st().cut()} disabled={!hasSel} />
+        <ToolButton
+          icon="cut"
+          label={t('Cut ({mod}X)', { mod: modLabel })}
+          onClick={() => st().cut()}
+          disabled={!hasSel}
+        />
         <ToolButton
           icon="copy"
           label={t('Copy ({mod}C)', { mod: modLabel })}

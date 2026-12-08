@@ -27,7 +27,7 @@ import { COMPANY_FILTERS, filterCompanies, type CompanyFilter } from '../model/a
 import { canDeleteCompany } from '../model/billing';
 import { AdminCompanyPane } from './AdminCompanyPane';
 import { AdminTable } from './AdminTable';
-import { lastSeen, loadAdminData } from './adminData';
+import { lastSeen, loadAdminData, readOrder, saveOrder } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
 import { NewSalePanel } from './NewSalePanel';
@@ -44,18 +44,6 @@ const TOOL_LABEL: Record<AdminTool, string> = {
   backups: msg('Backups'),
   maintenance: msg('Scheduled maintenance'),
 };
-
-/** The companies list order this admin last picked, kept in this browser. */
-const ORDER_KEY = 'bm.admin-order';
-function readOrder(): CompanyOrder {
-  try {
-    const o = localStorage.getItem(ORDER_KEY);
-    if (COMPANY_ORDERS.some((x) => x.key === o)) return o as CompanyOrder;
-  } catch {
-    /* no storage: the default */
-  }
-  return 'az';
-}
 
 /**
  * Bergeron Maps admins only: every company with its sites and people, and
@@ -91,11 +79,7 @@ export function AdminPage({
   const [companyFilter, setCompanyFilter] = useState<CompanyFilter>('all');
   const changeOrder = (o: CompanyOrder) => {
     setOrder(o);
-    try {
-      localStorage.setItem(ORDER_KEY, o);
-    } catch {
-      /* kept for this visit only */
-    }
+    saveOrder(o);
   };
   const [deletingSite, setDeletingSite] = useState<{ company: AdminCompany; site: AdminSite } | null>(null);
   const [deletingCompany, setDeletingCompany] = useState<AdminCompany | null>(null);
@@ -215,7 +199,7 @@ export function AdminPage({
             onClick={clear}
             data-testid="admin-tool-sale"
           >
-            <Icon name="card" size={16} /> New sale
+            <Icon name="card" size={16} /> {t('New sale')}
           </a>
           <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
             <Icon name="plus" size={16} /> {t('Set up a company')}

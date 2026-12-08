@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import { ConfirmDialog } from '../ui/Dialog';
 import { setWhiteLabel, useBranding } from './brandingStore';
@@ -16,6 +17,7 @@ export function WhiteLabelSwitch({
   companyName: string;
   act: (fn: () => PromiseLike<{ error: unknown }>, ok: string) => Promise<void>;
 }) {
+  const t = useTr();
   const { branding, loaded, reload } = useBranding(companyId);
   const [confirming, setConfirming] = useState(false);
   if (!loaded) return null;
@@ -24,25 +26,32 @@ export function WhiteLabelSwitch({
     setConfirming(false);
     await act(
       () => setWhiteLabel(companyId, !on),
-      on ? `White-label turned off for ${companyName}.` : `White-label turned on for ${companyName}.`,
+      on
+        ? t('White-label turned off for {company}.', { company: companyName })
+        : t('White-label turned on for {company}.', { company: companyName }),
     );
     reload();
   };
   return (
     <p className="muted small admin-contract" data-testid="white-label-status">
-      White-label: {on ? 'on' : 'off'}{' '}
+      {on ? t('White-label: on') : t('White-label: off')}{' '}
       <button className="link" onClick={() => setConfirming(true)} data-testid="white-label-toggle">
-        {on ? 'Turn off' : 'Turn on'}
+        {on ? t('Turn off') : t('Turn on')}
       </button>
       {confirming && (
         <ConfirmDialog
-          title={on ? 'Turn off white-label?' : 'Turn on white-label?'}
+          title={on ? t('Turn off white-label?') : t('Turn on white-label?')}
           message={
             on
-              ? `${companyName} goes back to the standard look. Their branding is kept in case it is turned on again.`
-              : `Only turn this on once ${companyName} has paid the white-label fee. Their account lead can then set up their logo and colors from Branding.`
+              ? t('{company} goes back to the standard look. Their branding is kept in case it is turned on again.', {
+                  company: companyName,
+                })
+              : t(
+                  'Only turn this on once {company} has paid the white-label fee. Their account lead can then set up their logo and colors from Branding.',
+                  { company: companyName },
+                )
           }
-          confirmLabel={on ? 'Turn off' : 'Turn on'}
+          confirmLabel={on ? t('Turn off') : t('Turn on')}
           danger={on}
           onConfirm={() => void flip()}
           onCancel={() => setConfirming(false)}
