@@ -1,3 +1,5 @@
+import { msg, useTr, tr } from '../i18n/appText';
+import { appDate } from '../i18n/dates';
 import { useCallback, useEffect, useState } from 'react';
 import type { MapRepository, PublishInfo } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
@@ -29,6 +31,7 @@ import { WorkspaceRail } from '../ui/Workspace';
  * to icons, stays beside the canvas (ui/Workspace.tsx). Browser-only mode has no workspace.
  */
 export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: MapRepository; sections?: Section[] }) {
+  const t = useTr();
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -70,7 +73,9 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       (d) => {
         if (!alive) return;
         if (!d) {
-          setError('This map could not be found. It may have been deleted. Check “Recently deleted” on the maps page.');
+          setError(
+            tr('This map could not be found. It may have been deleted. Check “Recently deleted” on the maps page.'),
+          );
           return;
         }
         useEditor.getState().load(d);
@@ -84,7 +89,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
         });
         // The canvas fits the floor to the screen when it mounts and measures itself.
       },
-      (e: unknown) => alive && setError(friendly(e, 'This map could not be opened.')),
+      (e: unknown) => alive && setError(friendly(e, tr('This map could not be opened.'))),
     );
     return () => {
       alive = false;
@@ -103,7 +108,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       loadBackgroundFile(
         photo,
         fitFloor,
-        'Draw one row along your sketch and type how many spaces it has. The photo resizes to match.',
+        tr('Draw one row along your sketch and type how many spaces it has. The photo resizes to match.'),
       );
     };
     if (useEditor.getState().viewSize.width > 0) return apply();
@@ -121,14 +126,19 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
     const s = useEditor.getState();
     if (!b || !s.doc) return;
     try {
-      await repo.saveVersion({ ...s.doc, revision: s.revision }, 'before-restore', 'Before recovering unsaved changes');
+      await repo.saveVersion(
+        { ...s.doc, revision: s.revision },
+        'before-restore',
+        msg('Before recovering unsaved changes'),
+      );
     } catch {
       // Without that copy, someone else's newer save would be overwritten for good.
       if (b.savedSince) {
         s.notify({
           tone: 'error',
-          message:
+          message: t(
             'Couldn’t reach the server to keep the newer saved version first, so nothing was recovered yet. Check your connection and try again.',
+          ),
         });
         return;
       }
@@ -142,11 +152,11 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
     setBackup(null);
     if (!b) return;
     try {
-      const when = new Date(b.savedAt).toLocaleString();
+      const when = appDate(b.savedAt, { dateStyle: 'medium', timeStyle: 'short' });
       await repo.saveVersion(
         { ...b.doc, revision: b.baseRevision ?? useEditor.getState().revision },
         'manual',
-        `Unsaved changes from ${when} (not recovered)`,
+        tr('Unsaved changes from {when} (not recovered)', { when }),
       );
       clearBackup(mapId);
     } catch {
@@ -156,7 +166,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
 
   const manualSave = useCallback(async () => {
     const ok = await saveNow({ version: 'manual' });
-    if (ok) useEditor.getState().notify({ tone: 'success', message: 'Saved. A version was added to history.' });
+    if (ok) useEditor.getState().notify({ tone: 'success', message: tr('Saved. A version was added to history.') });
   }, [saveNow]);
   useKeyboard(manualSave);
 
@@ -166,7 +176,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       await saveNow();
       const s = useEditor.getState();
       if (s.editSeq !== s.savedSeq)
-        throw new Error('Your latest changes couldn’t be saved, so nothing was published. Try again.');
+        throw new Error(tr('Your latest changes couldn’t be saved, so nothing was published. Try again.'));
       const info = await repo.publishMap(mapId);
       setPublished(info);
       // Publishing sends what's stored. If someone else saved in the moment between our save and the
@@ -174,19 +184,20 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       if (info.publishedRevision !== useEditor.getState().revision) {
         s.notify({
           tone: 'warning',
-          message:
+          message: t(
             'Published. Someone else saved this map moments before, so employees see the latest saved version, which includes their changes.',
+          ),
         });
         return;
       }
       const link = `${window.location.origin}${window.location.pathname}#/view/${mapId}`;
       s.notify({
         tone: 'success',
-        message: 'Published. Employees now see this version.',
-        action: { label: 'Copy employee link', run: () => void navigator.clipboard?.writeText(link) },
+        message: tr('Published. Employees now see this version.'),
+        action: { label: t('Copy employee link'), run: () => void navigator.clipboard?.writeText(link) },
       });
     } catch (e) {
-      useEditor.getState().notify({ tone: 'error', message: friendly(e, 'Publishing failed. Try again.') });
+      useEditor.getState().notify({ tone: 'error', message: friendly(e, tr('Publishing failed. Try again.')) });
     } finally {
       setPublishing(false);
     }
@@ -200,7 +211,9 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
     if (
       after.editSeq !== after.savedSeq &&
       !window.confirm(
-        'Some changes aren’t saved yet. A copy is kept in this browser, and opening this map here again offers to recover it. Leave anyway?',
+        tr(
+          'Some changes aren’t saved yet. A copy is kept in this browser, and opening this map here again offers to recover it. Leave anyway?',
+        ),
       )
     )
       return;
@@ -212,14 +225,14 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       <div className="page-message">
         <p>{error}</p>
         <button className="btn" onClick={() => navigate('/')}>
-          Back to maps
+          {t('Back to maps')}
         </button>
       </div>
     );
   if (!doc)
     return (
       <div className="page-message">
-        <p>Opening map…</p>
+        <p>{t('Opening map…')}</p>
       </div>
     );
 
@@ -253,52 +266,57 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       )}
       {conflict && (
         <Dialog
-          title="This map was changed somewhere else"
+          title={t('This map was changed somewhere else')}
           onClose={() => undefined}
           footer={
             <>
               <button className="btn" onClick={useTheirs} data-testid="conflict-theirs">
-                Use the other version
+                {t('Use the other version')}
               </button>
               <button className="btn primary" onClick={keepMine} data-testid="conflict-mine">
-                Keep my version
+                {t('Keep my version')}
               </button>
             </>
           }
         >
           <p>
-            While you were editing, another window or person saved a different version of “{conflict.name}”. Autosave is
-            paused so nothing is overwritten.
+            {t(
+              'While you were editing, another window or person saved a different version of “{name}”. Autosave is paused so nothing is overwritten.',
+              { name: conflict.name },
+            )}
           </p>
-          <p>Whichever you choose, the other version is kept in Version history so it can be recovered.</p>
+          <p>{t('Whichever you choose, the other version is kept in Version history so it can be recovered.')}</p>
         </Dialog>
       )}
       {backup && (
         <Dialog
-          title="Recover unsaved changes?"
+          title={t('Recover unsaved changes?')}
           onClose={keepBackupInHistory}
           footer={
             <>
               <button className="btn" onClick={keepBackupInHistory} data-testid="recover-later">
-                Not now
+                {t('Not now')}
               </button>
               <button className="btn primary" onClick={recover} data-testid="recover-changes">
-                Recover changes
+                {t('Recover changes')}
               </button>
             </>
           }
         >
           <p>
-            This browser kept a copy of changes from {new Date(backup.savedAt).toLocaleString()} that weren’t saved.
-            Recover them? (You can undo this.)
+            {t(
+              'This browser kept a copy of changes from {when} that weren’t saved. Recover them? (You can undo this.)',
+              { when: appDate(backup.savedAt, { dateStyle: 'medium', timeStyle: 'short' }) },
+            )}
           </p>
           {backup.savedSince && (
             <p data-testid="recover-saved-since">
-              This map was also saved after that, maybe in another window or by another manager. If you recover, the
-              version saved now is kept in Version history.
+              {t(
+                'This map was also saved after that, maybe in another window or by another manager. If you recover, the version saved now is kept in Version history.',
+              )}
             </p>
           )}
-          <p className="muted">If you choose Not now, the copy is added to Version history so it isn’t lost.</p>
+          <p className="muted">{t('If you choose Not now, the copy is added to Version history so it isn’t lost.')}</p>
         </Dialog>
       )}
       <HelpHost onShortcuts={() => setShowShortcuts(true)} />

@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { ASSET_BY_KEY, resolvePaint } from '../assets/library';
 import type { MapObject, ObjectStyle, SpaceObject } from '../model/types';
 import { LABEL_SCALE_MAX, LABEL_SCALE_MIN, labelScaleOf, spacePaint } from '../render/MapObjects';
@@ -55,6 +56,7 @@ export function live(ids: string[], patch: (o: MapObject) => Partial<ObjectStyle
  * selected. A border of 0 px hides it, so a space can be just its number.
  */
 export function StyleFields({ objs }: { objs: MapObject[] }) {
+  const t = useTr();
   const ids = objs.map((o) => o.id);
   const p = currentPaint(objs[0]);
   const fillable = objs.some((o) => currentPaint(o).fillable);
@@ -66,14 +68,14 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
 
   return (
     <fieldset className="style-fields" data-testid="style-fields">
-      <legend>Style</legend>
+      <legend>{t('Style')}</legend>
       {fillable && (
         <div className="style-row">
-          <span className="style-label">{image ? 'Image' : 'Fill'}</span>
+          <span className="style-label">{image ? t('Image') : t('Fill')}</span>
           {!image && (
             <input
               type="color"
-              aria-label="Fill color"
+              aria-label={t('Fill color')}
               value={hex(p.fill)}
               data-testid="style-fill"
               onChange={(e) =>
@@ -91,7 +93,7 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
             max={100}
             step={1}
             value={pct}
-            aria-label={image ? 'Image opacity' : 'Fill opacity'}
+            aria-label={image ? t('Image opacity') : t('Fill opacity')}
             data-testid="style-opacity"
             onChange={(e) =>
               live(ids, (o) => ({
@@ -107,10 +109,10 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
         </div>
       )}
       <div className="style-row">
-        <span className="style-label">{isLine ? 'Line' : 'Border'}</span>
+        <span className="style-label">{isLine ? t('Line') : t('Border')}</span>
         <input
           type="color"
-          aria-label={isLine ? 'Line color' : 'Border color'}
+          aria-label={isLine ? t('Line color') : t('Border color')}
           value={hex(p.stroke)}
           data-testid="style-stroke"
           onChange={(e) => live(ids, () => ({ stroke: e.target.value }))}
@@ -123,14 +125,14 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
             max={40}
             step={0.5}
             value={Math.round(p.sw * 10) / 10}
-            aria-label="Border thickness in pixels"
+            aria-label={t('Border thickness in pixels')}
             data-testid="style-stroke-width"
             onCommit={(v) => setAll({ strokeWidth: toNumber(v, p.sw, 0, 40) })}
           />
-          px
+          {t('px')}
         </label>
       </div>
-      <div className="style-presets" role="group" aria-label="Border thickness presets">
+      <div className="style-presets" role="group" aria-label={t('Border thickness presets')}>
         {[0, 1, 2, 3].map((n) => (
           <button
             key={n}
@@ -138,12 +140,12 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
             onClick={() => setAll({ strokeWidth: n })}
             data-testid={`style-border-${n}`}
           >
-            {n === 0 ? (isLine ? 'Hide' : 'No border') : `${n} px`}
+            {n === 0 ? (isLine ? t('Hide') : t('No border')) : `${n} px`}
           </button>
         ))}
         <button
           className="btn small link"
-          title="Back to the library's colors"
+          title={t("Back to the library's colors")}
           data-testid="style-reset"
           onClick={() =>
             setAll({
@@ -154,7 +156,7 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
             })
           }
         >
-          Reset
+          {t('Reset')}
         </button>
       </div>
     </fieldset>
@@ -166,6 +168,7 @@ export function StyleFields({ objs }: { objs: MapObject[] }) {
  * size (100% = how a space sizes its own number). Reset goes back to 100%.
  */
 export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
+  const t = useTr();
   const ids = spaces.map((o) => o.id);
   const st = useEditor.getState;
   const scales = spaces.map(labelScaleOf);
@@ -177,7 +180,7 @@ export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
   const toScale = (v: number) => (Math.abs(v - 100) < 0.5 ? undefined : Math.max(min, Math.min(max, v)) / 100);
   return (
     <fieldset className="style-fields" data-testid="number-size">
-      <legend>Number size</legend>
+      <legend>{t('Number size')}</legend>
       <div className="style-row">
         <input
           type="range"
@@ -185,7 +188,7 @@ export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
           max={max}
           step={5}
           value={pct}
-          aria-label="Number size"
+          aria-label={t('Number size')}
           data-testid="number-size-range"
           onChange={(e) => live(ids, () => ({ labelScale: toScale(Number(e.target.value)) }))}
           onPointerUp={done}
@@ -199,7 +202,7 @@ export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
             max={max}
             step={5}
             value={pct}
-            aria-label="Number size in percent"
+            aria-label={t('Number size in percent')}
             data-testid="number-size-input"
             onCommit={(v) => st().updateObjects(ids, { labelScale: toScale(toNumber(v, pct, min, max)) })}
           />
@@ -211,7 +214,7 @@ export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
           className="btn small"
           onClick={() => st().updateObjects(ids, { labelScale: toScale(pct - 10) })}
           data-testid="number-smaller"
-          aria-label="Smaller numbers"
+          aria-label={t('Smaller numbers')}
         >
           A−
         </button>
@@ -219,20 +222,20 @@ export function NumberSizeField({ spaces }: { spaces: SpaceObject[] }) {
           className="btn small"
           onClick={() => st().updateObjects(ids, { labelScale: toScale(pct + 10) })}
           data-testid="number-bigger"
-          aria-label="Bigger numbers"
+          aria-label={t('Bigger numbers')}
         >
           A+
         </button>
         <button
           className="btn small link"
           disabled={isDefault}
-          title="Back to the normal size"
+          title={t('Back to the normal size')}
           data-testid="number-size-reset"
           onClick={() => st().updateObjects(ids, { labelScale: undefined })}
         >
-          Reset
+          {t('Reset')}
         </button>
-        {mixed && <span className="hint">Sizes differ, changing sets them all.</span>}
+        {mixed && <span className="hint">{t('Sizes differ, changing sets them all.')}</span>}
       </div>
     </fieldset>
   );

@@ -1,3 +1,5 @@
+import { useTr } from '../i18n/appText';
+import { layerName } from './layerName';
 import { duplicateSpaceIds } from '../model/duplicates';
 import { rowSpaces } from '../model/rows';
 import type { Floor, LabelPlacement, MapObject, SpaceObject, SpaceVariant, TextObject } from '../model/types';
@@ -14,6 +16,7 @@ import { AssetFields } from './AssetFields';
 import { useFocusOnEdit } from './useFocusOnEdit';
 
 export function PropertiesPanel() {
+  const t = useTr();
   const floor = useEditor((s) => currentFloor(s))!;
   const selection = useEditor((s) => s.selection);
   const enteredRowId = useEditor((s) => s.enteredRowId);
@@ -46,22 +49,21 @@ export function PropertiesPanel() {
             ? objectDisplayName(single)
             : wholeRow
               ? rowTitle(floor, wholeRow.id)
-              : `${objs.length} objects selected`}
+              : t('{n} objects selected', { n: objs.length })}
         </strong>
         <label className="layer-chip">
-          Layer
+          {t('Layer')}
           <select
             value={sharedLayer}
             onChange={(e) => st().moveToLayer(selection, e.target.value)}
             data-testid="object-layer"
           >
-            {!sharedLayer && <option value="">Several layers</option>}
+            {!sharedLayer && <option value="">{t('Several layers')}</option>}
             {floor.layers
               .filter((l) => l.role !== 'background')
               .map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.name}
-                  {l.locked ? ' (locked)' : ''}
+                  {l.locked ? t('{layer} (locked)', { layer: layerName(l.name) }) : layerName(l.name)}
                 </option>
               ))}
           </select>
@@ -72,11 +74,14 @@ export function PropertiesPanel() {
         <div className="callout warning">
           <Icon name="alert" size={16} />
           <span>
-            {dupeSelected.length === 1 ? 'This number is' : `${dupeSelected.length} of these numbers are`} used more
-            than once on this floor.
+            {t.n(
+              dupeSelected.length,
+              'This number is used more than once on this floor.',
+              '{n} of these numbers are used more than once on this floor.',
+            )}
           </span>
           <button className="btn small" onClick={() => st().renumber(dupeSelected.map((o) => o.id))}>
-            Renumber
+            {t('Renumber')}
           </button>
         </div>
       )}
@@ -85,12 +90,12 @@ export function PropertiesPanel() {
         <SpaceFields s={single} inRow={!!single.rowId} entered={enteredRowId === single.rowId} />
       )}
       {single?.kind === 'asset' && <AssetFields a={single} />}
-      {single?.kind === 'text' && <TextFields t={single} />}
+      {single?.kind === 'text' && <TextFields text={single} />}
       {wholeRow && <RowFields rowId={wholeRow.id} />}
       {!wholeRow && spaces.length > 1 && (
         <div className="btn-row">
           <button className="btn small" onClick={() => st().renumber(spaces.map((s) => s.id))}>
-            Renumber selected spaces
+            {t('Renumber selected spaces')}
           </button>
         </div>
       )}
@@ -102,9 +107,9 @@ export function PropertiesPanel() {
             className="btn small"
             onClick={() => window.dispatchEvent(new CustomEvent('bm:qr-sign', { detail: single.id }))}
             data-testid="qr-sign"
-            title="Print a sign with a QR code that opens the map here, with “You are here” on this spot"
+            title={t('Print a sign with a QR code that opens the map here, with “You are here” on this spot')}
           >
-            <Icon name="qr" size={16} /> “You are here” QR sign
+            <Icon name="qr" size={16} /> {t('“You are here” QR sign')}
           </button>
         </div>
       )}
@@ -120,11 +125,11 @@ export function PropertiesPanel() {
       {objs.length >= 2 && <ArrangeButtons count={objs.length} />}
 
       <div className="btn-row">
-        <button className="btn small" onClick={() => st().duplicate()} title="Duplicate (Ctrl+D)">
-          <Icon name="duplicate" size={14} /> Duplicate
+        <button className="btn small" onClick={() => st().duplicate()} title={t('Duplicate (Ctrl+D)')}>
+          <Icon name="duplicate" size={14} /> {t('Duplicate')}
         </button>
-        <button className="btn small danger-text" onClick={() => st().deleteSelection()} title="Delete (Del)">
-          <Icon name="trash" size={14} /> Delete
+        <button className="btn small danger-text" onClick={() => st().deleteSelection()} title={t('Delete (Del)')}>
+          <Icon name="trash" size={14} /> {t('Delete')}
         </button>
       </div>
     </div>
@@ -137,12 +142,13 @@ function rowTitle(floor: Floor, rowId: string) {
 }
 
 function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; entered: boolean }) {
+  const t = useTr();
   const ref = useFocusOnEdit();
   const st = useEditor.getState;
   return (
     <div className="fields">
       <label>
-        Space number
+        {t('Space number')}
         <CommitInput
           ref={ref}
           value={s.label}
@@ -152,18 +158,18 @@ function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; en
         />
       </label>
       <label>
-        Number position
+        {t('Number position')}
         <select
           value={s.labelPlacement}
           onChange={(e) => st().updateObjects([s.id], { labelPlacement: e.target.value as LabelPlacement })}
         >
-          <option value="center">Center</option>
-          <option value="top">Top</option>
-          <option value="bottom">Bottom</option>
+          <option value="center">{t('Center')}</option>
+          <option value="top">{t('Top')}</option>
+          <option value="bottom">{t('Bottom')}</option>
         </select>
       </label>
       <label>
-        Space type
+        {t('Space type')}
         <select
           value={spaceVariant(s)}
           data-testid="space-variant"
@@ -184,7 +190,7 @@ function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; en
       </label>
       {inRow && entered && (
         <p className="hint">
-          Editing one space in a row.{' '}
+          {t('Editing one space in a row.')}{' '}
           <button
             className="link"
             onClick={() => {
@@ -193,7 +199,7 @@ function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; en
               st().clickObject(s.id, { additive: false });
             }}
           >
-            Select whole row
+            {t('Select whole row')}
           </button>
         </p>
       )}
@@ -202,6 +208,7 @@ function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; en
 }
 
 function RowFields({ rowId }: { rowId: string }) {
+  const t = useTr();
   const floor = useEditor((s) => currentFloor(s))!;
   const spec = floor.rows[rowId];
   const st = useEditor.getState;
@@ -210,7 +217,7 @@ function RowFields({ rowId }: { rowId: string }) {
   return (
     <div className="fields" data-testid="row-fields">
       <label>
-        Spaces
+        {t('Spaces')}
         <CommitInput
           type="number"
           value={spec.count}
@@ -221,7 +228,7 @@ function RowFields({ rowId }: { rowId: string }) {
         />
       </label>
       <label>
-        Prefix
+        {t('Prefix')}
         <CommitInput
           value={spec.prefix}
           maxLength={12}
@@ -230,7 +237,7 @@ function RowFields({ rowId }: { rowId: string }) {
         />
       </label>
       <label>
-        Start at
+        {t('Start at')}
         <CommitInput
           type="number"
           value={spec.start}
@@ -239,7 +246,7 @@ function RowFields({ rowId }: { rowId: string }) {
         />
       </label>
       <label>
-        Digits
+        {t('Digits')}
         <select value={spec.digits} onChange={(e) => up({ digits: Number(e.target.value) })}>
           <option value={1}>1, 2, 3</option>
           <option value={2}>01, 02, 03</option>
@@ -248,7 +255,7 @@ function RowFields({ rowId }: { rowId: string }) {
       </label>
       <AngleFields angle={spec.angle} lean={spec.lean} onChange={(patch) => up(patch)} />
       <label>
-        Gap
+        {t('Gap')}
         <CommitInput
           type="number"
           value={spec.gap}
@@ -257,7 +264,7 @@ function RowFields({ rowId }: { rowId: string }) {
         />
       </label>
       <label>
-        Width × depth
+        {t('Width × depth')}
         <span className="pair">
           <CommitInput
             type="number"
@@ -272,11 +279,11 @@ function RowFields({ rowId }: { rowId: string }) {
         </span>
       </label>
       <label>
-        Number position
+        {t('Number position')}
         <select value={spec.labelPlacement} onChange={(e) => up({ labelPlacement: e.target.value as LabelPlacement })}>
-          <option value="center">Center</option>
-          <option value="top">Top</option>
-          <option value="bottom">Bottom</option>
+          <option value="center">{t('Center')}</option>
+          <option value="top">{t('Top')}</option>
+          <option value="bottom">{t('Bottom')}</option>
         </select>
       </label>
       <label className="check">
@@ -286,61 +293,65 @@ function RowFields({ rowId }: { rowId: string }) {
           onChange={(e) => up({ reverse: e.target.checked })}
           data-testid="row-reverse"
         />
-        Number from the other end
+        {t('Number from the other end')}
       </label>
-      <p className="hint">Changing these rebuilds the row’s numbers. Double-click a space to edit just that one.</p>
+      <p className="hint">
+        {t('Changing these rebuilds the row’s numbers. Double-click a space to edit just that one.')}
+      </p>
     </div>
   );
 }
 
-function TextFields({ t }: { t: TextObject }) {
+function TextFields({ text: o }: { text: TextObject }) {
+  const t = useTr();
   const ref = useFocusOnEdit();
   const st = useEditor.getState;
   return (
     <div className="fields">
       <label>
-        Text
-        {t.text.includes('\n') || t.text.length > 40 ? (
+        {t('Text')}
+        {o.text.includes('\n') || o.text.length > 40 ? (
           <CommitTextarea
-            value={t.text}
+            value={o.text}
             maxLength={600}
             rows={4}
             data-testid="text-value"
-            onCommit={(v) => st().updateObjects([t.id], { text: v })}
+            onCommit={(v) => st().updateObjects([o.id], { text: v })}
           />
         ) : (
           <CommitInput
             ref={ref}
-            value={t.text}
+            value={o.text}
             maxLength={600}
             data-testid="text-value"
-            onCommit={(v) => st().updateObjects([t.id], { text: v })}
+            onCommit={(v) => st().updateObjects([o.id], { text: v })}
           />
         )}
       </label>
       <label>
-        Size
+        {t('Size')}
         <CommitInput
           type="number"
-          value={t.fontSize}
-          onCommit={(v) => st().updateObjects([t.id], { fontSize: toNumber(v, t.fontSize, 6, 200) })}
+          value={o.fontSize}
+          onCommit={(v) => st().updateObjects([o.id], { fontSize: toNumber(v, o.fontSize, 6, 200) })}
         />
       </label>
       <label>
-        Text color
-        <input type="color" value={t.color} onChange={(e) => st().updateObjects([t.id], { color: e.target.value })} />
+        {t('Text color')}
+        <input type="color" value={o.color} onChange={(e) => st().updateObjects([o.id], { color: e.target.value })} />
       </label>
     </div>
   );
 }
 
 function GeometryFields({ o }: { o: MapObject }) {
+  const t = useTr();
   const st = useEditor.getState;
   const r = (n: number) => Math.round(n * 10) / 10;
   const up = (patch: Partial<MapObject>) => st().updateObjects([o.id], patch);
   return (
     <details className="geometry">
-      <summary>Position and size</summary>
+      <summary>{t('Position and size')}</summary>
       <div className="fields two">
         <label>
           X<CommitInput type="number" value={r(o.x)} onCommit={(v) => up({ x: toNumber(v, o.x) })} />
@@ -349,15 +360,15 @@ function GeometryFields({ o }: { o: MapObject }) {
           Y<CommitInput type="number" value={r(o.y)} onCommit={(v) => up({ y: toNumber(v, o.y) })} />
         </label>
         <label>
-          Width
+          {t('Width')}
           <CommitInput type="number" value={r(o.width)} onCommit={(v) => up({ width: toNumber(v, o.width, 2) })} />
         </label>
         <label>
-          Height
+          {t('Height')}
           <CommitInput type="number" value={r(o.height)} onCommit={(v) => up({ height: toNumber(v, o.height, 2) })} />
         </label>
         <label>
-          Rotation°
+          {t('Rotation°')}
           <CommitInput
             type="number"
             value={r(o.rotation)}

@@ -1,3 +1,4 @@
+import { msg, useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import { brandFileProblem, normalizeHex, pixelHex, readableColor, type Branding } from '../model/branding';
 import { Dialog } from '../ui/Dialog';
@@ -10,8 +11,12 @@ type ColorKey = 'brandColor' | 'barColor';
 
 /** The two colors a company sets, with where each shows. */
 const COLORS: { key: ColorKey; label: string; hint: string }[] = [
-  { key: 'brandColor', label: 'Brand color', hint: 'Buttons, links, the picked space and the directions route.' },
-  { key: 'barColor', label: 'Top bar color', hint: 'The bar across the top of the app and the phone map.' },
+  {
+    key: 'brandColor',
+    label: msg('Brand color'),
+    hint: msg('Buttons, links, the picked space and the directions route.'),
+  },
+  { key: 'barColor', label: msg('Top bar color'), hint: msg('The bar across the top of the app and the phone map.') },
 ];
 
 /** A file chosen in the window but not stored yet, with a local address to show it. */
@@ -33,6 +38,7 @@ export function BrandingDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const t = useTr();
   const [draft, setDraft] = useState<Branding>(initial);
   const [hex, setHex] = useState({ brandColor: initial.brandColor ?? '', barColor: initial.barColor ?? '' });
   const [logo, setLogo] = useState<Picked | null>(null);
@@ -77,32 +83,34 @@ export function BrandingDialog({
       if (problem) throw new Error(problem);
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Your branding couldn’t be saved. Try again.');
+      setError(e instanceof Error ? e.message : t('Your branding couldn’t be saved. Try again.'));
       setSaving(false);
     }
   };
 
   return (
     <Dialog
-      title="Your branding"
+      title={t('Your branding')}
       large
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button className="btn primary" onClick={() => void save()} disabled={saving} data-testid="branding-save">
-            {saving ? 'Saving…' : 'Save branding'}
+            {saving ? t('Saving…') : t('Save branding')}
           </button>
         </>
       }
     >
-      <p className="muted">Your name, logo and colors replace ours for your team and everyone who opens your maps.</p>
+      <p className="muted">
+        {t('Your name, logo and colors replace ours for your team and everyone who opens your maps.')}
+      </p>
       <div className="brand-window">
         <div className="brand-form">
           <label className="brand-field">
-            <span className="brand-label">Company name shown</span>
+            <span className="brand-label">{t('Company name shown')}</span>
             <input
               value={draft.displayName ?? ''}
               maxLength={120}
@@ -112,7 +120,7 @@ export function BrandingDialog({
           </label>
 
           <div className="brand-field">
-            <span className="brand-label">Logo</span>
+            <span className="brand-label">{t('Logo')}</span>
             <LogoCanvas
               pixels={pixels}
               logoUrl={logoUrl}
@@ -123,30 +131,30 @@ export function BrandingDialog({
               }}
             />
             <FileButton
-              label={logoUrl ? 'Replace logo' : 'Upload logo'}
+              label={logoUrl ? t('Replace logo') : t('Upload logo')}
               onFile={(f) => choose('logo', f)}
               testId="branding-logo"
             />
             <span className="muted small">
-              PNG, JPG or WebP, up to 2 MB. A wide logo on a clear background works best.
+              {t('PNG, JPG or WebP, up to 2 MB. A wide logo on a clear background works best.')}
             </span>
           </div>
 
           <div className="brand-field">
-            <span className="brand-label">App icon</span>
+            <span className="brand-label">{t('App icon')}</span>
             <div className="brand-icon-row">
               {iconUrl ? (
-                <img src={iconUrl} alt="Your app icon" className="brand-icon" />
+                <img src={iconUrl} alt={t('Your app icon')} className="brand-icon" />
               ) : (
                 <span className="brand-icon empty" />
               )}
               <FileButton
-                label={iconUrl ? 'Replace' : 'Upload'}
+                label={iconUrl ? t('Replace') : t('Upload')}
                 onFile={(f) => choose('icon', f)}
                 testId="branding-icon"
               />
             </div>
-            <span className="muted small">A square picture for the browser tab and phone home screen.</span>
+            <span className="muted small">{t('A square picture for the browser tab and phone home screen.')}</span>
           </div>
 
           {COLORS.map((c) => {
@@ -155,7 +163,7 @@ export function BrandingDialog({
             return (
               <div className="brand-field" key={c.key}>
                 <label className="brand-label" htmlFor={`brand-${c.key}`}>
-                  {c.label}
+                  {t(c.label)}
                 </label>
                 <div className="brand-color-row">
                   <span className="brand-swatch" style={{ background: value ?? 'transparent' }} />
@@ -177,15 +185,17 @@ export function BrandingDialog({
                     disabled={!pixels}
                     onClick={() => setPicking(picking === c.key ? null : c.key)}
                   >
-                    <Icon name="eyedropper" size={16} /> Pick from logo
+                    <Icon name="eyedropper" size={16} /> {t('Pick from logo')}
                   </button>
                 </div>
                 <span className="muted small" id={`brand-${c.key}-hint`}>
-                  {c.hint}
+                  {t(c.hint)}
                 </span>
                 {shown?.adjusted && (
                   <span className="brand-note small">
-                    Text on this color is hard to read, so a slightly darker shade is used: {shown.color}.
+                    {t('Text on this color is hard to read, so a slightly darker shade is used: {color}.', {
+                      color: shown.color,
+                    })}
                   </span>
                 )}
               </div>
@@ -194,14 +204,14 @@ export function BrandingDialog({
 
           {pixels && pixels.palette.length > 0 && (
             <div className="brand-palette">
-              <span className="muted small">From your logo:</span>
+              <span className="muted small">{t('From your logo:')}</span>
               {pixels.palette.map((p) => (
                 <button
                   key={p}
                   type="button"
                   className="brand-swatch button"
                   style={{ background: p }}
-                  aria-label={`Use ${p} as the brand color`}
+                  aria-label={t('Use {color} as the brand color', { color: p })}
                   title={p}
                   onClick={() => setColor('brandColor', p)}
                 />
@@ -215,7 +225,7 @@ export function BrandingDialog({
           )}
         </div>
         <div className="brand-preview-col">
-          <span className="brand-label">Live preview</span>
+          <span className="brand-label">{t('Live preview')}</span>
           <BrandingPreview branding={draft} logoUrl={logoUrl} iconUrl={iconUrl} />
         </div>
       </div>
@@ -235,15 +245,16 @@ function LogoCanvas({
   picking: ColorKey | null;
   onPick: (hex: string) => void;
 }) {
+  const t = useTr();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (pixels && ref.current) ref.current.getContext('2d')?.putImageData(pixels.data, 0, 0);
   }, [pixels]);
-  if (!logoUrl) return <div className="brand-logo-box empty">No logo yet</div>;
+  if (!logoUrl) return <div className="brand-logo-box empty">{t('No logo yet')}</div>;
   if (!pixels)
     return (
       <div className="brand-logo-box">
-        <img src={logoUrl} alt="Your logo" />
+        <img src={logoUrl} alt={t('Your logo')} />
       </div>
     );
   return (
@@ -253,7 +264,7 @@ function LogoCanvas({
         width={pixels.data.width}
         height={pixels.data.height}
         role="img"
-        aria-label="Your logo"
+        aria-label={t('Your logo')}
         data-testid="branding-logo-canvas"
         onClick={(e) => {
           if (!picking) return;
@@ -264,7 +275,7 @@ function LogoCanvas({
           if (color) onPick(color);
         }}
       />
-      {picking && <p className="brand-pick-hint small">Click a color in your logo.</p>}
+      {picking && <p className="brand-pick-hint small">{t('Click a color in your logo.')}</p>}
     </div>
   );
 }

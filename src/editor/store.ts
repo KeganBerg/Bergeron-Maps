@@ -1,3 +1,4 @@
+import { tn, tr } from '../i18n/appText';
 /**
  * The map editor's state (zustand + immer): the document, selection, view,
  * undo/redo history and save status, and every action that changes them.
@@ -134,7 +135,13 @@ export const useEditor = create<EditorStore>()((set, get) => {
       );
       if (changed) {
         set({ floorId: changed.id, selection: [], enteredRowId: null, activeLayer: 'auto' });
-        notify({ tone: 'info', message: `${verb} a change on “${changed.name}”.` });
+        notify({
+          tone: 'info',
+          message:
+            verb === 'Undid'
+              ? tr('Undid a change on “{floor}”.', { floor: changed.name })
+              : tr('Redid a change on “{floor}”.', { floor: changed.name }),
+        });
       }
     }
   };
@@ -218,8 +225,12 @@ export const useEditor = create<EditorStore>()((set, get) => {
       const ids = result.objects.filter((o) => o.kind === 'space').map((o) => o.id);
       notify({
         tone: 'warning',
-        message: `${result.duplicateIds.length} pasted space${result.duplicateIds.length > 1 ? 's use numbers' : ' uses a number'} already on this floor.`,
-        action: { label: 'Renumber', run: () => get().renumber(ids) },
+        message: tn(
+          result.duplicateIds.length,
+          '{n} pasted space uses a number already on this floor.',
+          '{n} pasted spaces use numbers already on this floor.',
+        ),
+        action: { label: tr('Renumber'), run: () => get().renumber(ids) },
       });
     }
   };

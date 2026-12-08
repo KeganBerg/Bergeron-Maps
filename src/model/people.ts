@@ -1,3 +1,4 @@
+import { msg, tn, tr } from '../i18n/appText';
 /**
  * The people table on Sites and people: what each column says about a
  * person, and the filters above it. Pure functions, so they're unit tested.
@@ -16,10 +17,10 @@ export interface NamedSite {
 }
 
 export const ACCESS_NAME: Record<PersonAccess, string> = {
-  lead: 'Account lead',
-  regional: 'Regional manager',
-  'site-manager': 'Site manager',
-  employee: 'Employee',
+  lead: msg('Account lead'),
+  regional: msg('Regional manager'),
+  'site-manager': msg('Site manager'),
+  employee: msg('Employee'),
 };
 
 export function personAccess(p: Person): PersonAccess {
@@ -30,10 +31,10 @@ export function personAccess(p: Person): PersonAccess {
 
 /** The sites column. A site manager only sees their own sites; the person's others are counted, not named. */
 export function personSites(p: Person, sites: NamedSite[]): string {
-  if (p.facility_ids === null) return 'All sites';
+  if (p.facility_ids === null) return tr('All sites');
   const known = p.facility_ids.map((id) => sites.find((s) => s.id === id)?.name).filter((n): n is string => !!n);
   const others = p.facility_ids.length - known.length;
-  return [...known, ...(others ? [`${others} other ${others === 1 ? 'site' : 'sites'}`] : [])].join(', ') || 'No sites';
+  return [...known, ...(others ? [tn(others, '{n} other site', '{n} other sites')] : [])].join(', ') || tr('No sites');
 }
 
 export interface PeopleFilter {

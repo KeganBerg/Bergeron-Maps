@@ -1,3 +1,5 @@
+import { appDate } from '../i18n/dates';
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import { accessText, type AdminCompany, type AdminPerson, type AdminSite } from '../model/adminAccounts';
 import { companyTodos } from '../model/adminStatus';
@@ -12,7 +14,7 @@ import { shortLink, siteLink } from './TeamPage';
 import { openMapChoices, siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
 
 export const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  iso ? appDate(iso, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
 
 /**
  * All accounts, detail pane: one company's contract, manager requests, sites
@@ -47,6 +49,7 @@ export function AdminCompanyPane({
   onDeleteCompany: () => void;
   onRemovePerson: (person: AdminPerson) => void;
 }) {
+  const t = useTr();
   const [editing, setEditing] = useState<{
     kind: 'limit' | 'address' | 'pictures';
     id: string;
@@ -82,21 +85,21 @@ export function AdminCompanyPane({
               onClick={() => setRenaming({ kind: 'company', id: c.id })}
               data-testid={`rename-company-${c.name}`}
             >
-              Rename
+              {t('Rename')}
             </button>
           </h3>
         )}
         <span className="site-actions">
           <button className="btn small" onClick={() => onOpen(c.id, '/team')}>
-            Sites &amp; people
+            {t('Sites & people')}
           </button>
           <button className="btn small primary" onClick={() => onOpen(c.id)}>
-            Open maps
+            {t('Open maps')}
           </button>
         </span>
       </div>
       <p className="muted small admin-contract">
-        Set up {when(c.created_at)},{' '}
+        {t('Set up {when},', { when: when(c.created_at) ?? '' })}{' '}
         {editing?.kind === 'limit' ? (
           <form
             className="link-edit"
@@ -109,39 +112,39 @@ export function AdminCompanyPane({
                     p_company: c.id,
                     p_max_sites: editing.value.trim() ? Number(editing.value) : null,
                   }),
-                `Site limit for ${c.name} saved.`,
+                t('Site limit for {name} saved.', { name: c.name }),
               );
             }}
           >
             {/* The number of sites (locations) the company paid for: it can't add more than this. Empty means no limit. */}
             <label className="limit-label">
-              Sites in contract
+              {t('Sites in contract')}
               <input
                 type="number"
                 min={1}
                 autoFocus
                 value={editing.value}
                 onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                placeholder="No limit"
+                placeholder={t('No limit')}
                 data-testid="limit-input"
               />
             </label>
-            <button className="btn small primary">Save</button>
+            <button className="btn small primary">{t('Save')}</button>
             <button type="button" className="btn small" onClick={() => setEditing(null)}>
-              Cancel
+              {t('Cancel')}
             </button>
           </form>
         ) : (
           <>
             {c.max_sites == null
-              ? `${c.sites.length} ${c.sites.length === 1 ? 'site' : 'sites'}, no site limit set`
-              : `${c.sites.length} of ${c.max_sites} contracted sites`}{' '}
+              ? t.n(c.sites.length, '{n} site, no site limit set', '{n} sites, no site limit set')
+              : t('{length} of {maxsites} contracted sites', { length: c.sites.length, maxsites: c.max_sites })}{' '}
             <button
               className="link"
               onClick={() => setEditing({ kind: 'limit', id: c.id, value: c.max_sites?.toString() ?? '' })}
               data-testid={`edit-limit-${c.name}`}
             >
-              Change
+              {t('Change')}
             </button>
           </>
         )}
@@ -156,13 +159,13 @@ export function AdminCompanyPane({
                 setEditing(null);
                 void act(
                   () => supabase!.rpc('set_picture_space', { p_company: c.id, p_mb: Number(editing.value) }),
-                  `Picture space for ${c.name} saved.`,
+                  t('Picture space for {name} saved.', { name: c.name }),
                 );
               }}
             >
               {/* Storage for this company's map pictures. New pictures are refused once it is used up. */}
               <label className="limit-label">
-                Picture space in MB
+                {t('Picture space in MB')}
                 <input
                   type="number"
                   min={1}
@@ -174,9 +177,9 @@ export function AdminCompanyPane({
                   data-testid="picture-space-input"
                 />
               </label>
-              <button className="btn small primary">Save</button>
+              <button className="btn small primary">{t('Save')}</button>
               <button type="button" className="btn small" onClick={() => setEditing(null)}>
-                Cancel
+                {t('Cancel')}
               </button>
             </form>
           ) : (
@@ -187,7 +190,7 @@ export function AdminCompanyPane({
                 onClick={() => setEditing({ kind: 'pictures', id: c.id, value: String(limitInMb(c.picture_space!)) })}
                 data-testid={`edit-picture-space-${c.name}`}
               >
-                Change
+                {t('Change')}
               </button>
             </>
           )}
@@ -197,7 +200,7 @@ export function AdminCompanyPane({
 
       {todos.length > 0 && (
         <div className="panel-card admin-todos" data-testid="admin-todos">
-          <h4>To do</h4>
+          <h4>{t('To do')}</h4>
           <ul>
             {todos.map((t) => (
               <li key={t.key}>
@@ -214,14 +217,14 @@ export function AdminCompanyPane({
 
       {!!c.requests?.length && (
         <div className="panel-card">
-          <h4>Manager requests</h4>
+          <h4>{t('Manager requests')}</h4>
           <ul className="people" ref={lists(`${c.id}-requests`)}>
             {c.requests.map((q) => (
               <li key={q.id}>
                 <span>
                   <strong>{q.email}</strong>
                   <span className="muted small">
-                    {c.sites.find((x) => x.id === q.facility_id)?.name ?? 'A site'}
+                    {c.sites.find((x) => x.id === q.facility_id)?.name ?? t('A site')}
                     {q.note ? `: “${q.note}”` : ''}
                   </span>
                 </span>
@@ -231,22 +234,22 @@ export function AdminCompanyPane({
                     onClick={() =>
                       void act(
                         () => supabase!.rpc('decide_manager_request', { p_request: q.id, p_approve: true }),
-                        `${q.email} is now a site manager.`,
+                        t('{email} is now a site manager.', { email: q.email }),
                       )
                     }
                   >
-                    Approve
+                    {t('Approve')}
                   </button>
                   <button
                     className="btn small"
                     onClick={() =>
                       void act(
                         () => supabase!.rpc('decide_manager_request', { p_request: q.id, p_approve: false }),
-                        `Request from ${q.email} denied.`,
+                        t('Request from {email} denied.', { email: q.email }),
                       )
                     }
                   >
-                    Deny
+                    {t('Deny')}
                   </button>
                 </span>
               </li>
@@ -257,7 +260,7 @@ export function AdminCompanyPane({
 
       <div className="admin-company-cols">
         <div className="panel-card">
-          <h4>Sites</h4>
+          <h4>{t('Sites')}</h4>
           <ul className="site-list" ref={lists(`${c.id}-sites`)}>
             {c.sites.map((s) => (
               <li key={s.id} data-testid={`admin-site-${s.name}`}>
@@ -282,7 +285,7 @@ export function AdminCompanyPane({
                         setEditing(null);
                         void act(
                           () => supabase!.rpc('set_site_address', { p_facility: s.id, p_address: editing.value }),
-                          `Address for ${s.name} saved.`,
+                          t('Address for {name} saved.', { name: s.name }),
                         );
                       }}
                     >
@@ -291,27 +294,35 @@ export function AdminCompanyPane({
                         value={editing.value}
                         maxLength={300}
                         onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                        aria-label="Site address"
-                        placeholder="Street, city, state"
+                        aria-label={t('Site address')}
+                        placeholder={t('Street, city, state')}
                       />
-                      <button className="btn small primary">Save</button>
+                      <button className="btn small primary">{t('Save')}</button>
                       <button type="button" className="btn small" onClick={() => setEditing(null)}>
-                        Cancel
+                        {t('Cancel')}
                       </button>
                     </form>
                   ) : (
-                    <span className="muted small">{s.address ?? 'No address yet'}</span>
+                    <span className="muted small">{s.address ?? t('No address yet')}</span>
                   )}
                   <span className="muted small site-url">{shortLink(siteLink(s.slug))}</span>
                   <span className="muted small">
-                    {s.maps} {s.maps === 1 ? 'map' : 'maps'}, {s.published} published
-                    {s.public ? `, ${s.public} public` : ''}
+                    {s.public
+                      ? t('{maps}, {published} published, {public} public', {
+                          maps: t.n(s.maps, '{n} map', '{n} maps'),
+                          published: s.published,
+                          public: s.public,
+                        })
+                      : t('{maps}, {published} published', {
+                          maps: t.n(s.maps, '{n} map', '{n} maps'),
+                          published: s.published,
+                        })}
                   </span>
                   <SiteReviewLine review={siteReview(s, maps)} />
                 </span>
                 <span className="site-actions">
                   <MoreMenu
-                    label={`More for ${s.name}`}
+                    label={t('More for {name}', { name: s.name })}
                     testId={`more-site-${s.name}`}
                     items={[
                       ...openMapChoices(s.id, maps).map((m) => ({
@@ -320,17 +331,17 @@ export function AdminCompanyPane({
                         testId: `open-map-${s.name}-${m.mapId}`,
                       })),
                       {
-                        label: 'Rename',
+                        label: t('Rename'),
                         onClick: () => setRenaming({ kind: 'site', id: s.id }),
                         testId: `rename-site-${s.name}`,
                       },
                       {
-                        label: s.address ? 'Change address' : 'Add address',
+                        label: s.address ? t('Change address') : t('Add address'),
                         onClick: () => setEditing({ kind: 'address', id: s.id, value: s.address ?? '' }),
                         testId: `address-${s.name}`,
                       },
                       {
-                        label: 'Delete site',
+                        label: t('Delete site'),
                         danger: true,
                         onClick: () => onDeleteSite(s),
                         testId: `delete-site-${s.name}`,
@@ -355,7 +366,7 @@ export function AdminCompanyPane({
                       p_name: a.name,
                       p_address: a.address.trim() || null,
                     }),
-                  `${a.name.trim()} added to ${c.name}.`,
+                  t('{name} added to {name2}.', { name: a.name.trim(), name2: c.name }),
                 );
               }}
             >
@@ -363,22 +374,22 @@ export function AdminCompanyPane({
                 autoFocus
                 value={adding.name}
                 onChange={(e) => setAdding({ ...adding, name: e.target.value })}
-                placeholder="Site Name"
+                placeholder={t('Site Name')}
                 maxLength={120}
-                aria-label="Site name"
+                aria-label={t('Site name')}
               />
               <input
                 value={adding.address}
                 onChange={(e) => setAdding({ ...adding, address: e.target.value })}
-                placeholder="Street, city, state"
+                placeholder={t('Street, city, state')}
                 maxLength={300}
-                aria-label="Site address"
+                aria-label={t('Site address')}
               />
               <button className="btn small primary" disabled={!adding.name.trim()}>
-                Add site
+                {t('Add site')}
               </button>
               <button type="button" className="btn small" onClick={() => setAdding(null)}>
-                Cancel
+                {t('Cancel')}
               </button>
             </form>
           ) : (
@@ -386,17 +397,17 @@ export function AdminCompanyPane({
               className="btn small"
               onClick={() => setAdding({ name: '', address: '' })}
               disabled={full}
-              title={full ? 'Every contracted site is set up. Raise the site limit first.' : undefined}
+              title={full ? t('Every contracted site is set up. Raise the site limit first.') : undefined}
             >
-              Add contracted site
+              {t('Add contracted site')}
             </button>
           )}
         </div>
 
         <div className="panel-card">
-          <h4>People</h4>
+          <h4>{t('People')}</h4>
           {c.people.length === 0 ? (
-            <p className="muted small">Nobody yet.</p>
+            <p className="muted small">{t('Nobody yet.')}</p>
           ) : (
             <ul className="people" ref={lists(`${c.id}-people`)}>
               {c.people.map((p) => (
@@ -406,22 +417,22 @@ export function AdminCompanyPane({
                     <span className="muted small">{accessText(p, c.sites)}</span>
                     <span className="muted small">
                       {p.pending
-                        ? 'Hasn’t signed in yet'
+                        ? t('Hasn’t signed in yet')
                         : p.last_sign_in
-                          ? `Last signed in ${when(p.last_sign_in)}`
+                          ? t('Last signed in {when}', { when: when(p.last_sign_in) ?? '' })
                           : ''}
                     </span>
                   </span>
                   <span className="site-actions">
                     <MoreMenu
-                      label={`More for ${p.email}`}
+                      label={t('More for {email}', { email: p.email })}
                       testId={`more-${c.name}-${p.email}`}
                       items={
                         p.email.toLowerCase() === email.toLowerCase()
                           ? []
                           : [
                               {
-                                label: 'Remove access',
+                                label: t('Remove access'),
                                 danger: true,
                                 onClick: () => onRemovePerson(p),
                                 testId: `remove-${c.name}-${p.email}`,
@@ -440,14 +451,14 @@ export function AdminCompanyPane({
       {/* Account data: a backup sits beside Delete, the one time it matters most. */}
       <div className="admin-danger">
         <span className="muted small">
-          A backup holds the company’s sites, people and maps. Deleting erases all of them and everyone’s access.
+          {t('A backup holds the company’s sites, people and maps. Deleting erases all of them and everyone’s access.')}
         </span>
         <span className="site-actions">
           <button className="btn small" disabled={working} onClick={onDownload} data-testid={`backup-${c.name}`}>
-            Download backup
+            {t('Download backup')}
           </button>
           <button className="btn small danger-text" onClick={onDeleteCompany} data-testid={`delete-company-${c.name}`}>
-            Delete company
+            {t('Delete company')}
           </button>
         </span>
       </div>
@@ -457,11 +468,14 @@ export function AdminCompanyPane({
 
 /** Map names on a site, plus a flag when it might hold a second location (model/siteReview.ts). */
 function SiteReviewLine({ review }: { review: SiteReview }) {
+  const t = useTr();
   if (!review.mapNames.length && !review.flag) return null;
   return (
     <span className="small site-review">
       {review.flag && <strong className="warning-text">{review.flag}. </strong>}
-      {review.mapNames.length > 0 && <span className="muted">Maps: {review.mapNames.join(', ')}</span>}
+      {review.mapNames.length > 0 && (
+        <span className="muted">{t('Maps: {join}', { join: review.mapNames.join(', ') })}</span>
+      )}
     </span>
   );
 }

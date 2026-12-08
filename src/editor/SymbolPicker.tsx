@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useMemo, useState } from 'react';
 import { COMMON_SYMBOLS, loadSymbols, SYMBOL_ALIASES, type MapSymbol } from '../assets/symbols';
 import { Dialog } from '../ui/Dialog';
@@ -28,6 +29,7 @@ export function SymbolPicker({
   onPick: (s: MapSymbol) => void;
   onClose: () => void;
 }) {
+  const t = useTr();
   const [icons, setIcons] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState(false);
   const [q, setQ] = useState('');
@@ -70,26 +72,26 @@ export function SymbolPicker({
   useEffect(() => setLimit(PAGE), [q]);
 
   return (
-    <Dialog title="Choose a symbol" onClose={onClose} wide>
+    <Dialog title={t('Choose a symbol')} onClose={onClose} wide>
       <input
         type="search"
         className="symbol-search"
-        placeholder="Search symbols: parking, key, elevator, restroom…"
+        placeholder={t('Search symbols: parking, key, elevator, restroom…')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         autoFocus
         data-testid="symbol-search"
       />
-      {error && <p className="error-text">The symbol set didn’t load. Check your connection and try again.</p>}
-      {!icons && !error && <p className="hint">Loading symbols…</p>}
+      {error && <p className="error-text">{t('The symbol set didn’t load. Check your connection and try again.')}</p>}
+      {!icons && !error && <p className="hint">{t('Loading symbols…')}</p>}
       {icons && (
         <>
           <p className="hint">
             {q
-              ? `${names.length} match${names.length === 1 ? '' : 'es'}`
-              : `${names.length} symbols from Google Material Symbols. Common ones first.`}
+              ? t.n(names.length, '{n} match', '{n} matches')
+              : t('{n} symbols from Google Material Symbols. Common ones first.', { n: names.length })}
           </p>
-          <div className="symbol-grid" role="listbox" aria-label="Symbols">
+          <div className="symbol-grid" role="listbox" aria-label={t('Symbols')}>
             {names.slice(0, limit).map((n) => (
               <button
                 key={n}
@@ -108,12 +110,12 @@ export function SymbolPicker({
           {names.length > limit && (
             <div className="btn-row">
               <button className="btn small" onClick={() => setLimit((l) => l + PAGE * 2)}>
-                Show more ({names.length - limit} left)
+                {t('Show more ({n} left)', { n: names.length - limit })}
               </button>
             </div>
           )}
           {q && names.length === 0 && (
-            <p className="hint">No symbol matches “{q}”. Try a simpler word, like “car” or “door”.</p>
+            <p className="hint">{t('No symbol matches “{q}”. Try a simpler word, like “car” or “door”.', { q })}</p>
           )}
         </>
       )}

@@ -1,3 +1,4 @@
+import { msg, tn, tr } from '../i18n/appText';
 import { MONTHLY_FEE_CENTS, SETUP_FEE_CENTS, money } from './billing';
 
 /**
@@ -22,11 +23,11 @@ export type SaleWay = 'checkout' | 'invoice';
 
 /** The purchase page's business types (worker/orders.js BUSINESS_TYPES), in the order it shows them. */
 export const SALE_BUSINESS_TYPES: [string, string][] = [
-  ['valet', 'Valet'],
-  ['dealership', 'Dealership'],
-  ['school', 'School'],
-  ['warehouse', 'Warehouse'],
-  ['office', 'Other'],
+  ['valet', msg('Valet')],
+  ['dealership', msg('Dealership')],
+  ['school', msg('School')],
+  ['warehouse', msg('Warehouse')],
+  ['office', msg('Other')],
 ];
 /** Stripe's payment page sells up to this many at once (MAX_LOCATIONS in worker/orders.js). */
 export const MAX_CHECKOUT_LOCATIONS = 20;
@@ -56,19 +57,19 @@ export function saleLocations(form: SaleForm): number | null {
 
 /** What still keeps this sale from going through `way`, or null when it's ready. */
 export function saleProblem(form: SaleForm, way: SaleWay): string | null {
-  if (!form.company.trim()) return 'Enter the company name.';
-  if (!form.name.trim()) return 'Enter the contact’s name.';
-  if (!EMAIL.test(form.email.trim())) return 'Enter the contact’s email.';
+  if (!form.company.trim()) return tr('Enter the company name.');
+  if (!form.name.trim()) return tr('Enter the contact’s name.');
+  if (!EMAIL.test(form.email.trim())) return tr('Enter the contact’s email.');
   const n = saleLocations(form);
   const max = way === 'checkout' ? MAX_CHECKOUT_LOCATIONS : MAX_INVOICE_LOCATIONS;
-  if (n === null) return 'Enter how many locations.';
+  if (n === null) return tr('Enter how many locations.');
   if (n > max)
     return way === 'checkout'
-      ? `The payment page takes up to ${MAX_CHECKOUT_LOCATIONS} locations. Email an invoice for more.`
-      : `An invoice takes up to ${MAX_INVOICE_LOCATIONS} locations.`;
+      ? tr('The payment page takes up to {max} locations. Email an invoice for more.', { max: MAX_CHECKOUT_LOCATIONS })
+      : tr('An invoice takes up to {max} locations.', { max: MAX_INVOICE_LOCATIONS });
   // The attorney's rule for taking payment: an affirmative "I agree" first. An invoice is accepted by paying it.
   if (way === 'checkout' && !form.agreed)
-    return 'Have the customer read the Customer Agreement and tick that they agree.';
+    return tr('Have the customer read the Customer Agreement and tick that they agree.');
   return null;
 }
 
@@ -76,8 +77,14 @@ export function saleProblem(form: SaleForm, way: SaleWay): string | null {
 export function saleSummary(form: SaleForm): string {
   const n = saleLocations(form);
   if (n === null) return '';
-  const what = `${n} ${n === 1 ? 'location' : 'locations'} on a ${form.term}-month term`;
-  return `${what}: ${money(n * SETUP_FEE_CENTS)} setup (non-refundable), then ${money(n * MONTHLY_FEE_CENTS)} a month starting 30 days after they pay.`;
+  const what = tn(n, '{n} location on a {term}-month term', '{n} locations on a {term}-month term', {
+    term: form.term,
+  });
+  return tr('{what}: {setup} setup (non-refundable), then {monthly} a month starting 30 days after they pay.', {
+    what,
+    setup: money(n * SETUP_FEE_CENTS),
+    monthly: money(n * MONTHLY_FEE_CENTS),
+  });
 }
 
 /** The body for POST /api/checkout. Stripe brings the customer back to the purchase page's thank-you. */
@@ -111,7 +118,17 @@ export function invoiceBody(form: SaleForm, requestId: string) {
 
 /** The note once Stripe has emailed the invoice. */
 export function invoiceSentNote(form: SaleForm, number: string, amountDue: number | null): string {
-  const amount = amountDue === null ? '' : ` for ${money(amountDue)}`;
-  const which = number ? `Invoice ${number}` : 'The invoice';
-  return `${which}${amount} is on its way to ${form.email.trim()}, due in ${form.dueDays} days. The account opens as soon as it’s paid, and the monthly charge starts 30 days after that.`;
+  const which = number ? tr('Invoice {number}', { number }) : tr('The invoice');
+  const sent =
+    amountDue === null
+      ? tr('{which} is on its way to {email}', { which, email: form.email.trim() })
+      : tr('{which} for {amount} is on its way to {email}', {
+          which,
+          amount: money(amountDue),
+          email: form.email.trim(),
+        });
+  return tr(
+    '{sent}, due in {days} days. The account opens as soon as it’s paid, and the monthly charge starts 30 days after that.',
+    { sent, days: form.dueDays },
+  );
 }

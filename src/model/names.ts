@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 /**
  * Company and site names as people type them. The database allows 1 to 120
  * characters; this tidies what was typed and says why a name can't be saved,
@@ -17,10 +18,10 @@ export function cleanName(value: string): string {
  */
 export function nameProblem(value: string, kind: 'company' | 'site', others: readonly string[] = []): string | null {
   const name = cleanName(value);
-  if (!name) return kind === 'company' ? 'Enter a company name.' : 'Enter a site name.';
-  if (name.length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters or fewer.`;
+  if (!name) return kind === 'company' ? tr('Enter a company name.') : tr('Enter a site name.');
+  if (name.length > NAME_MAX) return tr('Keep the name to {n} characters or fewer.', { n: NAME_MAX });
   const lower = name.toLocaleLowerCase();
   if (others.some((o) => cleanName(o).toLocaleLowerCase() === lower))
-    return `Another site is already called “${name}”. Pick a name people can tell apart.`;
+    return tr('Another site is already called “{name}”. Pick a name people can tell apart.', { name });
   return null;
 }

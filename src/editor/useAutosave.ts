@@ -1,3 +1,4 @@
+import { tr, msg } from '../i18n/appText';
 import { useCallback, useEffect, useRef } from 'react';
 import type { MapDocument } from '../model/types';
 import { ConflictError, MapGoneError, type MapRepository } from '../storage/repository';
@@ -22,10 +23,16 @@ export interface AutosaveOptions {
 
 class SaveTimeout extends Error {}
 
-const OFFLINE = 'You’re offline. Your changes are kept in this browser and will save as soon as you’re back online.';
-const FAILED = 'Your latest changes couldn’t be saved. We’ll keep trying, and a backup copy is kept in this browser.';
-const SLOW =
-  'The connection is too slow to save right now. We’ll keep trying, and a backup copy is kept in this browser.';
+/** Kept in English in the store (TopBar checks for "offline"); TopBar shows them translated. */
+const OFFLINE = msg(
+  'You’re offline. Your changes are kept in this browser and will save as soon as you’re back online.',
+);
+const FAILED = msg(
+  'Your latest changes couldn’t be saved. We’ll keep trying, and a backup copy is kept in this browser.',
+);
+const SLOW = msg(
+  'The connection is too slow to save right now. We’ll keep trying, and a backup copy is kept in this browser.',
+);
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
@@ -148,8 +155,9 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
         if (opts?.version) {
           useEditor.getState().notify({
             tone: 'error',
-            message:
+            message: tr(
               'Your map is saved, but the version couldn’t be added to Version history. Check your connection and try again.',
+            ),
           });
           return false;
         }
@@ -249,8 +257,9 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
         clearBackup(id);
         s.notify({
           tone: 'info',
-          message:
+          message: tr(
             'This map was just saved in another window or by another manager. You’re now seeing the latest version.',
+          ),
         });
       } catch {
         /* offline or signed out: the next save says so */
@@ -305,11 +314,11 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
     const s = useEditor.getState();
     if (!s.doc || !s.conflict) return;
     try {
-      await repo.saveVersion(s.conflict, 'conflict', 'Other changes (replaced by yours)');
+      await repo.saveVersion(s.conflict, 'conflict', msg('Other changes (replaced by yours)'));
     } catch {
       s.notify({
         tone: 'error',
-        message: 'Couldn’t reach the server to keep the other version. Check your connection and try again.',
+        message: tr('Couldn’t reach the server to keep the other version. Check your connection and try again.'),
       });
       return;
     }
@@ -325,12 +334,12 @@ export function useAutosave(repo: MapRepository, options: AutosaveOptions = {}) 
       await repo.saveVersion(
         { ...s.doc, revision: s.revision },
         'conflict',
-        'Your changes (replaced during a conflict)',
+        msg('Your changes (replaced during a conflict)'),
       );
     } catch {
       s.notify({
         tone: 'error',
-        message: 'Couldn’t reach the server to keep your version in history. Check your connection and try again.',
+        message: tr('Couldn’t reach the server to keep your version in history. Check your connection and try again.'),
       });
       return;
     }

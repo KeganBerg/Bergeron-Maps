@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import type React from 'react';
 import { brandVars, type Branding } from '../model/branding';
 
@@ -16,11 +17,12 @@ export function BrandingPreview({
   logoUrl: string | null;
   iconUrl: string | null;
 }) {
+  const t = useTr();
   const vars = brandVars(branding) as React.CSSProperties;
-  const name = branding.displayName?.trim() || 'Your company';
+  const name = branding.displayName?.trim() || t('Your company');
   const mark = iconUrl ?? logoUrl;
   return (
-    <div className="brand-preview" style={vars} aria-label="Live preview" role="img" data-testid="brand-preview">
+    <div className="brand-preview" style={vars} aria-label={t('Live preview')} role="img" data-testid="brand-preview">
       <div className="brand-preview-app">
         <div className="brand-preview-bar">
           {logoUrl ? (
@@ -28,24 +30,26 @@ export function BrandingPreview({
           ) : (
             <span className="brand-preview-name">{name}</span>
           )}
-          <span className="brand-preview-user">Account</span>
+          <span className="brand-preview-user">{t('Account')}</span>
         </div>
         <div className="brand-preview-body">
           <div className="brand-preview-nav">
-            <span className="on">Maps</span>
-            <span>Sites &amp; people</span>
-            <span>Training</span>
+            <span className="on">{t('Maps')}</span>
+            <span>{t('Sites & people')}</span>
+            <span>{t('Training')}</span>
           </div>
           <div className="brand-preview-main">
             <div className="brand-preview-head">
-              <strong>Site Name</strong>
-              <span className="brand-preview-btn">New map</span>
+              <strong>{t('Site Name')}</strong>
+              <span className="brand-preview-btn">{t('New map')}</span>
             </div>
             <div className="brand-preview-row">
-              North lot<span>Live</span>
+              {t('North lot')}
+              <span>{t('Live')}</span>
             </div>
             <div className="brand-preview-row">
-              Garage<span>Draft</span>
+              {t('Garage')}
+              <span>{t('Draft')}</span>
             </div>
           </div>
         </div>
@@ -53,7 +57,7 @@ export function BrandingPreview({
       <div className="brand-preview-phone">
         <div className="brand-preview-bar">
           {mark && <img src={mark} alt="" className="brand-preview-icon" />}
-          <span className="brand-preview-name">North lot</span>
+          <span className="brand-preview-name">{t('North lot')}</span>
         </div>
         <div className="brand-preview-lot">
           {Array.from({ length: 16 }, (_, i) => (
@@ -63,8 +67,8 @@ export function BrandingPreview({
           ))}
         </div>
         <div className="brand-preview-card">
-          <span>Space 10</span>
-          <span className="brand-preview-btn">Directions</span>
+          <span>{t('Space 10')}</span>
+          <span className="brand-preview-btn">{t('Directions')}</span>
         </div>
       </div>
     </div>

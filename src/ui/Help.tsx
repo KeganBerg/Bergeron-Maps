@@ -1,3 +1,5 @@
+import { useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useEffect, useState } from 'react';
 import { courseLessons, lessonFiles, lessonLength, lessonsFor, type Lesson, type LessonTopic } from '../model/lessons';
 import { canOpenTicket, SupportTicketDialog } from '../cloud/SupportTicket';
@@ -97,6 +99,7 @@ export function HelpHost({ onShortcuts }: { onShortcuts?: () => void }) {
  * video right below the row, so the person never leaves what they were doing.
  */
 export function LessonRow({ lesson, open, onToggle }: { lesson: Lesson; open: boolean; onToggle: () => void }) {
+  const t = useTr();
   const files = lessonFiles(lesson);
   return (
     <div className={`lesson-row${open ? ' open' : ''}`}>
@@ -108,7 +111,7 @@ export function LessonRow({ lesson, open, onToggle }: { lesson: Lesson; open: bo
         data-testid={`lesson-${lesson.slug}`}
       >
         <Icon name={open ? 'close' : 'play'} size={16} />
-        <span className="lesson-title">{lesson.title}</span>
+        <span className="lesson-title">{t(lesson.title)}</span>
         <span className="muted small">{lessonLength(lesson)}</span>
       </button>
       {open && (
@@ -146,6 +149,7 @@ function HelpDialog({
   /** Replies from our team not read yet: the red count on My tickets. */
   replies: number;
 }) {
+  const t = useTr();
   // The videos for what the person is doing come first; the full course is one click away.
   const [all, setAll] = useState(!topic);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -153,17 +157,17 @@ function HelpDialog({
   const lessons = all || !topic ? courseLessons('managers') : lessonsFor(topic);
   return (
     <Dialog
-      title="Help and support"
+      title={t('Help and support')}
       onClose={onClose}
       footer={
         <button className="btn" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       }
     >
       <div className="help" data-testid="help-dialog">
         <section>
-          <h3>{all ? 'Short videos' : 'Videos for this page'}</h3>
+          <h3>{all ? t('Short videos') : t('Videos for this page')}</h3>
           <div className="lesson-list">
             {lessons.map((l) => (
               <LessonRow
@@ -177,7 +181,7 @@ function HelpDialog({
           <p className="help-links">
             {!all && (
               <button className="btn" onClick={() => setAll(true)} data-testid="help-all-videos">
-                All training videos
+                {t('All training videos')}
               </button>
             )}
             <button
@@ -186,44 +190,47 @@ function HelpDialog({
               onClick={() => setQuestions((q) => !q)}
               data-testid="help-questions"
             >
-              Common questions
+              {t('Common questions')}
             </button>
             {onShortcuts && (
               <button className="btn" onClick={onShortcuts}>
-                Keyboard shortcuts
+                {t('Keyboard shortcuts')}
               </button>
             )}
           </p>
         </section>
         {questions && (
           <section data-testid="help-question-list">
-            <h3>Common questions</h3>
+            <h3>{t('Common questions')}</h3>
             {QUESTIONS.flatMap(([, items]) => items).map(([q, a]) => (
               <details key={q} className="question">
-                <summary>{q}</summary>
-                <p>{a}</p>
+                <summary>{t(q)}</summary>
+                <p>{t(a)}</p>
               </details>
             ))}
           </section>
         )}
         <section>
-          <h3>Talk to us</h3>
+          <h3>{t('Talk to us')}</h3>
           <p>
-            Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we&apos;ll walk you through it.
+            <T
+              text="Call {phone} or email {email} and we’ll walk you through it."
+              phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+              email={<a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>}
+            />
           </p>
           {(onTicket || onTickets) && (
             <p className="help-ticket">
               {onTicket && (
                 <button className="btn primary" onClick={onTicket} data-testid="help-ticket">
-                  Open a support ticket
+                  {t('Open a support ticket')}
                 </button>
               )}
               {onTickets && (
                 <button className="btn" onClick={onTickets} data-testid="help-my-tickets">
-                  My tickets
+                  {t('My tickets')}
                   {replies > 0 && (
-                    <span className="nav-count" aria-label={`${replies} new ${replies === 1 ? 'reply' : 'replies'}`}>
+                    <span className="nav-count" aria-label={t.n(replies, '{n} new reply', '{n} new replies')}>
                       {badgeCount(replies)}
                     </span>
                   )}

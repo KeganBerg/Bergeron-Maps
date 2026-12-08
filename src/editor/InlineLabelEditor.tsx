@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ASSET_BY_KEY } from '../assets/library';
 import type { MapObject } from '../model/types';
@@ -14,6 +15,7 @@ export const editableText = (o: MapObject) =>
  * Esc throws it away. In a text label, Shift+Enter starts a new line.
  */
 export function InlineLabelEditor({ o, onClose }: { o: MapObject; onClose: () => void }) {
+  const t = useTr();
   const v = useEditor((s) => s.viewport);
   const [value, setValue] = useState(() => editableText(o));
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -62,7 +64,7 @@ export function InlineLabelEditor({ o, onClose }: { o: MapObject; onClose: () =>
       ref={ref}
       className="inline-label"
       data-testid="inline-label"
-      aria-label={o.kind === 'space' ? 'Space number' : o.kind === 'text' ? 'Text' : 'Name'}
+      aria-label={o.kind === 'space' ? t('Space number') : o.kind === 'text' ? t('Text') : t('Name')}
       value={value}
       maxLength={o.kind === 'space' ? 24 : o.kind === 'text' ? 600 : 80}
       style={{ left: cx - width / 2, top: cy - height / 2, width, height, fontSize: font, fontFamily: LABEL_FONT }}

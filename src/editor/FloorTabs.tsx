@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import type { Floor } from '../model/types';
 import { ConfirmDialog } from '../ui/Dialog';
@@ -9,6 +10,7 @@ import { floorVars } from '../theme';
 import { useMenuPlacement } from '../ui/useMenuPlacement';
 
 export function FloorTabs() {
+  const t = useTr();
   const doc = useEditor((s) => s.doc)!;
   const floorId = useEditor((s) => s.floorId);
   const st = useEditor.getState;
@@ -57,19 +59,19 @@ export function FloorTabs() {
   const lastSite = !inside && group.length <= 1;
 
   return (
-    <nav className={`floor-tabs${inside ? ' inside' : ''}`} aria-label="Floors">
+    <nav className={`floor-tabs${inside ? ' inside' : ''}`} aria-label={t('Floors')}>
       {inside && (
         <div className="building-crumb">
           <button
             className="btn"
             onClick={() => st().exitBuilding()}
             data-testid="exit-building"
-            title={`Back to ${inside.floor.name}`}
+            title={t('Back to {floor}', { floor: inside.floor.name })}
           >
             <Icon name="back" size={16} /> {inside.floor.name}
           </button>
           <span className="crumb-name" data-testid="building-crumb">
-            {buildingName(inside.building)}
+            {buildingName(inside.building, t('Building'))}
           </span>
         </div>
       )}
@@ -88,7 +90,7 @@ export function FloorTabs() {
                 openMenu(f.id, e.currentTarget);
               }}
               data-testid={`floor-tab-${f.name}`}
-              title="Double-click to rename. Right-click for more."
+              title={t('Double-click to rename. Right-click for more.')}
             >
               {renaming === f.id ? (
                 <CommitInput
@@ -110,8 +112,8 @@ export function FloorTabs() {
               {active && renaming !== f.id && (
                 <button
                   className="icon-btn tiny"
-                  title="Floor options"
-                  aria-label={`Options for ${f.name}`}
+                  title={t('Floor options')}
+                  aria-label={t('Options for {floor}', { floor: f.name })}
                   aria-haspopup="menu"
                   aria-expanded={menu?.id === f.id}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -129,7 +131,7 @@ export function FloorTabs() {
         })}
       </div>
       <button className="btn add-floor" onClick={() => st().addFloor()} data-testid="add-floor">
-        <Icon name="plus" size={16} /> Add floor
+        <Icon name="plus" size={16} /> {t('Add floor')}
       </button>
 
       {menu && (
@@ -138,7 +140,7 @@ export function FloorTabs() {
           style={place}
           onPointerDown={(e) => e.stopPropagation()}
           role="menu"
-          aria-label="Floor options"
+          aria-label={t('Floor options')}
           ref={menuRef}
         >
           <button
@@ -148,7 +150,7 @@ export function FloorTabs() {
               setMenu(null);
             }}
           >
-            Rename
+            {t('Rename')}
           </button>
           <button
             role="menuitem"
@@ -158,7 +160,7 @@ export function FloorTabs() {
             }}
             data-testid="floor-duplicate"
           >
-            Duplicate floor
+            {t('Duplicate floor')}
           </button>
           <button
             role="menuitem"
@@ -168,7 +170,7 @@ export function FloorTabs() {
               setMenu(null);
             }}
           >
-            Move left
+            {t('Move left')}
           </button>
           <button
             role="menuitem"
@@ -178,7 +180,7 @@ export function FloorTabs() {
               setMenu(null);
             }}
           >
-            Move right
+            {t('Move right')}
           </button>
           <hr />
           <button
@@ -191,15 +193,15 @@ export function FloorTabs() {
             }}
             data-testid="floor-delete"
           >
-            {inside && group.length <= 1 ? 'Delete floor plan…' : 'Delete floor…'}
+            {inside && group.length <= 1 ? t('Delete floor plan…') : t('Delete floor…')}
           </button>
         </div>
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Delete “${deleting.name}”?`}
+          title={t('Delete “{floor}”?', { floor: deleting.name })}
           danger
-          confirmLabel="Delete floor"
+          confirmLabel={t('Delete floor')}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             st().deleteFloor(deleting.id);
@@ -207,12 +209,18 @@ export function FloorTabs() {
           }}
           message={
             <p>
-              This removes the floor and its {deleting.objects.length} object(s) from the map
               {!deleting.interiorOf &&
               doc.floors.some((f) => f.interiorOf && deleting.objects.some((o) => o.id === f.interiorOf))
-                ? ', along with the floor plans of the buildings on it'
-                : ''}
-              . You can undo with Ctrl+Z, or restore it later from version history.
+                ? t.n(
+                    deleting.objects.length,
+                    'This removes the floor and its {n} object from the map, along with the floor plans of the buildings on it. You can undo with Ctrl+Z, or restore it later from version history.',
+                    'This removes the floor and its {n} objects from the map, along with the floor plans of the buildings on it. You can undo with Ctrl+Z, or restore it later from version history.',
+                  )
+                : t.n(
+                    deleting.objects.length,
+                    'This removes the floor and its {n} object from the map. You can undo with Ctrl+Z, or restore it later from version history.',
+                    'This removes the floor and its {n} objects from the map. You can undo with Ctrl+Z, or restore it later from version history.',
+                  )}
             </p>
           }
         />

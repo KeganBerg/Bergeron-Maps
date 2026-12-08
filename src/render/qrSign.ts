@@ -1,3 +1,4 @@
+import { appLang, msg, tr } from '../i18n/appText';
 import { qrSvg } from '../model/qr';
 import { MAP_FONT } from '../theme';
 import monogram from '../assets/brand/monogram.svg?raw';
@@ -15,9 +16,14 @@ import type { FloorImage } from '../editor/view';
 export type SignSize = 'card' | 'letter' | 'poster';
 
 export const SIGN_SIZES: { key: SignSize; label: string; page: string; use: string }[] = [
-  { key: 'card', label: 'Card, 4 × 6 in', page: '4in 6in', use: 'For a desk, a pillar or next to an elevator button.' },
-  { key: 'letter', label: 'Letter, 8.5 × 11 in', page: 'letter portrait', use: 'For a wall or a door.' },
-  { key: 'poster', label: 'Poster, 11 × 17 in', page: '11in 17in', use: 'For a lobby or an entrance.' },
+  {
+    key: 'card',
+    label: msg('Card, 4 × 6 in'),
+    page: '4in 6in',
+    use: msg('For a desk, a pillar or next to an elevator button.'),
+  },
+  { key: 'letter', label: msg('Letter, 8.5 × 11 in'), page: 'letter portrait', use: msg('For a wall or a door.') },
+  { key: 'poster', label: msg('Poster, 11 × 17 in'), page: '11in 17in', use: msg('For a lobby or an entrance.') },
 ];
 
 /** QR width in inches, with and without the floor map on the sign. */
@@ -109,24 +115,26 @@ export function signStyles(size: SignSize): string {
 
 export function signBody(c: SignContent): string {
   const qrIn = qrInches(c.size, !!c.mapPicture);
-  const qr = qrSvg(c.url, { label: `QR code: opens the map at ${c.place}` }).replace(
+  const qr = qrSvg(c.url, { label: tr('QR code: opens the map at {place}', { place: c.place }) }).replace(
     '<svg ',
     `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" data-link="${esc(c.url)}" `,
   );
   const map =
     c.mapPicture && c.size !== 'card'
-      ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(`${c.floor} map with ${c.place} marked`)}" data-testid="sign-map"></div>`
+      ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(tr('{floor} map with {place} marked', { floor: c.floor, place: c.place }))}" data-testid="sign-map"></div>`
       : '';
   const brand = c.brand ?? BERGERON_SIGN_BRAND;
   const how = c.signIn
-    ? 'Point your phone’s camera at the code and sign in. The map opens on this floor, ready to find any space or place.'
-    : 'Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.';
+    ? tr(
+        'Point your phone’s camera at the code and sign in. The map opens on this floor, ready to find any space or place.',
+      )
+    : tr('Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.');
   return `<div class="sign ${map ? 'with-map' : 'alone'} ${c.size}" data-testid="sign">
     <p class="where">${esc(c.site)}${c.company ? `<span>, ${esc(c.company)}</span>` : ''}</p>
     <div class="here"><h1>${esc(c.floor)}</h1><p>${esc(c.place)}</p></div>
     ${map}
     <div class="scan">${qr}<div>
-      <h2>Scan for directions</h2>
+      <h2>${tr('Scan for directions')}</h2>
       <p>${how}</p>
     </div></div>
     <div class="foot"><span class="logo" role="img" aria-label="${esc(brand.name)}">${brand.logo}</span></div>
@@ -158,7 +166,7 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
   // The tag above the pin, kept inside the picture.
   const font = Math.round(r * 1.5);
   ctx.font = `700 ${font}px ${MAP_FONT}`;
-  const text = 'You are here';
+  const text = tr('You are here');
   const tw = ctx.measureText(text).width;
   const pad = font * 0.45;
   const w = tw + pad * 2,
@@ -183,7 +191,11 @@ export async function printSigns(w: Window, signs: SignContent[]) {
   if (signs.length === 0) return;
   const d = w.document;
   const first = signs[0];
-  d.title = signs.length === 1 ? `QR sign: ${first.place}, ${first.floor}` : `QR signs: ${first.site}`;
+  d.title =
+    signs.length === 1
+      ? tr('QR sign: {place}, {floor}', { place: first.place, floor: first.floor })
+      : tr('QR signs: {site}', { site: first.site });
+  d.documentElement.lang = appLang();
   d.head.innerHTML = '';
   const style = d.createElement('style');
   style.textContent = signStyles(first.size);

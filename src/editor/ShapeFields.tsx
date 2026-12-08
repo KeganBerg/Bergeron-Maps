@@ -1,3 +1,4 @@
+import { msg, useTr } from '../i18n/appText';
 import { ASSET_BY_KEY, defaultBlend, isShapeable, mergeKey, shapeSourceFor } from '../assets/library';
 import { bandWidth, isBanded, maxCorner } from '../model/shape';
 import { bandOf, canBend } from './CurveHandles';
@@ -9,23 +10,24 @@ import { useEditor } from './store';
 import type { OrderOp } from '../model/order';
 
 const ORDER: [OrderOp, IconName, string, string][] = [
-  ['front', 'toFront', 'Bring to front', 'On top of everything (Ctrl+Shift+])'],
-  ['forward', 'forward', 'Bring forward', 'Up one step (Ctrl+])'],
-  ['backward', 'backward', 'Send back', 'Down one step (Ctrl+[)'],
-  ['back', 'toBack', 'Send to back', 'Behind everything (Ctrl+Shift+[)'],
+  ['front', 'toFront', msg('Bring to front'), msg('On top of everything (Ctrl+Shift+])')],
+  ['forward', 'forward', msg('Bring forward'), msg('Up one step (Ctrl+])')],
+  ['backward', 'backward', msg('Send back'), msg('Down one step (Ctrl+[)')],
+  ['back', 'toBack', msg('Send to back'), msg('Behind everything (Ctrl+Shift+[)')],
 ];
 
 const ALIGN: [Parameters<ReturnType<typeof useEditor.getState>['align']>[0], IconName, string][] = [
-  ['left', 'alignLeft', 'Align left'],
-  ['hcenter', 'alignHCenter', 'Align centers horizontally'],
-  ['right', 'alignRight', 'Align right'],
-  ['top', 'alignTop', 'Align top'],
-  ['vcenter', 'alignVCenter', 'Align middles'],
-  ['bottom', 'alignBottom', 'Align bottom'],
+  ['left', 'alignLeft', msg('Align left')],
+  ['hcenter', 'alignHCenter', msg('Align centers horizontally')],
+  ['right', 'alignRight', msg('Align right')],
+  ['top', 'alignTop', msg('Align top')],
+  ['vcenter', 'alignVCenter', msg('Align middles')],
+  ['bottom', 'alignBottom', msg('Align bottom')],
 ];
 
 /** Curvature, bevel, band width, merging and cut-outs for areas, zones, roads, buildings and spaces. */
 export function ShapeFields({ objs }: { objs: MapObject[] }) {
+  const t = useTr();
   const st = useEditor.getState;
   const targets = objs.filter((o) =>
     o.kind === 'space'
@@ -49,16 +51,16 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
   const cutCount = targets.reduce((n, o) => n + (o.cuts?.length ?? 0), 0);
   return (
     <details className="geometry shape-fields" open data-testid="shape-fields">
-      <summary>Shape</summary>
+      <summary>{t('Shape')}</summary>
       <div className="slider-field">
-        <span>Corners</span>
+        <span>{t('Corners')}</span>
         <input
           type="range"
           min={0}
           max={max}
           step={1}
           value={corner}
-          aria-label="Corner curvature"
+          aria-label={t('Corner curvature')}
           onChange={(e) => setCorner(Number(e.target.value))}
           data-testid="shape-corner-slider"
         />
@@ -68,18 +70,18 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
           value={corner}
           min={0}
           max={max}
-          aria-label="Corner curvature in pixels"
+          aria-label={t('Corner curvature in pixels')}
           onCommit={(v) => setCorner(toNumber(v, corner, 0, max))}
           data-testid="shape-corner"
         />
       </div>
-      <div className="seg" role="group" aria-label="Corner style">
+      <div className="seg" role="group" aria-label={t('Corner style')}>
         <button
           className={`btn small${!first.bevel ? ' on' : ''}`}
           aria-pressed={!first.bevel}
           onClick={() => st().updateObjects(ids, { bevel: undefined })}
         >
-          Rounded
+          {t('Rounded')}
         </button>
         <button
           className={`btn small${first.bevel ? ' on' : ''}`}
@@ -87,7 +89,7 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
           onClick={() => st().updateObjects(ids, { bevel: true })}
           data-testid="shape-bevel"
         >
-          Beveled
+          {t('Beveled')}
         </button>
       </div>
       {asset &&
@@ -106,20 +108,20 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
             );
           return (
             <div className="slider-field">
-              <span>Width</span>
+              <span>{t('Width')}</span>
               <input
                 type="range"
                 min={4}
                 max={maxBand}
                 value={band}
-                aria-label="Band width"
+                aria-label={t('Band width')}
                 onChange={(e) => setBand(Number(e.target.value))}
               />
               <CommitInput
                 type="number"
                 className="num"
                 value={band}
-                aria-label="Band width in pixels"
+                aria-label={t('Band width in pixels')}
                 onCommit={(v) => setBand(toNumber(v, band, 4, maxBand))}
               />
             </div>
@@ -127,15 +129,16 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
         })()}
       {asset && targets.length === 1 && canBend(asset) && (
         <p className="hint" data-testid="curve-hint">
-          Drag the square handles on the map to move the ends of the curve, and the round handles to bend it to match
-          the photo underneath.{' '}
+          {t(
+            'Drag the square handles on the map to move the ends of the curve, and the round handles to bend it to match the photo underneath.',
+          )}{' '}
           {asset.curve && (
             <button
               className="link"
               onClick={() => st().updateObjects(ids, { curve: undefined } as Partial<MapObject>)}
               data-testid="curve-reset"
             >
-              Reset to a quarter circle
+              {t('Reset to a quarter circle')}
             </button>
           )}
         </p>
@@ -151,24 +154,24 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
                 st().updateObjects(ids, { merge: e.target.checked ? undefined : false } as Partial<MapObject>)
               }
             />
-            Merge with nearby pieces
+            {t('Merge with nearby pieces')}
           </label>
           {asset.merge !== false && (
             <div className="slider-field">
-              <span>Blend</span>
+              <span>{t('Blend')}</span>
               <input
                 type="range"
                 min={0}
                 max={80}
                 value={asset.blend ?? defaultBlend(def)}
-                aria-label="Blend distance"
+                aria-label={t('Blend distance')}
                 onChange={(e) => st().updateObjects(ids, { blend: Number(e.target.value) } as Partial<MapObject>)}
               />
               <CommitInput
                 type="number"
                 className="num"
                 value={asset.blend ?? defaultBlend(def)}
-                aria-label="Blend distance in pixels"
+                aria-label={t('Blend distance in pixels')}
                 onCommit={(v) =>
                   st().updateObjects(ids, {
                     blend: toNumber(v, asset.blend ?? defaultBlend(def), 0, 400),
@@ -182,15 +185,15 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
       {first.kind === 'asset' && (
         <p className="hint">
           {cutCount
-            ? `${cutCount} cut-out${cutCount === 1 ? '' : 's'}. `
-            : 'To cut a notch or an L shape, use the cut tools in the top bar. '}
+            ? t.n(cutCount, '{n} cut-out.', '{n} cut-outs.') + ' '
+            : t('To cut a notch or an L shape, use the cut tools in the top bar.') + ' '}
           {cutCount > 0 && (
             <button
               className="link"
               onClick={() => st().updateObjects(ids, { cuts: undefined })}
               data-testid="shape-clear-cuts"
             >
-              Remove cut-outs
+              {t('Remove cut-outs')}
             </button>
           )}
         </p>
@@ -200,20 +203,21 @@ export function ShapeFields({ objs }: { objs: MapObject[] }) {
 }
 
 export function OrderButtons() {
+  const t = useTr();
   const st = useEditor.getState;
   return (
     <div className="order" data-testid="order">
-      <span className="muted">Order</span>
+      <span className="muted">{t('Order')}</span>
       <div className="order-grid">
         {ORDER.map(([op, icon, label, title]) => (
           <button
             key={op}
             className="btn small"
-            title={title}
+            title={t(title)}
             onClick={() => st().reorder(op)}
             data-testid={`order-${op}`}
           >
-            <Icon name={icon} size={14} /> {label}
+            <Icon name={icon} size={14} /> {t(label)}
           </button>
         ))}
       </div>
@@ -222,17 +226,18 @@ export function OrderButtons() {
 }
 
 export function ArrangeButtons({ count }: { count: number }) {
+  const t = useTr();
   const st = useEditor.getState;
   return (
     <div className="arrange">
-      <span className="muted">Align</span>
+      <span className="muted">{t('Align')}</span>
       <div className="icon-row">
         {ALIGN.map(([op, icon, title]) => (
           <button
             key={op}
             className="icon-btn"
-            title={title}
-            aria-label={title}
+            title={t(title)}
+            aria-label={t(title)}
             onClick={() => st().align(op)}
             data-testid={`align-${op}`}
           >
@@ -241,7 +246,7 @@ export function ArrangeButtons({ count }: { count: number }) {
         ))}
         <button
           className="icon-btn"
-          title="Distribute horizontally (3 or more)"
+          title={t('Distribute horizontally (3 or more)')}
           disabled={count < 3}
           onClick={() => st().distribute('horizontal')}
         >
@@ -249,7 +254,7 @@ export function ArrangeButtons({ count }: { count: number }) {
         </button>
         <button
           className="icon-btn"
-          title="Distribute vertically (3 or more)"
+          title={t('Distribute vertically (3 or more)')}
           disabled={count < 3}
           onClick={() => st().distribute('vertical')}
         >

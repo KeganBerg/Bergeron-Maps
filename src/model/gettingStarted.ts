@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 /**
  * The account lead's first steps after buying online (worker/accounts.js opens the account with
  * one site called FIRST_SITE_NAME). Shown on the home page until every step is done, so a new
@@ -32,34 +33,34 @@ export function gettingStartedSteps({ sites, maps, signPrinted, people }: StartP
   return [
     {
       key: 'name',
-      label: 'Add your site',
-      hint: 'Your site name and address. Add other locations on Sites & people.',
+      label: tr('Add your site'),
+      hint: tr('Your site name and address. Add other locations on Sites & people.'),
       done: named,
     },
     {
       key: 'map',
-      label: 'Build your first map',
-      hint: 'Answer four questions and we lay out the rows, or start from a photo of your sketch.',
+      label: tr('Build your first map'),
+      hint: tr('Answer four questions and we lay out the rows, or start from a photo of your sketch.'),
       done: maps.length > 0,
       lesson: 'build',
     },
     {
       key: 'publish',
-      label: 'Publish it',
-      hint: 'Your changes stay in draft until you publish.',
+      label: tr('Publish it'),
+      hint: tr('Your changes stay in draft until you publish.'),
       done: maps.some((m) => !!m.publishedAt),
       lesson: 'publish',
     },
     {
       key: 'sign',
-      label: 'Print QR signs',
-      hint: 'On your live map, click QR signs to print one for each floor.',
+      label: tr('Print QR signs'),
+      hint: tr('On your live map, click QR signs to print one for each floor.'),
       done: signPrinted,
     },
     {
       key: 'team',
-      label: 'Give your team access',
-      hint: 'Share the site code, or add managers by email on Sites & people.',
+      label: tr('Give your team access'),
+      hint: tr('Share the site code, or add managers by email on Sites & people.'),
       done: (people ?? 0) > 1,
       lesson: 'team',
     },

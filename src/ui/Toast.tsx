@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 
@@ -11,6 +12,7 @@ const SHOW_MS = 8000;
  * person still needs.
  */
 export function Toast({ note, onClose }: { note: string | null; onClose: () => void }) {
+  const t = useTr();
   const [held, setHeld] = useState(false);
   useEffect(() => {
     if (!note || held) return;
@@ -30,7 +32,7 @@ export function Toast({ note, onClose }: { note: string | null; onClose: () => v
     >
       <Icon name="check" size={18} className="toast-icon" />
       <span className="toast-text">{note}</span>
-      <button className="icon-btn toast-close" onClick={onClose} aria-label="Close notice">
+      <button className="icon-btn toast-close" onClick={onClose} aria-label={t('Close notice')}>
         <Icon name="close" size={16} />
       </button>
     </div>

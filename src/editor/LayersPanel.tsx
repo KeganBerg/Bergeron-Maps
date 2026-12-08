@@ -1,3 +1,5 @@
+import { useTr, tr } from '../i18n/appText';
+import { layerName } from './layerName';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { layerObjectCount } from '../model/layers';
 import type { Layer } from '../model/types';
@@ -27,6 +29,7 @@ function useOpenSet(memo: Set<string>) {
 }
 
 export function LayersPanel() {
+  const t = useTr();
   const floor = useEditor((s) => currentFloor(s))!;
   const active = useEditor((s) => s.activeLayer);
   const selection = useEditor((s) => s.selection);
@@ -90,25 +93,25 @@ export function LayersPanel() {
   return (
     <div className="layers-panel">
       <div className="panel-row">
-        <span className="muted">New objects go to</span>
+        <span className="muted">{t('New objects go to')}</span>
         <select
           value={active}
           onChange={(e) => st().setActiveLayer(e.target.value)}
-          aria-label="New objects go to"
+          aria-label={t('New objects go to')}
           data-testid="active-layer"
-          title="Automatic puts spaces, landmarks and labels on their matching layers"
+          title={t('Automatic puts spaces, landmarks and labels on their matching layers')}
         >
-          <option value="auto">Automatic (by type)</option>
+          <option value="auto">{t('Automatic (by type)')}</option>
           {topDown
             .filter((l) => l.role !== 'background')
             .map((l) => (
               <option key={l.id} value={l.id}>
-                {l.name}
+                {layerName(l.name)}
               </option>
             ))}
         </select>
       </div>
-      <ul className="layer-list" role="tree" aria-label="Layers" data-testid="layer-list">
+      <ul className="layer-list" role="tree" aria-label={t('Layers')} data-testid="layer-list">
         {topDown.map((l, i) => {
           const count = layerObjectCount(floor, l.id);
           const isActive = active === l.id;
@@ -147,8 +150,8 @@ export function LayersPanel() {
                 {hasObjects ? (
                   <button
                     className="icon-btn tiny twisty"
-                    title={isOpen ? 'Hide this layer’s objects' : 'Show this layer’s objects'}
-                    aria-label={isOpen ? 'Collapse layer' : 'Expand layer'}
+                    title={isOpen ? t('Hide this layer’s objects') : t('Show this layer’s objects')}
+                    aria-label={isOpen ? t('Collapse layer') : t('Expand layer')}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleOpen(l.id);
@@ -167,7 +170,7 @@ export function LayersPanel() {
                 )}
                 <button
                   className="icon-btn"
-                  title={l.visible ? 'Hide layer' : 'Show layer'}
+                  title={l.visible ? t('Hide layer') : t('Show layer')}
                   aria-pressed={!l.visible}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -178,7 +181,7 @@ export function LayersPanel() {
                 </button>
                 <button
                   className={`icon-btn${l.locked ? ' on' : ''}`}
-                  title={l.locked ? 'Unlock layer' : 'Lock layer'}
+                  title={l.locked ? t('Unlock layer') : t('Lock layer')}
                   aria-pressed={l.locked}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -200,19 +203,19 @@ export function LayersPanel() {
                   <span
                     className="layer-name"
                     onDoubleClick={() => setRenaming(l.id)}
-                    title={`${l.name}. Double-click to rename`}
+                    title={t('{name}. Double-click to rename', { name: layerName(l.name) })}
                   >
-                    <span className="ellipsis">{l.name}</span>
-                    {selectedLayers.has(l.id) && <span className="sel-dot" title="Contains the selected object" />}
+                    <span className="ellipsis">{layerName(l.name)}</span>
+                    {selectedLayers.has(l.id) && <span className="sel-dot" title={t('Contains the selected object')} />}
                   </span>
                 )}
-                <span className="count" title={`${count} object${count === 1 ? '' : 's'}`}>
+                <span className="count" title={t.n(count, '{n} object', '{n} objects')}>
                   {count}
                 </span>
                 <span className="layer-actions">
                   <button
                     className="icon-btn"
-                    title="Move layer up"
+                    title={t('Move layer up')}
                     disabled={i === 0}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -223,7 +226,7 @@ export function LayersPanel() {
                   </button>
                   <button
                     className="icon-btn"
-                    title="Move layer down"
+                    title={t('Move layer down')}
                     disabled={i === topDown.length - 1}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -234,7 +237,7 @@ export function LayersPanel() {
                   </button>
                   <button
                     className="icon-btn"
-                    title="Rename layer"
+                    title={t('Rename layer')}
                     onClick={(e) => {
                       e.stopPropagation();
                       setRenaming(l.id);
@@ -244,7 +247,7 @@ export function LayersPanel() {
                   </button>
                   <button
                     className="icon-btn"
-                    title="Delete layer"
+                    title={t('Delete layer')}
                     disabled={floor.layers.length <= 1}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -284,20 +287,21 @@ export function LayersPanel() {
         })}
       </ul>
       <button className="btn small" onClick={() => st().addLayer()} data-testid="add-layer">
-        <Icon name="plus" size={14} /> New layer
+        <Icon name="plus" size={14} /> {t('New layer')}
       </button>
       <p className="hint">
-        Click a layer to see what’s on it. Drag objects to reorder them or move them to another layer. Locked layers
-        can’t be changed on the map.
+        {t(
+          'Click a layer to see what’s on it. Drag objects to reorder them or move them to another layer. Locked layers can’t be changed on the map.',
+        )}
       </p>
 
       <BackgroundSection />
 
       {deleting && (
         <ConfirmDialog
-          title={`Delete “${deleting.name}”?`}
+          title={t('Delete “{name}”?', { name: layerName(deleting.name) })}
           danger={!moveTo}
-          confirmLabel={moveTo ? 'Delete layer and move objects' : 'Delete layer and its objects'}
+          confirmLabel={moveTo ? t('Delete layer and move objects') : t('Delete layer and its objects')}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             st().deleteLayer(deleting.id, moveTo || null);
@@ -305,18 +309,24 @@ export function LayersPanel() {
           }}
           message={
             <>
-              <p>This layer has {layerObjectCount(floor, deleting.id)} object(s). What should happen to them?</p>
+              <p>
+                {t.n(
+                  layerObjectCount(floor, deleting.id),
+                  'This layer has {n} object. What should happen to it?',
+                  'This layer has {n} objects. What should happen to them?',
+                )}
+              </p>
               <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} data-testid="delete-layer-target">
                 {floor.layers
                   .filter((l) => l.id !== deleting.id)
                   .map((l) => (
                     <option key={l.id} value={l.id}>
-                      Move them to “{l.name}”
+                      {t('Move them to “{name}”', { name: layerName(l.name) })}
                     </option>
                   ))}
-                <option value="">Delete them too</option>
+                <option value="">{t('Delete them too')}</option>
               </select>
-              <p className="hint">You can undo this with Ctrl+Z.</p>
+              <p className="hint">{t('You can undo this with Ctrl+Z.')}</p>
             </>
           }
         />
@@ -326,6 +336,7 @@ export function LayersPanel() {
 }
 
 function BackgroundSection() {
+  const t = useTr();
   const floor = useEditor((s) => currentFloor(s))!;
   const fileRef = useRef<HTMLInputElement>(null);
   const bg = floor.background;
@@ -336,7 +347,7 @@ function BackgroundSection() {
 
   return (
     <section className="bg-section">
-      <h4>Background image</h4>
+      <h4>{t('Background image')}</h4>
       <input
         ref={fileRef}
         type="file"
@@ -351,17 +362,17 @@ function BackgroundSection() {
       {!bg ? (
         <>
           <button className="btn small" onClick={() => fileRef.current?.click()}>
-            <Icon name="image" size={14} /> Upload site plan or aerial photo
+            <Icon name="image" size={14} /> {t('Upload site plan or aerial photo')}
           </button>
-          <p className="hint">Only use images you have the right to use. Maps work fine without one.</p>
+          <p className="hint">{t('Only use images you have the right to use. Maps work fine without one.')}</p>
         </>
       ) : (
         <div className="bg-controls">
           <p className="muted ellipsis" title={bg.fileName}>
-            {bg.fileName ?? 'Image'}
+            {bg.fileName ?? t('Image')}
           </p>
           <label>
-            Opacity
+            {t('Opacity')}
             <input
               type="range"
               min={0.1}
@@ -386,16 +397,16 @@ function BackgroundSection() {
               data-testid="bg-lock"
             >
               <Icon name={bgLayer?.locked ? 'unlock' : 'lock'} size={14} />{' '}
-              {bgLayer?.locked ? 'Unlock to move or resize' : 'Lock'}
+              {bgLayer?.locked ? t('Unlock to move or resize') : t('Lock')}
             </button>
             <button className="btn small" onClick={() => bgLayer && st().toggleLayer(bgLayer.id, 'visible')}>
-              <Icon name={bgLayer?.visible ? 'eyeOff' : 'eye'} size={14} /> {bgLayer?.visible ? 'Hide' : 'Show'}
+              <Icon name={bgLayer?.visible ? 'eyeOff' : 'eye'} size={14} /> {bgLayer?.visible ? t('Hide') : t('Show')}
             </button>
             <button className="btn small" onClick={() => fileRef.current?.click()}>
-              Replace
+              {t('Replace')}
             </button>
             <button className="btn small" onClick={() => st().setBackground(null)}>
-              Remove
+              {t('Remove')}
             </button>
           </div>
         </div>
@@ -415,20 +426,20 @@ export function loadBackgroundFile(file: File | undefined, done?: () => void, ad
   if (!file.type.startsWith('image/')) {
     st().notify({
       tone: 'error',
-      message: 'That file isn’t an image. Use a PNG, JPG or WebP site plan or aerial photo.',
+      message: tr('That file isn’t an image. Use a PNG, JPG or WebP site plan or aerial photo.'),
     });
     return;
   }
   if (file.size > MAX_IMAGE_BYTES) {
     st().notify({
       tone: 'error',
-      message: 'That image is larger than 15 MB. Please use a smaller or compressed copy.',
+      message: tr('That image is larger than 15 MB. Please use a smaller or compressed copy.'),
     });
     return;
   }
   const reader = new FileReader();
   reader.onerror = () =>
-    st().notify({ tone: 'error', message: 'The image couldn’t be read. Please try another file.' });
+    st().notify({ tone: 'error', message: tr('The image couldn’t be read. Please try another file.') });
   reader.onload = () => {
     const src = String(reader.result);
     const img = new Image();
@@ -454,12 +465,13 @@ export function loadBackgroundFile(file: File | undefined, done?: () => void, ad
       s.notify({
         tone: 'success',
         message: bg
-          ? 'Background image replaced.'
-          : (addedMessage ?? 'Background image added and locked so it won’t move by accident.'),
+          ? tr('Background image replaced.')
+          : (addedMessage ?? tr('Background image added and locked so it won’t move by accident.')),
       });
       done?.();
     };
-    img.onerror = () => st().notify({ tone: 'error', message: 'This image format isn’t supported. Try PNG or JPG.' });
+    img.onerror = () =>
+      st().notify({ tone: 'error', message: tr('This image format isn’t supported. Try PNG or JPG.') });
     img.src = src;
   };
   reader.readAsDataURL(file);

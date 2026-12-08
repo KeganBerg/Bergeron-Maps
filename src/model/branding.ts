@@ -1,3 +1,5 @@
+import { tr } from '../i18n/appText';
+
 /**
  * White-label branding: the colors a company picks for the app and its maps, kept readable, and the
  * colors found in its logo for the branding window's swatches and eyedropper. Pure functions, so the
@@ -132,7 +134,7 @@ export const BRAND_FILE_MAX = 2 * 1024 * 1024;
 
 /** Why a chosen file can't be a logo or icon, or null when it can. */
 export function brandFileProblem(file: { type: string; size: number }): string | null {
-  if (!BRAND_FILE_TYPES[file.type]) return 'Choose a PNG, JPG or WebP picture.';
-  if (file.size > BRAND_FILE_MAX) return 'That picture is over 2 MB. Save a smaller copy and try again.';
+  if (!BRAND_FILE_TYPES[file.type]) return tr('Choose a PNG, JPG or WebP picture.');
+  if (file.size > BRAND_FILE_MAX) return tr('That picture is over 2 MB. Save a smaller copy and try again.');
   return null;
 }

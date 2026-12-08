@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import type { Db } from './db';
 import type { MapDocument } from '../model/types';
 import { pictureUrl } from '../model/pictureLinks';
@@ -88,7 +89,7 @@ export async function sha256Hex(text: string): Promise<string> {
 /** The picture in a base64 data URL as a file. (fetch() can't do this: the page's security policy blocks data: requests.) */
 export function dataUrlToBlob(src: string): Blob {
   const m = INLINE.exec(src);
-  if (!m) throw new Error('Not a picture inside the map.');
+  if (!m) throw new Error(tr('Not a picture inside the map.'));
   const bin = atob(src.slice(m[0].length));
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -99,7 +100,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error('A picture couldn’t be read.'));
+    r.onerror = () => reject(new Error(tr('A picture couldn’t be read.')));
     r.readAsDataURL(blob);
   });
 }
@@ -107,7 +108,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 /** Downloads one of our stored pictures and gives it back as a data URL. */
 export async function fetchImageAsDataUrl(url: string): Promise<string> {
   const res = await fetch(await pictureUrl(url));
-  if (!res.ok) throw new Error(`A picture in this map couldn’t be downloaded (${res.status}).`);
+  if (!res.ok) throw new Error(tr('A picture in this map couldn’t be downloaded ({status}).', { status: res.status }));
   const blob = await res.blob();
   // Storage reports the type it was given; fall back to the file name if it says nothing useful.
   const type = /^image\/(png|jpeg|webp|gif)$/.test(blob.type)
@@ -274,7 +275,7 @@ export async function moveInlineImages(
         });
         if (!src) continue;
         const url = await storeImage(db, m.company_id, src);
-        if (url === src) throw new Error('File storage isn’t set up yet (the step 16 SQL, map pictures).');
+        if (url === src) throw new Error(tr('File storage isn’t set up yet (the step 16 SQL, map pictures).'));
         company.set(hash, url);
         pictures++;
       }

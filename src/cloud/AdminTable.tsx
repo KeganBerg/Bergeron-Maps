@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import type { AdminCompany } from '../model/adminAccounts';
 import { companyFacts, companyStatus, lastActiveText } from '../model/adminStatus';
 import { navigate } from '../router';
@@ -18,27 +19,28 @@ export function AdminTable({
   onOpenMaps: (companyId: string) => void;
   onPick: () => void;
 }) {
+  const t = useTr();
   return (
     <div className="admin-table-wrap">
-      <table className="admin-table" aria-label="Companies">
+      <table className="admin-table" aria-label={t('Companies')}>
         <thead>
           <tr>
-            <th scope="col">Company</th>
-            <th scope="col">Status</th>
+            <th scope="col">{t('Company')}</th>
+            <th scope="col">{t('Status')}</th>
             <th scope="col" className="num">
-              Sites
+              {t('Sites')}
             </th>
             <th scope="col" className="num">
-              People
+              {t('People')}
             </th>
             <th scope="col" className="num">
-              Live maps
+              {t('Live maps')}
             </th>
             <th scope="col" className="col-last">
-              Last active
+              {t('Last active')}
             </th>
             <th scope="col" className="row-actions">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('Actions')}</span>
             </th>
           </tr>
         </thead>
@@ -69,7 +71,10 @@ export function AdminTable({
                     {c.name}
                   </a>
                   {!!c.requests?.length && (
-                    <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
+                    <span
+                      className="nav-count"
+                      aria-label={t('{length} manager requests waiting', { length: c.requests.length })}
+                    >
                       {c.requests.length}
                     </span>
                   )}
@@ -85,7 +90,7 @@ export function AdminTable({
                 <td className="muted col-last">{lastActiveText(facts.lastActive)}</td>
                 <td className="row-actions">
                   <button className="btn small" onClick={() => onOpenMaps(c.id)}>
-                    Open maps
+                    {t('Open maps')}
                   </button>
                 </td>
               </tr>

@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 import { newId } from '../model/ids';
 import { migrateDocument } from '../model/migrate';
 import type { MapDocument } from '../model/types';
@@ -387,15 +388,15 @@ export function versionIdMeta(id: string): Pick<VersionMeta, 'id' | 'reason' | '
 function defaultLabel(reason: VersionReason): string {
   switch (reason) {
     case 'auto':
-      return 'Automatic save point';
+      return msg('Automatic save point');
     case 'manual':
-      return 'Saved version';
+      return msg('Saved version');
     case 'before-restore':
-      return 'Before restoring an older version';
+      return msg('Before restoring an older version');
     case 'conflict':
-      return 'Your changes (kept during a conflict)';
+      return msg('Your changes (kept during a conflict)');
     case 'publish':
-      return 'Published to employees';
+      return msg('Published to employees');
   }
 }
 

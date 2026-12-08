@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import type { BillingFacts } from '../model/billing';
 import { supabase } from './client';
@@ -59,11 +60,11 @@ export async function openBillingPortal(company: string): Promise<string | null>
   try {
     const { ok, body } = await callWorker('/api/billing-portal', company);
     if (!ok || typeof body.url !== 'string')
-      return String(body.error || 'Stripe’s billing page could not be opened. Try again.');
+      return String(body.error || tr('Stripe’s billing page could not be opened. Try again.'));
     window.location.assign(body.url);
     return null;
   } catch {
-    return 'Stripe’s billing page could not be opened. Check your connection.';
+    return tr('Stripe’s billing page could not be opened. Check your connection.');
   }
 }
 
@@ -75,10 +76,10 @@ export async function buyMoreLocations(company: string, locations: number): Prom
   try {
     const { ok, body } = await callWorker('/api/add-locations', company, { locations });
     if (!ok || typeof body.url !== 'string')
-      return String(body.error || 'The payment page could not be opened. Try again.');
+      return String(body.error || tr('The payment page could not be opened. Try again.'));
     window.location.assign(body.url);
     return null;
   } catch {
-    return 'The payment page could not be opened. Check your connection.';
+    return tr('The payment page could not be opened. Check your connection.');
   }
 }

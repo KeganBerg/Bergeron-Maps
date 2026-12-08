@@ -1,81 +1,84 @@
+import { useTr, msg } from '../i18n/appText';
 import { Dialog } from '../ui/Dialog';
 import { modLabel } from './useKeyboard';
 
+/** Keys are written with {mod} for Ctrl+ (or ⌘ on a Mac), filled in when shown. */
 const SECTIONS: { title: string; rows: [string, string][] }[] = [
   {
-    title: 'Edit',
+    title: msg('Edit'),
     rows: [
-      ['Undo', `${modLabel}Z`],
-      ['Redo', `${modLabel}Y or ${modLabel}Shift+Z`],
-      ['Cut, copy, paste', `${modLabel}X, ${modLabel}C, ${modLabel}V`],
-      ['Duplicate', `${modLabel}D`],
-      ['Duplicate while dragging', 'Hold Alt (Option on Mac) and drag'],
-      ['Delete', 'Delete or Backspace'],
-      ['Save and keep a version', `${modLabel}S`],
+      [msg('Undo'), '{mod}Z'],
+      [msg('Redo'), msg('{mod}Y or {mod}Shift+Z')],
+      [msg('Cut, copy, paste'), '{mod}X, {mod}C, {mod}V'],
+      [msg('Duplicate'), '{mod}D'],
+      [msg('Duplicate while dragging'), msg('Hold Alt (Option on Mac) and drag')],
+      [msg('Delete'), msg('Delete or Backspace')],
+      [msg('Save and keep a version'), '{mod}S'],
     ],
   },
   {
-    title: 'Select and arrange',
+    title: msg('Select and arrange'),
     rows: [
-      ['Select all', `${modLabel}A`],
-      ['Add to or remove from the selection', `Shift+click or ${modLabel}click`],
-      ['Select all of the same type', 'Right-click an object'],
-      ['Find a space or object on the map', `${modLabel}F`],
-      ['Type on the map (number, label, name)', 'Double-click a selected object'],
-      ['Deselect, or leave a row', 'Esc'],
-      ['Call off a drag or selection box', 'Esc while dragging'],
-      ['Nudge 1 px, or 10 px', 'Arrow keys, Shift+arrow keys'],
-      ['Bring forward, send backward', `${modLabel}], ${modLabel}[`],
-      ['Bring to front, send to back', `${modLabel}Shift+], ${modLabel}Shift+[`],
-      ['Edit one space in a row', 'Double-click it'],
+      [msg('Select all'), '{mod}A'],
+      [msg('Add to or remove from the selection'), msg('Shift+click or {mod}click')],
+      [msg('Select all of the same type'), msg('Right-click an object')],
+      [msg('Find a space or object on the map'), '{mod}F'],
+      [msg('Type on the map (number, label, name)'), msg('Double-click a selected object')],
+      [msg('Deselect, or leave a row'), 'Esc'],
+      [msg('Call off a drag or selection box'), msg('Esc while dragging')],
+      [msg('Nudge 1 px, or 10 px'), msg('Arrow keys, Shift+arrow keys')],
+      [msg('Bring forward, send backward'), '{mod}], {mod}['],
+      [msg('Bring to front, send to back'), msg('{mod}Shift+], {mod}Shift+[')],
+      [msg('Edit one space in a row'), msg('Double-click it')],
     ],
   },
   {
-    title: 'Without a mouse',
+    title: msg('Without a mouse'),
     rows: [
-      ['Add an object at the middle of the screen', 'Tab to it in the Add list, then Enter'],
-      ['Add a row of spaces', 'Add row by number, then type the count and size'],
-      ['Pick an object', `${modLabel}F and type its number or name, or use the Layers list`],
-      ['Move through the Layers list', 'Tab into it, then up and down arrows, Enter to select'],
-      ['Size, turn and rename', 'The fields on the right, once something is selected'],
-      ['Switch floors', 'Tab to the floor tabs at the bottom, then Enter'],
+      [msg('Add an object at the middle of the screen'), msg('Tab to it in the Add list, then Enter')],
+      [msg('Add a row of spaces'), msg('Add row by number, then type the count and size')],
+      [msg('Pick an object'), msg('{mod}F and type its number or name, or use the Layers list')],
+      [msg('Move through the Layers list'), msg('Tab into it, then up and down arrows, Enter to select')],
+      [msg('Size, turn and rename'), msg('The fields on the right, once something is selected')],
+      [msg('Switch floors'), msg('Tab to the floor tabs at the bottom, then Enter')],
     ],
   },
   {
-    title: 'View',
+    title: msg('View'),
     rows: [
-      ['Zoom in, zoom out', `${modLabel}plus, ${modLabel}minus, or scroll / pinch`],
-      ['Zoom to 100%', `${modLabel}0`],
-      ['Fit the floor to the screen', 'Shift+1'],
-      ['Zoom to the selection', 'Shift+2'],
-      ['Pan', 'Hold Space and drag, or drag with the middle button'],
-      ['This list', '?'],
+      [msg('Zoom in, zoom out'), msg('{mod}plus, {mod}minus, or scroll / pinch')],
+      [msg('Zoom to 100%'), '{mod}0'],
+      [msg('Fit the floor to the screen'), msg('Shift+1')],
+      [msg('Zoom to the selection'), msg('Shift+2')],
+      [msg('Pan'), msg('Hold Space and drag, or drag with the middle button')],
+      [msg('This list'), '?'],
     ],
   },
 ];
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const t = useTr();
   return (
     <Dialog
-      title="Keyboard shortcuts"
+      title={t('Keyboard shortcuts')}
       onClose={onClose}
       wide
       footer={
         <button className="btn primary" onClick={onClose}>
-          Done
+          {t('Done')}
         </button>
       }
     >
       <div className="shortcuts" data-testid="shortcuts">
         {SECTIONS.map((s) => (
           <section key={s.title}>
-            <h3>{s.title}</h3>
+            <h3>{t(s.title)}</h3>
             <dl>
               {s.rows.map(([what, keys]) => (
                 <div key={what}>
-                  <dt>{what}</dt>
+                  <dt>{t(what)}</dt>
                   <dd>
-                    <kbd>{keys}</kbd>
+                    <kbd>{t(keys, { mod: modLabel })}</kbd>
                   </dd>
                 </div>
               ))}

@@ -1,3 +1,4 @@
+import { useTr, msg } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import type { TicketStatus } from '../model/supportTicket';
@@ -7,10 +8,10 @@ import { TicketRow, TicketThread } from './SupportThreads';
 
 /** The lists on the page: the ones waiting on us first, since that is the work. */
 const FILTERS: { key: 'waiting' | 'all' | TicketStatus; label: string }[] = [
-  { key: 'waiting', label: 'Needs a reply' },
-  { key: 'answered', label: 'Waiting on the customer' },
-  { key: 'closed', label: 'Closed' },
-  { key: 'all', label: 'All' },
+  { key: 'waiting', label: msg('Needs a reply') },
+  { key: 'answered', label: msg('Waiting on the customer') },
+  { key: 'closed', label: msg('Closed') },
+  { key: 'all', label: msg('All') },
 ];
 type Filter = (typeof FILTERS)[number]['key'];
 
@@ -24,6 +25,7 @@ const matches = (t: TicketWithCompany, f: Filter) =>
  * There is no search box on purpose: customers' emails must never be searchable.
  */
 export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account?: ReactNode; ticket?: string }) {
+  const t = useTr();
   const [tickets, setTickets] = useState<TicketWithCompany[] | null>(null);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<Filter>('waiting');
@@ -47,11 +49,11 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className={`home-main support-page${shown ? ' has-thread' : ''}`} data-testid="support-page">
         <div className="page-head">
-          <h2>Support tickets</h2>
+          <h2>{t('Support tickets')}</h2>
         </div>
         <div className="support-layout">
-          <section className="support-list" aria-label="Tickets">
-            <div className="admin-filters" role="group" aria-label="Show">
+          <section className="support-list" aria-label={t('Tickets')}>
+            <div className="admin-filters" role="group" aria-label={t('Show')}>
               {FILTERS.map((f) => (
                 <button
                   key={f.key}
@@ -68,13 +70,13 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
             </div>
             {error && (
               <p className="error-text" role="alert">
-                The tickets couldn’t be loaded. Check your connection and try again.
+                {t('The tickets couldn’t be loaded. Check your connection and try again.')}
               </p>
             )}
-            {tickets === null && !error && <p className="muted">Loading…</p>}
+            {tickets === null && !error && <p className="muted">{t('Loading…')}</p>}
             {tickets && list.length === 0 && (
               <p className="muted" data-testid="support-empty">
-                {filter === 'waiting' ? 'Nothing waiting. Every ticket has a reply.' : 'No tickets here.'}
+                {filter === 'waiting' ? t('Nothing waiting. Every ticket has a reply.') : t('No tickets here.')}
               </p>
             )}
             <div className="ticket-list">
@@ -91,9 +93,9 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
             </div>
           </section>
           {shown && (
-            <section className="panel-card support-thread" aria-label={`Ticket #${shown.number}`}>
+            <section className="panel-card support-thread" aria-label={t('Ticket #{number}', { number: shown.number })}>
               <a href="#/support" className="link back-link support-back">
-                All tickets
+                {t('All tickets')}
               </a>
               <TicketThread
                 ticket={shown}

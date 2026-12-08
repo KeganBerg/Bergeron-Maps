@@ -1,4 +1,4 @@
-import type { AdminCompany, AdminMap } from '../model/adminAccounts';
+import { COMPANY_ORDERS, type AdminCompany, type AdminMap, type CompanyOrder } from '../model/adminAccounts';
 import { supabase } from './client';
 
 /**
@@ -43,4 +43,24 @@ export async function loadAdminData(email: string): Promise<{ error: unknown } |
   };
   lastSeen.set(email, next);
   return next;
+}
+
+/** The companies list order this admin last picked, kept in this browser. */
+const ORDER_KEY = 'bm.admin-order';
+export function readOrder(): CompanyOrder {
+  try {
+    const o = localStorage.getItem(ORDER_KEY);
+    if (COMPANY_ORDERS.some((x) => x.key === o)) return o as CompanyOrder;
+  } catch {
+    /* no storage: the default */
+  }
+  return 'az';
+}
+
+export function saveOrder(order: CompanyOrder) {
+  try {
+    localStorage.setItem(ORDER_KEY, order);
+  } catch {
+    /* kept for this visit only */
+  }
 }

@@ -1,3 +1,4 @@
+import { msg, tr, useTr } from '../i18n/appText';
 import { useMemo, useRef, useState } from 'react';
 import { useSketchReading } from '../cloud/sketchApi';
 import { createMap } from '../model/factory';
@@ -22,16 +23,16 @@ const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 /** Why a chosen sketch photo can't be used, in plain words, or '' when it can. */
 function photoProblem(file: File): string {
   if (!PHOTO_TYPES.split(',').includes(file.type))
-    return 'Use a JPG, PNG or WebP photo. iPhone photos in HEIC can be saved as JPG first.';
-  if (file.size > MAX_IMAGE_BYTES) return 'That photo is larger than 15 MB. Use a smaller copy.';
+    return tr('Use a JPG, PNG or WebP photo. iPhone photos in HEIC can be saved as JPG first.');
+  if (file.size > MAX_IMAGE_BYTES) return tr('That photo is larger than 15 MB. Use a smaller copy.');
   return '';
 }
 
 const FIELDS: { key: keyof QuickLotSpec; label: string; hint: string }[] = [
-  { key: 'floors', label: 'Floors', hint: '1 for a surface lot' },
-  { key: 'rows', label: 'Rows per floor', hint: 'Lettered A, B, C…' },
-  { key: 'spacesPerRow', label: 'Spaces per row', hint: 'Numbered 1, 2, 3…' },
-  { key: 'accessible', label: 'Accessible spaces', hint: 'Start of row A' },
+  { key: 'floors', label: msg('Floors'), hint: msg('1 for a surface lot') },
+  { key: 'rows', label: msg('Rows per floor'), hint: msg('Lettered A, B, C…') },
+  { key: 'spacesPerRow', label: msg('Spaces per row'), hint: msg('Numbered 1, 2, 3…') },
+  { key: 'accessible', label: msg('Accessible spaces'), hint: msg('Start of row A') },
 ];
 
 /**
@@ -48,6 +49,7 @@ export function NewMapDialog({
   onCreate: (doc: MapDocument, site?: string) => void | Promise<void>;
   onClose: () => void;
 }) {
+  const t = useTr();
   const [name, setName] = useState('');
   const [mode, setMode] = useState<'quick' | 'photo' | 'blank'>('quick');
   // "Draw over a photo of your sketch": the photo goes under the new map when the editor opens it.
@@ -88,7 +90,7 @@ export function NewMapDialog({
     setPhotoError(problem);
     setPhoto(file && !problem ? file : null);
   };
-  const fallback = 'New map';
+  const fallback = t('New map');
   const create = async () => {
     if (needsName || needsPhoto || busy.current) return;
     busy.current = true;
@@ -108,28 +110,28 @@ export function NewMapDialog({
 
   return (
     <Dialog
-      title={site ? `New map at ${site}` : 'New site map'}
+      title={site ? t('New map at {site}', { site }) : t('New site map')}
       wide
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="btn primary"
             onClick={() => void create()}
             disabled={needsName || needsPhoto || creating}
-            title={needsName ? 'Enter a site name first' : needsPhoto ? 'Choose a photo first' : undefined}
+            title={needsName ? t('Enter a site name first') : needsPhoto ? t('Choose a photo first') : undefined}
             data-testid="create-map"
           >
             {mode === 'quick'
-              ? `Create map with ${total} spaces`
+              ? t.n(total, 'Create map with {n} space', 'Create map with {n} spaces')
               : readMode
-                ? `Create map with ${sketchSpaces} spaces`
+                ? t.n(sketchSpaces, 'Create map with {n} space', 'Create map with {n} spaces')
                 : mode === 'photo'
-                  ? 'Create map and add photo'
-                  : 'Create blank map'}
+                  ? t('Create map and add photo')
+                  : t('Create blank map')}
           </button>
         </>
       }
@@ -142,18 +144,18 @@ export function NewMapDialog({
         }}
       >
         <label className="stack">
-          {site ? 'Map name' : 'Site name'}
+          {site ? t('Map name') : t('Site name')}
           <input
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={site ? 'e.g. Overflow lot' : 'Site Name'}
+            placeholder={site ? t('e.g. Overflow lot') : t('Site Name')}
             maxLength={80}
             data-testid="map-name-input"
           />
         </label>
 
-        <div className="segmented" role="radiogroup" aria-label="How to start">
+        <div className="segmented" role="radiogroup" aria-label={t('How to start')}>
           <button
             type="button"
             role="radio"
@@ -162,8 +164,8 @@ export function NewMapDialog({
             onClick={() => setMode('quick')}
             data-testid="mode-quick"
           >
-            <strong>Build it for me</strong>
-            <span>Answer four numbers, adjust after</span>
+            <strong>{t('Build it for me')}</strong>
+            <span>{t('Answer four numbers, adjust after')}</span>
           </button>
           <button
             type="button"
@@ -173,8 +175,8 @@ export function NewMapDialog({
             onClick={() => setMode('photo')}
             data-testid="mode-photo"
           >
-            <strong>{canRead ? 'From a photo of your sketch' : 'Draw over a photo'}</strong>
-            <span>{canRead ? 'We read it and draw a draft' : 'Your sketch goes under the map'}</span>
+            <strong>{canRead ? t('From a photo of your sketch') : t('Draw over a photo')}</strong>
+            <span>{canRead ? t('We read it and draw a draft') : t('Your sketch goes under the map')}</span>
           </button>
           <button
             type="button"
@@ -184,8 +186,8 @@ export function NewMapDialog({
             onClick={() => setMode('blank')}
             data-testid="mode-blank"
           >
-            <strong>Start blank</strong>
-            <span>Draw everything yourself</span>
+            <strong>{t('Start blank')}</strong>
+            <span>{t('Draw everything yourself')}</span>
           </button>
         </div>
 
@@ -194,7 +196,7 @@ export function NewMapDialog({
             <div className="quick-fields">
               {FIELDS.map((f) => (
                 <label key={f.key} className="stack">
-                  {f.label}
+                  {t(f.label)}
                   <input
                     type="number"
                     inputMode="numeric"
@@ -204,16 +206,26 @@ export function NewMapDialog({
                     onChange={(e) => setRaw({ ...raw, [f.key]: e.target.value })}
                     data-testid={`quick-${f.key}`}
                   />
-                  <span className="hint">{f.hint}</span>
+                  <span className="hint">{t(f.hint)}</span>
                 </label>
               ))}
             </div>
             <figure className="quick-preview">
               <LotPreview doc={preview} />
               <figcaption>
-                {spec.floors > 1 ? `${spec.floors} floors, ${total} spaces. ` : `${total} spaces. `}Lanes, entrance
-                {spec.floors > 1 ? ', ramps and stairs' : ' and exit'} are added for you. Move or renumber anything
-                afterward.
+                {spec.floors > 1
+                  ? t(
+                      '{floors} floors, {spaces} spaces. Lanes, entrance, ramps and stairs are added for you. Move or renumber anything afterward.',
+                      {
+                        floors: spec.floors,
+                        spaces: total,
+                      },
+                    )
+                  : t.n(
+                      total,
+                      '{n} space. Lanes, entrance and exit are added for you. Move or renumber anything afterward.',
+                      '{n} spaces. Lanes, entrance and exit are added for you. Move or renumber anything afterward.',
+                    )}
               </figcaption>
             </figure>
           </div>
@@ -224,7 +236,7 @@ export function NewMapDialog({
         {mode === 'photo' && !readMode && (
           <div className="photo-start">
             <label className="btn">
-              {photo ? 'Choose another photo' : 'Choose a photo'}
+              {photo ? t('Choose another photo') : t('Choose a photo')}
               <input
                 type="file"
                 accept={PHOTO_TYPES}
@@ -244,14 +256,14 @@ export function NewMapDialog({
               </p>
             )}
             <ul className="photo-tips muted small">
-              <li>Take the photo from straight above, with the whole page in the picture.</li>
-              <li>Use one photo for each floor.</li>
-              <li>JPG, PNG or WebP, up to 15 MB.</li>
-              <li>Draw one row along the sketch and type how many spaces it has. The photo resizes to fit.</li>
+              <li>{t('Take the photo from straight above, with the whole page in the picture.')}</li>
+              <li>{t('Use one photo for each floor.')}</li>
+              <li>{t('JPG, PNG or WebP, up to 15 MB.')}</li>
+              <li>{t('Draw one row along the sketch and type how many spaces it has. The photo resizes to fit.')}</li>
             </ul>
             {canRead && (
               <button type="button" className="link small" onClick={() => setDrawOver(false)}>
-                Have the sketch read for you instead
+                {t('Have the sketch read for you instead')}
               </button>
             )}
           </div>

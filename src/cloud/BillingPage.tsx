@@ -1,3 +1,5 @@
+import { T } from '../i18n/T';
+import { useTr } from '../i18n/appText';
 import { useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import { addedNote, billingRows, billingStatus } from '../model/billing';
@@ -26,6 +28,7 @@ export function BillingPage({
   nav?: ReactNode;
   account?: ReactNode;
 }) {
+  const t = useTr();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = async () => {
@@ -50,7 +53,7 @@ export function BillingPage({
       <main className="home-main billing" data-testid="billing-page">
         <div className="page-head">
           <h2>
-            Billing <span className="page-sub">{companyName}</span>
+            {t('Billing')} <span className="page-sub">{companyName}</span>
           </h2>
         </div>
         {note && (
@@ -59,19 +62,19 @@ export function BillingPage({
           </p>
         )}
         <section className="panel-card billing-card">
-          {state.kind === 'loading' && <p className="muted">Loading…</p>}
+          {state.kind === 'loading' && <p className="muted">{t('Loading…')}</p>}
           {state.kind === 'failed' && (
             <>
               <p className="error-text" role="alert">
                 {state.error}
               </p>
               <button className="btn" onClick={state.reload}>
-                Try again
+                {t('Try again')}
               </button>
             </>
           )}
           {state.kind === 'on' && !b && (
-            <p className="muted">Your plan details aren’t ready yet. Check back in a few minutes.</p>
+            <p className="muted">{t('Your plan details aren’t ready yet. Check back in a few minutes.')}</p>
           )}
           {b && status && (
             <>
@@ -99,10 +102,10 @@ export function BillingPage({
                 disabled={opening}
                 data-testid="billing-portal"
               >
-                {opening ? 'Opening…' : 'Change card or see invoices'}
+                {opening ? t('Opening…') : t('Change card or see invoices')}
               </button>
               <p className="muted small">
-                Opens Stripe, our payment company, where you can also download receipts or cancel.
+                {t('Opens Stripe, our payment company, where you can also download receipts or cancel.')}
               </p>
               {error && (
                 <p className="error-text" role="alert">
@@ -114,8 +117,11 @@ export function BillingPage({
         </section>
         {canAdd && <AddLocations companyId={companyId} />}
         <p className="muted small billing-help">
-          Questions about a payment? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}?subject=Billing%20question`}>{SUPPORT_EMAIL}</a>.
+          <T
+            text="Questions about a payment? Call {phone} or email {email}."
+            phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+            email={<a href={`mailto:${SUPPORT_EMAIL}?subject=Billing%20question`}>{SUPPORT_EMAIL}</a>}
+          />
         </p>
       </main>
     </div>

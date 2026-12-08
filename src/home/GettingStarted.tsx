@@ -1,3 +1,5 @@
+import { useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useState } from 'react';
 import { gettingStartedSteps, mapToOpen, showGettingStarted, signPrinted } from '../model/gettingStarted';
 import { navigate } from '../router';
@@ -26,6 +28,7 @@ export function GettingStarted({
   /** Opens the QR signs window for a live map (the same one as its card's QR signs button). */
   onSigns: (mapId: string) => void;
 }) {
+  const t = useTr();
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(HIDDEN_KEY) === '1';
@@ -47,31 +50,31 @@ export function GettingStarted({
   const action = (key: string) =>
     key === 'name' ? (
       <button className="btn small" onClick={() => navigate('/team')}>
-        Sites &amp; people
+        {t('Sites & people')}
       </button>
     ) : key === 'map' ? (
       <button className="btn small primary" onClick={onBuild}>
-        Build a map
+        {t('Build a map')}
       </button>
     ) : key === 'sign' && signMap?.publishedAt ? (
       <button className="btn small" onClick={() => onSigns(signMap.id)}>
-        QR signs
+        {t('QR signs')}
       </button>
     ) : key === 'sign' && signMap ? (
       <button className="btn small" onClick={() => navigate(`/edit/${signMap.id}`)}>
-        Open map
+        {t('Open map')}
       </button>
     ) : key === 'team' ? (
       <button className="btn small" onClick={() => navigate('/team')}>
-        Give access
+        {t('Give access')}
       </button>
     ) : null;
   return (
     <section className="getting-started" aria-labelledby="gs-title" data-testid="getting-started">
       <div className="gs-head">
-        <h3 id="gs-title">Getting started</h3>
+        <h3 id="gs-title">{t('Getting started')}</h3>
         <button className="link small" onClick={hide}>
-          Hide
+          {t('Hide')}
         </button>
       </div>
       <ol className="gs-steps">
@@ -81,19 +84,21 @@ export function GettingStarted({
               {s.done ? <Icon name="check" size={14} /> : i + 1}
             </span>
             <span className="gs-text">
-              <strong>{s.label}</strong>
-              <span className="muted small">{s.hint}</span>
+              <strong>{t(s.label)}</strong>
+              <span className="muted small">{t(s.hint)}</span>
             </span>
             {!s.done && <WatchHow topic={s.lesson} />}
             {!s.done && action(s.key)}
-            {s.done && <span className="sr-only">Done</span>}
+            {s.done && <span className="sr-only">{t('Done')}</span>}
           </li>
         ))}
       </ol>
       <p className="muted small gs-help">
-        Need a hand? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}?subject=Help%20setting%20up%20Bergeron%20Maps`}>{SUPPORT_EMAIL}</a> and
-        we&apos;ll walk you through it.
+        <T
+          text="Need a hand? Call {phone} or email {email} and we’ll walk you through it."
+          phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+          email={<a href={`mailto:${SUPPORT_EMAIL}?subject=Help%20setting%20up%20Bergeron%20Maps`}>{SUPPORT_EMAIL}</a>}
+        />
       </p>
     </section>
   );

@@ -111,6 +111,8 @@ export function pageUnits(doc) {
   // Text of the sample maps' drawings (landmark names, notes). Space numbers are codes and stay.
   const svgText = (svg) => {
     for (const t of svg.querySelectorAll('text, title, desc')) {
+      const no = t.closest('[translate="no"]');
+      if (no && svg.contains(no)) continue;
       if (t.querySelector('tspan')) {
         for (const s of t.querySelectorAll('tspan')) add(textOf(s), (v) => (s.textContent = v), 'svg');
       } else add(textOf(t), (v) => (t.textContent = v), 'svg');
@@ -155,8 +157,8 @@ export function pageUnits(doc) {
       } else if (n.nodeType === 1) visit(n);
     }
   };
-  // Inside a part marked translate="no" (the copy of the English-only editor), a part marked
-  // translate="yes" (the phone in it, which shows the translated viewer) is translated again.
+  // Inside a part marked translate="no" (a map drawing whose names stay as typed), a part marked
+  // translate="yes" is translated again.
   const keepGoing = (el) => {
     for (const yes of el.querySelectorAll('[translate="yes"]')) visit(yes);
   };

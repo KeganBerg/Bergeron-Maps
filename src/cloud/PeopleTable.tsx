@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import {
   ACCESS_NAME,
@@ -29,10 +30,11 @@ export function PeopleTable<P extends Person>({
   /** What the signed-in person may do to this row. */
   actions: (p: P) => MoreItem[];
 }) {
+  const t = useTr();
   const [access, setAccess] = useState<PersonAccess | ''>('');
   const [siteId, setSiteId] = useState('');
   const motion = useMotion();
-  if (people === null) return <p className="muted">Loading…</p>;
+  if (people === null) return <p className="muted">{t('Loading…')}</p>;
   const shown = filterPeople(people, { text: find, access, siteId }, sites);
   const filtered = !!(find || access || siteId);
 
@@ -42,13 +44,13 @@ export function PeopleTable<P extends Person>({
         <select
           value={access}
           onChange={(e) => setAccess(e.target.value as PersonAccess | '')}
-          aria-label="Filter by access"
+          aria-label={t('Filter by access')}
           data-testid="people-filter-access"
         >
-          <option value="">All access</option>
+          <option value="">{t('All access')}</option>
           {(Object.keys(ACCESS_NAME) as PersonAccess[]).map((a) => (
             <option key={a} value={a}>
-              {ACCESS_NAME[a]}
+              {t(ACCESS_NAME[a])}
             </option>
           ))}
         </select>
@@ -56,10 +58,10 @@ export function PeopleTable<P extends Person>({
           <select
             value={siteId}
             onChange={(e) => setSiteId(e.target.value)}
-            aria-label="Filter by site"
+            aria-label={t('Filter by site')}
             data-testid="people-filter-site"
           >
-            <option value="">All sites</option>
+            <option value="">{t('All sites')}</option>
             {sites.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -68,17 +70,19 @@ export function PeopleTable<P extends Person>({
           </select>
         )}
         <span className="muted small" data-testid="people-count">
-          {filtered ? `${shown.length} of ${people.length}` : people.length} {people.length === 1 ? 'person' : 'people'}
+          {filtered
+            ? t.n(people.length, '{shown} of {n} person', '{shown} of {n} people', { shown: shown.length })
+            : t.n(people.length, '{n} person', '{n} people')}
         </span>
       </div>
       <table className="data-table people-table" data-testid="people-table">
         <thead>
           <tr>
-            <th scope="col">Person</th>
-            <th scope="col">Access</th>
-            <th scope="col">Sites</th>
+            <th scope="col">{t('Person')}</th>
+            <th scope="col">{t('Access')}</th>
+            <th scope="col">{t('Sites')}</th>
             <th scope="col">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('Actions')}</span>
             </th>
           </tr>
         </thead>
@@ -86,7 +90,7 @@ export function PeopleTable<P extends Person>({
           {shown.length === 0 && (
             <tr>
               <td colSpan={4} className="muted small">
-                {filtered ? 'Nobody matches these filters.' : 'Nobody has access yet.'}
+                {filtered ? t('Nobody matches these filters.') : t('Nobody has access yet.')}
               </td>
             </tr>
           )}
@@ -95,13 +99,17 @@ export function PeopleTable<P extends Person>({
               <td className="cell-person">
                 <span className="cell-stack">
                   <strong>{p.email}</strong>
-                  {p.pending && <span className="status-tag">Hasn’t signed in yet</span>}
+                  {p.pending && <span className="status-tag">{t('Hasn’t signed in yet')}</span>}
                 </span>
               </td>
-              <td data-label="Access">{ACCESS_NAME[personAccess(p)]}</td>
-              <td data-label="Sites">{personSites(p, sites)}</td>
+              <td data-label={t('Access')}>{t(ACCESS_NAME[personAccess(p)])}</td>
+              <td data-label={t('Sites')}>{personSites(p, sites)}</td>
               <td className="cell-actions">
-                <MoreMenu label={`More for ${p.email}`} testId={`more-${p.email}`} items={actions(p)} />
+                <MoreMenu
+                  label={t('More for {email}', { email: p.email })}
+                  testId={`more-${p.email}`}
+                  items={actions(p)}
+                />
               </td>
             </tr>
           ))}

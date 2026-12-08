@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import lessons from './lessons.json';
 
 /**
@@ -98,7 +99,7 @@ export const lessonFiles = (l: Lesson) => ({
 export const findLesson = (slug: string | undefined) => LESSONS.find((l) => l.slug === slug);
 
 /** "2 min", for a link that says how long the video takes. */
-export const lessonLength = (l: Lesson) => `${l.minutes} min`;
+export const lessonLength = (l: Lesson) => tr('{n} min', { n: l.minutes });
 
 export function lessonsFor(topic: LessonTopic): Lesson[] {
   return LESSONS.filter((l) => l.topics.includes(topic));

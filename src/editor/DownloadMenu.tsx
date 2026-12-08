@@ -1,3 +1,4 @@
+import { msg, tr, useTr } from '../i18n/appText';
 import { useRef, useState } from 'react';
 import { inlineImages } from '../cloud/mapImages';
 import { mapFileName, serializeMapFile } from '../storage/mapFile';
@@ -17,8 +18,9 @@ async function downloadMapFile() {
   } catch {
     st().notify({
       tone: 'error',
-      message:
+      message: tr(
         'A picture in this map couldn’t be downloaded, so the map file wasn’t saved. Check your connection and try again.',
+      ),
     });
     return;
   }
@@ -31,9 +33,9 @@ async function downloadMapFile() {
 }
 
 const CHOICES = [
-  { label: 'Map file (backup)', testId: 'download-file', run: downloadMapFile },
-  { label: 'This floor as an image (PNG)', testId: 'download-image', run: downloadFloorImage },
-  { label: 'Print or save as PDF', testId: 'download-print', run: printFloor },
+  { label: msg('Map file (backup)'), testId: 'download-file', run: downloadMapFile },
+  { label: msg('This floor as an image (PNG)'), testId: 'download-image', run: downloadFloorImage },
+  { label: msg('Print or save as PDF'), testId: 'download-print', run: printFloor },
 ];
 
 /**
@@ -42,6 +44,7 @@ const CHOICES = [
  * elsewhere or Escape.
  */
 export function DownloadMenu() {
+  const t = useTr();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -58,10 +61,10 @@ export function DownloadMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="download-map"
-        title="Download a backup file of the map, save the floor as a picture, or print it"
+        title={t('Download a backup file of the map, save the floor as a picture, or print it')}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="download" size={14} /> Download
+        <Icon name="download" size={14} /> {t('Download')}
       </button>
       {open && (
         <div className="menu download-menu" role="menu" ref={menu} style={place}>
@@ -75,7 +78,7 @@ export function DownloadMenu() {
                 void c.run();
               }}
             >
-              <span>{c.label}</span>
+              <span>{t(c.label)}</span>
             </button>
           ))}
         </div>
