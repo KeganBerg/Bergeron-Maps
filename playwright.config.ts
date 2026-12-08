@@ -13,8 +13,6 @@ export default defineConfig({
   testIgnore: /_dbg/,
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
-  // GitHub's runners have 4 cores; Playwright's default of half of them left two idle.
-  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:5174',
