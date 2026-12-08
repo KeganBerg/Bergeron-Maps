@@ -69,4 +69,4 @@ Where each claim is backed in the app. Update this when the site or the app chan
 | Reserved and accessible spaces are marked | Reserved, accessible and other space variants |
 | List view, keyboard use, contrast, 44 px targets (accessibility page) | Viewer list of spaces and places, docs/ACCESSIBILITY.md |
 | "We'll build the first map with you" | A service the team provides, not an app feature |
-| Bergeron Maps University, included (purchase page) | Training in the app's side bar: the videos, common questions and help. Help is a person answering bergeronmaps@gmail.com or the support line (802) 578-3856. Re-check the answers in `src/model/questions.ts` when a button they name changes |
+| Bergeron Maps University, included (purchase page) | Training in the app's side bar: the videos, common questions and help. Help is a person answering bergeronmaps@gmail.com or the support line (802) 635-5329. Re-check the answers in `src/model/questions.ts` when a button they name changes |

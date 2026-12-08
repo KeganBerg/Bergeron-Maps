@@ -69,7 +69,7 @@ test('a manager sends a ticket from Help, and it is saved and emailed to our tea
   await expect(form.getByRole('alert')).toHaveText('Choose what this is about.');
   await page.getByTestId('ticket-topic-broken').click();
   await page.getByTestId('ticket-urgency-urgent').click();
-  await expect(form).toContainText('(802) 578-3856');
+  await expect(form).toContainText('(802) 635-5329');
   await page.getByTestId('ticket-subject').fill('Map will not open on phones');
   await page.getByTestId('ticket-details').fill('It spins forever on every phone since this morning.');
   await page.getByTestId('ticket-send').click();
