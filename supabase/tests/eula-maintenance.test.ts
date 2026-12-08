@@ -1,5 +1,5 @@
 /**
- * EULA acceptance records and maintenance windows (migration 20261208000000): each person records only
+ * EULA acceptance records and maintenance windows (migration 20261208030000): each person records only
  * their own "I agree", only admins schedule maintenance, everyone signed in reads the upcoming window,
  * and only the Worker (service role) lists who to email.
  */

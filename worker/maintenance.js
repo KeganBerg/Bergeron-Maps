@@ -5,7 +5,7 @@
 //
 // Resend's free plan sends 100 emails a day in all, sign-in emails included, so this sends at most
 // DAILY_EMAILS a day and the daily cron (worker/index.js "scheduled") sends the rest the next day.
-// Who was emailed is kept in maintenance_emails (migration 20261208000000), so nobody gets two.
+// Who was emailed is kept in maintenance_emails (migration 20261208030000), so nobody gets two.
 import { ORIGIN, reply, esc, shell, para, footerWith, serviceHeaders } from './shared.js';
 import { emailWords } from '../src/i18n/emails.ts';
 import { languageOf, matchLanguage } from '../src/i18n/languages.ts';

@@ -3,7 +3,7 @@
  * (project files legal/2026-12-07/). Copied as written, except for dashes (the copy rules) and the
  * headings in sentence case. Its last two parts, the acceptance record and the attorney's checklist,
  * are notes for us rather than terms, so they are left out: the record is what accept_eula keeps
- * (migration 20261208000000). Change EULA_VERSION in src/model/eula.ts with the text.
+ * (migration 20261208030000). Change EULA_VERSION in src/model/eula.ts with the text.
  */
 export interface EulaSection {
   heading: string;

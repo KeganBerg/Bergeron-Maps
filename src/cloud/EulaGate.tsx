@@ -43,7 +43,7 @@ export function useEula(userId: string | null): { state: EulaState; agreed: () =
 
 /**
  * The one-time "I agree" screen after signing in, before anything else in the app. It keeps only
- * what the EULA's acceptance record asks for (migration 20261208000000): who, when and in which time
+ * what the EULA's acceptance record asks for (migration 20261208030000): who, when and in which time
  * zone, which version, the company and site they were opening, and that they pressed the button.
  */
 export function EulaGate({
