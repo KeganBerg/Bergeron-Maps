@@ -60,13 +60,16 @@ export const video: Video = {
       },
     },
     {
-      cue: 'Change start is tapped, then Tap where you are on the map, then a spot on the lane.',
+      cue: 'Change start is tapped, then Tap where you are on the map, then the floor (on maps with several), then a spot on the lane.',
       say: 'Not at the entrance? Choose Change start, then Tap where you are on the map.',
       do: async (s) => {
         await s.pause(800);
         await s.click(s.page.getByTestId('dir-change-start'), 800);
         await s.pause(900);
         await s.click(s.page.getByTestId('dir-tap'), 800);
+        // On a map with more than one floor: which floor you're on comes first.
+        const floors = s.page.getByTestId('dir-floor');
+        if (await floors.count()) await s.click(floors.first(), 800);
         await s.pause(1200);
         const box = (await s.page.locator('main.viewer canvas').first().boundingBox())!;
         await s.click({ x: box.x + box.width * 0.55, y: box.y + box.height * 0.42 }, 800);

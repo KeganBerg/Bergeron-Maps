@@ -24,7 +24,8 @@ export function DirectionsSheet(p: {
   floorId: string;
   avoidStairs: boolean;
   onPick: (s: Start) => void;
-  onTapMode: () => void;
+  /** Tap where you are on this floor; null: ask which floor first. */
+  onTapMode: (floorId: string | null) => void;
   onChangeStart: () => void;
   onStep: (floorId: string) => void;
   onAvoidStairs: (v: boolean) => void;
@@ -58,6 +59,29 @@ export function DirectionsSheet(p: {
     </button>
   );
   const multiFloor = doc.floors.length > 1;
+  if (dir.stage === 'floor') {
+    return (
+      <div className="dir-sheet" role="region" aria-label={t.directions} tabIndex={-1} data-testid="directions-sheet">
+        <div className="dir-head">
+          <div>
+            <strong>{t.directionsTo(dir.goal.name)}</strong>
+            <span className="muted">{t.whichFloor}</span>
+          </div>
+          {close}
+        </div>
+        <div className="dir-list">
+          {doc.floors.map((f) => (
+            <button key={f.id} className="dir-option" data-testid="dir-floor" onClick={() => p.onTapMode(f.id)}>
+              <span>{floorTitle(doc, f, t.words)}</span>
+            </button>
+          ))}
+          <button className="dir-option" onClick={p.onChangeStart}>
+            <Icon name="back" size={18} /> <span>{t.cancel}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (dir.stage === 'pick') {
     return (
@@ -70,7 +94,12 @@ export function DirectionsSheet(p: {
           {close}
         </div>
         <div className="dir-list">
-          <button className="dir-option primary" onClick={p.onTapMode} data-testid="dir-tap">
+          <button
+            className="dir-option primary"
+            // A tap counts on the floor on screen (usually the destination's): with several floors, ask which first.
+            onClick={() => p.onTapMode(multiFloor ? null : p.floorId)}
+            data-testid="dir-tap"
+          >
             <Icon name="locate" size={18} /> <span>{t.tapOnMap}</span>
           </button>
           {places.map((s) => (

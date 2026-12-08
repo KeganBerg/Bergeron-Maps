@@ -120,6 +120,8 @@ export const ht: Messages = {
   whereFrom: 'Ki kote w ap soti?',
   tapOnMap: 'Touche kote ou ye a sou kat la',
   tapNow: 'Touche kote ou ye kounye a',
+  whichFloor: 'Ki etaj ou ye?',
+  tapOnFloor: (floor: string) => `Touche kote ou ye a sou ${floor}`,
   cancel: 'Anile',
   to: (place) => `Kote w prale: ${place}`,
   finding: 'Ap chèche wout la…',

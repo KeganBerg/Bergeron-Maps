@@ -48,7 +48,10 @@ test('start by tapping the map: a spot in the aisle, with a real mouse click', a
   await findSpace(page, '1A3');
   await page.getByTestId('directions').click();
   await page.getByTestId('dir-tap').click();
-  await expect(page.getByTestId('dir-tap-banner')).toContainText('Tap where you are now');
+  // Three floors: which one are you on? Then that floor is shown for the tap.
+  await expect(page.getByTestId('directions-sheet')).toContainText('Which floor are you on?');
+  await page.getByTestId('dir-floor').filter({ hasText: 'Floor 1' }).click();
+  await expect(page.getByTestId('dir-tap-banner')).toContainText('Tap where you are on Floor 1');
   // Click the drive lane under row A on screen.
   const pt = await page.evaluate(async () => {
     type N = {

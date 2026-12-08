@@ -125,6 +125,8 @@ export const fr: Messages = {
   whereFrom: 'D’où partez-vous\u00a0?',
   tapOnMap: 'Touchez l’endroit où vous êtes sur la carte',
   tapNow: 'Touchez l’endroit où vous êtes maintenant',
+  whichFloor: 'À quel étage êtes-vous\u00a0?',
+  tapOnFloor: (floor: string) => `Touchez l’endroit où vous êtes, ${floor}`,
   cancel: 'Annuler',
   to: (place) => `Vers ${place}`,
   finding: 'Recherche de l’itinéraire…',

@@ -16,7 +16,7 @@ export interface Grid {
   rows: number;
   /** Cost per cell (see COST); 0 = blocked. */
   cost: Uint8Array;
-  /** 1 where only a parking space blocks the way (opened up when nothing else works). */
+  /** 1 where only a parking space, a vehicle or furniture blocks the way (squeezed past when nothing else works). */
   spaceOnly: Uint8Array;
   /**
    * 1 on walls: wall pieces, outer walls and the walls of rooms (not their

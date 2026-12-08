@@ -95,6 +95,8 @@ export const en = {
   whereFrom: 'Where are you starting from?',
   tapOnMap: 'Tap where you are on the map',
   tapNow: 'Tap where you are now',
+  whichFloor: 'Which floor are you on?',
+  tapOnFloor: (floor: string) => `Tap where you are on ${floor}`,
   cancel: 'Cancel',
   to: (place: string) => `To ${place}`,
   finding: 'Finding the way…',

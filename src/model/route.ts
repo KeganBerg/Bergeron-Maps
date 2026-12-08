@@ -4,26 +4,27 @@ import { buildingOf, buildingTitle, floorGroup } from './interiors';
 import type { Box, Floor, MapDocument, MapObject } from './types';
 import { COST, type Grid, cellAt, cellX, cellY, clampedCell, floorGrid } from './route/grid';
 import {
-  BEND,
   DIRS,
   dedupe,
   KEEP_CLEAR,
   polyLength,
   roomAt,
-  roundCorners,
   search,
   searchTurns,
   simplify,
   square,
   trace,
+  openLine,
 } from './route/search';
-import { type End, type Place, approachOf, placeCells } from './route/places';
+import { BEND, roundCorners } from './route/smooth';
+import { type End, type Place, approachOf, placeCells, spotOn } from './route/places';
 import { type Portal, type PortalKind, nameOf, portals } from './route/portals';
 import { ENGLISH, type MapWords, type Way } from './words';
 export { type Grid, cellAt, floorGrid } from './route/grid';
 export { type Place } from './route/places';
 export { type PortalKind, connectorKind, isConnector, reaches } from './route/portals';
-export { roomAt, roundCorners } from './route/search';
+export { roomAt } from './route/search';
+export { roundCorners } from './route/smooth';
 
 /**
  * Walking directions. Each floor is turned into a grid of small squares, each
@@ -42,7 +43,7 @@ export { roomAt, roundCorners } from './route/search';
 
 // ---------------------------------------------------------------- routes
 // The parts: route/grid.ts (costs), route/cells.ts (the squares),
-// route/walls.ts (room walls and doorways), route/search.ts (path finding),
+// route/walls.ts (room walls and doorways), route/search.ts (path finding), route/smooth.ts (round corners),
 // route/places.ts (route ends), route/portals.ts (floor connections).
 
 export interface RouteLeg {
@@ -91,7 +92,8 @@ export type RouteResult = { ok: true; route: Route } | { ok: false; reason: 'sam
 function endOf(doc: MapDocument, p: Place): End | null {
   const floor = doc.floors.find((f) => f.id === p.floorId);
   if (!floor) return null;
-  const obj = p.objectId ? floor.objects.find((o) => o.id === p.objectId) : undefined;
+  // A spot tapped on a parking space or inside a building is that space, or the building's way out.
+  const obj = p.objectId ? floor.objects.find((o) => o.id === p.objectId) : spotOn(floor, p.x, p.y);
   return obj ? { floor, obj, x: obj.x, y: obj.y } : { floor, x: p.x, y: p.y };
 }
 
@@ -148,8 +150,11 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
   // Start and finish on the places themselves; buildings and big areas at their edge.
   // Not to the middle of something drawn on a wall (a sign, say): that's in the wall. Stop at its face.
   const inWall = (e: End) => !!g.wall[clampedCell(g, e.x, e.y)];
-  let head = (from.obj && isBig(from.obj)) || inWall(from) ? [] : [from.x, from.y];
-  let tail = (to.obj && isBig(to.obj)) || inWall(to) ? [] : [to.x, to.y];
+  // Nor across parked cars or furniture to reach its middle (a zone drawn round a row of spaces, say): stop at its edge.
+  const n = pts.length;
+  const solidTo = (e: End, x: number, y: number) => n < 2 || !openLine(g, e.x, e.y, x, y);
+  let head = (from.obj && isBig(from.obj)) || inWall(from) || solidTo(from, pts[0], pts[1]) ? [] : [from.x, from.y];
+  let tail = (to.obj && isBig(to.obj)) || inWall(to) || solidTo(to, pts[n - 2], pts[n - 1]) ? [] : [to.x, to.y];
   // Parking spaces: from the middle of the lane, straight along the stall.
   const inA = from.obj ? approachOf(g, from.obj)?.get(cells[0]) : undefined;
   if (inA) {
@@ -529,7 +534,10 @@ function changeStep(
   const dir: Way = p.kind === 'walkway' ? 'across' : up ? 'up' : 'down';
   // "Up ramp to F3" already says where it goes.
   const says = new RegExp(`(^|\\s)${out.floor.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'i').test(name);
-  return says
+  // "Down ramp from F2", walked up to F2: say which way.
+  const against = dir === 'up' ? /\bdown\b/i : dir === 'down' ? /\bup\b/i : null;
+  const plain = says && !against?.test(name);
+  return plain
     ? { floorId, kind: p.kind, text: words.take(name), tag: name, toFloorId: out.floor.id, x, y }
     : {
         floorId,

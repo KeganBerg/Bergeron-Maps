@@ -1,44 +1,59 @@
 import { useEffect, useState } from 'react';
 import { Circle, Group, Label, Line, Tag, Text } from 'react-konva';
 import type { Route } from '../model/route';
+import { arrowsAlong } from '../model/routeArrows';
 import { MAP_PALETTE } from '../theme';
 
 /**
- * The walking route on the floor on screen: a solid line in the brand ink on a
- * white casing (so it reads over dark aisles and light spaces alike), a ring
- * where the walk starts, and a tag wherever the route changes floor.
- * Sizes are in screen pixels, so it looks the same at every zoom. The line
- * draws itself from the start, like the demo on the website (at once for
- * people who ask for less motion).
+ * The walking route on the floor on screen, drawn the way a car's map draws a
+ * route: a wide line in the route blue with a darker edge and a thin white
+ * outline (so it reads over dark aisles and light spaces alike), small white
+ * arrows along it showing the way, a ring where the walk starts, and a tag
+ * wherever the route changes floor. Sizes are in screen pixels, so it looks
+ * the same at every zoom. The line draws itself from the start, like the
+ * demo on the website (at once for people who ask for less motion); the
+ * arrows appear once it's drawn.
  */
 export function RouteOverlay({ route, floorId, scale }: { route: Route; floorId: string; scale: number }) {
-  const ink = MAP_PALETTE.selection;
+  const ink = MAP_PALETTE.routeEdge;
   const k = 1 / scale;
   const legs = route.legs.filter((l) => l.floorId === floorId);
   const shown = useDrawIn(route, floorId);
   const changes = route.steps.filter((s) => s.kind !== 'walk' && s.floorId === floorId);
   const first = route.legs[0];
+  const line = (l: (typeof legs)[number], width: number, stroke: string, name?: string) => (
+    <Line
+      points={l.points}
+      stroke={stroke}
+      strokeWidth={width * k}
+      lineCap="round"
+      lineJoin="round"
+      name={name}
+      {...dashFor(l.length, shown)}
+    />
+  );
   return (
     <Group listening={false} name="route">
       {legs.map((l, i) => (
         <Group key={i}>
-          <Line
-            points={l.points}
-            stroke="#ffffff"
-            strokeWidth={10 * k}
-            lineCap="round"
-            lineJoin="round"
-            {...dashFor(l.length, shown)}
-          />
-          <Line
-            points={l.points}
-            stroke={ink}
-            strokeWidth={5 * k}
-            lineCap="round"
-            lineJoin="round"
-            name="route-line"
-            {...dashFor(l.length, shown)}
-          />
+          {line(l, 15, '#ffffff')}
+          {line(l, 12, MAP_PALETTE.routeEdge)}
+          {line(l, 8, MAP_PALETTE.route, 'route-line')}
+          {shown >= 1 &&
+            arrowsAlong(l.points, 70 * k).map(([x, y, r], j) => (
+              <Line
+                key={j}
+                x={x}
+                y={y}
+                rotation={r}
+                points={[-2.5 * k, -3.5 * k, 1.5 * k, 0, -2.5 * k, 3.5 * k]}
+                stroke="#ffffff"
+                strokeWidth={2 * k}
+                lineCap="round"
+                lineJoin="round"
+                name="route-arrow"
+              />
+            ))}
         </Group>
       ))}
       {legs.map((l, i) =>
@@ -47,10 +62,10 @@ export function RouteOverlay({ route, floorId, scale }: { route: Route; floorId:
             key={`s${i}`}
             x={l.points[0]}
             y={l.points[1]}
-            radius={8 * k}
+            radius={9 * k}
             fill="#ffffff"
-            stroke={ink}
-            strokeWidth={4 * k}
+            stroke={MAP_PALETTE.route}
+            strokeWidth={5 * k}
             name="route-start"
           />
         ) : (

@@ -363,7 +363,7 @@ export function ViewerPage({
       setSideOpen(false);
       return true;
     }
-    if (dir?.stage === 'tap') {
+    if (dir?.stage === 'tap' || dir?.stage === 'floor') {
       moveFocus.current = 'sheet';
       setDir({ stage: 'pick', goal: dir.goal });
       return true;
@@ -518,7 +518,7 @@ export function ViewerPage({
         )}
         {dir?.stage === 'tap' && !sideOpen && (
           <div className="dir-banner dir-sheet" data-testid="dir-tap-banner">
-            <span>{t.tapNow}</span>
+            <span>{doc.floors.length > 1 ? t.tapOnFloor(floorTitle(doc, floor, t.words)) : t.tapNow}</span>
             <button
               className="btn"
               onClick={() => {
@@ -537,9 +537,10 @@ export function ViewerPage({
             floorId={floor.id}
             avoidStairs={avoidStairs}
             onPick={(start) => runRoute(dir.goal, start)}
-            onTapMode={() => {
+            onTapMode={(fid) => {
               moveFocus.current = 'sheet';
-              setDir({ stage: 'tap', goal: dir.goal });
+              if (fid && fid !== floor.id) setFloorId(fid);
+              setDir({ stage: fid ? 'tap' : 'floor', goal: dir.goal });
             }}
             onChangeStart={() => {
               moveFocus.current = 'sheet';

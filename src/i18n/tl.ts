@@ -113,6 +113,8 @@ export const tl: Messages = {
   whereFrom: 'Saan ka manggagaling?',
   tapOnMap: 'Pindutin sa mapa kung nasaan ka',
   tapNow: 'Pindutin kung nasaan ka ngayon',
+  whichFloor: 'Nasaang palapag ka?',
+  tapOnFloor: (floor: string) => `Pindutin kung nasaan ka sa ${floor}`,
   cancel: 'Kanselahin',
   to: (place) => `Papunta sa ${place}`,
   finding: 'Hinahanap ang daan…',

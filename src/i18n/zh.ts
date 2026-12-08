@@ -128,6 +128,8 @@ export const zh: Messages = {
   whereFrom: '您从哪里出发？',
   tapOnMap: '在地图上点按您所在的位置',
   tapNow: '点按您现在所在的位置',
+  whichFloor: '您在哪一层？',
+  tapOnFloor: (floor: string) => `在${floor}上点按您所在的位置`,
   cancel: '取消',
   to: (place) => z`前往${place}`,
   finding: '正在查找路线…',

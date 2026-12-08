@@ -2,6 +2,7 @@ import { ASSET_BY_KEY } from '../../assets/library';
 import { spaceOutline, spaceSkew } from '../../assets/catalog/spaces';
 import { toLocal, toWorld } from '../shape';
 import type { Floor, MapObject } from '../types';
+import { objectBox } from '../geometry';
 import { COST, type Grid, buildingsAround, cellAt, clampedCell, eachCell } from './grid';
 import { DIRS } from './search';
 import { type PortalKind } from './portals';
@@ -48,11 +49,31 @@ export function placeCells(g: Grid, e: End, cost: Uint8Array, throughWalls = fal
     const def = e.obj.kind === 'asset' ? ASSET_BY_KEY[e.obj.assetKey] : undefined;
     // Big places (a building, a lot) are reached at their edge, small ones anywhere on them.
     // Walls stay walls: a room is walked into through its doorway.
+    // A building on a site map (solid) with entrances drawn on it is gone into, and left, by them.
+    const doors = isSolidBuilding(e.floor, e.obj) ? doorsOf(e.floor, e.obj) : [];
+    if (doors.length) {
+      // The middle of the door, not its corner: a wide entrance is walked through, not brushed past.
+      for (const d of doors) {
+        const mid = { ...d, width: 1, height: 1 };
+        eachCell(g, mid, undefined, g.cell, (i) => !g.wall[i] && cells.push(i));
+      }
+      for (const i of cells) if (cost[i] === 0 || cost[i] > COST.walk) cost[i] = COST.walk;
+      return cells;
+    }
+    // Not across parked cars: a zone drawn round a row of spaces is reached on its open ground,
+    // and something solid (a desk, a kiosk, a zone that is all spaces) from right beside it.
+    const parked: number[] = [];
     eachCell(g, e.obj, def, 0, (i) => {
-      if (!g.wall[i]) cells.push(i);
+      if (!g.wall[i]) (g.spaceOnly[i] ? parked : cells).push(i);
     });
+    if (!cells.length)
+      eachCell(g, e.obj, def, g.cell * 1.5, (i) => {
+        if (!g.wall[i] && !g.spaceOnly[i] && g.cost[i] > 0) cells.push(i);
+      });
+    if (!cells.length) cells.push(...parked);
     // Inside a building on a site map: into the building, then to it.
-    for (const b of buildingsAround(e.floor, e.obj)) eachCell(g, b, undefined, g.cell * 0.5, (i) => cells.push(i));
+    for (const b of buildingsAround(e.floor, e.obj))
+      eachCell(g, b, undefined, g.cell * 0.5, (i) => !g.wall[i] && cells.push(i));
     if (throughWalls && g.closed.has(e.obj))
       eachCell(g, e.obj, def, g.cell, (i) => {
         if (g.wall[i] && cost[i] === 0) cost[i] = COST.edge;
@@ -179,6 +200,57 @@ export function approachOf(g: Grid, o: MapObject): Approach | null {
   const res = out.size ? out : null;
   byObj.set(o, res);
   return res;
+}
+
+/**
+ * What a tapped spot is on, when that's somewhere a route can't start in the
+ * open: a parking space (left like a car, to the lane in front), or a
+ * building on a site map (left by its nearest entrance, or from its edge
+ * when none is drawn). Undefined anywhere else.
+ */
+export function spotOn(floor: Floor, x: number, y: number): MapObject | undefined {
+  const shown = new Set(floor.layers.filter((l) => l.visible).map((l) => l.id));
+  const live = floor.objects.filter((o) => !o.hidden && shown.has(o.layerId));
+  const on = (o: MapObject, grow = 0) => {
+    const [lx, ly] = toLocal(o, x, y);
+    return lx > -grow && ly > -grow && lx < o.width + grow && ly < o.height + grow;
+  };
+  const space = live.find((o) => o.kind === 'space' && on(o));
+  if (space) return space;
+  const plan = !!floor.interiorOf || live.some((o) => o.kind === 'asset' && o.assetKey === 'outer-walls');
+  if (plan) return undefined;
+  // (A room drawn with its own door is walked about inside, like a floor plan.)
+  const building = live.find((o) => {
+    if (o.kind !== 'asset') return false;
+    const def = ASSET_BY_KEY[o.assetKey];
+    return !!def && (def.enterable || o.assetKey === 'custom-building') && !def.doorway && on(o);
+  });
+  if (!building) return undefined;
+  return nearest(doorsOf(floor, building), x, y) ?? building;
+}
+
+/** The entrances, doors and gates drawn on a building (on its outline, or just inside or outside it). */
+export function doorsOf(floor: Floor, building: MapObject): MapObject[] {
+  const b = objectBox(building);
+  return floor.objects.filter((o) => {
+    const def = o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
+    if (!def || o.hidden || o === building || (def.walk !== 'opener' && !def.entersBuilding)) return false;
+    return o.x > b.x - 30 && o.x < b.x + b.width + 30 && o.y > b.y - 30 && o.y < b.y + b.height + 30;
+  });
+}
+
+const nearest = (list: MapObject[], x: number, y: number) =>
+  list.reduce<MapObject | undefined>(
+    (best, o) => (!best || Math.hypot(o.x - x, o.y - y) < Math.hypot(best.x - x, best.y - y) ? o : best),
+    undefined,
+  );
+
+/** A building drawn on a site map with no door of its own: solid, reached at its edge or by an entrance on it. */
+function isSolidBuilding(floor: Floor, o: MapObject): boolean {
+  if (o.kind !== 'asset' || floor.interiorOf) return false;
+  const def = ASSET_BY_KEY[o.assetKey];
+  if (!def || !(def.enterable || o.assetKey === 'custom-building') || def.doorway) return false;
+  return !floor.objects.some((x) => x.kind === 'asset' && x.assetKey === 'outer-walls' && !x.hidden);
 }
 
 function nearestOpen(g: Grid, cost: Uint8Array, from: number): number {

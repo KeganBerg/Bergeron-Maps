@@ -60,6 +60,8 @@ test('Escape backs out of tap mode, directions and the card, one step at a time'
   await findSpace(page, '1B2');
   await page.getByTestId('directions').click();
   await page.getByTestId('dir-tap').click();
+  await expect(page.getByTestId('directions-sheet')).toContainText('Which floor are you on?');
+  await page.getByTestId('dir-floor').first().click();
   await expect(page.getByTestId('dir-tap-banner')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('directions-sheet')).toContainText('Where are you starting from?');

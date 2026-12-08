@@ -125,6 +125,8 @@ export const zhHant: Messages = {
   whereFrom: '您從哪裡出發？',
   tapOnMap: '在地圖上點選您所在的位置',
   tapNow: '點選您現在所在的位置',
+  whichFloor: '您在哪一層？',
+  tapOnFloor: (floor: string) => `在${floor}點選您所在的位置`,
   cancel: '取消',
   to: (place) => z`前往${place}`,
   finding: '正在尋找路線…',
