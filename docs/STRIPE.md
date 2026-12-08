@@ -19,23 +19,24 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
    - **Map setup**, one-time, $2,500: charged today.
    - **Map subscription**, $500 a month: starts 30 days later (a 30-day trial on the subscription, so
      Stripe's page says "30 days free, then $500.00 per month" next to the setup fee due today).
-   Stripe's page collects the card or bank account, billing address and phone, and (once turned on) the
-   "I agree to the terms" box. Payment methods are chosen in the Stripe Dashboard, not in code.
+     Stripe's page collects the card or bank account, billing address and phone, and (once turned on) the
+     "I agree to the terms" box. Payment methods are chosen in the Stripe Dashboard, not in code.
 3. Stripe sends signed events to `POST /api/stripe-webhook`. The Worker checks the signature and emails
    bergeronmaps@gmail.com about each one it acts on:
 
-   | Stripe event | Email |
-   | --- | --- |
-   | `checkout.session.completed` | New order paid (or, for a bank payment, order placed and bank payment pending) |
-   | `checkout.session.async_payment_succeeded` | Bank payment cleared, order paid |
-   | `checkout.session.async_payment_failed` | Bank payment failed |
-   | `invoice.payment_failed` | A monthly payment failed (Stripe retries it by itself) |
-   | `customer.subscription.updated` | Only when the status changes: overdue (10-day grace period started), grace period over (unpaid), or paid again |
-   | `customer.subscription.deleted` | Subscription canceled |
-   | `charge.refunded` | Refund issued |
-   | `charge.dispute.created` | Card dispute opened, with the respond-by date |
-   | `radar.early_fraud_warning.created` | Fraud warning on a payment |
-   | `checkout.session.expired` | Checkout not finished (a lead to call); the buyer also gets one reminder email |
+   | Stripe event                               | Email                                                                                                          |
+   | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+   | `checkout.session.completed`               | New order paid (or, for a bank payment, order placed and bank payment pending)                                 |
+   | `checkout.session.async_payment_succeeded` | Bank payment cleared, order paid                                                                               |
+   | `checkout.session.async_payment_failed`    | Bank payment failed                                                                                            |
+   | `invoice.payment_failed`                   | A monthly payment failed (Stripe retries it by itself)                                                         |
+   | `customer.subscription.updated`            | Only when the status changes: overdue (10-day grace period started), grace period over (unpaid), or paid again |
+   | `customer.subscription.deleted`            | Subscription canceled                                                                                          |
+   | `charge.refunded`                          | Refund issued                                                                                                  |
+   | `charge.dispute.created`                   | Card dispute opened, with the respond-by date                                                                  |
+   | `radar.early_fraud_warning.created`        | Fraud warning on a payment                                                                                     |
+   | `checkout.session.expired`                 | Checkout not finished (a lead to call); the buyer also gets one reminder email                                 |
+   | `invoice.paid`                             | Invoice paid (only the first invoice of a sale sent from All accounts, New sale); opens the account            |
 
    Monthly renewals, retries of failed cards and receipts are Stripe Billing's job; nothing in our code
    runs them. Stripe's Customer portal lets customers change their card or cancel.
@@ -124,6 +125,14 @@ the amount, a **Pay now** button to Stripe's page for the invoice (where they ca
 and that the service will be halted when the days run out. The days count from the first failed
 attempt. The order inbox keeps getting its own alerts.
 
+## Deleting a company that pays
+
+Deleting a company in All accounts erases it from Bergeron Maps only; nothing tells Stripe, so its
+subscriptions would keep charging. For a company opened by an order, the Delete dialog first links to
+the customer in the Stripe Dashboard and asks the admin to tick "I cancelled their subscription in
+Stripe" before the company name can be typed (`src/cloud/StripeCancelStep.tsx`). Cancel each
+subscription there, now or at the end of the paid month, and refund anything that needs it.
+
 ## Safety rules in the code
 
 - Live keys (`sk_live_`/`rk_live_`) refuse to sell until the `CHECKOUT_LIVE` secret is `true`.
@@ -143,11 +152,11 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
    - Name **Map setup**, one-off price **$2,500.00 USD**. Save, open the price, copy its ID (`price_…`).
    - Name **Map subscription**, recurring price **$500.00 USD monthly**. Copy its price ID too.
 3. **Restricted key.** Developers → API keys → **Create restricted key**, name it "bergeronmaps.com
-   website". Set **Checkout Sessions: Write**, **Customers: Write**, **Subscriptions: Read**,
-   **Invoices: Read**, **Products: Read**, **Prices: Read** and **Customer portal: Write**; leave everything else at None. (Customers and
-   Subscriptions are for referral codes, credits and the app's Billing page; Invoices for the pay link in reminders; Customer portal for the Billing page's "Change card or see invoices" button.) Create it and keep the `rk_test_…` value on screen for step 5.
+   website". Set **Checkout Sessions: Write**, **Customers: Write**, **Subscriptions: Write**,
+   **Invoices: Write**, **Products: Read**, **Prices: Read** and **Customer portal: Write**; leave everything else at None. (Customers and
+   Subscriptions are for referral codes, credits, the app's Billing page and invoiced sales; Invoices for the pay link in reminders and for sending New sale invoices; Customer portal for the Billing page's "Change card or see invoices" button.) Create it and keep the `rk_test_…` value on screen for step 5.
 4. **Webhook.** Developers → Webhooks → **Add destination** → your account → choose these events:
-   the ten in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
+   the eleven in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
    reveal the **Signing secret** (`whsec_…`).
 5. **Cloudflare secrets.** Cloudflare → Workers & Pages → **bergeron-maps** → Settings → Variables and
    Secrets → **Add**. Pick type **Secret** for every one (plain text variables are wiped by each deploy):
@@ -185,7 +194,8 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
 - Link the purchase page from the site (the "Get your map now" buttons) and add it to the sitemap only
   once it works end to end in live mode, and remove the "nothing links to the purchase page" test then.
 - Live mode: repeat steps 2 to 5 outside the sandbox with live values, then set `CHECKOUT_LIVE` to `true`.
-- Large or custom deals: send a Stripe invoice from the Dashboard (Invoicing), no code needed.
+- Large, phone or on-site deals: All accounts → **New sale** (see "Selling in person or by invoice" below), not a
+  Dashboard invoice, which would not open the account.
 
 ## Costs
 
@@ -208,3 +218,29 @@ key it shows for companies opened by a test purchase, so it can be tried first. 
 1. Add **Customer portal: Write** to the restricted key (step 3), for both the test and the live key.
 2. Settings → Billing → **Customer portal**: turn on updating the payment method, invoice history and cancelling,
    and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.
+
+## Selling in person or by invoice (All accounts, New sale)
+
+An admin fills in the order once (company, contact, email, locations, term, business type) and then either:
+
+- **Take payment now**: opens the same Stripe Checkout page as the purchase page, on the admin's device, for the
+  customer to pay (up to 20 locations). The customer must have read the Customer Agreement and the admin ticks that they
+  agree. Stripe brings them back to the purchase page's thank-you.
+- **Email an invoice** (`POST /api/send-invoice`, `worker/invoices.js`, admins only): Stripe emails the customer an
+  invoice for the setup fees, due in 7, 14 or 30 days, up to 200 locations. It is the first invoice of a normal
+  monthly subscription. Paying it (card or bank) is how the customer accepts the Customer Agreement; the invoice says so. On
+  `invoice.paid` the webhook opens the account (or adds the locations to the customer's existing one, matched by
+  email), moves the first monthly charge to 30 days after the payment, and switches the subscription to charge the
+  saved card or bank account automatically, so from then on it is the same as a Checkout order (Billing page,
+  pausing, grace period).
+
+Before using it (test mode first):
+
+1. Restricted key: **Subscriptions: Write** and **Invoices: Write** (step 3).
+2. Webhook: add the `invoice.paid` event (step 4).
+3. Settings → Billing → Subscriptions and emails → **Manage invoices sent to customers**: if an invoice is still
+   unpaid **30 days** after its due date, **cancel the subscription** (`UNPAID_CANCEL_DAYS` in
+   `worker/invoices.js`). The subscription's first monthly charge is set past that date, so an invoice nobody pays
+   never turns into a monthly charge.
+4. Try it with a test key: send yourself an invoice, pay it with a test card, and check that the account opens and
+   the subscription shows its first charge 30 days later.

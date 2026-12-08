@@ -8,6 +8,7 @@ do $$ begin
 end $$;
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text unique not null, last_sign_in_at timestamptz, email_confirmed_at timestamptz default now());
+alter table auth.users add column if not exists raw_user_meta_data jsonb not null default '{}';
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
@@ -36,6 +37,7 @@ create table if not exists storage.objects (
   name text not null,
   owner uuid default auth.uid(),
   created_at timestamptz default now(),
+  metadata jsonb,
   unique (bucket_id, name)
 );
 alter table storage.objects enable row level security;

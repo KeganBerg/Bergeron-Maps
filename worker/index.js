@@ -5,14 +5,29 @@
 //   POST /api/checkout and /api/stripe-webhook  Get Your Map Now payments (worker/stripe.js),
 //                      which also open and pause accounts (worker/accounts.js).
 //   POST /api/billing and /api/billing-portal  the account lead's Billing page (worker/billing.js).
+//   POST /api/send-invoice  an admin's invoice from All accounts (worker/invoices.js).
 //   POST /api/support  a manager's support ticket, emailed to support@ (worker/support.js).
 //   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
+//   POST /api/maintenance  emails account leads and managers about scheduled maintenance (worker/maintenance.js).
 // Once a day it also emails grace-period reminders (worker/grace.js).
 // Every other request goes straight to the static files.
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
 // RESEND_API_KEY); see docs/EMAIL.md.
 
-import { INBOX, FROM, CUSTOMER_FROM, SUPPORT_EMAIL, ORIGIN, footerWith, EMAIL, reply, esc, shell, button, overFormLimit } from './shared.js';
+import {
+  INBOX,
+  FROM,
+  CUSTOMER_FROM,
+  SUPPORT_EMAIL,
+  ORIGIN,
+  footerWith,
+  EMAIL,
+  reply,
+  esc,
+  shell,
+  button,
+  overFormLimit,
+} from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
 import { addLocations, billing, billingPortal } from './billing.js';
@@ -21,6 +36,8 @@ import { support } from './support.js';
 import { emailWords, accessText } from '../src/i18n/emails.ts';
 import { languageOf } from '../src/i18n/languages.ts';
 import { readSketch } from './sketch.js';
+import { sendInvoice } from './invoices.js';
+import { maintenance, sendMaintenanceEmails } from './maintenance.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
 
@@ -35,13 +52,17 @@ export default {
     if (url.pathname === '/api/billing') return billing(request, env);
     if (url.pathname === '/api/billing-portal') return billingPortal(request, env);
     if (url.pathname === '/api/add-locations') return addLocations(request, env);
+    if (url.pathname === '/api/send-invoice') return sendInvoice(request, env);
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/sketch') return readSketch(request, env);
+    if (url.pathname === '/api/maintenance') return maintenance(request, env);
     return env.ASSETS.fetch(request);
   },
-  // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment.
+  // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment, and
+  // the rest of any maintenance emails that didn't fit in the day they were scheduled.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(sendGraceReminders(env));
+    ctx.waitUntil(sendMaintenanceEmails(env));
   },
 };
 
@@ -52,23 +73,39 @@ export async function contact(request, env, send = fetch) {
   const text = await request.text();
   if (text.length > 10000) return reply(413, { success: false, error: 'Too long' });
   let data;
-  try { data = JSON.parse(text); } catch { return reply(400, { success: false, error: 'Bad request' }); }
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return reply(400, { success: false, error: 'Bad request' });
+  }
   if (!data || typeof data !== 'object') return reply(400, { success: false, error: 'Bad request' });
   // The hidden field only bots fill in: pretend it worked.
   if (data._honey) return reply(200, { success: true });
-  if (await overFormLimit(env, request, 'contact', send)) return reply(429, { success: false, error: 'Too many requests' });
+  if (await overFormLimit(env, request, 'contact', send))
+    return reply(429, { success: false, error: 'Too many requests' });
   // Pages cached from before the form sent blanks still send these words for an empty answer.
   const BLANK = ['Not given', '(nothing)'];
-  const field = (k) => { const v = String(data[k] ?? '').trim().slice(0, 2000); return BLANK.includes(v) ? '' : v; };
-  const name = field('Name'), email = field('Work email');
+  const field = (k) => {
+    const v = String(data[k] ?? '')
+      .trim()
+      .slice(0, 2000);
+    return BLANK.includes(v) ? '' : v;
+  };
+  const name = field('Name'),
+    email = field('Work email');
   if (!name || !EMAIL.test(email)) return reply(400, { success: false, error: 'Name and a valid email are needed' });
   if (!env.RESEND_API_KEY) return reply(503, { success: false, error: 'Not set up' });
 
   const company = field('Company');
   const rows = FIELDS.map((k) => [k, field(k)]).filter(([, v]) => v);
   const html = leadEmail({
-    name, email, company,
-    industry: field('Industry'), sites: field('Number of sites'), note: field('Anything else'), page: field('Page'),
+    name,
+    email,
+    company,
+    industry: field('Industry'),
+    sites: field('Number of sites'),
+    note: field('Anything else'),
+    page: field('Page'),
   });
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
@@ -100,21 +137,36 @@ export async function access(request, env, send = fetch) {
   if (!ORIGIN.test(origin)) return reply(403, { success: false, error: 'Not allowed' });
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return reply(401, { success: false, error: 'Sign in first' });
-  if (await overVisitorLimit(env, request, 'access')) return reply(429, { success: false, error: 'Too many emails at once. Wait a minute and try again.' });
+  if (await overVisitorLimit(env, request, 'access'))
+    return reply(429, { success: false, error: 'Too many emails at once. Wait a minute and try again.' });
   let body;
-  try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return reply(400, { success: false, error: 'Bad request' }); }
+  try {
+    body = JSON.parse((await request.text()).slice(0, 2000));
+  } catch {
+    return reply(400, { success: false, error: 'Bad request' });
+  }
   const company = String(body?.company || '');
-  const email = String(body?.email || '').trim().toLowerCase();
+  const email = String(body?.email || '')
+    .trim()
+    .toLowerCase();
   // The language the manager picked for this person (src/i18n/emails.ts); English when unknown.
   const words = emailWords(body?.lang);
   const lang = words === emailWords('en') ? '' : String(body.lang);
-  if (!/^[0-9a-f-]{36}$/i.test(company) || !EMAIL.test(email)) return reply(400, { success: false, error: 'Bad request' });
-  if (!env.RESEND_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return reply(503, { success: false, error: 'Not set up' });
+  if (!/^[0-9a-f-]{36}$/i.test(company) || !EMAIL.test(email))
+    return reply(400, { success: false, error: 'Bad request' });
+  if (!env.RESEND_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY)
+    return reply(503, { success: false, error: 'Not set up' });
 
-  const db = (path, init = {}) => send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`, {
-    ...init,
-    headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers || {}) },
-  });
+  const db = (path, init = {}) =>
+    send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${path}`, {
+      ...init,
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+        ...(init.headers || {}),
+      },
+    });
   const members = await db('rpc/list_members', { method: 'POST', body: JSON.stringify({ p_company: company }) });
   if (!members.ok) return reply(403, { success: false, error: 'Not allowed' });
   const person = ((await members.json()) || []).find((m) => String(m.email || '').toLowerCase() === email);
@@ -141,7 +193,14 @@ export async function access(request, env, send = fetch) {
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: CUSTOMER_FROM, reply_to: SUPPORT_EMAIL, to: [email], subject: subject.replace(/[\r\n]+/g, ' '), html, text }),
+    body: JSON.stringify({
+      from: CUSTOMER_FROM,
+      reply_to: SUPPORT_EMAIL,
+      to: [email],
+      subject: subject.replace(/[\r\n]+/g, ' '),
+      html,
+      text,
+    }),
   });
   if (!res.ok) return reply(502, { success: false, error: 'Email service failed' });
   return reply(200, { success: true });
@@ -165,23 +224,32 @@ export function leadEmail({ name, email, company, industry, sites, note, page })
     `<td style="padding:10px 0;border-top:1px solid #e6e6e1;font-size:15px;color:#0b0b0b;">${v}</td></tr>`;
   const mailto = `mailto:${esc(email)}?subject=${encodeURIComponent('Your Bergeron Maps request')}`;
   let from = '';
-  try { if (page) from = new URL(page).host; } catch { /* not a link */ }
-  return shell(`<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;">New map request</h1>
+  try {
+    if (page) from = new URL(page).host;
+  } catch {
+    /* not a link */
+  }
+  return shell(
+    `<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;">New map request</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">${who} asked for a map.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-bottom:1px solid #e6e6e1;">${facts.map(row).join('')}</table>
 <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#0b0b0b;">Their note</p>
 <p style="margin:0 0 24px;padding:12px 16px;background:#f7f7f4;border-left:3px solid #0b0b0b;font-size:15px;line-height:1.5;color:#333333;white-space:pre-wrap;">${note ? esc(note) : '&nbsp;'}</p>
 ${button(mailto, `Reply to ${esc(name.split(/\s+/)[0])}`)}
 <p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">Or just hit Reply in your inbox.</p>`,
-  `Sent from the form on ${esc(from || 'bergeronmaps.com')}.`);
+    `Sent from the form on ${esc(from || 'bergeronmaps.com')}.`,
+  );
 }
 
 /** The access email in the person's language. `where` and `email` arrive already escaped. */
 function accessEmail({ words, kind, where, link, email, lang }) {
   const w = words.access;
-  return shell(`<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(w.heading)}</h1>
+  return shell(
+    `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(w.heading)}</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">${w.canNow(kind, `<strong>${where}</strong>`)}</p>
 ${button(link, esc(w.open))}
 <p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">${w.signInWith(`<strong>${email}</strong>`)}</p>`,
-  footerWith(words.questions), languageOf(lang).htmlLang);
+    footerWith(words.questions),
+    languageOf(lang).htmlLang,
+  );
 }

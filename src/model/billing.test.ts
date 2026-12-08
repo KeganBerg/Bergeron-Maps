@@ -3,10 +3,12 @@ import {
   addedNote,
   billingRows,
   billingStatus,
+  canDeleteCompany,
   day,
   money,
   moreLocationsSummary,
   readMoreLocations,
+  stripeCustomerUrl,
   type BillingFacts,
 } from './billing';
 
@@ -59,6 +61,19 @@ describe('billing page wording', () => {
     expect(billingStatus(plan({ status: 'canceled', next: null, ends: JAN_3 })).text).toBe(
       'Your plan ended on January 3, 2027.',
     );
+  });
+});
+
+describe('deleting a paid company', () => {
+  it('links to the customer in Stripe', () => {
+    expect(stripeCustomerUrl('cus_123')).toBe('https://dashboard.stripe.com/customers/cus_123');
+  });
+
+  it('needs the Stripe cancellation ticked for a paid company, and the name either way', () => {
+    expect(canDeleteCompany('Company', 'Company', true, false)).toBe(false);
+    expect(canDeleteCompany('Company', 'Company', true, true)).toBe(true);
+    expect(canDeleteCompany('Company', 'Company', false, false)).toBe(true);
+    expect(canDeleteCompany('Compan', 'Company', true, true)).toBe(false);
   });
 });
 

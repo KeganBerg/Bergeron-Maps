@@ -17,7 +17,9 @@ import {
   storeImage,
   storeImages,
   swapKnownImages,
+  tidyPicturesDaily,
 } from './mapImages';
+import { PictureSpaceFullError } from '../model/pictureSpace';
 import { sameMapContent } from '../storage/unsavedBackup';
 
 const CO = '11111111-2222-3333-4444-555555555555';
@@ -251,6 +253,78 @@ describe('map pictures', () => {
     await runPictureMoveOnce(db, store);
     expect(range).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+});
+
+describe('picture space', () => {
+  const MB = 1024 * 1024;
+  /** A database whose picture space holds `used` MB of 100, and which lists `unused` as pictures no map uses. */
+  function fullDb(used: { value: number }, unused: string[]) {
+    const rpc = vi.fn(async (fn: string) => {
+      if (fn === 'picture_space')
+        return { data: [{ used_bytes: used.value * MB, limit_bytes: 100 * MB }], error: null };
+      if (fn === 'unused_map_pictures') return { data: unused.splice(0), error: null };
+      return { data: null, error: { message: `unknown ${fn}` } };
+    });
+    const { db, storage } = fakeDb({ rpc: rpc as unknown as Db['rpc'] });
+    let refuse = true;
+    storage.upload = vi.fn(async () => {
+      if (refuse && used.value >= 100) throw new Error('new row violates row-level security policy');
+    });
+    storage.remove = vi.fn(async (_b: string, paths: string[]) => {
+      used.value -= paths.length * 10;
+      refuse = used.value >= 100;
+    });
+    return { db, storage, rpc };
+  }
+
+  it('says plainly when the company’s picture space is full', async () => {
+    const { db } = fullDb({ value: 100 }, []);
+    const e = await storeImage(db, CO, PNG).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(PictureSpaceFullError);
+    expect((e as Error).message).toMatch(/used all 100 MB of its space for map pictures/);
+  });
+
+  it('clears pictures no map uses, then stores the new one', async () => {
+    const { db, storage } = fullDb({ value: 100 }, [`${CO}/a.png`, `${CO}/b.png`]);
+    expect(await storeImage(db, CO, PNG)).toBe(stored(CO, PNG, 'png'));
+    expect(storage.remove).toHaveBeenCalledWith('map-images', [`${CO}/a.png`, `${CO}/b.png`]);
+    expect(storage.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('passes other refusals on unchanged', async () => {
+    const { db } = fullDb({ value: 20 }, []);
+    db.storage.upload = vi.fn(async () => {
+      throw new Error('new row violates row-level security policy');
+    });
+    await expect(storeImage(db, CO, PNG)).rejects.toThrow(/row-level security/);
+  });
+
+  it('admins clear unused pictures from every company once a day', async () => {
+    const rpc = vi.fn(async (fn: string, args?: { p_company: string }) => {
+      if (fn === 'admin_picture_space')
+        return {
+          data: [
+            { company_id: CO, used_bytes: 5 * MB },
+            { company_id: OTHER, used_bytes: 0 },
+          ],
+          error: null,
+        };
+      return { data: args?.p_company === CO ? [`${CO}/old.png`] : [], error: null };
+    });
+    const { db, storage } = fakeDb({ rpc: rpc as unknown as Db['rpc'] });
+    storage.remove = vi.fn(async () => {});
+    const kept = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+    };
+    expect(await tidyPicturesDaily(db, store, '2026-12-08')).toBe(1);
+    expect(storage.remove).toHaveBeenCalledWith('map-images', [`${CO}/old.png`]);
+    // Companies with nothing stored are skipped.
+    expect(rpc).not.toHaveBeenCalledWith('unused_map_pictures', { p_company: OTHER });
+    expect(await tidyPicturesDaily(db, store, '2026-12-08')).toBe(0);
+    expect(await tidyPicturesDaily(db, store, '2026-12-09')).toBe(1);
   });
 });
 
