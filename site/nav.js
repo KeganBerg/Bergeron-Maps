@@ -1,5 +1,21 @@
 /* bergeronmaps.com, every page: the header menus (Industries, Language), the phone menu, the offer of the visitor's language, the footer year and the savings calculator. */
 (function () {
+  // Where this visit came from, kept for the visit only (sessionStorage), so an order can say how the
+  // buyer found us (readLeadSource in worker/orders.js). The first page of the visit wins. The same
+  // few lines are in site/get-your-map/page.js, for visitors who land straight on the purchase page.
+  (function () {
+    try {
+      if (!sessionStorage.getItem('bm-source')) {
+        var q = new URLSearchParams(location.search), ref = '';
+        try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch { ref = ''; }
+        if (ref === location.hostname) ref = '';
+        sessionStorage.setItem('bm-source', JSON.stringify({
+          source: q.get('utm_source') || '', medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '',
+          referrer: ref, landing: location.pathname, direct: !ref && !q.get('utm_source'),
+        }));
+      }
+    } catch { /* private browsing: no record */ }
+  })();
   // Words on translated pages (bergeronmaps.com/es/ and the rest) come from <lang>/strings.js, written by
   // scripts/site-i18n.mjs from site/i18n/. English pages have none, so the English here is shown.
   var tr = function (s, v) { var m = (window.BM_STRINGS || {})[s] || s; return v ? m.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }) : m; };
