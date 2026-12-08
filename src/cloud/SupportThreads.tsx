@@ -1,3 +1,4 @@
+import { useTr, tr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import {
   badgeCount,
@@ -30,6 +31,7 @@ export function TicketThread({
   /** After a reply or close, so the list around it can refresh its status. */
   onChanged?: () => void;
 }) {
+  const t = useTr();
   const [messages, setMessages] = useState<SupportMessage[] | null>(null);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,7 @@ export function TicketThread({
     try {
       setMessages(await ticketMessages(ticket.id));
     } catch {
-      setError('This ticket couldn’t be loaded. Check your connection and try again.');
+      setError(tr('This ticket couldn’t be loaded. Check your connection and try again.'));
     }
   };
   useEffect(() => {
@@ -60,7 +62,7 @@ export function TicketThread({
       await load();
       onChanged?.();
     } catch {
-      setError('Your reply couldn’t be sent. Check your connection and try again.');
+      setError(tr('Your reply couldn’t be sent. Check your connection and try again.'));
     }
     setBusy(false);
   };
@@ -70,24 +72,25 @@ export function TicketThread({
       await closeTicket(ticket.id);
       onChanged?.();
     } catch {
-      setError('The ticket couldn’t be closed. Try again.');
+      setError(tr('The ticket couldn’t be closed. Try again.'));
     }
     setBusy(false);
   };
 
   const who = (m: SupportMessage) =>
-    m.from_support === (side === 'support') ? 'You' : m.from_support ? 'Bergeron Maps support' : ticket.email;
+    m.from_support === (side === 'support') ? t('You') : m.from_support ? t('Bergeron Maps support') : ticket.email;
 
   return (
     <div className="thread" data-testid="ticket-thread">
       <header className="thread-head">
         <h3>{ticket.subject}</h3>
         <p className="muted small">
-          Ticket #{ticket.number}, {statusLabel(ticket.status, side)}
+          {t('Ticket #')}
+          {ticket.number}, {statusLabel(ticket.status, side)}
           {meta ? `, ${meta}` : ''}
         </p>
       </header>
-      {messages === null && !error && <p className="muted">Loading…</p>}
+      {messages === null && !error && <p className="muted">{t('Loading…')}</p>}
       <ol className="thread-messages">
         {(messages ?? []).map((m) => (
           <li
@@ -116,7 +119,7 @@ export function TicketThread({
         }}
       >
         <label>
-          {ticket.status === 'closed' ? 'Reply to open this ticket again' : 'Reply'}
+          {ticket.status === 'closed' ? t('Reply to open this ticket again') : t('Reply')}
           <textarea
             rows={4}
             value={draft}
@@ -127,7 +130,7 @@ export function TicketThread({
         </label>
         <div className="thread-actions">
           <button className="btn primary" disabled={busy || !draft.trim()} data-testid="thread-send">
-            {busy ? 'Sending…' : 'Send reply'}
+            {busy ? t('Sending…') : t('Send reply')}
           </button>
           {ticket.status !== 'closed' && (
             <button
@@ -137,7 +140,7 @@ export function TicketThread({
               disabled={busy}
               data-testid="thread-close"
             >
-              Close ticket
+              {t('Close ticket')}
             </button>
           )}
         </div>
@@ -160,6 +163,7 @@ export function TicketRow({
   current?: boolean;
   onOpen: () => void;
 }) {
+  const t = useTr();
   const fresh = isNew(ticket, side);
   return (
     <button
@@ -177,7 +181,7 @@ export function TicketRow({
         </span>
       </span>
       <span className="muted small ticket-row-time">{messageTime(ticket.last_message_at)}</span>
-      {fresh && <span className="new-dot" aria-label="New reply" />}
+      {fresh && <span className="new-dot" aria-label={t('New reply')} />}
     </button>
   );
 }
@@ -200,6 +204,7 @@ export function MyTicketsDialog({
   /** Opens the new ticket form; only for people who can open one. */
   onNew?: () => void;
 }) {
+  const t = useTr();
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState<string | undefined>(openId);
@@ -215,12 +220,12 @@ export function MyTicketsDialog({
   if (shown)
     return (
       <Dialog
-        title="My tickets"
+        title={t('My tickets')}
         onClose={onClose}
         wide
         footer={
           <button className="btn" onClick={() => setOpen(undefined)} data-testid="tickets-back">
-            All my tickets
+            {t('All my tickets')}
           </button>
         }
       >
@@ -230,17 +235,17 @@ export function MyTicketsDialog({
 
   return (
     <Dialog
-      title="My tickets"
+      title={t('My tickets')}
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn" onClick={onBack}>
-            Back
+            {t('Back')}
           </button>
           {onNew && (
             <button className="btn primary" onClick={onNew}>
-              Open a support ticket
+              {t('Open a support ticket')}
             </button>
           )}
         </>
@@ -249,18 +254,20 @@ export function MyTicketsDialog({
       <div className="my-tickets" data-testid="my-tickets">
         {replies > 0 && (
           <p className="muted">
-            You have {badgeCount(replies)} new {replies === 1 ? 'reply' : 'replies'} from our team.
+            {t.n(replies, 'You have {count} new reply from our team.', 'You have {count} new replies from our team.', {
+              count: badgeCount(replies),
+            })}
           </p>
         )}
         {error && (
           <p className="ticket-problem" role="alert">
-            Your tickets couldn’t be loaded. Check your connection and try again.
+            {t('Your tickets couldn’t be loaded. Check your connection and try again.')}
           </p>
         )}
-        {tickets === null && !error && <p className="muted">Loading…</p>}
+        {tickets === null && !error && <p className="muted">{t('Loading…')}</p>}
         {tickets?.length === 0 && (
           <p className="muted" data-testid="no-tickets">
-            You haven’t sent a ticket yet. When you do, you can follow our replies here.
+            {t('You haven’t sent a ticket yet. When you do, you can follow our replies here.')}
           </p>
         )}
         <div className="ticket-list">

@@ -1,3 +1,5 @@
+import { tr, useTr } from '../i18n/appText';
+import { layerName } from './layerName';
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent } from 'react';
 import { ASSET_BY_KEY, ASSETS, type AssetDef } from '../assets/library';
 import { boxesIntersect, objectBox, unionBoxes } from '../model/geometry';
@@ -78,10 +80,12 @@ function blockedReason(floor: Floor, it: TreeItem): string | null {
   if (editableIds(floor, ids).length) return null;
   const objs = floor.objects.filter((o) => ids.includes(o.id));
   const layer = floor.layers.find((l) => l.id === objs[0]?.layerId);
-  if (layer?.locked) return `“${layer.name}” is locked. Unlock the layer to select what’s on it.`;
-  if (layer && !layer.visible) return `“${layer.name}” is hidden. Show the layer to select what’s on it.`;
-  if (objs.some((o) => o.locked)) return 'This is locked. Click its lock to unlock it, then select it.';
-  return 'This is hidden. Click its eye to show it, then select it.';
+  if (layer?.locked)
+    return tr('“{layer}” is locked. Unlock the layer to select what’s on it.', { layer: layerName(layer.name) });
+  if (layer && !layer.visible)
+    return tr('“{layer}” is hidden. Show the layer to select what’s on it.', { layer: layerName(layer.name) });
+  if (objs.some((o) => o.locked)) return tr('This is locked. Click its lock to unlock it, then select it.');
+  return tr('This is hidden. Click its eye to show it, then select it.');
 }
 
 interface ListProps {
@@ -104,6 +108,7 @@ interface ListProps {
 
 /** One layer's objects: a windowed list, so 2,000 spaces cost the same as 20. */
 export function ObjectList(props: ListProps) {
+  const t = useTr();
   const { items, revealKey } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
@@ -128,7 +133,7 @@ export function ObjectList(props: ListProps) {
   if (!items.length)
     return (
       <div className="obj-empty" data-testid={testId}>
-        Nothing on this layer yet.
+        {t('Nothing on this layer yet.')}
       </div>
     );
 
@@ -139,7 +144,7 @@ export function ObjectList(props: ListProps) {
       className="obj-list"
       ref={ref}
       role="tree"
-      aria-label="Objects on this layer"
+      aria-label={t('Objects on this layer')}
       style={{ height }}
       onScroll={(e) => setTop(e.currentTarget.scrollTop)}
       data-testid={testId}
@@ -170,6 +175,7 @@ function ObjectRow(
     setRenaming(k: string | null): void;
   },
 ) {
+  const t = useTr();
   const { floor, layerId, item: it, index, items, selection, drop, renaming } = props;
   const st = useEditor.getState;
   const ids = itemIds(it);
@@ -221,7 +227,7 @@ function ObjectRow(
     const moving = isSel ? sel : ids;
     props.drag.current = moving;
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `${moving.length} object${moving.length === 1 ? '' : 's'}`);
+    e.dataTransfer.setData('text/plain', t.n(moving.length, '{n} object', '{n} objects'));
   };
   const onDragOver = (e: DragEvent) => {
     if (!props.drag.current) return;
@@ -255,7 +261,7 @@ function ObjectRow(
     st().notify({
       tone: 'info',
       message: many.length === 1 ? `Deleted ${name}.` : `Deleted ${many.length} objects.`,
-      action: { label: 'Undo', run: () => st().undo() },
+      action: { label: t('Undo'), run: () => st().undo() },
     });
   };
 
@@ -308,7 +314,7 @@ function ObjectRow(
       {it.kind === 'row' ? (
         <button
           className="icon-btn tiny twisty"
-          title={props.openRows.has(it.rowId) ? 'Hide the spaces in this row' : 'Show the spaces in this row'}
+          title={props.openRows.has(it.rowId) ? t('Hide the spaces in this row') : t('Show the spaces in this row')}
           onClick={(e) => {
             e.stopPropagation();
             props.toggleRow(it.rowId);
@@ -334,12 +340,12 @@ function ObjectRow(
           onClick={(e) => e.stopPropagation()}
           onCommit={(v) => st().renameObject(it.o.id, v)}
           onBlur={() => props.setRenaming(null)}
-          aria-label={it.o.kind === 'space' ? 'Space number' : 'Name'}
+          aria-label={it.o.kind === 'space' ? t('Space number') : t('Name')}
         />
       ) : (
         <span
           className="obj-name"
-          title={it.kind === 'obj' ? `${name}. Double-click to rename` : name}
+          title={it.kind === 'obj' ? t('{name}. Double-click to rename', { name }) : name}
           onDoubleClick={(e) => {
             if (it.kind === 'obj') {
               e.stopPropagation();
@@ -355,7 +361,7 @@ function ObjectRow(
         {it.kind === 'obj' && (
           <button
             className="icon-btn tiny"
-            title="Rename"
+            title={t('Rename')}
             onClick={(e) => {
               e.stopPropagation();
               props.setRenaming(it.key);
@@ -366,7 +372,7 @@ function ObjectRow(
         )}
         <button
           className={`icon-btn tiny${allHidden ? ' on' : ''}`}
-          title={allHidden ? 'Show' : 'Hide'}
+          title={allHidden ? t('Show') : t('Hide')}
           aria-pressed={allHidden}
           onClick={toggle('hidden', allHidden)}
         >
@@ -374,13 +380,13 @@ function ObjectRow(
         </button>
         <button
           className={`icon-btn tiny${allLocked ? ' on' : ''}`}
-          title={allLocked ? 'Unlock' : 'Lock'}
+          title={allLocked ? t('Unlock') : t('Lock')}
           aria-pressed={allLocked}
           onClick={toggle('locked', allLocked)}
         >
           <Icon name={allLocked ? 'lock' : 'unlock'} size={13} />
         </button>
-        <button className="icon-btn tiny" title="Delete" onClick={remove}>
+        <button className="icon-btn tiny" title={t('Delete')} onClick={remove}>
           <Icon name="trash" size={12} />
         </button>
       </span>

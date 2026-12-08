@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { FIRST_SITE_NAME } from './gettingStarted';
 
 /**
@@ -37,20 +38,21 @@ export function setupRows(
  * other locations can wait, but a row that's started needs both its name and address.
  */
 export function setupProblem(company: string, rows: SetupSite[]): string | null {
-  if (!company.trim()) return 'Add your company name.';
+  if (!company.trim()) return tr('Add your company name.');
   // "Company" is the stand-in an order opens with when no name came through; a real name replaces it.
-  if (company.trim().toLowerCase() === 'company') return 'Add your company’s real name.';
+  if (company.trim().toLowerCase() === 'company') return tr('Add your company’s real name.');
   const names = new Set<string>();
   for (const [i, r] of rows.entries()) {
     const name = r.name.trim(),
       address = r.address.trim();
-    const label = `Location ${i + 1}`;
+    const label = tr('Location {n}', { n: i + 1 });
     if (i === 0 || r.id || name || address) {
-      if (!name) return `${label}: add its name.`;
-      if (name === FIRST_SITE_NAME) return `${label}: give it its real name.`;
-      if (!address) return `${label}: add its street address.`;
+      if (!name) return tr('{label}: add its name.', { label });
+      if (name === FIRST_SITE_NAME) return tr('{label}: give it its real name.', { label });
+      if (!address) return tr('{label}: add its street address.', { label });
     }
-    if (name && names.has(name.toLowerCase())) return `Two locations are called “${name}”. Give each its own name.`;
+    if (name && names.has(name.toLowerCase()))
+      return tr('Two locations are called “{name}”. Give each its own name.', { name });
     if (name) names.add(name.toLowerCase());
   }
   return null;

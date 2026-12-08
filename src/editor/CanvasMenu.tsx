@@ -1,6 +1,10 @@
+import { useTr } from '../i18n/appText';
+import { useAssetName } from '../i18n/assetNames';
+import { useLanguage } from '../i18n/useLanguage';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { canHaveInterior, ASSET_BY_KEY } from '../assets/library';
-import { typeKey, typePlural } from '../model/objectTypes';
+import type { MapObject } from '../model/types';
+import { spaceAssetKey, typeKey, typePlural } from '../model/objectTypes';
 import { currentFloor, editableIds, useEditor } from './store';
 import { modLabel } from './useKeyboard';
 import { downloadFloorImage, fitFloor, printFloor, zoomTo100, zoomToSelection } from './view';
@@ -26,6 +30,18 @@ export function CanvasMenu({
   touch?: boolean;
   onClose: () => void;
 }) {
+  const t = useTr();
+  const english = useLanguage((l) => l.code) === 'en';
+  const assetName = useAssetName();
+  /** "EV charging spaces" in English; other languages name the kind once ("Seleccionar todo: Columna"), since their plurals can't be made by rule. */
+  const kindsName = (o: MapObject) => {
+    if (english) return typePlural(o).toLowerCase().replace(/^ev /, 'EV ').replace(/^vip /, 'VIP ');
+    if (o.kind === 'text') return t('Text labels');
+    if (o.kind === 'asset' && o.imageSrc) return t('Images');
+    const key = o.kind === 'space' ? spaceAssetKey(o) : o.assetKey;
+    const def = ASSET_BY_KEY[key];
+    return def ? assetName(def) : t('Objects');
+  };
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
   const [focus, setFocus] = useState(-1);
@@ -37,14 +53,22 @@ export function CanvasMenu({
    */
   const setFlag = (ids: string[], key: 'locked' | 'hidden') => {
     st().setObjectFlag(ids, key, true);
-    const what = ids.length > 1 ? `${ids.length} objects` : 'It';
+    const n = ids.length;
     st().notify({
       tone: 'info',
       message:
         key === 'locked'
-          ? `${what} locked, so ${ids.length > 1 ? 'they' : 'it'} can't be picked on the map. Unlock from the Layers tab or a right-click on empty map.`
-          : `${what} hidden. Show ${ids.length > 1 ? 'them' : 'it'} again from the Layers tab or a right-click on empty map.`,
-      action: { label: key === 'locked' ? 'Unlock' : 'Show', run: () => st().setObjectFlag(ids, key, false) },
+          ? t.n(
+              n,
+              'It’s locked, so it can’t be picked on the map. Unlock it from the Layers tab or a right-click on empty map.',
+              '{n} objects locked, so they can’t be picked on the map. Unlock them from the Layers tab or a right-click on empty map.',
+            )
+          : t.n(
+              n,
+              'It’s hidden. Show it again from the Layers tab or a right-click on empty map.',
+              '{n} objects hidden. Show them again from the Layers tab or a right-click on empty map.',
+            ),
+      action: { label: key === 'locked' ? t('Unlock') : t('Show'), run: () => st().setObjectFlag(ids, key, false) },
     });
   };
   const floor = currentFloor(s)!;
@@ -58,7 +82,7 @@ export function CanvasMenu({
   const boxSelect: Item[] = touch
     ? [
         {
-          label: 'Select an area',
+          label: t('Select an area'),
           run: () => window.dispatchEvent(new CustomEvent('bm:box-select')),
           disabled: !floor.objects.length,
           testId: 'menu-box-select',
@@ -73,43 +97,54 @@ export function CanvasMenu({
     ).length;
     const def = target.kind === 'asset' ? ASSET_BY_KEY[target.assetKey] : undefined;
     items.push(
-      { label: 'Cut', keys: `${modLabel}X`, run: () => st().cut() },
-      { label: 'Copy', keys: `${modLabel}C`, run: () => st().copy(), testId: 'menu-copy' },
-      { label: 'Paste', keys: `${modLabel}V`, run: () => st().paste(), disabled: !s.clipboard },
-      { label: 'Duplicate', keys: `${modLabel}D`, run: () => st().duplicate(), testId: 'menu-duplicate' },
-      { label: 'Delete', keys: 'Del', run: () => st().deleteSelection(), danger: true, testId: 'menu-delete' },
-      'sep',
-      { label: 'Bring to front', keys: `${modLabel}Shift+]`, run: () => st().reorder('front'), testId: 'menu-front' },
-      { label: 'Bring forward', keys: `${modLabel}]`, run: () => st().reorder('forward') },
-      { label: 'Send backward', keys: `${modLabel}[`, run: () => st().reorder('backward') },
-      { label: 'Send to back', keys: `${modLabel}Shift+[`, run: () => st().reorder('back'), testId: 'menu-back' },
+      { label: t('Cut'), keys: `${modLabel}X`, run: () => st().cut() },
+      { label: t('Copy'), keys: `${modLabel}C`, run: () => st().copy(), testId: 'menu-copy' },
+      { label: t('Paste'), keys: `${modLabel}V`, run: () => st().paste(), disabled: !s.clipboard },
+      { label: t('Duplicate'), keys: `${modLabel}D`, run: () => st().duplicate(), testId: 'menu-duplicate' },
+      { label: t('Delete'), keys: t('Del'), run: () => st().deleteSelection(), danger: true, testId: 'menu-delete' },
       'sep',
       {
-        label: `Select all ${typePlural(target).toLowerCase().replace(/^ev /, 'EV ').replace(/^vip /, 'VIP ')} (${sameType})`,
+        label: t('Bring to front'),
+        keys: `${modLabel}Shift+]`,
+        run: () => st().reorder('front'),
+        testId: 'menu-front',
+      },
+      { label: t('Bring forward'), keys: `${modLabel}]`, run: () => st().reorder('forward') },
+      { label: t('Send backward'), keys: `${modLabel}[`, run: () => st().reorder('backward') },
+      { label: t('Send to back'), keys: `${modLabel}Shift+[`, run: () => st().reorder('back'), testId: 'menu-back' },
+      'sep',
+      {
+        label: t('Select all {kinds} ({n})', { kinds: kindsName(target), n: sameType }),
         run: () => st().selectSameType(target.id),
         testId: 'menu-select-type',
       },
       ...boxSelect,
-      { label: 'Zoom to selection', keys: 'Shift+2', run: zoomToSelection },
+      { label: t('Zoom to selection'), keys: 'Shift+2', run: zoomToSelection },
       'sep',
-      { label: sel.length > 1 ? 'Lock these' : 'Lock', run: () => setFlag(sel, 'locked'), testId: 'menu-lock' },
-      { label: sel.length > 1 ? 'Hide these' : 'Hide', run: () => setFlag(sel, 'hidden'), testId: 'menu-hide' },
+      { label: sel.length > 1 ? t('Lock these') : t('Lock'), run: () => setFlag(sel, 'locked'), testId: 'menu-lock' },
+      { label: sel.length > 1 ? t('Hide these') : t('Hide'), run: () => setFlag(sel, 'hidden'), testId: 'menu-hide' },
     );
     if (sel.length === 1 && target.kind !== 'text') {
       items.push('sep', {
-        label: 'Make a “You are here” QR sign',
+        label: t('Make a “You are here” QR sign'),
         run: () => window.dispatchEvent(new CustomEvent('bm:qr-sign', { detail: target.id })),
         testId: 'menu-qr-sign',
       });
     }
     if (def && canHaveInterior(def) && !floor.interiorOf && sel.length === 1) {
-      items.push('sep', { label: 'Go inside', run: () => st().enterBuilding(target.id), testId: 'menu-enter' });
+      items.push('sep', { label: t('Go inside'), run: () => st().enterBuilding(target.id), testId: 'menu-enter' });
     }
   } else {
     items.push(
-      { label: 'Paste', keys: `${modLabel}V`, run: () => st().paste(), disabled: !s.clipboard, testId: 'menu-paste' },
       {
-        label: 'Select all',
+        label: t('Paste'),
+        keys: `${modLabel}V`,
+        run: () => st().paste(),
+        disabled: !s.clipboard,
+        testId: 'menu-paste',
+      },
+      {
+        label: t('Select all'),
         keys: `${modLabel}A`,
         run: () => st().selectAll(),
         disabled: !floor.objects.length,
@@ -117,7 +152,7 @@ export function CanvasMenu({
       },
       ...boxSelect,
       {
-        label: 'Find on map',
+        label: t('Find on map'),
         keys: `${modLabel}F`,
         run: () => window.dispatchEvent(new CustomEvent('bm:find')),
         testId: 'menu-find',
@@ -126,7 +161,7 @@ export function CanvasMenu({
       ...(lockedHere.length
         ? [
             {
-              label: `Unlock all on this floor (${lockedHere.length})`,
+              label: t('Unlock all on this floor ({n})', { n: lockedHere.length }),
               run: () => st().setObjectFlag(lockedHere, 'locked', false),
               testId: 'menu-unlock-all',
             },
@@ -135,31 +170,31 @@ export function CanvasMenu({
       ...(hiddenHere.length
         ? [
             {
-              label: `Show hidden objects (${hiddenHere.length})`,
+              label: t('Show hidden objects ({n})', { n: hiddenHere.length }),
               run: () => st().setObjectFlag(hiddenHere, 'hidden', false),
               testId: 'menu-show-all',
             },
           ]
         : []),
       'sep',
-      { label: 'Fit floor to screen', keys: 'Shift+1', run: fitFloor },
-      { label: 'Zoom to 100%', keys: `${modLabel}0`, run: zoomTo100 },
+      { label: t('Fit floor to screen'), keys: 'Shift+1', run: fitFloor },
+      { label: t('Zoom to 100%'), keys: `${modLabel}0`, run: zoomTo100 },
       'sep',
       {
-        label: 'Save floor as image',
+        label: t('Save floor as image'),
         run: () => void downloadFloorImage(),
         disabled: !floor.objects.length,
         testId: 'menu-image',
       },
       {
-        label: 'Print or save as PDF',
+        label: t('Print or save as PDF'),
         run: () => void printFloor(),
         disabled: !floor.objects.length,
         testId: 'menu-print',
       },
       'sep',
       {
-        label: 'Keyboard shortcuts',
+        label: t('Keyboard shortcuts'),
         keys: '?',
         run: () => window.dispatchEvent(new CustomEvent('bm:shortcuts')),
         testId: 'menu-shortcuts',
@@ -224,7 +259,7 @@ export function CanvasMenu({
       ref={ref}
       style={pos}
       role="menu"
-      aria-label="Map actions"
+      aria-label={t('Map actions')}
       data-testid="canvas-menu"
       onContextMenu={(e) => e.preventDefault()}
     >

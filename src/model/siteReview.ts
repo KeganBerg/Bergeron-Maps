@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 /**
  * What the All accounts page shows an admin about one site so that a paid site holding a second,
  * separate location stands out. A company pays per location, and the database caps sites, maps
@@ -33,6 +34,6 @@ export function openMapChoices(
   const mine = maps
     .filter((m) => m.facility_id === siteId && !m.deleted_at)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-  if (mine.length === 1) return [{ mapId: mine[0].id, label: 'Open map' }];
+  if (mine.length === 1) return [{ mapId: mine[0].id, label: tr('Open map') }];
   return mine.map((m) => ({ mapId: m.id, label: `Open ${m.name}` }));
 }

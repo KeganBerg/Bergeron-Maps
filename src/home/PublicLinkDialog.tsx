@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import type { MapSummary } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
@@ -20,6 +21,7 @@ export function PublicLinkDialog({
   onChange: (on: boolean) => Promise<boolean>;
   onClose: () => void;
 }) {
+  const t = useTr();
   const [state, setState] = useState<'ask' | 'public' | 'private'>(map.isPublic ? 'public' : 'ask');
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,22 +37,22 @@ export function PublicLinkDialog({
   if (state === 'private')
     return (
       <Dialog
-        title={`“${map.name}” is private`}
+        title={t('“{name}” is private', { name: map.name })}
         onClose={onClose}
         footer={
           <button className="btn primary" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         }
       >
-        <p data-testid="now-private">Only signed-in staff at {map.site} can see it now.</p>
+        <p data-testid="now-private">{t('Only signed-in staff at {site} can see it now.', { site: map.site })}</p>
       </Dialog>
     );
 
   if (state === 'public')
     return (
       <Dialog
-        title={`“${map.name}” is public`}
+        title={t('“{name}” is public', { name: map.name })}
         onClose={onClose}
         footer={
           <>
@@ -60,25 +62,25 @@ export function PublicLinkDialog({
               disabled={busy}
               data-testid="make-private"
             >
-              Make private
+              {t('Make private')}
             </button>
             <button className="btn primary" onClick={onClose}>
-              Done
+              {t('Done')}
             </button>
           </>
         }
       >
-        <p>Anyone with this link can see it, no sign-in needed.</p>
+        <p>{t('Anyone with this link can see it, no sign-in needed.')}</p>
         <div className="share-link">
           <input
             readOnly
             value={link}
-            aria-label="Public link"
+            aria-label={t('Public link')}
             onFocus={(e) => e.currentTarget.select()}
             data-testid="public-link"
           />
           <button className="btn" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('Copied') : t('Copy')}
           </button>
         </div>
       </Dialog>
@@ -86,12 +88,12 @@ export function PublicLinkDialog({
 
   return (
     <Dialog
-      title={`Make “${map.name}” public?`}
+      title={t('Make “{name}” public?', { name: map.name })}
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="btn primary"
@@ -99,12 +101,12 @@ export function PublicLinkDialog({
             disabled={!understood || busy}
             data-testid="make-public"
           >
-            Make public
+            {t('Make public')}
           </button>
         </>
       }
     >
-      <p>Anyone with the link will see the published map, no sign-in needed.</p>
+      <p>{t('Anyone with the link will see the published map, no sign-in needed.')}</p>
       <label className="check-row">
         <input
           type="checkbox"
@@ -112,7 +114,7 @@ export function PublicLinkDialog({
           onChange={(e) => setUnderstood(e.target.checked)}
           data-testid="public-understood"
         />
-        <span>Nothing on this map needs to stay private</span>
+        <span>{t('Nothing on this map needs to stay private')}</span>
       </label>
     </Dialog>
   );

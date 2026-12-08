@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { objectBox } from '../model/geometry';
 import { searchMap, type SearchHit } from '../model/search';
@@ -21,6 +22,7 @@ export function goToObject(h: Pick<SearchHit, 'floorId' | 'object'>) {
  * floor and building, so "B16" or "Stairway 2" jumps straight to it in the editor.
  */
 export function FindBar({ onClose }: { onClose: () => void }) {
+  const t = useTr();
   const doc = useEditor((s) => s.doc)!;
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -42,8 +44,8 @@ export function FindBar({ onClose }: { onClose: () => void }) {
         <input
           ref={ref}
           value={q}
-          placeholder="Find a space, object or label on this map"
-          aria-label="Find on map"
+          placeholder={t('Find a space, object or label on this map')}
+          aria-label={t('Find on map')}
           data-testid="find-input"
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -61,13 +63,15 @@ export function FindBar({ onClose }: { onClose: () => void }) {
             }
           }}
         />
-        <button className="icon-btn" aria-label="Close" onClick={onClose}>
+        <button className="icon-btn" aria-label={t('Close')} onClick={onClose}>
           <Icon name="close" size={16} />
         </button>
       </div>
       {q.trim() && (
         <ul className="find-results" role="listbox" data-testid="find-results">
-          {hits.length === 0 && <li className="none">Nothing on this map is called “{q.trim()}”.</li>}
+          {hits.length === 0 && (
+            <li className="none">{t('Nothing on this map is called “{trim}”.', { trim: q.trim() })}</li>
+          )}
           {hits.map((h, i) => (
             <li key={`${h.floorId}:${h.object.id}`} role="option" aria-selected={i === active}>
               <button

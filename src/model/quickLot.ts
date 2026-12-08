@@ -1,5 +1,6 @@
+import { tr } from '../i18n/appText';
 import { ASSET_BY_KEY } from '../assets/library';
-import { createFloor, createMap } from './factory';
+import { createFloor, createMap, floorName } from './factory';
 import { newId } from './ids';
 import { buildRowSpaces, DEFAULT_ROW } from './rows';
 import type { AssetObject, Floor, LayerRole, MapDocument, RowSpec } from './types';
@@ -102,7 +103,10 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
     // Rows A, C, E… face a lane below them; B, D, F… face the lane above.
     if (r % 2 === 0) {
       lanes.push(
-        asset(floor, 'road', rowLength / 2, y + LANE / 2, `Drive lane ${++lane}`, { width: rowLength, height: LANE }),
+        asset(floor, 'road', rowLength / 2, y + LANE / 2, tr('Drive lane {n}', { n: ++lane }), {
+          width: rowLength,
+          height: LANE,
+        }),
       );
       y += LANE;
     }
@@ -111,7 +115,7 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
   const bottom = y;
   const left = -LANE / 2;
   lanes.unshift(
-    asset(floor, 'road', left, (top + bottom) / 2, 'Main drive lane', {
+    asset(floor, 'road', left, (top + bottom) / 2, tr('Main drive lane'), {
       width: bottom - top,
       height: LANE,
       rotation: 90,
@@ -122,27 +126,31 @@ function buildLevel(floor: Floor, index: number, spec: QuickLotSpec): void {
   const firstLaneY = lanes[1]?.y ?? (top + bottom) / 2;
   if (index === 0) {
     // Turned so the wall side faces out and the arrow points up into the lot.
-    floor.objects.push(asset(floor, 'entrance', left, bottom + 40, 'Entrance', { rotation: 180 }));
-    floor.objects.push(asset(floor, 'exit', left, top - 40, 'Exit'));
+    floor.objects.push(asset(floor, 'entrance', left, bottom + 40, tr('Entrance'), { rotation: 180 }));
+    floor.objects.push(asset(floor, 'exit', left, top - 40, tr('Exit')));
   }
   if (spec.floors > 1) {
     const ramp = ASSET_BY_KEY.ramp;
     // The ramp carries on from the end of the first drive lane at the lane's full width, with no gap.
     floor.objects.push(
-      asset(floor, 'ramp', rowLength + ramp.width / 2, firstLaneY, `Ramp ${index + 1}`, { height: LANE }),
+      asset(floor, 'ramp', rowLength + ramp.width / 2, firstLaneY, tr('Ramp {n}', { n: index + 1 }), { height: LANE }),
     );
     // Stairs above the lane's centre and the elevator below it, side by side with a small gap (they used to overlap).
     const stairs = ASSET_BY_KEY.stairs,
       lift = ASSET_BY_KEY.elevator;
-    floor.objects.push(asset(floor, 'stairs', left - LANE / 2 - 40, firstLaneY - stairs.height / 2 - 5, 'Stairway 1'));
-    floor.objects.push(asset(floor, 'elevator', left - LANE / 2 - 40, firstLaneY + lift.height / 2 + 5, 'Elevator 1'));
+    floor.objects.push(
+      asset(floor, 'stairs', left - LANE / 2 - 40, firstLaneY - stairs.height / 2 - 5, tr('Stairway {n}', { n: 1 })),
+    );
+    floor.objects.push(
+      asset(floor, 'elevator', left - LANE / 2 - 40, firstLaneY + lift.height / 2 + 5, tr('Elevator {n}', { n: 1 })),
+    );
   }
 }
 
 export function createQuickLot(name: string, input: QuickLotSpec): MapDocument {
   const spec = clampQuickLot(input);
   const doc = createMap(name);
-  doc.floors = Array.from({ length: spec.floors }, (_, i) => createFloor(`Floor ${i + 1}`));
+  doc.floors = Array.from({ length: spec.floors }, (_, i) => createFloor(floorName(i + 1)));
   doc.floors.forEach((f, i) => buildLevel(f, i, spec));
   // Floor connectors know which levels they reach, so the viewer can say "Goes to Floor 2".
   doc.floors.forEach((f, i) => {

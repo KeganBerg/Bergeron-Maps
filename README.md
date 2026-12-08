@@ -14,7 +14,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `src/model/` | Pure map logic with no UI: data types, rows and numbering, snapping, floors, search, walking directions. Most bugs and features start here. |
 | `src/editor/` | The desktop map editor: state and undo (`store.ts`), canvas, panels, autosave, keyboard. |
 | `src/viewer/` | The phone-first, read-only map employees and the public see. |
-| `src/i18n/` | The viewer, public links and sign-in in English, Spanish, Chinese (Simplified and Traditional), Tagalog, Vietnamese, French, Haitian Creole and Portuguese. See [docs/LANGUAGES.md](docs/LANGUAGES.md). |
+| `src/i18n/` | The whole app (viewer, public links, sign-in, signed-in pages and the editor) in English, Spanish, Chinese (Simplified and Traditional), Tagalog, Vietnamese, French, Haitian Creole and Portuguese. See [docs/LANGUAGES.md](docs/LANGUAGES.md). |
 | `src/cloud/` | Online mode: Supabase sign-in, saving, accounts and admin pages. |
 | `src/storage/` | The `MapRepository` interface and the browser-only (IndexedDB) version of it. |
 | `src/assets/` | The built-in symbol library (all original artwork, drawn in code). |
@@ -25,7 +25,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`, which also writes the translated copies (`/es/` and the rest, from `site/i18n/`; see [docs/LANGUAGES.md](docs/LANGUAGES.md)). Bergeron Maps University (the tutorial videos, common questions and how to get help) is Training inside the app, with its videos in `public/training/`; old `/university/` links redirect there (`deploy/cloudflare/_redirects`). |
 | `scripts/` | Build, deploy, screenshot, load-test and uptime scripts, and the tutorial videos (`scripts/tutorials/`). |
 | `docs/` | Architecture, runbooks and rules (see below). |
-| `.claude/` | Skills and helper agents for Claude Code. `skills/impeccable/` is the [Impeccable](https://impeccable.style) design skill (v4.13.0, Apache 2.0), used for UI design, critique and polish work. It is third-party code: update it with `npx impeccable install --project --providers=claude --no-hooks --force`, never edit it by hand. Its usage reporting is off for this project in `.impeccable/config.json`. |
+| `.claude/` | Skills and helper agents for Claude Code. `skills/impeccable/` is the [Impeccable](https://impeccable.style) design skill (v4.13.0, Apache 2.0), used for UI design, critique and polish work. It is third-party code: update it with `npx impeccable install --project --providers=claude --no-hooks --force`, never edit it by hand. Its usage reporting is off for this project in `.impeccable/config.json`. `skills/web-animation-design/` (MIT) covers motion. `skills/design-taste-frontend/` is [tasteskill](https://www.tasteskill.dev/) 2.5.1 (MIT): copy rules and browser checks for the marketing site, with its finish-gate hook removed and a Bergeron Maps overrides section at the top of its SKILL.md; `SOURCE.md` says how to update it. |
 
 ## Run it
 

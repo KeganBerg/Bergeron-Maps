@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { renderAssetSvg, symbolSupport, type AssetDef } from '../assets/library';
 import { badgeLayout } from '../assets/draw';
@@ -29,6 +30,7 @@ type Part = 'text' | 'symbol';
  * puts both back in the middle at their usual size.
  */
 export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
+  const t = useTr();
   const st = useEditor.getState;
   const pad = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<Part | null>(null);
@@ -117,8 +119,12 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
 
   return (
     <details className="label-adjust" data-testid="label-adjust">
-      <summary>Adjust {zoneWord}label</summary>
-      <p className="hint">Drag the name or the symbol to anywhere inside the {zoneWord ? 'zone' : 'shape'}.</p>
+      <summary>{zoneWord ? t('Adjust zone label') : t('Adjust label')}</summary>
+      <p className="hint">
+        {zoneWord
+          ? t('Drag the name or the symbol to anywhere inside the zone.')
+          : t('Drag the name or the symbol to anywhere inside the shape.')}
+      </p>
       <div className="label-pad-wrap">
         <div ref={pad} className="label-pad" style={{ width: w, height: h }} data-testid="label-pad">
           <img src={picture} alt="" draggable={false} width={w} height={h} />
@@ -132,7 +138,7 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
                 width: Math.max(22, symR * 2 + 6),
                 height: Math.max(22, symR * 2 + 6),
               }}
-              aria-label="Symbol position. Drag, or use the arrow keys."
+              aria-label={t('Symbol position. Drag, or use the arrow keys.')}
               onPointerDown={down('symbol')}
               onPointerMove={move('symbol')}
               onPointerUp={up}
@@ -151,7 +157,7 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
                 fontSize: Math.max(7, spot.size * k),
                 fontFamily: LABEL_FONT,
               }}
-              aria-label="Name position. Drag, or use the arrow keys."
+              aria-label={t('Name position. Drag, or use the arrow keys.')}
               onPointerDown={down('text')}
               onPointerMove={move('text')}
               onPointerUp={up}
@@ -164,10 +170,10 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
           )}
         </div>
       </div>
-      {!spot && !badge && <p className="hint">The name and symbol are both hidden.</p>}
+      {!spot && !badge && <p className="hint">{t('The name and symbol are both hidden.')}</p>}
       {spot && (
         <ScaleSlider
-          label="Text size"
+          label={t('Text size')}
           value={lay?.textScale ?? 1}
           testId="label-text-size"
           onChange={(v) => write({ textScale: v }, false)}
@@ -175,7 +181,7 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
       )}
       {badge && (
         <ScaleSlider
-          label="Symbol size"
+          label={t('Symbol size')}
           value={lay?.symbolScale ?? 1}
           testId="label-symbol-size"
           onChange={(v) => write({ symbolScale: v }, false)}
@@ -187,7 +193,7 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
         onClick={() => st().updateObjects([a.id], { labelLayout: undefined } as Partial<MapObject>)}
         data-testid="label-reset"
       >
-        Reset to center
+        {t('Reset to center')}
       </button>
     </details>
   );

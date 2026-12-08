@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { checkoutBody, invoiceBody, type SaleForm } from '../model/newSale';
 import { supabase } from './client';
 
@@ -15,11 +16,11 @@ export async function takePaymentNow(form: SaleForm): Promise<string | null> {
       body: JSON.stringify(checkoutBody(form)),
     });
     const body = ((await r.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-    if (!r.ok || typeof body.url !== 'string') return String(body.error || 'The payment page could not be opened.');
+    if (!r.ok || typeof body.url !== 'string') return String(body.error || tr('The payment page could not be opened.'));
     window.location.assign(body.url);
     return null;
   } catch {
-    return 'The payment page could not be opened. Check your connection.';
+    return tr('The payment page could not be opened. Check your connection.');
   }
 }
 
@@ -32,7 +33,7 @@ export async function emailInvoice(form: SaleForm, requestId: string): Promise<I
   try {
     const { data } = await supabase!.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) return { ok: false, error: 'Sign in again first.' };
+    if (!token) return { ok: false, error: tr('Sign in again first.') };
     const r = await fetch('/api/send-invoice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -40,7 +41,7 @@ export async function emailInvoice(form: SaleForm, requestId: string): Promise<I
     });
     const body = ((await r.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     if (!r.ok || body.success !== true)
-      return { ok: false, error: String(body.error || 'The invoice could not be sent.') };
+      return { ok: false, error: String(body.error || tr('The invoice could not be sent.')) };
     return {
       ok: true,
       number: String(body.number || ''),
@@ -48,6 +49,6 @@ export async function emailInvoice(form: SaleForm, requestId: string): Promise<I
       url: String(body.invoiceUrl || ''),
     };
   } catch {
-    return { ok: false, error: 'The invoice could not be sent. Check your connection.' };
+    return { ok: false, error: tr('The invoice could not be sent. Check your connection.') };
   }
 }

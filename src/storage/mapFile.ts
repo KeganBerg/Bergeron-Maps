@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { ASSET_BY_KEY } from '../assets/library';
 import { newId } from '../model/ids';
 import { migrateDocument } from '../model/migrate';
@@ -121,7 +122,7 @@ export function parseMapFile(text: string, now = new Date()): MapDocument {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error('This file is not a Bergeron Maps map file.');
+    throw new Error(tr('This file is not a Bergeron Maps map file.'));
   }
   const wrapped = raw as Partial<MapFile> | null;
   const candidate = wrapped && typeof wrapped === 'object' && wrapped.format === MAP_FILE_FORMAT ? wrapped.map : raw;
@@ -135,19 +136,19 @@ export function parseMapFile(text: string, now = new Date()): MapDocument {
         !f.layers.every(isObj) ||
         ('objects' in f && !Array.isArray(f.objects))
       )
-        throw new Error('This file is not a valid map.');
+        throw new Error(tr('This file is not a valid map.'));
       if (Array.isArray(f.objects) && !f.objects.every(isObj))
         throw new Error(`Floor “${String(f.name)}” has an object this version can’t read.`);
       if (!isObj(f.rows)) f.rows = {};
     }
   }
   const doc = migrateDocument(candidate);
-  if (typeof doc.name !== 'string') throw new Error('This file is not a valid map.');
-  if (doc.floors.length === 0) throw new Error('This map has no floors.');
+  if (typeof doc.name !== 'string') throw new Error(tr('This file is not a valid map.'));
+  if (doc.floors.length === 0) throw new Error(tr('This map has no floors.'));
   const floorIds = new Set<string>();
   for (const [i, f] of doc.floors.entries()) {
     if (typeof f.id !== 'string' || typeof f.name !== 'string' || !Array.isArray(f.layers) || f.layers.length === 0)
-      throw new Error('This file is not a valid map.');
+      throw new Error(tr('This file is not a valid map.'));
     const layerIds = new Set(f.layers.map((l) => l.id));
     for (const o of f.objects) {
       const geometryOk = ['x', 'y', 'width', 'height', 'rotation'].every((k) =>

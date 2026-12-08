@@ -1,6 +1,10 @@
+import { T } from '../i18n/T';
+import { appDate } from '../i18n/dates';
+import { useTr } from '../i18n/appText';
 import { LANGUAGES, type LanguageCode } from '../i18n/languages';
 import type { Dispatch, RefCallback, SetStateAction } from 'react';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
+import { Icon } from '../ui/icons';
 import { ACCESS_LABEL, describe, type Access, type ManagerRequest, type Member, type Site } from './teamAccess';
 import type { Role } from './session';
 
@@ -18,12 +22,14 @@ export function ManagerRequests({
   decide: (q: ManagerRequest, approve: boolean) => Promise<void>;
   listRef: RefCallback<HTMLElement>;
 }) {
+  const t = useTr();
   return (
     <section className="panel-card requests" data-testid="manager-requests">
-      <h3>Manager requests</h3>
+      <h3>{t('Manager requests')}</h3>
       <p className="muted small">
-        These people joined a site with its code and asked to manage it. Approve makes them site manager of that site
-        only.
+        {t(
+          'These people joined a site with its code and asked to manage it. Approve makes them site manager of that site only.',
+        )}
       </p>
       <ul className="people" ref={listRef}>
         {requests.map((q) => (
@@ -31,8 +37,10 @@ export function ManagerRequests({
             <span>
               <strong>{q.email}</strong>
               <span className="muted small">
-                {sites.find((x) => x.id === q.facility_id)?.name ?? 'A site'}, asked{' '}
-                {new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                {t('{site}, asked {when}', {
+                  site: sites.find((x) => x.id === q.facility_id)?.name ?? t('A site'),
+                  when: appDate(q.created_at, { month: 'short', day: 'numeric' }),
+                })}
                 {q.note ? `: “${q.note}”` : ''}
               </span>
             </span>
@@ -42,10 +50,10 @@ export function ManagerRequests({
                 onClick={() => void decide(q, true)}
                 data-testid={`approve-${q.email}`}
               >
-                Approve
+                {t('Approve')}
               </button>
               <button className="btn small" onClick={() => void decide(q, false)}>
-                Deny
+                {t('Deny')}
               </button>
             </span>
           </li>
@@ -85,9 +93,10 @@ export function GiveAccessForm({
   onAdd: () => void;
   formRef: RefCallback<HTMLElement>;
 }) {
+  const t = useTr();
   return (
     <section className="panel-card">
-      <h3>Give someone access</h3>
+      <h3>{t('Give someone access')}</h3>
       <form
         className="add-person"
         ref={formRef}
@@ -97,7 +106,7 @@ export function GiveAccessForm({
         }}
       >
         <label className="stack">
-          Email
+          {t('Email')}
           <input
             type="email"
             value={email}
@@ -107,20 +116,20 @@ export function GiveAccessForm({
           />
         </label>
         <label className="stack">
-          Access
+          {t('Access')}
           <select value={access} onChange={(e) => setAccess(e.target.value as Access)}>
             {(Object.keys(ACCESS_LABEL) as Access[])
               .filter((a) => full || a !== 'regional')
               .map((a) => (
                 <option key={a} value={a}>
-                  {ACCESS_LABEL[a]}
+                  {t(ACCESS_LABEL[a])}
                 </option>
               ))}
           </select>
         </label>
         {access !== 'regional' && (
           <label className="stack">
-            Site
+            {t('Site')}
             <select value={siteId} onChange={(e) => setSiteId(e.target.value)}>
               {sites.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -131,7 +140,7 @@ export function GiveAccessForm({
           </label>
         )}
         <label className="stack">
-          Email language
+          {t('Email language')}
           <select value={emailLang} onChange={(e) => setEmailLang(e.target.value as LanguageCode)}>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} lang={l.htmlLang}>
@@ -141,7 +150,7 @@ export function GiveAccessForm({
           </select>
         </label>
         <button className="btn primary" disabled={!email.trim() || (access !== 'regional' && !siteId)}>
-          Give access
+          {t('Give access')}
         </button>
       </form>
     </section>
@@ -162,14 +171,15 @@ export function MoveMemberDialog({
   sites: Site[];
   onMove: () => void;
 }) {
+  const t = useTr();
   return (
     <Dialog
-      title={`Move ${moving.member.email}`}
+      title={t('Move {email}', { email: moving.member.email })}
       onClose={() => setMoving(null)}
       footer={
         <>
           <button className="btn" onClick={() => setMoving(null)}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="btn primary"
@@ -177,26 +187,26 @@ export function MoveMemberDialog({
             onClick={() => onMove()}
             data-testid="move-confirm"
           >
-            Move
+            {t('Move')}
           </button>
         </>
       }
     >
-      <p>They keep the same role. Maps stay with each site.</p>
+      <p>{t('They keep the same role. Maps stay with each site.')}</p>
       {moving.member.facility_ids!.length > 1 && (
         <label className="stack">
-          From
+          {t('From')}
           <select value={moving.from} onChange={(e) => setMoving({ ...moving, from: e.target.value })}>
             {moving.member.facility_ids!.map((id) => (
               <option key={id} value={id}>
-                {sites.find((x) => x.id === id)?.name ?? 'A site'}
+                {sites.find((x) => x.id === id)?.name ?? t('A site')}
               </option>
             ))}
           </select>
         </label>
       )}
       <label className="stack">
-        To
+        {t('To')}
         <select value={moving.to} onChange={(e) => setMoving({ ...moving, to: e.target.value })} data-testid="move-to">
           {sites
             .filter((x) => !moving.member.facility_ids!.includes(x.id))
@@ -223,21 +233,25 @@ export function ReplaceAccessDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTr();
   return (
     <ConfirmDialog
-      title={`Change ${replacing.member.email}’s access?`}
-      confirmLabel="Change access"
+      title={t('Change {email}’s access?', { email: replacing.member.email })}
+      confirmLabel={t('Change access')}
       onCancel={onCancel}
       onConfirm={onConfirm}
       message={
         <>
           <p>
-            They’re {describe(replacing.member, sites)} now. Each person has one kind of access in a company, so this
-            replaces it with{' '}
-            <strong>
-              {describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}
-            </strong>
-            .
+            <T
+              text="They’re {now} now. Each person has one kind of access in a company, so this replaces it with {next}."
+              now={describe(replacing.member, sites)}
+              next={
+                <strong>
+                  {describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}
+                </strong>
+              }
+            />
           </p>
         </>
       }
@@ -258,23 +272,97 @@ export function RemoveMemberDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTr();
   return (
     <ConfirmDialog
-      title={`Remove ${member.email}?`}
-      confirmLabel="Remove access"
+      title={t('Remove {email}?', { email: member.email })}
+      confirmLabel={t('Remove access')}
       danger
       onCancel={onCancel}
       onConfirm={onConfirm}
       message={
         losesOnly ? (
-          <p>They lose access to {losesOnly.join(', ')} right away. They keep their other sites.</p>
+          <p>
+            {t('They lose access to {join} right away. They keep their other sites.', { join: losesOnly.join(', ') })}
+          </p>
         ) : (
           <p>
-            They lose access right away and are signed out on every device. Maps, site codes and links stay with the
-            site.
+            {t(
+              'They lose access right away and are signed out on every device. Maps, site codes and links stay with the site.',
+            )}
           </p>
         )
       }
     />
+  );
+}
+
+/** Renames a site's link in place (…/#/<name>), with the warning that printed signs stop working. */
+export function LinkEditForm({
+  value,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTr();
+  return (
+    <form
+      className="link-edit"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+    >
+      <span className="muted small">…/#/</span>
+      <input
+        autoFocus
+        value={value}
+        maxLength={50}
+        aria-label={t('Link name')}
+        data-testid="slug-input"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button className="btn small primary">{t('Save')}</button>
+      <button type="button" className="btn small" onClick={onCancel}>
+        {t('Cancel')}
+      </button>
+      <span className="muted small link-warning" data-testid="slug-warning">
+        {t(
+          'Printed QR signs and links already shared with the old name stop working. Print new signs after you change it.',
+        )}
+      </span>
+    </form>
+  );
+}
+
+/** The Add site row under the site list. */
+export function AddSiteForm({
+  value,
+  onChange,
+  onAdd,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onAdd: () => void;
+}) {
+  const t = useTr();
+  return (
+    <form
+      className="inline-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAdd();
+      }}
+    >
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={t('Site Name')} maxLength={120} />
+      <button className="btn" disabled={!value.trim()}>
+        <Icon name="plus" size={14} /> {t('Add site')}
+      </button>
+    </form>
   );
 }

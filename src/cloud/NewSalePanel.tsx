@@ -1,3 +1,5 @@
+import { useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useState } from 'react';
 import {
   EMPTY_SALE,
@@ -18,6 +20,7 @@ import { emailInvoice, takePaymentNow } from './sale';
  * (or adds the locations to the customer's existing one) and starts the monthly plan.
  */
 export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' | 'setError'>) {
+  const t = useTr();
   const [form, setForm] = useState<SaleForm>(EMPTY_SALE);
   const [busy, setBusy] = useState<SaleWay | null>(null);
   const [sent, setSent] = useState<{ note: string; url: string } | null>(null);
@@ -54,10 +57,11 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
 
   return (
     <section className="panel-card" data-testid="new-sale">
-      <h3>New sale</h3>
+      <h3>{t('New sale')}</h3>
       <p className="muted small">
-        For a sale in person or over the phone. Take payment now on Stripe’s page, or email an invoice. Paying opens the
-        account, or adds the locations if this email already has one, and starts the monthly fee 30 days later.
+        {t(
+          'For a sale in person or over the phone. Take payment now on Stripe’s page, or email an invoice. Paying opens the account, or adds the locations if this email already has one, and starts the monthly fee 30 days later.',
+        )}
       </p>
       <form
         className="setup-company"
@@ -67,21 +71,21 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
         }}
       >
         <label className="stack">
-          Company name
+          {t('Company name')}
           <input
             value={form.company}
             onChange={set('company')}
-            placeholder="Company"
+            placeholder={t('Company')}
             maxLength={120}
             data-testid="sale-company"
           />
         </label>
         <label className="stack">
-          Contact name
+          {t('Contact name')}
           <input value={form.name} onChange={set('name')} maxLength={200} data-testid="sale-name" />
         </label>
         <label className="stack">
-          Contact email
+          {t('Contact email')}
           <input
             type="email"
             value={form.email}
@@ -91,7 +95,7 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
           />
         </label>
         <label className="stack">
-          Locations
+          {t('Locations')}
           <input
             type="number"
             min={1}
@@ -101,29 +105,29 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
           />
         </label>
         <label className="stack">
-          Term
+          {t('Term')}
           <select value={form.term} onChange={set('term')} data-testid="sale-term">
-            <option value="12">12 months</option>
-            <option value="6">6 months</option>
+            <option value="12">{t('12 months')}</option>
+            <option value="6">{t('6 months')}</option>
           </select>
         </label>
         <label className="stack">
-          Business type
+          {t('Business type')}
           <select value={form.businessType} onChange={set('businessType')} data-testid="sale-type">
-            <option value="">Not given</option>
+            <option value="">{t('Not given')}</option>
             {SALE_BUSINESS_TYPES.map(([key, label]) => (
               <option key={key} value={key}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label className="stack">
-          Invoice due in
+          {t('Invoice due in')}
           <select value={form.dueDays} onChange={set('dueDays')} data-testid="sale-due">
             {INVOICE_DUE_DAYS.map((d) => (
               <option key={d} value={d}>
-                {d} days
+                {t.n(Number(d), '{n} day', '{n} days')}
               </option>
             ))}
           </select>
@@ -135,12 +139,14 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
             onChange={(e) => setForm((f) => ({ ...f, agreed: e.target.checked }))}
           />
           <span>
-            The customer read the{' '}
-            <a href="/customer-agreement/" target="_blank" rel="noreferrer">
-              Customer Agreement
-            </a>{' '}
-            and agrees for their company, including the fixed term that renews automatically. Needed to take payment
-            now; an invoice is accepted by paying it.
+            <T
+              text="The customer read the {agreement} and agrees for their company, including the fixed term that renews automatically. Needed to take payment now; an invoice is accepted by paying it."
+              agreement={
+                <a href="/customer-agreement/" target="_blank" rel="noreferrer">
+                  {t('Customer Agreement')}
+                </a>
+              }
+            />
           </span>
         </label>
         {summary && (
@@ -150,7 +156,7 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
         )}
         <div className="site-actions">
           <button className="btn primary" disabled={busy !== null} data-testid="sale-checkout">
-            {busy === 'checkout' ? 'Opening…' : 'Take payment now'}
+            {busy === 'checkout' ? t('Opening…') : t('Take payment now')}
           </button>
           <button
             type="button"
@@ -159,7 +165,7 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
             onClick={() => void go('invoice')}
             data-testid="sale-invoice"
           >
-            {busy === 'invoice' ? 'Sending…' : 'Email an invoice'}
+            {busy === 'invoice' ? t('Sending…') : t('Email an invoice')}
           </button>
         </div>
       </form>
@@ -168,7 +174,7 @@ export function NewSalePanel({ setNote, setError }: Pick<ToolStatus, 'setNote' |
           {sent.note}{' '}
           {sent.url && (
             <a href={sent.url} target="_blank" rel="noreferrer" data-testid="sale-invoice-link">
-              Open the invoice
+              {t('Open the invoice')}
             </a>
           )}
         </p>

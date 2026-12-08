@@ -1,3 +1,4 @@
+import { useTr, tr } from '../i18n/appText';
 import { useState } from 'react';
 import { cleanName, NAME_MAX, nameProblem } from '../model/names';
 import { friendly, supabase } from './client';
@@ -18,7 +19,9 @@ export async function renameCompanyOrSite(kind: 'company' | 'site', id: string, 
     .select('id');
   if (r.error) return friendly(r.error);
   if (!r.data?.length)
-    return `Only the account lead, regional managers and Bergeron Maps can rename ${kind === 'company' ? 'the company' : 'sites'}.`;
+    return kind === 'company'
+      ? tr('Only the account lead, regional managers and Bergeron Maps can rename the company.')
+      : tr('Only the account lead, regional managers and Bergeron Maps can rename sites.');
   return null;
 }
 
@@ -42,6 +45,7 @@ export function RenameForm({
   onDone: (name: string) => void;
   onCancel: () => void;
 }) {
+  const t = useTr();
   const [value, setValue] = useState(current);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,15 +77,15 @@ export function RenameForm({
           setValue(e.target.value);
           setProblem(null);
         }}
-        aria-label={kind === 'company' ? 'Company name' : 'Site name'}
+        aria-label={kind === 'company' ? t('Company name') : t('Site name')}
         aria-invalid={!!problem}
         data-testid={`rename-${kind}-input`}
       />
       <button className="btn small primary" disabled={busy}>
-        Save
+        {t('Save')}
       </button>
       <button type="button" className="btn small" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </button>
       {problem && (
         <span className="error-text small link-warning" role="alert">

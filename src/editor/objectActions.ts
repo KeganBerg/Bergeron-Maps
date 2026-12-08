@@ -1,3 +1,6 @@
+import { msg, tn, tr } from '../i18n/appText';
+import { layerName } from './layerName';
+import { namePrefixNow } from '../i18n/assetNames';
 import { ASSET_BY_KEY, isShapeable, shapeSourceFor } from '../assets/library';
 import { alignObjects, distributeObjects, type Moves } from '../model/align';
 import { copySelection, renumberSpaces } from '../model/clipboard';
@@ -38,7 +41,10 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
     paste() {
       const { clipboard, pasteCount } = get();
       if (!clipboard) {
-        notify({ tone: 'info', message: 'Nothing to paste yet. Select something and press Ctrl+C (⌘C on Mac) first.' });
+        notify({
+          tone: 'info',
+          message: tr('Nothing to paste yet. Select something and press Ctrl+C (⌘C on Mac) first.'),
+        });
         return;
       }
       // On another floor the first copy lands where the originals are (stacked floors
@@ -119,7 +125,13 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const layer = currentFloor(get())?.layers.find((l) => l.id === layerId);
       if (layer && (layer.locked || !layer.visible)) {
         set({ selection: get().selection.filter((id) => !ids.includes(id)) });
-        notify({ tone: 'info', message: `Moved to “${layer.name}”, which is ${layer.locked ? 'locked' : 'hidden'}.` });
+        const name = layerName(layer.name);
+        notify({
+          tone: 'info',
+          message: layer.locked
+            ? tr('Moved to “{layer}”, which is locked.', { layer: name })
+            : tr('Moved to “{layer}”, which is hidden.', { layer: name }),
+        });
       }
     },
     placeObjects(ids, layerId, anchor) {
@@ -127,11 +139,14 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       const layer = floor?.layers.find((l) => l.id === layerId);
       if (!floor || !layer) return;
       if (layer.role === 'background') {
-        notify({ tone: 'info', message: 'The background image layer only holds the site plan or photo.' });
+        notify({ tone: 'info', message: tr('The background image layer only holds the site plan or photo.') });
         return;
       }
       if (layer.locked) {
-        notify({ tone: 'info', message: `“${layer.name}” is locked. Unlock it to move objects onto it.` });
+        notify({
+          tone: 'info',
+          message: tr('“{layer}” is locked. Unlock it to move objects onto it.', { layer: layerName(layer.name) }),
+        });
         return;
       }
       commit((_d, f) => {
@@ -188,7 +203,7 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
     },
     renumber(ids) {
       commit((_d, f) => renumberSpaces(f as Floor, ids));
-      notify({ tone: 'success', message: 'Spaces renumbered.' });
+      notify({ tone: 'success', message: tr('Spaces renumbered.') });
     },
     reorder(op) {
       const floor = currentFloor(get());
@@ -197,12 +212,19 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       // Dry run on a copy first so a no-op doesn't add an undo step.
       const probe = reorderObjects({ ...floor, objects: [...floor.objects] }, ids, op);
       if (probe.noop) {
-        const where = op === 'front' || op === 'forward' ? 'in front' : 'at the back';
+        const already = {
+          front: msg('Already in front.'),
+          forward: msg('Already in front of everything it overlaps.'),
+          backward: msg('Already at the back of everything it overlaps.'),
+          back: msg('Already at the back.'),
+        }[op];
         notify({
           tone: 'info',
           message: probe.blockedBy
-            ? `Can’t go past objects on “${probe.blockedBy.name}” while that layer is locked.`
-            : `Already ${where}${op === 'forward' || op === 'backward' ? ' of everything it overlaps' : ''}.`,
+            ? tr('Can’t go past objects on “{layer}” while that layer is locked.', {
+                layer: layerName(probe.blockedBy.name),
+              })
+            : tr(already),
         });
         return;
       }
@@ -213,12 +235,17 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       if (res.movedTo)
         notify({
           tone: 'info',
-          message: `Moved to the “${res.movedTo.name}” layer so it shows ${op === 'front' || op === 'forward' ? 'on top' : 'underneath'}.`,
+          message:
+            op === 'front' || op === 'forward'
+              ? tr('Moved to the “{layer}” layer so it shows on top.', { layer: layerName(res.movedTo.name) })
+              : tr('Moved to the “{layer}” layer so it shows underneath.', { layer: layerName(res.movedTo.name) }),
         });
       else if (res.blockedBy)
         notify({
           tone: 'info',
-          message: `Objects on the locked “${res.blockedBy.name}” layer weren’t passed. Unlock it to go past them.`,
+          message: tr('Objects on the locked “{layer}” layer weren’t passed. Unlock it to go past them.', {
+            layer: layerName(res.blockedBy.name),
+          }),
         });
     },
 
@@ -248,7 +275,7 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
         if (c) cuts.set(o.id, c);
       }
       if (!cuts.size) {
-        notify({ tone: 'info', message: 'Nothing to cut there. Draw over a zone, ground area, road or building.' });
+        notify({ tone: 'info', message: tr('Nothing to cut there. Draw over a zone, ground area, road or building.') });
         return;
       }
       commit((_d, f) => {
@@ -259,7 +286,7 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       });
       notify({
         tone: 'success',
-        message: cuts.size === 1 ? 'Cut out. Undo with Ctrl+Z.' : `Cut ${cuts.size} objects. Undo with Ctrl+Z.`,
+        message: tn(cuts.size, 'Cut out. Undo with Ctrl+Z.', 'Cut {n} objects. Undo with Ctrl+Z.'),
       });
     },
 
@@ -303,7 +330,7 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
           ...base,
           id: newId('tx'),
           kind: 'text',
-          text: t.text,
+          text: tr(t.text),
           fontSize: t.fontSize,
           color: t.color,
           layerId: resolveTargetLayer(floor, activeLayer, 'labels'),
@@ -317,8 +344,8 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
           kind: 'asset',
           assetKey: key,
           layerId: resolveTargetLayer(floor, activeLayer, def.layer),
-          name: nextName(doc, def.namePrefix),
-          ...(def.label ? { label: def.label } : {}),
+          name: nextName(doc, namePrefixNow(def)),
+          ...(def.label ? { label: tr(def.label) } : {}),
         };
       }
       commit((_d, f) => {
@@ -344,12 +371,12 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
           width: size.width,
           height: size.height,
           rotation: 0,
-          name: name || nextName(doc, 'Image'),
+          name: name || nextName(doc, tr('Image')),
         });
       });
       set({ selection: [id], tool: { type: 'select' } });
     },
-    addText(at, text = 'Label') {
+    addText(at, text = tr('Label')) {
       const floor = currentFloor(get());
       if (!floor) return;
       const id = newId('tx');

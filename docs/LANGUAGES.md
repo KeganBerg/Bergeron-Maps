@@ -1,6 +1,7 @@
 # Languages
 
-The map viewer, public map links and the sign-in page come in the five languages most spoken at
+The whole app (the map viewer, public map links, sign-in, and every signed-in page: the editor,
+Maps, Sites & people, All accounts, Training and Help) comes in the five languages most spoken at
 home in the US (Census Bureau, American Community Survey): English, Spanish, Chinese (simplified
 characters), Tagalog and Vietnamese, plus Traditional Chinese (for readers from Taiwan and Hong
 Kong), French, and the next two most spoken in Florida, where the first customers are: Haitian
@@ -9,8 +10,10 @@ attendants, security) read another language first.
 
 ## How it works
 
-- The globe button in the viewer's top bar (and under the sign-in card, and beside a public site's
-  name) is a plain select: phones open their own list. Each language is listed by its own name.
+- The globe button in the viewer's top bar (and under the sign-in card, beside a public site's
+  name, beside the account menu on every signed-in page, and in the editor's top bar) is a plain
+  select: phones open their own list. Each language is listed by its own name. Switching it
+  changes every screen at once.
 - First visit: the phone's own language, if it is one we have, else English. A Chinese phone set to
   Taiwan, Hong Kong or Macau (or to Traditional script) gets Traditional Chinese; any other Chinese
   phone gets Simplified. A pick is kept on
@@ -26,8 +29,10 @@ attendants, security) read another language first.
 - The sign-in email and the access email (sent after Give access) are translated too, from `src/i18n/emails.ts`
   (docs/EMAIL.md). The sign-in email uses the language the person last used, kept in their user metadata;
   the access email uses the language the manager picks.
-- The editor, admin pages, billing emails and Bergeron Maps University are English only
-  for now. Sign-in errors are translated too: `src/cloud/signInProblem.ts` turns the server's
+- Still English: the license agreement (EULA, a legal text), the training videos' spoken words
+  and read-along transcripts, billing emails, the support ticket topic and urgency (they go to
+  Bergeron Maps support as written), and the server's own error text for errors the app does not
+  know. The training course titles, lesson pages and quiz questions are translated. Sign-in errors are translated too: `src/cloud/signInProblem.ts` turns the server's
   English error into a reason, and each language says it (`signInProblem`). Only an error that
   matches no known reason shows the server's English, and only to English readers.
 
@@ -45,16 +50,41 @@ attendants, security) read another language first.
 - `src/i18n/i18n.test.ts` checks that every language has every sentence, keeps every name and number,
   and follows the copy rules (no em dashes, arrows or middle dots).
 
+### Signed-in pages and the editor
+
+The rest of the app uses a lighter system, because it has about 1,800 sentences:
+
+- The English sentence is the key. In a component, `const t = useTr()` then `t('Publish changes')`,
+  `t('{n} maps on {site}', { site })` or `t.n(count, '{n} map', '{n} maps')`. Outside React use
+  `tr()` and `tn()`. English kept in a constant is marked with `msg('…')` and translated where it
+  is shown (`t(LABEL[x])`). A sentence with a link or bold word inside uses
+  `<T text="Type {name} to confirm" name={<strong>…</strong>} />` (`src/i18n/T.tsx`).
+- Translations live in `src/i18n/app/<code>.json` (English to translation), loaded only when that
+  language is picked. A missing sentence falls back to English.
+- `src/i18n/findAppText.ts` finds every sentence: the strings in `t()`, `tr()`, `msg()`, `t.n()`,
+  `<T text>`, the training lessons and questions, the Add panel's groups, categories, notes and the
+  sample words objects put on the map, and the database's own `raise exception` messages (shown
+  translated by `friendly()`).
+- `src/i18n/appText.test.ts` fails when a language is missing a sentence, keeps one nobody uses,
+  drops or adds a `{placeholder}`, or uses an em dash, arrow or middle dot.
+  `npx vite-node scripts/app-text-missing.ts es` lists what to add or remove.
+- Dates and numbers go through `src/i18n/dates.ts` (`appDate`, `appNumber`) so they follow the
+  chosen language.
+
 ## Adding a sentence
 
-Add it to `en.ts`, then to the eight other files. Keep it plain and short: readers may be new to
-English and new to apps.
+Viewer, public link or sign-in text: add it to `en.ts`, then to the eight other files.
+Anywhere else: wrap it in `t()` and add it to the eight `src/i18n/app/<code>.json` files (the test
+says which are missing). Keep it plain and short: readers may be new to English and new to apps.
 
 ## Review needed
 
 The Spanish, Chinese, Tagalog and Vietnamese text was machine-drafted, then given a second review
 pass for grammar, plurals and consistent terms (2026-11-25), and several more audits since.
-Traditional Chinese and French were added on 2026-12-02, Haitian Creole and Portuguese the same day. Software can't promise native-level
+Traditional Chinese and French were added on 2026-12-02, Haitian Creole and Portuguese the same day.
+The signed-in pages and the editor (about 1,800 more sentences, `src/i18n/app/`) were machine-drafted
+on 2026-12-08 and have had no second pass yet. In the database's error messages, "owner" is
+translated with each language's word for "account lead", the name people see in the app. Software can't promise native-level
 accuracy, so each language needs a professional native speaker's sign-off before it is promised to
 customers. The review sheets (one spreadsheet per language: English beside the translation, with
 where each line appears, an OK column, a correction column and a sign-off block) are in the project
@@ -118,6 +148,8 @@ translated; Get your map and the 404 page stay English for now.
   untranslated. `src/siteI18n.test.ts` fails if any language is missing a unit or has a stale one.
 - Words that site scripts write (search results, form messages) are written as `tr('English text')`
   and land in `<folder>/strings.js`.
-- `translate="no"` keeps a part English (the editor demo, which is English in the app too);
-  `translate="yes"` inside it turns translation back on.
+- `translate="no"` keeps a part English (the drawing on the editor demo's map, whose names a
+  manager typed and so stay as typed in the app too); `translate="yes"` inside it turns translation
+  back on. The rest of the editor demo uses the app's own words (`src/i18n/app/<code>.json` and the
+  symbol names), so it matches what a visitor sees in the app in their language.
 - The same native-speaker review applies: the site wording is machine-drafted.

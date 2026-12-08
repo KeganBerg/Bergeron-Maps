@@ -1,3 +1,4 @@
+import { useTr } from './i18n/appText';
 import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react';
 import { AppHeader } from './home/AppHeader';
 
@@ -10,11 +11,12 @@ import { AppHeader } from './home/AppHeader';
 const Editor = lazy(() => import('./editor/EditorPage').then((m) => ({ default: m.EditorPage })));
 
 export function EditorPage(props: ComponentProps<typeof Editor>) {
+  const t = useTr();
   return (
     <Suspense
       fallback={
         <div className="page-message">
-          <p>Opening map…</p>
+          <p>{t('Opening map…')}</p>
         </div>
       }
     >

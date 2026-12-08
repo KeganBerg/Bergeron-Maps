@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../router';
 import { BrandMark, BrandWordmark } from '../ui/Brand';
@@ -16,7 +17,7 @@ import { MaintenanceNotice } from '../cloud/MaintenanceNotice';
 export function AppHeader({
   nav,
   children,
-  homeLabel = 'Bergeron Maps home',
+  homeLabel,
   lang,
 }: {
   nav?: ReactNode;
@@ -25,6 +26,7 @@ export function AppHeader({
   homeLabel?: string;
   lang?: string;
 }) {
+  const t = useTr();
   // Phones: the sections fold behind a Menu button instead of a row of tabs cut off at the edge.
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -42,7 +44,7 @@ export function AppHeader({
             ref={menuRef}
             type="button"
             className="icon-btn nav-menu-btn"
-            aria-label="Menu"
+            aria-label={t('Menu')}
             aria-expanded={open}
             aria-controls="app-sections"
             onClick={() => setOpen(!open)}
@@ -51,7 +53,7 @@ export function AppHeader({
             <Icon name={open ? 'close' : 'menu'} size={22} />
           </button>
         )}
-        <button className="brand" onClick={() => navigate('/')} aria-label={homeLabel}>
+        <button className="brand" onClick={() => navigate('/')} aria-label={homeLabel ?? t('Bergeron Maps home')}>
           <BrandMark size={36} />
           <BrandWordmark height={15} />
           <h1 className="sr-only">Bergeron Maps</h1>
@@ -64,7 +66,7 @@ export function AppHeader({
           ref={navRef}
           id="app-sections"
           className={`app-nav${open ? ' open' : ''}`}
-          aria-label="Sections"
+          aria-label={t('Sections')}
           onClick={(e) => (e.target as HTMLElement).closest('a, button') && setOpen(false)}
         >
           {nav}

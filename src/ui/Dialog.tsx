@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 const FOCUSABLE =
@@ -108,6 +109,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useTr();
   return (
     <Dialog
       title={title}
@@ -115,7 +117,7 @@ export function ConfirmDialog({
       footer={
         <>
           <button className="btn" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button className={`btn ${danger ? 'danger' : 'primary'}`} onClick={onConfirm}>
             {confirmLabel}

@@ -3,7 +3,8 @@ import { useLanguage, useLanguageInfo, useT } from '../i18n/useLanguage';
 import { Icon } from './icons';
 
 /**
- * Picks the language of the map viewer, public map links and sign-in. A native
+ * Picks the language of the whole app: the map viewer, public map links, sign-in,
+ * and every signed-in page including the editor. A native
  * select, so phones open their own list. Each language is listed by its own name.
  * The label always includes the English word too, so someone helping a
  * coworker can find it. `compact` shows only the globe (the viewer's top bar on a phone).

@@ -1,21 +1,24 @@
+import { msg, tn, tr, useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { checkWindow, describeWindow, nextRoutineWindow, type MaintenanceWindow } from '../model/maintenance';
 import { languageOf } from '../i18n/languages';
+import { MESSAGES, useLanguage } from '../i18n/useLanguage';
 import { friendly, supabase } from './client';
 import { refreshMaintenance } from './MaintenanceNotice';
 import type { ToolStatus } from './AdminTools';
 
-const ENGLISH = languageOf('en');
+/** The window in the manager's language, as the notice on the maps shows it. */
 const when = (w: MaintenanceWindow) => {
-  const d = describeWindow(w, ENGLISH, 'Eastern Time');
-  return `${d.day}, ${d.from} to ${d.to}`;
+  const lang = languageOf(useLanguage.getState().code);
+  const d = describeWindow(w, lang, MESSAGES[lang.code].easternTime);
+  return tr('{day}, {from} to {to}', { day: d.day, from: d.from, to: d.to });
 };
 
 const PROBLEM = {
-  incomplete: 'Pick a date, a start time and an end time.',
-  past: 'That time has already passed. Pick a time in the future.',
-  endsFirst: 'The end time is the same as the start time.',
-  tooLong: 'A maintenance window can be at most a day long.',
+  incomplete: msg('Pick a date, a start time and an end time.'),
+  past: msg('That time has already passed. Pick a time in the future.'),
+  endsFirst: msg('The end time is the same as the start time.'),
+  tooLong: msg('A maintenance window can be at most a day long.'),
 };
 
 /**
@@ -26,7 +29,7 @@ async function emailAbout(id: string): Promise<{ sent: number; left: number } | 
   try {
     const { data } = await supabase!.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) return { error: 'Sign in again first.' };
+    if (!token) return { error: tr('Sign in again first.') };
     const r = await fetch('/api/maintenance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -34,15 +37,15 @@ async function emailAbout(id: string): Promise<{ sent: number; left: number } | 
     });
     const body = await r.json().catch(() => ({}));
     if (r.ok && body?.success) return { sent: body.sent, left: body.left };
-    return { error: body?.error || `The email service answered ${r.status}.` };
+    return { error: body?.error || tr('The email service answered {status}.', { status: r.status }) };
   } catch {
-    return { error: 'The email service couldn’t be reached.' };
+    return { error: tr('The email service couldn’t be reached.') };
   }
 }
 
 const emailed = (r: { sent: number; left: number }) =>
-  `Emailed ${r.sent} ${r.sent === 1 ? 'person' : 'people'}.` +
-  (r.left ? ` ${r.left} more go out tomorrow, to stay within the daily email limit.` : '');
+  tn(r.sent, 'Emailed {n} person.', 'Emailed {n} people.') +
+  (r.left ? ' ' + tr('{n} more go out tomorrow, to stay within the daily email limit.', { n: r.left }) : '');
 
 /**
  * All accounts > Maintenance: schedule a maintenance window, as the SLA (section 4) describes. Starts
@@ -50,6 +53,7 @@ const emailed = (r: { sent: number; left: number }) =>
  * in sees a notice from a week before (MaintenanceNotice.tsx), and account leads and managers get an email.
  */
 export function MaintenancePanel({ setNote, setError, working, setWorking }: ToolStatus) {
+  const t = useTr();
   const [routine] = useState(() => nextRoutineWindow(new Date()));
   const [date, setDate] = useState(routine.starts.date);
   const [from, setFrom] = useState(routine.starts.time);
@@ -80,7 +84,7 @@ export function MaintenancePanel({ setNote, setError, working, setWorking }: Too
   const schedule = async () => {
     if (!check.ok) return;
     setError(null);
-    setWorking('Scheduling');
+    setWorking(t('Scheduling'));
     const { data: who } = await supabase!.auth.getUser();
     const { data, error } = await supabase!
       .from('maintenance_windows')
@@ -91,11 +95,14 @@ export function MaintenancePanel({ setNote, setError, working, setWorking }: Too
       setWorking(null);
       return setError(friendly(error));
     }
-    setWorking('Emailing account leads and managers');
+    setWorking(t('Emailing account leads and managers'));
     const r = await emailAbout(data.id);
     setWorking(null);
-    const scheduled = `Scheduled for ${when(data as MaintenanceWindow)}.`;
-    if ('error' in r) setError(`${scheduled} The emails didn’t go out: ${r.error} Use Send emails to try again.`);
+    const scheduled = t('Scheduled for {when}.', { when: when(data as MaintenanceWindow) });
+    if ('error' in r)
+      setError(
+        t('{scheduled} The emails didn’t go out: {error} Use Send emails to try again.', { scheduled, error: r.error }),
+      );
     else setNote(`${scheduled} ${emailed(r)}`);
     void load();
     void refreshMaintenance();
@@ -103,11 +110,11 @@ export function MaintenancePanel({ setNote, setError, working, setWorking }: Too
 
   const resend = async (w: MaintenanceWindow) => {
     setError(null);
-    setWorking('Emailing account leads and managers');
+    setWorking(t('Emailing account leads and managers'));
     const r = await emailAbout(w.id);
     setWorking(null);
-    if ('error' in r) setError(`The emails didn’t go out: ${r.error}`);
-    else setNote(r.sent || r.left ? emailed(r) : 'Everyone has already been emailed about this one.');
+    if ('error' in r) setError(t('The emails didn’t go out: {error}', { error: r.error }));
+    else setNote(r.sent || r.left ? emailed(r) : t('Everyone has already been emailed about this one.'));
     void load();
   };
 
@@ -115,17 +122,22 @@ export function MaintenancePanel({ setNote, setError, working, setWorking }: Too
     setError(null);
     const { error } = await supabase!.from('maintenance_windows').delete().eq('id', w.id);
     if (error) return setError(friendly(error));
-    setNote(`Cancelled the maintenance on ${when(w)}. The notice is gone from the app; no email goes out about it.`);
+    setNote(
+      t('Cancelled the maintenance on {when}. The notice is gone from the app; no email goes out about it.', {
+        when: when(w),
+      }),
+    );
     void load();
     void refreshMaintenance();
   };
 
   return (
     <section className="panel-card maint-panel" data-testid="maintenance">
-      <h3>Scheduled maintenance</h3>
+      <h3>{t('Scheduled maintenance')}</h3>
       <p className="muted small">
-        Our agreement promises 48 hours’ notice, usually for Sundays, 1:00 to 4:00 AM Eastern Time. Everyone signed in
-        sees a notice from a week before, and account leads and managers get an email in their language.
+        {t(
+          'Our agreement promises 48 hours’ notice, usually for Sundays, 1:00 to 4:00 AM Eastern Time. Everyone signed in sees a notice from a week before, and account leads and managers get an email in their language.',
+        )}
       </p>
       <form
         className="setup-company"
@@ -135,49 +147,51 @@ export function MaintenancePanel({ setNote, setError, working, setWorking }: Too
         }}
       >
         <label className="stack">
-          Date
+          {t('Date')}
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} data-testid="maintenance-date" />
         </label>
         <label className="stack">
-          Starts (Eastern Time)
+          {t('Starts (Eastern Time)')}
           <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="maintenance-from" />
         </label>
         <label className="stack">
-          Ends (Eastern Time)
+          {t('Ends (Eastern Time)')}
           <input type="time" value={to} onChange={(e) => setTo(e.target.value)} data-testid="maintenance-to" />
         </label>
-        {!check.ok && check.problem !== 'incomplete' && <p className="error-text">{PROBLEM[check.problem]}</p>}
+        {!check.ok && check.problem !== 'incomplete' && <p className="error-text">{t(PROBLEM[check.problem])}</p>}
         {check.ok && check.shortNotice && (
           <p className="warn-text" data-testid="maintenance-short">
-            This is less than 48 hours away. Use short notice only for urgent work.
+            {t('This is less than 48 hours away. Use short notice only for urgent work.')}
           </p>
         )}
         {check.ok && check.outsideRoutine && (
-          <p className="muted small">This is outside the usual window, Sundays from 1:00 to 4:00 AM Eastern Time.</p>
+          <p className="muted small">
+            {t('This is outside the usual window, Sundays from 1:00 to 4:00 AM Eastern Time.')}
+          </p>
         )}
         <button className="btn primary" disabled={working || !check.ok} data-testid="maintenance-schedule">
-          Schedule and email customers
+          {t('Schedule and email customers')}
         </button>
       </form>
 
-      <h4>Coming up</h4>
+      <h4>{t('Coming up')}</h4>
       {list === null ? (
-        <p className="muted small">Loading…</p>
+        <p className="muted small">{t('Loading…')}</p>
       ) : list.length === 0 ? (
-        <p className="muted small">Nothing scheduled.</p>
+        <p className="muted small">{t('Nothing scheduled.')}</p>
       ) : (
         <ul className="maint-list">
           {list.map((w) => (
             <li key={w.id}>
               <span>
                 {when(w)}
-                <span className="muted small"> Emailed {w.emailed}.</span>
+                <span className="muted small">{t('Emailed {emailed}.', { emailed: w.emailed })}</span>
               </span>
               <button className="btn small" disabled={working} onClick={() => void resend(w)}>
-                Send emails
+                {t('Send emails')}
               </button>
               <button className="btn small" disabled={working} onClick={() => void cancel(w)}>
-                Cancel
+                {t('Cancel')}
               </button>
             </li>
           ))}

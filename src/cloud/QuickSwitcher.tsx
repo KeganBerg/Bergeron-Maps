@@ -1,3 +1,5 @@
+import { T } from '../i18n/T';
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import { describeHit, hitTitle, KIND_LABEL, type Hit } from '../model/adminAccounts';
 import { moveSelection, switcherItems, type SwitchItem } from '../model/quickSwitch';
@@ -18,6 +20,7 @@ export function openQuickSwitcher() {
  * It reads the same data as All accounts (cloud/adminData.ts), loading it the first time.
  */
 export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (companyId: string, to?: string) => void }) {
+  const t = useTr();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
@@ -97,7 +100,7 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
 
   return (
     <div className="switcher-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="switcher" role="dialog" aria-modal="true" aria-label="Jump to" onKeyDown={onKey}>
+      <div className="switcher" role="dialog" aria-modal="true" aria-label={t('Jump to')} onKeyDown={onKey}>
         <div className="switcher-query">
           <Icon name="search" size={18} />
           <input
@@ -107,22 +110,22 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
               setQuery(e.target.value);
               setIndex(0);
             }}
-            placeholder="Jump to a company, site or map"
-            aria-label="Jump to a company, site or map"
+            placeholder={t('Jump to a company, site or map')}
+            aria-label={t('Jump to a company, site or map')}
             role="combobox"
             aria-expanded="true"
             aria-controls="switcher-list"
             aria-activedescendant={items[chosen] ? `switch-${items[chosen].key}` : undefined}
             data-testid="switcher-input"
           />
-          <kbd>Esc</kbd>
+          <kbd>{t('Esc')}</kbd>
         </div>
-        <ul id="switcher-list" role="listbox" aria-label="Results" data-testid="switcher-list">
+        <ul id="switcher-list" role="listbox" aria-label={t('Results')} data-testid="switcher-list">
           {!loaded && (
-            <li className="muted small switcher-note">{failed ? 'Accounts couldn’t be loaded.' : 'Loading…'}</li>
+            <li className="muted small switcher-note">{failed ? t('Accounts couldn’t be loaded.') : t('Loading…')}</li>
           )}
           {loaded && items.length === 0 && (
-            <li className="muted small switcher-note">Nothing matches “{query.trim()}”.</li>
+            <li className="muted small switcher-note">{t('Nothing matches “{search}”.', { search: query.trim() })}</li>
           )}
           {items.map((item, i) => (
             <li
@@ -140,12 +143,12 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
                     <Icon name="plus" size={16} />
                   </span>
                   <span className="switcher-text">
-                    <strong>Set up a company</strong>
+                    <strong>{t('Set up a company')}</strong>
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="switcher-kind">{KIND_LABEL[item.hit.kind]}</span>
+                  <span className="switcher-kind">{t(KIND_LABEL[item.hit.kind])}</span>
                   <span className="switcher-text">
                     <strong>{hitTitle(item.hit)}</strong>
                     <span className="muted small">{describeHit(item.hit)}</span>
@@ -157,13 +160,13 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
         </ul>
         <p className="switcher-foot muted small">
           <span>
-            <kbd>Up</kbd> <kbd>Down</kbd> to move
+            <T text="{up} {down} to move" up={<kbd>{t('Up')}</kbd>} down={<kbd>{t('Down')}</kbd>} />
           </span>
           <span>
-            <kbd>Enter</kbd> to open
+            <T text="{enter} to open" enter={<kbd>{t('Enter')}</kbd>} />
           </span>
           <span>
-            <kbd>Ctrl</kbd> <kbd>K</kbd> on any page
+            <T text="{ctrl} {k} on any page" ctrl={<kbd>{t('Ctrl')}</kbd>} k={<kbd>K</kbd>} />
           </span>
         </p>
       </div>

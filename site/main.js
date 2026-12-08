@@ -172,9 +172,9 @@
       $('am-draw').classList.remove('on'); $('am-search').classList.remove('on');
       $('am-sq').textContent = ''; $('am-sph').style.display = ''; $('am-lib').style.display = ''; $('am-results').style.display = 'none';
       [].forEach.call(document.querySelectorAll('.am-tile.hot'), function (t) { t.classList.remove('hot'); });
-      $('am-pub').textContent = 'Publish';
+      $('am-pub').textContent = tr('Publish');
       if (pins) pin(); $('am-pub').classList.remove('done');
-      $('am-saved').querySelector('b').textContent = 'Saved';
+      $('am-saved').querySelector('b').textContent = tr('Saved');
       $('am-l1').classList.add('on'); $('am-l3').classList.remove('on'); $('am-l3').style.display = 'none';
       $('am-code').textContent = ''; $('am-vq').textContent = ''; $('am-vph').style.display = '';
       c7.classList.remove('hit'); gsap.set('#am-ring', { opacity: 0 });
@@ -193,7 +193,7 @@
         tl.to(cursor, { x: last.x + 22, duration: 1.8, ease: 'none' });
         tl.to(rowD, { opacity: 1, duration: 0.12, stagger: 1.8 / rowD.length }, '<');
         var tip = $('am-tip'), lc = centre(rowD[rowD.length - 1]);
-        tl.call(function () { $('am-draw').classList.remove('on'); $('am-saved').querySelector('b').textContent = 'Saved'; });
+        tl.call(function () { $('am-draw').classList.remove('on'); $('am-saved').querySelector('b').textContent = tr('Saved'); });
         tl.set(tip, { attr: { transform: 'translate(' + (260 + 1.03 * (lc.x + 40)) + ' ' + (104 + 1.03 * lc.y - 17) + ')' } });
         tl.to(tip, { opacity: 1, duration: 0.3 }).to({}, { duration: 2 });
       },
@@ -202,7 +202,7 @@
         var drop = $('dm-drop'), stairsTile = document.querySelector('#am-results .am-stairs');
         move(tl, at($('am-search'), -40), 0.8);
         click(tl).call(function () { $('am-search').classList.add('on'); $('am-sph').style.display = 'none'; });
-        type(tl, $('am-sq'), 'stair', 0.6);
+        type(tl, $('am-sq'), tr('stair'), 0.6);
         tl.call(function () { $('am-lib').style.display = 'none'; $('am-results').style.display = 'grid'; });
         tl.to({}, { duration: 0.25 });
         // Measure the result tile while the results are briefly shown, then put the library back.
@@ -229,10 +229,10 @@
       },
       function publish(tl) {
         gsap.set(cursor, { x: 900, y: 300 });
-        $('am-saved').querySelector('b').textContent = 'Saved';
+        $('am-saved').querySelector('b').textContent = tr('Saved');
         move(tl, at($('am-pub')), 0.9);
-        click(tl).call(function () { $('am-pub').textContent = 'Publishing…'; });
-        tl.to({}, { duration: 0.7 }).call(function () { $('am-pub').innerHTML = '&#10003; Published'; $('am-pub').classList.add('done'); });
+        click(tl).call(function () { $('am-pub').textContent = tr('Publishing…'); });
+        tl.to({}, { duration: 0.7 }).call(function () { $('am-pub').textContent = '\u2713 ' + tr('Published'); $('am-pub').classList.add('done'); });
         tl.to('#am-pubnote', { opacity: 1, duration: 0.3 });
         tl.to(cursor, { x: 760, y: 560, duration: 0.8, ease: 'power2.inOut' });
         tl.fromTo('#am-team', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, '-=0.3');

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import type { Db } from './db';
 import {
   dataUrlToBlob,
@@ -246,16 +247,16 @@ export function parseBackup(text: string): BackupFile {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('That file isn’t a Bergeron Maps backup (it couldn’t be read).');
+    throw new Error(tr('That file isn’t a Bergeron Maps backup (it couldn’t be read).'));
   }
   if (isObj(data) && data.format === 'bergeron-maps/map') {
-    throw new Error('That’s a single map file. Open it from a site’s maps with Import map file instead.');
+    throw new Error(tr('That’s a single map file. Open it from a site’s maps with Import map file instead.'));
   }
   if (!isObj(data) || data.format !== BACKUP_FORMAT || !Array.isArray(data.companies)) {
-    throw new Error('That file isn’t a Bergeron Maps backup.');
+    throw new Error(tr('That file isn’t a Bergeron Maps backup.'));
   }
   if (typeof data.version !== 'number' || data.version > BACKUP_VERSION) {
-    throw new Error('That backup was made by a newer version of Bergeron Maps. Reload the page and try again.');
+    throw new Error(tr('That backup was made by a newer version of Bergeron Maps. Reload the page and try again.'));
   }
   for (const c of data.companies as unknown[]) {
     if (
@@ -267,11 +268,13 @@ export function parseBackup(text: string): BackupFile {
       !Array.isArray(c.people) ||
       !Array.isArray(c.maps)
     ) {
-      throw new Error('That backup is damaged: a company in it is incomplete.');
+      throw new Error(tr('That backup is damaged: a company in it is incomplete.'));
     }
     for (const m of c.maps as unknown[]) {
       if (!isObj(m) || typeof m.id !== 'string' || !UUID.test(m.id) || !isObj(m.draft))
-        throw new Error(`The backup of ${c.name} is damaged: a map in it is incomplete.`);
+        throw new Error(
+          tr('The backup of {company} is damaged: a map in it is incomplete.', { company: String(c.name) }),
+        );
     }
   }
   return data as unknown as BackupFile;
@@ -356,7 +359,9 @@ export async function restoreCompany(
   if (r.error) {
     if (/admin_restore_company/.test(r.error.message) && /function|schema cache/i.test(r.error.message)) {
       throw new Error(
-        'Restoring needs a database update that hasn’t been run yet. Run the step 11 SQL in Supabase, then try again.',
+        tr(
+          'Restoring needs a database update that hasn’t been run yet. Run the step 11 SQL in Supabase, then try again.',
+        ),
       );
     }
     throw new Error(r.error.message);
@@ -428,7 +433,9 @@ export async function restoreMissing(
   if (r.error) {
     if (/admin_restore_missing/.test(r.error.message) && /function|schema cache/i.test(r.error.message)) {
       throw new Error(
-        'Restoring missing maps needs a database update that hasn’t been run yet. Run the step 15 SQL in Supabase, then try again.',
+        tr(
+          'Restoring missing maps needs a database update that hasn’t been run yet. Run the step 15 SQL in Supabase, then try again.',
+        ),
       );
     }
     throw new Error(r.error.message);
@@ -449,4 +456,16 @@ export async function restoreMissing(
     }
   }
   return { ...summary, versions, versionErrors };
+}
+
+/** Saves text as a file in the browser's downloads. */
+export function saveFile(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

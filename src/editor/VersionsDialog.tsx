@@ -1,10 +1,11 @@
+import { msg, useTr, tr } from '../i18n/appText';
+import { appDate } from '../i18n/dates';
 import { useEffect, useState } from 'react';
 import type { MapRepository, VersionMeta } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
 import { useEditor } from './store';
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmt = (iso: string) => appDate(iso, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function VersionsDialog({
   repo,
@@ -15,6 +16,7 @@ export function VersionsDialog({
   onClose: () => void;
   onSaveVersion: (label: string) => Promise<boolean>;
 }) {
+  const t = useTr();
   const doc = useEditor((s) => s.doc)!;
   const [versions, setVersions] = useState<VersionMeta[] | null>(null);
   const [label, setLabel] = useState('');
@@ -24,7 +26,7 @@ export function VersionsDialog({
   const refresh = () =>
     repo
       .listVersions(doc.id)
-      .then(setVersions, () => setError('Version history couldn’t be loaded. Please try again.'));
+      .then(setVersions, () => setError(tr('Version history couldn’t be loaded. Please try again.')));
   useEffect(() => {
     void refresh();
   }, [doc.id]);
@@ -39,61 +41,64 @@ export function VersionsDialog({
       s.replaceDoc({ ...old, id: s.doc!.id, revision: s.revision }, { keepHistory: true });
       s.notify({
         tone: 'success',
-        message: `Restored the version from ${fmt(v.createdAt)}. Your previous version was kept in history.`,
+        message: tr('Restored the version from {when}. Your previous version was kept in history.', {
+          when: fmt(v.createdAt),
+        }),
       });
       onClose();
     } catch {
-      setError('That version couldn’t be restored. Nothing was changed.');
+      setError(tr('That version couldn’t be restored. Nothing was changed.'));
     }
   };
 
   return (
-    <Dialog title="Version history" onClose={onClose} wide>
+    <Dialog title={t('Version history')} onClose={onClose} wide>
       <form
         className="inline-form"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await onSaveVersion(label.trim() || 'Saved version')) {
+          if (await onSaveVersion(label.trim() || msg('Saved version'))) {
             setLabel('');
             void refresh();
           }
         }}
       >
         <input
-          placeholder="Name this version (optional), e.g. “Before restriping”"
+          placeholder={t('Name this version (optional), e.g. “Before restriping”')}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           maxLength={80}
         />
         <button className="btn primary" type="submit">
-          Save version now
+          {t('Save version now')}
         </button>
       </form>
       {error && <p className="error-text">{error}</p>}
       {!versions ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{t('Loading…')}</p>
       ) : versions.length === 0 ? (
-        <p className="muted">No saved versions yet. A recovery point is created automatically while you edit.</p>
+        <p className="muted">{t('No saved versions yet. A recovery point is created automatically while you edit.')}</p>
       ) : (
         <ul className="version-list" data-testid="version-list">
           {versions.map((v) => (
             <li key={v.id}>
               <div>
-                <strong>{v.label}</strong>
+                {/* The app's own names are stored in English: shown in the reader's language. */}
+                <strong>{t(v.label)}</strong>
                 <span className="muted">{fmt(v.createdAt)}</span>
               </div>
               {confirming?.id === v.id ? (
                 <span className="btn-row">
                   <button className="btn small" onClick={() => setConfirming(null)}>
-                    Cancel
+                    {t('Cancel')}
                   </button>
                   <button className="btn small primary" onClick={() => restore(v)} data-testid="confirm-restore">
-                    Restore this version
+                    {t('Restore this version')}
                   </button>
                 </span>
               ) : (
                 <button className="btn small" onClick={() => setConfirming(v)}>
-                  Restore…
+                  {t('Restore…')}
                 </button>
               )}
             </li>
@@ -101,8 +106,9 @@ export function VersionsDialog({
         </ul>
       )}
       <p className="hint">
-        Restoring saves your current version here first, so you can always undo it. We keep autosaves for 30 days, and
-        named versions until the map is deleted.
+        {t(
+          'Restoring saves your current version here first, so you can always undo it. We keep autosaves for 30 days, and named versions until the map is deleted.',
+        )}
       </p>
     </Dialog>
   );

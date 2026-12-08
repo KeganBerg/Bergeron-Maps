@@ -1,3 +1,5 @@
+import { msg, useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import {
@@ -25,47 +27,23 @@ import { COMPANY_FILTERS, filterCompanies, type CompanyFilter } from '../model/a
 import { canDeleteCompany } from '../model/billing';
 import { AdminCompanyPane } from './AdminCompanyPane';
 import { AdminTable } from './AdminTable';
-import { lastSeen, loadAdminData } from './adminData';
+import { lastSeen, loadAdminData, readOrder, saveOrder } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
 import { NewSalePanel } from './NewSalePanel';
 import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
-import { backupCompany, backupFileName, serializeBackup } from './backup';
+import { backupCompany, backupFileName, saveFile, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
 const TOOL_LABEL: Record<AdminTool, string> = {
-  setup: 'Set up a company',
-  sale: 'New sale',
-  backups: 'Backups',
-  maintenance: 'Scheduled maintenance',
+  setup: msg('Set up a company'),
+  sale: msg('New sale'),
+  backups: msg('Backups'),
+  maintenance: msg('Scheduled maintenance'),
 };
-
-/** The companies list order this admin last picked, kept in this browser. */
-const ORDER_KEY = 'bm.admin-order';
-function readOrder(): CompanyOrder {
-  try {
-    const o = localStorage.getItem(ORDER_KEY);
-    if (COMPANY_ORDERS.some((x) => x.key === o)) return o as CompanyOrder;
-  } catch {
-    /* no storage: the default */
-  }
-  return 'az';
-}
-
-/** Saves text as a file in the browser's downloads. */
-function saveFile(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 /**
  * Bergeron Maps admins only: every company with its sites and people, and
@@ -90,6 +68,7 @@ export function AdminPage({
   onOpen: (companyId: string, to?: string) => void;
   onCreated: () => void;
 }) {
+  const t = useTr();
   const { query } = useRoute();
   const [data, setData] = useState<AdminCompany[] | null>(() => lastSeen.get(email)?.data ?? null);
   const [maps, setMaps] = useState<AdminMap[]>(() => lastSeen.get(email)?.maps ?? []);
@@ -100,11 +79,7 @@ export function AdminPage({
   const [companyFilter, setCompanyFilter] = useState<CompanyFilter>('all');
   const changeOrder = (o: CompanyOrder) => {
     setOrder(o);
-    try {
-      localStorage.setItem(ORDER_KEY, o);
-    } catch {
-      /* kept for this visit only */
-    }
+    saveOrder(o);
   };
   const [deletingSite, setDeletingSite] = useState<{ company: AdminCompany; site: AdminSite } | null>(null);
   const [deletingCompany, setDeletingCompany] = useState<AdminCompany | null>(null);
@@ -127,11 +102,16 @@ export function AdminPage({
       setBackedUp((b) => new Set([...b, ...companies.map((c) => c.id)]));
       setNote(
         companies.length === 1
-          ? `Backup of ${companies[0].name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.`
-          : `Backup of all ${companies.length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.`,
+          ? t('Backup of {name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.', {
+              name: companies[0].name,
+            })
+          : t(
+              'Backup of all {length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.',
+              { length: companies.length },
+            ),
       );
     } catch (e) {
-      setError(`The backup couldn’t be made: ${friendly(e)}`);
+      setError(t('The backup couldn’t be made: {reason}', { reason: friendly(e) }));
     } finally {
       setWorking(null);
     }
@@ -151,7 +131,7 @@ export function AdminPage({
   /** After a rename: say so, update the header and menus, and reload the overview. */
   const renamed = async (was: string, name: string) => {
     setError(null);
-    setNote(`${was} is now called ${name}.`);
+    setNote(t('{was} is now called {name}.', { was, name }));
     onCreated();
     await load();
   };
@@ -176,7 +156,7 @@ export function AdminPage({
   const pane = picked?.chosen ? picked : null;
   const shownId = pane?.kind === 'company' ? pane.company.id : null;
   const shownTool = pane?.kind === 'tool' ? pane.tool : null;
-  const panelTitle = pane?.kind === 'company' ? pane.company.name : shownTool ? TOOL_LABEL[shownTool] : '';
+  const panelTitle = pane?.kind === 'company' ? pane.company.name : shownTool ? t(TOOL_LABEL[shownTool]) : '';
   const status = { working: !!working, setWorking, setNote, setError };
   // A map opens in the editor; anything else opens its company here.
   const go = (h: Hit) => {
@@ -196,14 +176,14 @@ export function AdminPage({
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className={`home-main team admin${pane ? ' has-panel' : ''}`} ref={motion}>
         <div className="page-head admin-head">
-          <h2>All accounts</h2>
+          <h2>{t('All accounts')}</h2>
           <a
             href="#/admin?tool=maintenance"
             className={`btn${shownTool === 'maintenance' ? ' on' : ''}`}
             onClick={clear}
             data-testid="admin-tool-maintenance"
           >
-            <Icon name="alert" size={16} /> Maintenance
+            <Icon name="alert" size={16} /> {t('Maintenance')}
           </a>
           <a
             href="#/admin?tool=backups"
@@ -211,7 +191,7 @@ export function AdminPage({
             onClick={clear}
             data-testid="admin-tool-backups"
           >
-            <Icon name="history" size={16} /> Backups
+            <Icon name="history" size={16} /> {t('Backups')}
           </a>
           <a
             href="#/admin?tool=sale"
@@ -219,10 +199,10 @@ export function AdminPage({
             onClick={clear}
             data-testid="admin-tool-sale"
           >
-            <Icon name="card" size={16} /> New sale
+            <Icon name="card" size={16} /> {t('New sale')}
           </a>
           <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
-            <Icon name="plus" size={16} /> Set up a company
+            <Icon name="plus" size={16} /> {t('Set up a company')}
           </a>
         </div>
 
@@ -236,21 +216,21 @@ export function AdminPage({
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
-                  placeholder="Search accounts"
-                  aria-label="Search all accounts"
+                  placeholder={t('Search accounts')}
+                  aria-label={t('Search all accounts')}
                   data-testid="admin-search"
                 />
                 <button
                   type="button"
                   className="kbd-hint"
                   onClick={openQuickSwitcher}
-                  title="Jump to anything from any page"
+                  title={t('Jump to anything from any page')}
                 >
-                  <kbd>Ctrl K</kbd>
+                  <kbd>{t('Ctrl K')}</kbd>
                 </button>
               </div>
               {!q && (
-                <div className="admin-filters" role="group" aria-label="Show">
+                <div className="admin-filters" role="group" aria-label={t('Show')}>
                   {COMPANY_FILTERS.map((f) => (
                     <button
                       key={f.key}
@@ -260,7 +240,7 @@ export function AdminPage({
                       onClick={() => setCompanyFilter(f.key)}
                       data-testid={`admin-filter-${f.key}`}
                     >
-                      {f.label} <span className="muted">{data ? filterCompanies(data, f.key).length : ''}</span>
+                      {t(f.label)} <span className="muted">{data ? filterCompanies(data, f.key).length : ''}</span>
                     </button>
                   ))}
                 </div>
@@ -269,12 +249,12 @@ export function AdminPage({
                 <select
                   value={order}
                   onChange={(e) => changeOrder(e.target.value as CompanyOrder)}
-                  aria-label="Sort companies"
+                  aria-label={t('Sort companies')}
                   data-testid="admin-sort"
                 >
                   {COMPANY_ORDERS.map((o) => (
                     <option key={o.key} value={o.key}>
-                      {o.label}
+                      {t(o.label)}
                     </option>
                   ))}
                 </select>
@@ -287,12 +267,17 @@ export function AdminPage({
               </p>
             )}
             <Toast note={note} onClose={() => setNote(null)} />
-            {data === null && !error && <p className="muted">Loading…</p>}
+            {data === null && !error && <p className="muted">{t('Loading…')}</p>}
             {q && data ? (
-              <div className="search-results" role="region" aria-label="Search results" data-testid="admin-results">
+              <div
+                className="search-results"
+                role="region"
+                aria-label={t('Search results')}
+                data-testid="admin-results"
+              >
                 {hits.length === 0 ? (
                   <p className="muted small">
-                    Nothing matches “{q}”. Search looks at company, site and map names and site addresses.
+                    {t('Nothing matches “{q}”. Search looks at company, site and map names and site addresses.', { q })}
                   </p>
                 ) : (
                   <ul>
@@ -304,7 +289,7 @@ export function AdminPage({
                             go(h);
                           }}
                         >
-                          <span className={`hit-kind ${h.kind}`}>{KIND_LABEL[h.kind]}</span>
+                          <span className={`hit-kind ${h.kind}`}>{t(KIND_LABEL[h.kind])}</span>
                           <span className="hit-text">
                             <strong>{hitTitle(h)}</strong>
                             <span className="muted small">{describeHit(h)}</span>
@@ -316,17 +301,20 @@ export function AdminPage({
                 )}
                 {hits.length > MAX_HITS && (
                   <p className="muted small">
-                    Showing the first {MAX_HITS} of {hits.length}. Add more of the name to narrow it down.
+                    {t('Showing the first {MAXHITS} of {length}. Add more of the name to narrow it down.', {
+                      MAXHITS: MAX_HITS,
+                      length: hits.length,
+                    })}
                   </p>
                 )}
               </div>
             ) : (
               data && (
                 <>
-                  {data.length === 0 && <p className="muted">No companies yet. Set up the first one.</p>}
+                  {data.length === 0 && <p className="muted">{t('No companies yet. Set up the first one.')}</p>}
                   {data.length > 0 && shown.length === 0 && (
                     <p className="muted" data-testid="admin-filter-empty">
-                      Nothing here. Every company is up and running.
+                      {t('Nothing here. Every company is up and running.')}
                     </p>
                   )}
                   {shown.length > 0 && (
@@ -340,9 +328,9 @@ export function AdminPage({
             <aside className="admin-panel" aria-label={panelTitle} data-testid="admin-panel">
               <div className="admin-panel-top">
                 <a href="#/admin" className="link back-link admin-back" onClick={clear}>
-                  <Icon name="back" size={16} /> All companies
+                  <Icon name="back" size={16} /> {t('All companies')}
                 </a>
-                <a href="#/admin" className="icon-btn admin-close" aria-label="Close" onClick={clear}>
+                <a href="#/admin" className="icon-btn admin-close" aria-label={t('Close')} onClick={clear}>
                   <Icon name="close" size={18} />
                 </a>
               </div>
@@ -411,12 +399,12 @@ export function AdminPage({
           const held = s.maps + (s.trashed ?? 0);
           return held > 0 ? (
             <Dialog
-              title={`${s.name} still has maps`}
+              title={t('{name} still has maps', { name: s.name })}
               onClose={() => setDeletingSite(null)}
               footer={
                 <>
                   <button className="btn" onClick={() => setDeletingSite(null)}>
-                    Close
+                    {t('Close')}
                   </button>
                   <button
                     className="btn primary"
@@ -425,25 +413,35 @@ export function AdminPage({
                       onOpen(c.id, `/${s.slug}`);
                     }}
                   >
-                    Open its maps
+                    {t('Open its maps')}
                   </button>
                 </>
               }
             >
               <p>
-                A site can’t be deleted while it holds maps, because deleting it would erase them and their history for
-                good. It has {s.maps} {s.maps === 1 ? 'map' : 'maps'}
-                {s.trashed ? ` and ${s.trashed} in Recently deleted` : ''}.
+                {s.trashed
+                  ? t.n(
+                      s.maps,
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} map and {trashed} in Recently deleted.',
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} maps and {trashed} in Recently deleted.',
+                      { trashed: s.trashed },
+                    )
+                  : t.n(
+                      s.maps,
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} map.',
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} maps.',
+                    )}
               </p>
               <p>
-                Open its maps, then move each one to another site or delete it (and empty it from Recently deleted).
-                Then delete the site.
+                {t(
+                  'Open its maps, then move each one to another site or delete it (and empty it from Recently deleted). Then delete the site.',
+                )}
               </p>
             </Dialog>
           ) : (
             <ConfirmDialog
-              title={`Delete ${s.name}?`}
-              confirmLabel="Delete site"
+              title={t('Delete {name}?', { name: s.name })}
+              confirmLabel={t('Delete site')}
               danger
               onCancel={() => setDeletingSite(null)}
               onConfirm={() => {
@@ -452,8 +450,10 @@ export function AdminPage({
               }}
               message={
                 <p>
-                  Its site link and join code stop working, and it’s taken out of everyone’s access. People who only had
-                  this site lose access to {c.name}.
+                  {t(
+                    'Its site link and join code stop working, and it’s taken out of everyone’s access. People who only had this site lose access to {name}.',
+                    { name: c.name },
+                  )}
                 </p>
               }
             />
@@ -462,12 +462,12 @@ export function AdminPage({
 
       {deletingCompany && (
         <Dialog
-          title={`Delete ${deletingCompany.name}?`}
+          title={t('Delete {name}?', { name: deletingCompany.name })}
           onClose={() => setDeletingCompany(null)}
           footer={
             <>
               <button className="btn" onClick={() => setDeletingCompany(null)}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 className="btn danger"
@@ -490,28 +490,34 @@ export function AdminPage({
                   }, `${c.name} deleted.`);
                 }}
               >
-                Delete for good
+                {t('Delete for good')}
               </button>
             </>
           }
         >
           <p>
-            This erases {deletingCompany.sites.length} {deletingCompany.sites.length === 1 ? 'site' : 'sites'},{' '}
-            {(() => {
-              const n = deletingCompany.sites.reduce((t, s) => t + s.maps + (s.trashed ?? 0), 0);
-              return `${n} ${n === 1 ? 'map' : 'maps'}`;
-            })()}{' '}
-            with all their versions, every site link and join code, and the access of {deletingCompany.people.length}{' '}
-            {deletingCompany.people.length === 1 ? 'person' : 'people'}, who are signed out right away. It can’t be
-            undone except from a backup file.
+            {t(
+              'This erases {sites}, {maps} with all their versions, every site link and join code, and the access of {people}, who are signed out right away. It can’t be undone except from a backup file.',
+              {
+                sites: t.n(deletingCompany.sites.length, '{n} site', '{n} sites'),
+                maps: t.n(
+                  deletingCompany.sites.reduce((sum, s) => sum + s.maps + (s.trashed ?? 0), 0),
+                  '{n} map',
+                  '{n} maps',
+                ),
+                people: t.n(deletingCompany.people.length, '{n} person', '{n} people'),
+              },
+            )}
           </p>
           <p className="backup-before-delete">
             {backedUp.has(deletingCompany.id) ? (
               <span className="ok-inline" data-testid="delete-company-backed-up">
-                Backup downloaded. Restore from backup can bring {deletingCompany.name} back.
+                {t('Backup downloaded. Restore from backup can bring {name} back.', { name: deletingCompany.name })}
               </span>
             ) : (
-              <span className="muted small">No backup of {deletingCompany.name} downloaded yet.</span>
+              <span className="muted small">
+                {t('No backup of {name} downloaded yet.', { name: deletingCompany.name })}
+              </span>
             )}{' '}
             <button
               className="btn small"
@@ -519,7 +525,11 @@ export function AdminPage({
               onClick={() => void download([deletingCompany])}
               data-testid="delete-company-backup"
             >
-              {working ? 'Preparing…' : backedUp.has(deletingCompany.id) ? 'Download again' : 'Download backup'}
+              {working
+                ? t('Preparing…')
+                : backedUp.has(deletingCompany.id)
+                  ? t('Download again')
+                  : t('Download backup')}
             </button>
           </p>
           {stripeCustomer && (
@@ -532,7 +542,7 @@ export function AdminPage({
           )}
           <label className="stack">
             <span>
-              Type <strong>{deletingCompany.name}</strong> to confirm
+              <T text="Type {name} to confirm" name={<strong>{deletingCompany.name}</strong>} />
             </span>
             <input
               value={confirmName}
@@ -547,8 +557,8 @@ export function AdminPage({
 
       {removing && (
         <ConfirmDialog
-          title={`Remove ${removing.person.email} from ${removing.company.name}?`}
-          confirmLabel="Remove access"
+          title={t('Remove {email} from {name}?', { email: removing.person.email, name: removing.company.name })}
+          confirmLabel={t('Remove access')}
           danger
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
@@ -559,13 +569,14 @@ export function AdminPage({
                 p.pending || !p.user_id
                   ? supabase!.rpc('cancel_invitation', { p_company: c.id, p_email: p.email })
                   : supabase!.rpc('remove_member', { p_company: c.id, p_user: p.user_id }),
-              `${p.email} removed from ${c.name}.`,
+              t('{email} removed from {name}.', { email: p.email, name: c.name }),
             );
           }}
           message={
             <p>
-              They lose access right away and are signed out on every device. Their sign-in email isn’t deleted. Access
-              to any other company stays, though they’ll have to sign in again.
+              {t(
+                'They lose access right away and are signed out on every device. Their sign-in email isn’t deleted. Access to any other company stays, though they’ll have to sign in again.',
+              )}
             </p>
           }
         />

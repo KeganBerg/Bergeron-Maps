@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -45,6 +46,7 @@ export function askForTilt() {
  * to the frame, so the reader gets the page and little else.
  */
 export function SketchCamera({ onPhoto, onClose }: { onPhoto: (file: File) => void; onClose: () => void }) {
+  const t = useTr();
   const video = useRef<HTMLVideoElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -154,7 +156,7 @@ export function SketchCamera({ onPhoto, onClose }: { onPhoto: (file: File) => vo
 
   const ready = hint === 'ready';
   return createPortal(
-    <div className="sketch-camera" role="dialog" aria-modal="true" aria-label="Take a photo of your sketch">
+    <div className="sketch-camera" role="dialog" aria-modal="true" aria-label={t('Take a photo of your sketch')}>
       <div className="sketch-camera-view" ref={view}>
         <video ref={video} playsInline muted autoPlay data-testid="sketch-camera-video" />
         {frame && (
@@ -179,22 +181,22 @@ export function SketchCamera({ onPhoto, onClose }: { onPhoto: (file: File) => vo
         )}
         <p className="sketch-camera-hint" role="status" data-testid="sketch-camera-hint">
           {failed
-            ? 'The camera could not open. Allow camera access, or choose a photo instead.'
+            ? t('The camera could not open. Allow camera access, or choose a photo instead.')
             : hint
               ? FRAME_HINTS[hint]
-              : 'Line up the page with the frame'}
+              : t('Line up the page with the frame')}
         </p>
       </div>
       <div className="sketch-camera-bar">
         <button type="button" className="sketch-camera-cancel" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           type="button"
           className={`sketch-camera-shutter${ready ? ' ready' : ''}`}
           onClick={take}
           disabled={failed}
-          aria-label="Take photo"
+          aria-label={t('Take photo')}
           data-testid="sketch-camera-take"
         />
         <span className="sketch-camera-spacer" />

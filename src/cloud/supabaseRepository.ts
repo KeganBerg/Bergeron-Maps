@@ -1,3 +1,4 @@
+import { msg, tr } from '../i18n/appText';
 import type { Db } from './db';
 import { migrateDocument } from '../model/migrate';
 import { storeImage, storeImages } from './mapImages';
@@ -40,12 +41,13 @@ const MAP_COLUMNS = `${META_COLUMNS}, draft`;
 /** For lists: the database counts floors and spaces, so whole maps aren't downloaded just to show two numbers. */
 const LIST_COLUMNS = `${META_COLUMNS}, floor_count, space_count`;
 
+/** Stored in English; the version list shows them in the reader's language (VersionsDialog). */
 const LABELS: Record<VersionReason, string> = {
-  auto: 'Automatic save point',
-  manual: 'Saved version',
-  'before-restore': 'Before restoring an older version',
-  conflict: 'Your changes (kept during a conflict)',
-  publish: 'Published to employees',
+  auto: msg('Automatic save point'),
+  manual: msg('Saved version'),
+  'before-restore': msg('Before restoring an older version'),
+  conflict: msg('Your changes (kept during a conflict)'),
+  publish: msg('Published to employees'),
 };
 
 function check<T>(r: { data: T; error: { message: string } | null }): T {
@@ -60,7 +62,7 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 function changed(r: { data: unknown[] | null; error: { message: string } | null }): void {
   if (!check(r)?.length)
     throw new Error(
-      'That didn’t go through. The map may have been changed or removed, or you no longer have access to it.',
+      tr('That didn’t go through. The map may have been changed or removed, or you no longer have access to it.'),
     );
 }
 
@@ -238,7 +240,7 @@ export class SupabaseRepository implements MapRepository {
     if (r.error)
       throw new Error(
         /row-level security/i.test(r.error.message)
-          ? `You can’t add a new site. Pick one of your sites or ask your admin to add “${site}”.`
+          ? tr('You can’t add a new site. Pick one of your sites or ask your admin to add “{site}”.', { site })
           : r.error.message,
       );
     return (r.data as { id: string }).id;
@@ -291,13 +293,15 @@ export class SupabaseRepository implements MapRepository {
     const current = await this.getMap(doc.id);
     if (!current)
       throw new MapGoneError(
-        'This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+        tr(
+          'This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+        ),
       );
     throw new ConflictError(current);
   }
 
   async moveToSite(id: string, site: string): Promise<void> {
-    if (!site.trim()) throw new Error('Enter a site name.');
+    if (!site.trim()) throw new Error(tr('Enter a site name.'));
     const facility_id = await this.siteId(site);
     changed(await this.db.from('maps').update({ facility_id }).eq('id', id).select('id'));
   }
@@ -305,7 +309,7 @@ export class SupabaseRepository implements MapRepository {
   async publishMap(id: string): Promise<PublishInfo> {
     check(await this.db.rpc('publish_map', { p_map: id }));
     const info = await this.getPublishInfo(id);
-    if (!info) throw new Error('Publishing didn’t complete. Try again.');
+    if (!info) throw new Error(tr('Publishing didn’t complete. Try again.'));
     return info;
   }
 

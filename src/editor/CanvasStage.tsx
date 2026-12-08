@@ -1,3 +1,5 @@
+import { assetNameNow } from '../i18n/assetNames';
+import { useTr, tr } from '../i18n/appText';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Group, Label, Layer, Line, Rect, Stage, Tag, Text, Transformer } from 'react-konva';
 import { ASSET_BY_KEY } from '../assets/library';
@@ -40,12 +42,14 @@ const COARSE = typeof window !== 'undefined' && window.matchMedia?.('(pointer: c
 export const LONG_PRESS_MS = 500;
 
 export function objectDisplayName(o: MapObject): string {
-  if (o.kind === 'space') return `Space ${o.label || '(no number)'}`;
-  if (o.kind === 'text') return o.text || 'Text';
-  return o.name || ASSET_BY_KEY[o.assetKey]?.name || 'Object';
+  if (o.kind === 'space') return o.label ? tr('Space {label}', { label: o.label }) : tr('Space (no number)');
+  if (o.kind === 'text') return o.text || tr('Text');
+  const def = ASSET_BY_KEY[o.assetKey];
+  return o.name || (def && assetNameNow(def)) || tr('Object');
 }
 
 export function CanvasStage() {
+  const t = useTr();
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -183,7 +187,9 @@ export function CanvasStage() {
     el.addEventListener('wheel', onWheel, { passive: false });
     const arm = () => {
       boxArmed.current = true;
-      useEditor.getState().notify({ tone: 'info', message: 'Drag a box over the map to select everything inside it.' });
+      useEditor
+        .getState()
+        .notify({ tone: 'info', message: tr('Drag a box over the map to select everything inside it.') });
     };
     window.addEventListener('bm:box-select', arm);
     return () => {
@@ -403,7 +409,7 @@ export function CanvasStage() {
       ref={containerRef}
       className="canvas"
       role="region"
-      aria-label="Map canvas"
+      aria-label={t('Map canvas')}
       style={{ cursor }}
       onDragOver={onDragOver}
       onDrop={onDrop}

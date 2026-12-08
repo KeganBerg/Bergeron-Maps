@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { parseSketchReading } from '../model/sketchReading';
 import type { SketchPage } from '../model/sketchLayout';
@@ -35,7 +36,7 @@ async function shrink(file: File): Promise<{ dataUrl: string; width: number; hei
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('This photo format isn’t supported. Use a JPG or PNG photo.'));
+      i.onerror = () => reject(new Error(tr('This photo format isn’t supported. Use a JPG or PNG photo.')));
       i.src = url;
     });
     const scale = Math.min(1, LONG_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -45,7 +46,7 @@ async function shrink(file: File): Promise<{ dataUrl: string; width: number; hei
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('This device couldn’t prepare the photo. Try another browser.');
+    if (!ctx) throw new Error(tr('This device couldn’t prepare the photo. Try another browser.'));
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
@@ -58,22 +59,22 @@ async function shrink(file: File): Promise<{ dataUrl: string; width: number; hei
 /** Sends one photo to be read. Answers the page to build from, or throws with a message to show. */
 export async function readSketchPhoto(file: File): Promise<SketchPage> {
   if (!file.type.startsWith('image/'))
-    throw new Error('That file isn’t a photo. Use a JPG or PNG photo of the sketch.');
+    throw new Error(tr('That file isn’t a photo. Use a JPG or PNG photo of the sketch.'));
   const { data } = await supabase!.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error('Sign in again, then try the photo again.');
+  if (!token) throw new Error(tr('Sign in again, then try the photo again.'));
   const photo = await shrink(file);
   const r = await fetch('/api/sketch', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ image: photo.dataUrl.slice(photo.dataUrl.indexOf(',') + 1), mediaType: 'image/jpeg' }),
   }).catch(() => null);
-  if (!r) throw new Error('The photo couldn’t be sent. Check the connection and try again.');
+  if (!r) throw new Error(tr('The photo couldn’t be sent. Check the connection and try again.'));
   const body = (await r.json().catch(() => null)) as { success?: boolean; error?: string; reading?: unknown } | null;
   if (!r.ok || !body?.success)
-    throw new Error(body?.error || 'The photo could not be read just now. Try again in a minute.');
+    throw new Error(body?.error || tr('The photo could not be read just now. Try again in a minute.'));
   const floors = parseSketchReading(body.reading);
   if (!floors.length)
-    throw new Error('No parking rows were found in this photo. Try a clearer photo taken from straight above.');
+    throw new Error(tr('No parking rows were found in this photo. Try a clearer photo taken from straight above.'));
   return { width: photo.width, height: photo.height, floors, photo: photo.dataUrl, fileName: file.name };
 }
