@@ -40,6 +40,27 @@
     drop.addEventListener('mouseleave', function () { setDrop(drop, false); });
   });
 
+  // Text size and contrast (header menu and phone menu). display.js put the saved choice on <html> as the
+  // page loaded; here the buttons show it and change it. Standard is saved too, so it wins over the device setting.
+  var root = document.documentElement;
+  var displayButtons = [].slice.call(document.querySelectorAll('[data-display]'));
+  function showDisplay() {
+    displayButtons.forEach(function (b) {
+      var on = (root.getAttribute('data-' + b.getAttribute('data-display')) || 'standard') === b.value;
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  displayButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var setting = b.getAttribute('data-display'), key = setting === 'text' ? 'bm.siteText' : 'bm.siteContrast';
+      if (b.value === 'standard') root.removeAttribute('data-' + setting);
+      else root.setAttribute('data-' + setting, b.value);
+      try { localStorage.setItem(key, b.value); } catch { /* private mode: for this page only */ }
+      showDisplay();
+    });
+  });
+  showDisplay();
+
   // Phone and tablet menu.
   var burger = document.querySelector('.nav-burger'), mnav = document.getElementById('mnav');
   function setMenu(open) { if (!mnav) return; mnav.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)); }

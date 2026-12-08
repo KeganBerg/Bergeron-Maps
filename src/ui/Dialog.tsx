@@ -9,12 +9,15 @@ export function Dialog({
   onClose,
   footer,
   wide,
+  large,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   footer?: ReactNode;
   wide?: boolean;
+  /** Room for a form beside a preview (the branding window). */
+  large?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -75,7 +78,7 @@ export function Dialog({
       }}
     >
       <div
-        className={`dialog${wide ? ' wide' : ''}`}
+        className={`dialog${wide ? ' wide' : ''}${large ? ' large' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

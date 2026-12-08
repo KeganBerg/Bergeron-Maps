@@ -10,6 +10,8 @@ import { feet, minutes } from '../model/route';
 import { floorTitle } from '../model/interiors';
 import type { Directions } from './directionsTypes';
 import type { Box } from '../model/types';
+import type Konva from 'konva';
+import { spaceUnderGround } from '../model/hitShape';
 
 /** "#/view/abc?from=el_1": a sign's QR code can say where people are standing. */
 export function fromHint(): string | null {
@@ -159,4 +161,17 @@ export function viewerAnnouncement({
           : info
             ? t.words.parts([info.title, tappedFloor && floorTitle(doc, tappedFloor, t.words), info.detail])
             : '';
+}
+
+/**
+ * The map object a tap on `target` means: what is drawn there, or the parking
+ * space on a drive lane or lot even where the lane's box lies over it.
+ */
+export function tappedObject(floor: Floor, target: Konva.Node): MapObject | undefined {
+  const g = target.hasName('obj') ? target : target.findAncestor('.obj');
+  const drawn = g ? floor.objects.find((x) => x.id === g.id()) : undefined;
+  const at = target.getStage()?.getRelativePointerPosition();
+  if (!at) return drawn;
+  const shown = new Set(floor.layers.filter((l) => l.visible).map((l) => l.id));
+  return spaceUnderGround(drawn, floor.objects, at.x, at.y, (o) => shown.has(o.layerId) && !o.hidden) ?? drawn;
 }
