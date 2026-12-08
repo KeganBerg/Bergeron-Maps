@@ -76,7 +76,6 @@ export function billingRows(b: BillingFacts): BillingRow[] {
 }
 
 /**
-<<<<<<< HEAD
  * The customer's page in the Stripe Dashboard, where an admin cancels their subscriptions before
  * deleting the company. Stripe opens test-mode customers from the same address once the
  * Dashboard is switched to the sandbox.
@@ -88,7 +87,9 @@ export function stripeCustomerUrl(customerId: string): string {
 /** Delete Company may go ahead: the name is typed, and a paid company's Stripe billing is cancelled first. */
 export function canDeleteCompany(typed: string, name: string, paid: boolean, cancelledInStripe: boolean): boolean {
   return typed.trim() === name && (!paid || cancelledInStripe);
-=======
+}
+
+/**
  * Prices for more locations bought on the Billing page, in cents: the same as the purchase page
  * (site/get-your-map/page.js) and the Stripe prices behind both. Stripe's own page shows the
  * final amounts before anyone pays; these only describe them.
@@ -116,5 +117,4 @@ export function addedNote(added: string | null): string | null {
   const n = added === null ? null : readMoreLocations(added);
   if (n === null) return null;
   return `Payment received. Room for ${n} more ${n === 1 ? 'location' : 'locations'} is added within a minute: open Sites and people to add ${n === 1 ? 'it' : 'them'} by name.`;
->>>>>>> origin/main
 }

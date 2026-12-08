@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-<<<<<<< HEAD
+  addedNote,
   billingRows,
   billingStatus,
   canDeleteCompany,
   day,
   money,
-  stripeCustomerUrl,
-=======
-  addedNote,
-  billingRows,
-  billingStatus,
-  day,
-  money,
   moreLocationsSummary,
   readMoreLocations,
->>>>>>> origin/main
+  stripeCustomerUrl,
   type BillingFacts,
 } from './billing';
 
@@ -71,7 +64,6 @@ describe('billing page wording', () => {
   });
 });
 
-<<<<<<< HEAD
 describe('deleting a paid company', () => {
   it('links to the customer in Stripe', () => {
     expect(stripeCustomerUrl('cus_123')).toBe('https://dashboard.stripe.com/customers/cus_123');
@@ -82,7 +74,9 @@ describe('deleting a paid company', () => {
     expect(canDeleteCompany('Company', 'Company', true, true)).toBe(true);
     expect(canDeleteCompany('Company', 'Company', false, false)).toBe(true);
     expect(canDeleteCompany('Compan', 'Company', true, true)).toBe(false);
-=======
+  });
+});
+
 describe('buying more locations', () => {
   it('reads only a whole number from 1 to 20', () => {
     expect(readMoreLocations('3')).toBe(3);
@@ -105,6 +99,5 @@ describe('buying more locations', () => {
     expect(addedNote('1')).toMatch(/Room for 1 more location is added.*add it by name/);
     expect(addedNote(null)).toBeNull();
     expect(addedNote('lots')).toBeNull();
->>>>>>> origin/main
   });
 });
