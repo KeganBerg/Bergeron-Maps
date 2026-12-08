@@ -28,6 +28,7 @@ import { AdminTable } from './AdminTable';
 import { lastSeen, loadAdminData } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
+import { NewSalePanel } from './NewSalePanel';
 import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
@@ -37,6 +38,7 @@ import { friendly, supabase } from './client';
 const MAX_HITS = 50;
 const TOOL_LABEL: Record<AdminTool, string> = {
   setup: 'Set up a company',
+  sale: 'New sale',
   backups: 'Backups',
   maintenance: 'Scheduled maintenance',
 };
@@ -211,6 +213,14 @@ export function AdminPage({
           >
             <Icon name="history" size={16} /> Backups
           </a>
+          <a
+            href="#/admin?tool=sale"
+            className={`btn${shownTool === 'sale' ? ' on' : ''}`}
+            onClick={clear}
+            data-testid="admin-tool-sale"
+          >
+            <Icon name="card" size={16} /> New sale
+          </a>
           <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
             <Icon name="plus" size={16} /> Set up a company
           </a>
@@ -377,6 +387,7 @@ export function AdminPage({
                   }}
                 />
               )}
+              {shownTool === 'sale' && <NewSalePanel setNote={setNote} setError={setError} />}
               {shownTool === 'maintenance' && <MaintenancePanel {...status} />}
               {shownTool === 'backups' && (
                 <BackupsPanel
