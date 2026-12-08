@@ -82,6 +82,7 @@ export function HomePage({
   title = 'Your sites',
   canAddSite = true,
   gettingStarted = false,
+  people = null,
   startNewMap = false,
   company,
 }: {
@@ -93,6 +94,8 @@ export function HomePage({
   canAddSite?: boolean;
   /** The account lead's first-steps checklist (online, owners only). */
   gettingStarted?: boolean;
+  /** How many people have access to the company, for the checklist's team step. */
+  people?: number | null;
   /** Just finished Company setup: open New map for the first site straight away (how to build it is the next question). */
   startNewMap?: boolean;
   /** Online: the company's name, printed on QR signs. */
@@ -245,7 +248,13 @@ export function HomePage({
           <Welcome hasMaps={maps.length > 0} onBuild={() => setCreating({ site: sites[0] })} />
         )}
         {gettingStarted && maps !== null && (
-          <GettingStarted sites={sites} maps={maps} onBuild={() => setCreating({ site: sites[0] })} />
+          <GettingStarted
+            sites={sites}
+            maps={maps}
+            people={people}
+            onBuild={() => setCreating({ site: sites[0] })}
+            onSigns={(id) => setSigning(maps.find((m) => m.id === id) ?? null)}
+          />
         )}
         {maps === null ? (
           <p className="muted">Loading…</p>

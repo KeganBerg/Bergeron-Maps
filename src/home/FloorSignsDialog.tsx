@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MapDocument } from '../model/types';
+import { markSignPrinted } from '../model/gettingStarted';
 import { bestSignSpot, signNeedsSignIn, signSpots, signUrl, type SignSpot } from '../model/signSpots';
 import { printSigns, qrInches, scanFeet, SIGN_SIZES, type SignSize } from '../render/qrSign';
 import type { MapRepository, MapSummary } from '../storage/repository';
@@ -70,6 +71,7 @@ export function FloorSignsDialog({
     const w = window.open('', '_blank');
     if (!w) return setBlocked(true);
     setBlocked(false);
+    markSignPrinted();
     const base = `${window.location.origin}${window.location.pathname}`;
     void printSigns(
       w,
