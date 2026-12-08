@@ -1,3 +1,4 @@
+import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import { describeHit, hitTitle, KIND_LABEL, type Hit } from '../model/adminAccounts';
@@ -124,7 +125,7 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
             <li className="muted small switcher-note">{failed ? t('Accounts couldn’t be loaded.') : t('Loading…')}</li>
           )}
           {loaded && items.length === 0 && (
-            <li className="muted small switcher-note">{t('Nothing matches “{trim}”.', { trim: query.trim() })}</li>
+            <li className="muted small switcher-note">{t('Nothing matches “{search}”.', { search: query.trim() })}</li>
           )}
           {items.map((item, i) => (
             <li
@@ -147,7 +148,7 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
                 </>
               ) : (
                 <>
-                  <span className="switcher-kind">{KIND_LABEL[item.hit.kind]}</span>
+                  <span className="switcher-kind">{t(KIND_LABEL[item.hit.kind])}</span>
                   <span className="switcher-text">
                     <strong>{hitTitle(item.hit)}</strong>
                     <span className="muted small">{describeHit(item.hit)}</span>
@@ -159,13 +160,13 @@ export function QuickSwitcher({ email, onOpen }: { email: string; onOpen: (compa
         </ul>
         <p className="switcher-foot muted small">
           <span>
-            <kbd>{t('Up')}</kbd> <kbd>{t('Down')}</kbd> {t('to move')}
+            <T text="{up} {down} to move" up={<kbd>{t('Up')}</kbd>} down={<kbd>{t('Down')}</kbd>} />
           </span>
           <span>
-            <kbd>{t('Enter')}</kbd> {t('to open')}
+            <T text="{enter} to open" enter={<kbd>{t('Enter')}</kbd>} />
           </span>
           <span>
-            <kbd>{t('Ctrl')}</kbd> <kbd>K</kbd> {t('on any page')}
+            <T text="{ctrl} {k} on any page" ctrl={<kbd>{t('Ctrl')}</kbd>} k={<kbd>K</kbd>} />
           </span>
         </p>
       </div>

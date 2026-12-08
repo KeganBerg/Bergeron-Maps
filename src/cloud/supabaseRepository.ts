@@ -62,7 +62,7 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 function changed(r: { data: unknown[] | null; error: { message: string } | null }): void {
   if (!check(r)?.length)
     throw new Error(
-      'That didn’t go through. The map may have been changed or removed, or you no longer have access to it.',
+      tr('That didn’t go through. The map may have been changed or removed, or you no longer have access to it.'),
     );
 }
 
@@ -240,7 +240,7 @@ export class SupabaseRepository implements MapRepository {
     if (r.error)
       throw new Error(
         /row-level security/i.test(r.error.message)
-          ? `You can’t add a new site. Pick one of your sites or ask your admin to add “${site}”.`
+          ? tr('You can’t add a new site. Pick one of your sites or ask your admin to add “{site}”.', { site })
           : r.error.message,
       );
     return (r.data as { id: string }).id;
@@ -293,7 +293,9 @@ export class SupabaseRepository implements MapRepository {
     const current = await this.getMap(doc.id);
     if (!current)
       throw new MapGoneError(
-        'This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+        tr(
+          'This map was deleted, or you no longer have access to it, so your latest changes couldn’t be saved. They are kept in this browser: restore the map from “Recently deleted”, then open it again to recover them.',
+        ),
       );
     throw new ConflictError(current);
   }

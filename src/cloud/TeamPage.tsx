@@ -121,21 +121,27 @@ export function TeamPage({
     if (!slug) return setError(tr('Use letters and numbers in the link name.'));
     if (isAppPage(slug))
       return setError(
-        `“${slug}” is used by the app itself. Try another, e.g. ${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}.`,
+        t('“{slug}” is used by the app itself. Try another, e.g. {example}.', {
+          slug,
+          example: `${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}`,
+        }),
       );
     const r = await supabase!.from('facilities').update({ slug }).eq('id', editingLink.id).select('slug');
     if (r.error) {
       return setError(
         /duplicate key/i.test(r.error.message)
-          ? `“${slug}” is already taken by another site. Try adding the city, e.g. ${slug}-miami.`
+          ? t('“{slug}” is already taken by another site. Try adding the city, e.g. {example}.', {
+              slug,
+              example: `${slug}-miami`,
+            })
           : /check constraint/i.test(r.error.message)
-            ? `“${slug}” can’t be used as a link name. Try another.`
+            ? t('“{slug}” can’t be used as a link name. Try another.', { slug })
             : friendly(r.error),
       );
     }
     if (!r.data?.length) return setError(tr('Only owners and regional managers can change site links.'));
     setEditingLink(null);
-    setNote(`Site link changed. The old link no longer works.`);
+    setNote(t('Site link changed. The old link no longer works.'));
     await load();
   };
 
@@ -207,10 +213,19 @@ export function TeamPage({
     if (r.error) return setError(friendly(r.error));
     const what = describe({ email: who, role, facility_ids: ids, user_id: null, pending: false }, sites);
     const msg = changed
-      ? `${who}’s access is now ${what}.`
+      ? t('{who}’s access is now {what}.', { who, what })
       : r.data === 'added'
-        ? `${who} now has access. Send them the site link.`
-        : `${who} will get access as soon as they sign in with that email. Send them the site link.`;
+        ? t('{who} now has access. Send them the site link.', { who })
+        : t('{who} will get access as soon as they sign in with that email. Send them the site link.', { who });
+    // Once the email has gone, the note says so instead of asking them to send the link.
+    const emailed = changed
+      ? msg
+      : r.data === 'added'
+        ? t('{who} now has access. We’ve emailed them where to go and how to sign in.', { who })
+        : t(
+            '{who} will get access as soon as they sign in with that email. We’ve emailed them where to go and how to sign in.',
+            { who },
+          );
     setNote(msg);
     // A ready-to-send message for the person: where to go and how to sign in.
     setInvite({ note: msg, text: inviteText({ lang: emailLang, role, ids, sites, companyName, who }) });
@@ -218,7 +233,7 @@ export function TeamPage({
     await load();
     // Email them too (worker/index.js, /api/access). If that isn't available, the copy button stays the way to tell them.
     if (!changed && (await sendAccessEmail(company, who, emailLang))) {
-      const sent = `${msg.replace(/ Send them the site link\.$/, '')} We’ve emailed them where to go and how to sign in.`;
+      const sent = emailed;
       setNote(sent);
       setInvite((i) => (i ? { ...i, note: sent } : i));
     }
@@ -234,13 +249,14 @@ export function TeamPage({
     // changes what they have. Add the site when it's the same role; otherwise say what changes first.
     const existing = members?.find((m) => m.email.toLowerCase() === who);
     if (!existing) return grant(who, role, scope, false);
-    if (existing.role === 'owner') return setError(`${who} is an account lead and already has every site.`);
+    if (existing.role === 'owner') return setError(t('{who} is an account lead and already has every site.', { who }));
     if (!full && existing.facility_ids?.some((id) => !sites.some((x) => x.id === id)))
       return setError(
-        `${who} also has access at sites you don’t manage. Ask an owner or regional manager to change it.`,
+        t('{who} also has access at sites you don’t manage. Ask an owner or regional manager to change it.', { who }),
       );
     const plan = plannedAccess(existing, role, scope);
-    if (plan.same) return setNote(`${who} already has that access: ${describe(existing, sites)}.`);
+    if (plan.same)
+      return setNote(t('{who} already has that access: {describe}.', { who, describe: describe(existing, sites) }));
     if (plan.takesAway) return setReplacing({ member: existing, role, ids: plan.ids });
     return grant(who, role, plan.ids, true);
   };
@@ -274,8 +290,8 @@ export function TeamPage({
     const where = sites.find((x) => x.id === q.facility_id)?.name ?? 'the site';
     setNote(
       approve
-        ? `${q.email} is now the site manager of ${where}.`
-        : `Request from ${q.email} denied. Their access didn’t change.`,
+        ? t('{email} is now the site manager of {where}.', { email: q.email, where })
+        : t('Request from {email} denied. Their access didn’t change.', { email: q.email }),
     );
     onRequestsChanged?.();
     await load();
@@ -288,7 +304,14 @@ export function TeamPage({
     const r = await supabase!.rpc('move_member', { p_company: company, p_email: member.email, p_from: from, p_to: to });
     if (r.error) return setError(friendly(r.error));
     const name = (id: string) => sites.find((x) => x.id === id)?.name ?? 'a site';
-    setNote(`${member.email} moved from ${name(from)} to ${name(to)}. Their next visit opens ${name(to)}.`);
+    setNote(
+      t('{email} moved from {name} to {name2}. Their next visit opens {name3}.', {
+        email: member.email,
+        name: name(from),
+        name2: name(to),
+        name3: name(to),
+      }),
+    );
     await load();
   };
 
@@ -308,9 +331,9 @@ export function TeamPage({
     setCodes((c) => ({ ...c, [s.id]: r.data as string }));
   };
 
-  const copy = (text: string, what: string) => {
+  const copy = (text: string, copied: string) => {
     void navigator.clipboard?.writeText(text).then(
-      () => setNote(`${what} copied.`),
+      () => setNote(copied),
       () => setNote(text),
     );
   };
@@ -329,7 +352,7 @@ export function TeamPage({
               onDone={(name) => {
                 setRenamingCompany(false);
                 setNewName({ id: company, name });
-                setNote(`The company is now called ${name}.`);
+                setNote(t('The company is now called {name}.', { name }));
                 onRenamed?.();
               }}
             />
@@ -366,7 +389,11 @@ export function TeamPage({
         {note && invite?.note === note ? (
           <div className="ok-text invite-note" role="status">
             <span>{note}</span>
-            <button className="btn small" onClick={() => copy(invite.text, 'Invite message')} data-testid="copy-invite">
+            <button
+              className="btn small"
+              onClick={() => copy(invite.text, t('Invite message copied.'))}
+              data-testid="copy-invite"
+            >
               {t('Copy invite message')}
             </button>
           </div>
@@ -385,7 +412,7 @@ export function TeamPage({
               </p>
               <ul className="site-list" ref={listMotion}>
                 {f && shownSites.length === 0 && (
-                  <li className="muted small">{t('No site matches “{trim}”.', { trim: find.trim() })}</li>
+                  <li className="muted small">{t('No site matches “{search}”.', { search: find.trim() })}</li>
                 )}
                 {shownSites.map((s) => (
                   <li key={s.id} data-testid={`team-site-${s.name}`}>
@@ -399,7 +426,7 @@ export function TeamPage({
                           onCancel={() => setRenamingSite(null)}
                           onDone={(name) => {
                             setRenamingSite(null);
-                            setNote(`Site renamed to ${name}. Its link and join code stay the same.`);
+                            setNote(t('Site renamed to {name}. Its link and join code stay the same.', { name }));
                             void load();
                           }}
                         />
@@ -444,18 +471,18 @@ export function TeamPage({
                           {codes[s.id]}
                         </span>
                       )}
-                      <button className="btn small" onClick={() => copy(siteLink(s.slug), 'Site link')}>
+                      <button className="btn small" onClick={() => copy(siteLink(s.slug), t('Site link copied.'))}>
                         {t('Copy link')}
                       </button>
                       <MoreMenu
-                        label={`More for ${s.name}`}
+                        label={t('More for {name}', { name: s.name })}
                         testId={`more-site-${s.name}`}
                         items={[
                           ...(publicSites.has(s.id)
                             ? [
                                 {
                                   label: t('Copy public link'),
-                                  onClick: () => copy(publicSiteLink(s.slug), 'Public link'),
+                                  onClick: () => copy(publicSiteLink(s.slug), t('Public link copied.')),
                                   title: t('Opens this site’s public maps without signing in.'),
                                   testId: `public-link-${s.name}`,
                                 },
@@ -474,7 +501,13 @@ export function TeamPage({
                               ]
                             : []),
                           ...(codes[s.id]
-                            ? [{ label: t('New join code'), onClick: () => setRotating(s), testId: `new-code-${s.name}` }]
+                            ? [
+                                {
+                                  label: t('New join code'),
+                                  onClick: () => setRotating(s),
+                                  testId: `new-code-${s.name}`,
+                                },
+                              ]
                             : []),
                         ]}
                       />
@@ -591,7 +624,7 @@ export function TeamPage({
       )}
       {rotating && (
         <ConfirmDialog
-          title={`New code for ${rotating.name}?`}
+          title={t('New code for {name}?', { name: rotating.name })}
           confirmLabel={t('Make new code')}
           onCancel={() => setRotating(null)}
           onConfirm={() => void rotate(rotating)}

@@ -1,4 +1,5 @@
-import { useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
+import { msg, useTr } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toast } from '../ui/Toast';
 import { useMotion } from '../ui/motion';
@@ -45,7 +46,7 @@ const cleanCode = (v: string) =>
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 6);
 
-const NO_MATCH = 'That code didn’t match a site. Check it with your manager and try again.';
+const NO_MATCH = msg('That code didn’t match a site. Check it with your manager and try again.');
 
 /**
  * My Locations: every site this person joined, in any company, with its
@@ -162,18 +163,18 @@ export function MyLocationsPage({
       const r = await supabase!.rpc('join_site', { p_code: code });
       if (r.error) throw r.error;
       // No match comes back as null, so the database can count wrong tries.
-      if (!r.data) throw new Error(NO_MATCH);
+      if (!r.data) throw new Error(t(NO_MATCH));
       setCode('');
-      let msg = 'Site added. Its published maps are below.';
+      let done = t('Site added. Its published maps are below.');
       if (askManager) {
         const q = await supabase!.rpc('request_manager_access', { p_facility: r.data, p_note: null });
-        msg = q.error
-          ? `Site added, but the manager request didn’t go through: ${friendly(q.error)}`
-          : 'Site added. Your manager request was sent for approval.';
+        done = q.error
+          ? t('Site added, but the manager request didn’t go through: {reason}', { reason: friendly(q.error) })
+          : t('Site added. Your manager request was sent for approval.');
         setAskManager(false);
       }
       onChanged();
-      return msg;
+      return done;
     });
 
   const request = (l: Location) =>
@@ -185,7 +186,9 @@ export function MyLocationsPage({
       });
       if (r.error) throw r.error;
       setRequestNote('');
-      return `Request sent. You’ll get manager access to ${l.site_name} as soon as it’s approved.`;
+      return t('Request sent. You’ll get manager access to {sitename} as soon as it’s approved.', {
+        sitename: l.site_name,
+      });
     });
 
   const leave = (l: Location) =>
@@ -194,7 +197,7 @@ export function MyLocationsPage({
       const r = await supabase!.rpc('leave_site', { p_facility: l.site_id });
       if (r.error) throw r.error;
       onChanged();
-      return `You left ${l.site_name}.`;
+      return t('You left {sitename}.', { sitename: l.site_name });
     });
 
   const companies = [...new Set((locations ?? []).map((l) => l.company_id))];
@@ -206,9 +209,11 @@ export function MyLocationsPage({
         <div className="page-head loc-page-head">
           <h2>{t('My Locations')}</h2>
           <p className="muted small" data-testid="locations-intro">
-            {t('Every')} <strong>{t('site')}</strong> {t('you belong to, grouped by the')}{' '}
-            <strong>{t('company')}</strong>{' '}
-            {t('that owns it. Open a published map, or join another site with its code.')}
+            <T
+              text="Every {site} you belong to, grouped by the {company} that owns it. Open a published map, or join another site with its code."
+              site={<strong>{t('site')}</strong>}
+              company={<strong>{t('company')}</strong>}
+            />
           </p>
         </div>
         {error && (
@@ -219,11 +224,11 @@ export function MyLocationsPage({
         <Toast note={note} onClose={() => setNote(null)} />
         {paused.map((name) => (
           <p key={name} className="error-text" role="status" data-testid="paused-account">
-            {name}
-            {t(
-              '’s Bergeron Maps service is paused because a payment didn’t go through. Its maps come back as soon as it’s paid. Questions? Email',
-            )}{' '}
-            <a href="mailto:support@bergeronmaps.com">{t('support@bergeronmaps.com')}</a>.
+            <T
+              text="{company}’s Bergeron Maps service is paused because a payment didn’t go through. Its maps come back as soon as it’s paid. Questions? Email {email}."
+              company={name}
+              email={<a href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>}
+            />
           </p>
         ))}
 
@@ -233,8 +238,10 @@ export function MyLocationsPage({
           <div className="empty-state" data-testid="no-locations">
             <p>{t('You haven’t joined a site yet. Enter the 6-character site code from your manager below.')}</p>
             <p className="muted small">
-              {t('Signed in as')} <strong>{email}</strong>
-              {t('. If you’re a manager, ask your admin to add this email to your site.')}
+              <T
+                text="Signed in as {email}. If you’re a manager, ask your admin to add this email to your site."
+                email={<strong>{email}</strong>}
+              />
             </p>
           </div>
         ) : (
@@ -260,14 +267,17 @@ export function MyLocationsPage({
                         </span>
                         {l.role !== 'employee' && (
                           <span className="muted small">
-                            {t('Your role:')} {l.role === 'owner' ? t('Account lead') : t('Manager')}
+                            {t('Your role: {role}', { role: l.role === 'owner' ? t('Account lead') : t('Manager') })}
                           </span>
                         )}
                       </header>
                       {siteMaps.length === 0 ? (
                         <p className="muted small">{t('No maps are published here yet.')}</p>
                       ) : (
-                        <ul className="loc-maps" aria-label={`Published maps at ${l.site_name}`}>
+                        <ul
+                          className="loc-maps"
+                          aria-label={t('Published maps at {sitename}', { sitename: l.site_name })}
+                        >
                           {siteMaps.map((m) => (
                             <li key={m.map_id}>
                               <button
@@ -358,7 +368,7 @@ export function MyLocationsPage({
 
       {requesting && (
         <Dialog
-          title={`Request manager access to ${requesting.site_name}?`}
+          title={t('Request manager access to {sitename}?', { sitename: requesting.site_name })}
           onClose={() => setRequesting(null)}
           footer={
             <>
@@ -408,9 +418,11 @@ function TrainingCard() {
     <section className="panel-card loc-training" data-testid="locations-training">
       <h3>{t('Learn the map')}</h3>
       <p className="muted small">
-        {lessons.length} {t('short videos, about')} {courseMinutes('employees')}{' '}
-        {t('minutes in all: joining your site, finding a space, getting directions and changing the language.')}
-        {done > 0 && ` ${done} of ${lessons.length} done.`}
+        {t(
+          '{n} short videos, about {minutes} minutes in all: joining your site, finding a space, getting directions and changing the language.',
+          { n: lessons.length, minutes: courseMinutes('employees') },
+        )}
+        {done > 0 && ' ' + t('{done} of {n} done.', { done, n: lessons.length })}
       </p>
       <a className="btn" href={`#${TRAINING_ROUTE}`} data-testid="locations-training-open">
         {done === 0

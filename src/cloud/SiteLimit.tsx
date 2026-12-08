@@ -8,11 +8,12 @@ export function SiteLimit({ count, max, canBuy }: { count: number; max: number; 
   const t = useTr();
   return (
     <p className="muted small" data-testid="site-limit">
-      {count} {t('of')} {max} {t('contracted')} {max === 1 ? 'site' : 'sites'}.
+      {t.n(max, '{count} of {n} contracted site.', '{count} of {n} contracted sites.', { count })}
       {count >= max &&
-        (canBuy
-          ? t(' To add a site, buy more locations under Billing.')
-          : t(' To add a site, contact Bergeron Maps to update your contract.'))}
+        ' ' +
+          (canBuy
+            ? t('To add a site, buy more locations under Billing.')
+            : t('To add a site, contact Bergeron Maps to update your contract.'))}
     </p>
   );
 }

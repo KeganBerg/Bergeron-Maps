@@ -50,7 +50,7 @@ export function PeopleTable<P extends Person>({
           <option value="">{t('All access')}</option>
           {(Object.keys(ACCESS_NAME) as PersonAccess[]).map((a) => (
             <option key={a} value={a}>
-              {ACCESS_NAME[a]}
+              {t(ACCESS_NAME[a])}
             </option>
           ))}
         </select>
@@ -100,10 +100,14 @@ export function PeopleTable<P extends Person>({
                   {p.pending && <span className="status-tag">{t('Hasn’t signed in yet')}</span>}
                 </span>
               </td>
-              <td data-label="Access">{ACCESS_NAME[personAccess(p)]}</td>
-              <td data-label="Sites">{personSites(p, sites)}</td>
+              <td data-label={t('Access')}>{t(ACCESS_NAME[personAccess(p)])}</td>
+              <td data-label={t('Sites')}>{personSites(p, sites)}</td>
               <td className="cell-actions">
-                <MoreMenu label={`More for ${p.email}`} testId={`more-${p.email}`} items={actions(p)} />
+                <MoreMenu
+                  label={t('More for {email}', { email: p.email })}
+                  testId={`more-${p.email}`}
+                  items={actions(p)}
+                />
               </td>
             </tr>
           ))}

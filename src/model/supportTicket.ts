@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { msg } from '../i18n/msg';
 /**
  * Support tickets: a manager tells our team what went wrong or what they need, from Help and support.
@@ -41,9 +42,11 @@ export const emptyTicket = (): TicketForm => ({ topic: '', urgency: 'normal', si
 export function ticketProblem(t: TicketForm): string | null {
   if (!t.topic) return 'Choose what this is about.';
   if (!t.subject.trim()) return 'Give the ticket a short title.';
-  if (t.subject.trim().length > SUBJECT_MAX) return `Keep the title under ${SUBJECT_MAX} characters.`;
+  if (t.subject.trim().length > SUBJECT_MAX)
+    return tr('Keep the title under {SUBJECTMAX} characters.', { SUBJECTMAX: SUBJECT_MAX });
   if (t.details.trim().length < 10) return 'Tell us a little more, so we can help the first time.';
-  if (t.details.length > DETAILS_MAX) return `Keep the details under ${DETAILS_MAX} characters.`;
+  if (t.details.length > DETAILS_MAX)
+    return tr('Keep the details under {DETAILSMAX} characters.', { DETAILSMAX: DETAILS_MAX });
   return null;
 }
 

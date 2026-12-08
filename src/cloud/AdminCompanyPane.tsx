@@ -1,3 +1,4 @@
+import { appDate } from '../i18n/dates';
 import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import { accessText, type AdminCompany, type AdminPerson, type AdminSite } from '../model/adminAccounts';
@@ -12,7 +13,7 @@ import { shortLink, siteLink } from './TeamPage';
 import { openMapChoices, siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
 
 export const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  iso ? appDate(iso, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
 
 /**
  * All accounts, detail pane: one company's contract, manager requests, sites
@@ -97,7 +98,7 @@ export function AdminCompanyPane({
         </span>
       </div>
       <p className="muted small admin-contract">
-        {t('Set up')} {when(c.created_at)},{' '}
+        {t('Set up {when},', { when: when(c.created_at) ?? '' })}{' '}
         {editing?.kind === 'limit' ? (
           <form
             className="link-edit"
@@ -110,7 +111,7 @@ export function AdminCompanyPane({
                     p_company: c.id,
                     p_max_sites: editing.value.trim() ? Number(editing.value) : null,
                   }),
-                `Site limit for ${c.name} saved.`,
+                t('Site limit for {name} saved.', { name: c.name }),
               );
             }}
           >
@@ -136,7 +137,7 @@ export function AdminCompanyPane({
           <>
             {c.max_sites == null
               ? t.n(c.sites.length, '{n} site, no site limit set', '{n} sites, no site limit set')
-              : `${c.sites.length} of ${c.max_sites} contracted sites`}{' '}
+              : t('{length} of {maxsites} contracted sites', { length: c.sites.length, maxsites: c.max_sites })}{' '}
             <button
               className="link"
               onClick={() => setEditing({ kind: 'limit', id: c.id, value: c.max_sites?.toString() ?? '' })}
@@ -157,7 +158,7 @@ export function AdminCompanyPane({
                 setEditing(null);
                 void act(
                   () => supabase!.rpc('set_picture_space', { p_company: c.id, p_mb: Number(editing.value) }),
-                  `Picture space for ${c.name} saved.`,
+                  t('Picture space for {name} saved.', { name: c.name }),
                 );
               }}
             >
@@ -231,7 +232,7 @@ export function AdminCompanyPane({
                     onClick={() =>
                       void act(
                         () => supabase!.rpc('decide_manager_request', { p_request: q.id, p_approve: true }),
-                        `${q.email} is now a site manager.`,
+                        t('{email} is now a site manager.', { email: q.email }),
                       )
                     }
                   >
@@ -242,7 +243,7 @@ export function AdminCompanyPane({
                     onClick={() =>
                       void act(
                         () => supabase!.rpc('decide_manager_request', { p_request: q.id, p_approve: false }),
-                        `Request from ${q.email} denied.`,
+                        t('Request from {email} denied.', { email: q.email }),
                       )
                     }
                   >
@@ -282,7 +283,7 @@ export function AdminCompanyPane({
                         setEditing(null);
                         void act(
                           () => supabase!.rpc('set_site_address', { p_facility: s.id, p_address: editing.value }),
-                          `Address for ${s.name} saved.`,
+                          t('Address for {name} saved.', { name: s.name }),
                         );
                       }}
                     >
@@ -304,14 +305,22 @@ export function AdminCompanyPane({
                   )}
                   <span className="muted small site-url">{shortLink(siteLink(s.slug))}</span>
                   <span className="muted small">
-                    {s.maps} {s.maps === 1 ? 'map' : 'maps'}, {s.published} {t('published')}
-                    {s.public ? `, ${s.public} public` : ''}
+                    {s.public
+                      ? t('{maps}, {published} published, {public} public', {
+                          maps: t.n(s.maps, '{n} map', '{n} maps'),
+                          published: s.published,
+                          public: s.public,
+                        })
+                      : t('{maps}, {published} published', {
+                          maps: t.n(s.maps, '{n} map', '{n} maps'),
+                          published: s.published,
+                        })}
                   </span>
                   <SiteReviewLine review={siteReview(s, maps)} />
                 </span>
                 <span className="site-actions">
                   <MoreMenu
-                    label={`More for ${s.name}`}
+                    label={t('More for {name}', { name: s.name })}
                     testId={`more-site-${s.name}`}
                     items={[
                       ...openMapChoices(s.id, maps).map((m) => ({
@@ -355,7 +364,7 @@ export function AdminCompanyPane({
                       p_name: a.name,
                       p_address: a.address.trim() || null,
                     }),
-                  `${a.name.trim()} added to ${c.name}.`,
+                  t('{name} added to {name2}.', { name: a.name.trim(), name2: c.name }),
                 );
               }}
             >
@@ -408,13 +417,13 @@ export function AdminCompanyPane({
                       {p.pending
                         ? t('Hasn’t signed in yet')
                         : p.last_sign_in
-                          ? `Last signed in ${when(p.last_sign_in)}`
+                          ? t('Last signed in {when}', { when: when(p.last_sign_in) ?? '' })
                           : ''}
                     </span>
                   </span>
                   <span className="site-actions">
                     <MoreMenu
-                      label={`More for ${p.email}`}
+                      label={t('More for {email}', { email: p.email })}
                       testId={`more-${c.name}-${p.email}`}
                       items={
                         p.email.toLowerCase() === email.toLowerCase()

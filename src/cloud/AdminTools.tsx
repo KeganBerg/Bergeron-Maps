@@ -41,8 +41,11 @@ export function SetupCompanyPanel({
     if (r.error) return setError(friendly(r.error));
     setNote(
       lead.trim()
-        ? `${company.trim()} is set up. ${lead.trim().toLowerCase()} is its account lead and gets every site as soon as they sign in at the app link.`
-        : `${company.trim()} is set up with you as its owner. Open it to add its managers.`,
+        ? t(
+            '{company} is set up. {email} is its account lead and gets every site as soon as they sign in at the app link.',
+            { company: company.trim(), email: lead.trim().toLowerCase() },
+          )
+        : t('{company} is set up with you as its owner. Open it to add its managers.', { company: company.trim() }),
     );
     onCreated(typeof r.data === 'string' ? r.data : null);
   };

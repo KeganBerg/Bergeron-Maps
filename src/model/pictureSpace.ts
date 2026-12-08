@@ -1,3 +1,5 @@
+import { tr } from '../i18n/appText';
+import { appNumber } from '../i18n/dates';
 import { SUPPORT_EMAIL } from '../support';
 
 /**
@@ -14,8 +16,8 @@ const MB = 1024 * 1024;
 
 /** Sizes in whole megabytes, as people think of them ("34 MB"). Anything under 1 MB but not empty reads "under 1 MB". */
 export function megabytes(bytes: number): string {
-  if (bytes > 0 && bytes < MB) return 'under 1 MB';
-  return `${Math.round(bytes / MB).toLocaleString('en-US')} MB`;
+  if (bytes > 0 && bytes < MB) return tr('under 1 MB');
+  return tr('{n} MB', { n: appNumber(Math.round(bytes / MB)) });
 }
 
 /** The allowance in whole megabytes, as admins type it. */
@@ -23,7 +25,7 @@ export const limitInMb = (space: PictureSpace) => Math.round(space.limitBytes / 
 
 /** One quiet line: "Map pictures use 34 MB of 100 MB." */
 export const pictureSpaceLine = (space: PictureSpace) =>
-  `Map pictures use ${megabytes(space.usedBytes)} of ${megabytes(space.limitBytes)}.`;
+  tr('Map pictures use {used} of {limit}.', { used: megabytes(space.usedBytes), limit: megabytes(space.limitBytes) });
 
 /** At or past 90%: the admin's To do list says so before customers are refused. */
 export const nearlyFull = (space: PictureSpace) => space.usedBytes >= space.limitBytes * 0.9;
@@ -34,8 +36,10 @@ export const isFull = (space: PictureSpace) => space.usedBytes >= space.limitByt
 export class PictureSpaceFullError extends Error {
   constructor(space: PictureSpace) {
     super(
-      `Your company has used all ${megabytes(space.limitBytes)} of its space for map pictures, so this picture can’t be stored. ` +
-        `Contact ${SUPPORT_EMAIL} for more space.`,
+      tr(
+        'Your company has used all {limit} of its space for map pictures, so this picture can’t be stored. Contact {email} for more space.',
+        { limit: megabytes(space.limitBytes), email: SUPPORT_EMAIL },
+      ),
     );
     this.name = 'PictureSpaceFullError';
   }

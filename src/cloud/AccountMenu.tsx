@@ -112,14 +112,14 @@ export function AccountMenu({
                   className="menu-search"
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
-                  placeholder={`Search ${memberships.length} companies`}
+                  placeholder={t('Search {length} companies', { length: memberships.length })}
                   aria-label={t('Search companies')}
                   data-testid="menu-company-search"
                 />
               )}
               <p className="menu-label muted small">{many && !find.trim() ? t('Most used') : t('Switch company')}</p>
               {many && find.trim() && shown.length === 0 && (
-                <p className="muted small">{t('No company matches “{trim}”.', { trim: find.trim() })}</p>
+                <p className="muted small">{t('No company matches “{search}”.', { search: find.trim() })}</p>
               )}
               {shown.map((m) => {
                 const on = m.companyId === current?.companyId;

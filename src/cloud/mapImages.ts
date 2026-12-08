@@ -108,7 +108,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
 /** Downloads one of our stored pictures and gives it back as a data URL. */
 export async function fetchImageAsDataUrl(url: string): Promise<string> {
   const res = await fetch(await pictureUrl(url));
-  if (!res.ok) throw new Error(`A picture in this map couldn’t be downloaded (${res.status}).`);
+  if (!res.ok) throw new Error(tr('A picture in this map couldn’t be downloaded ({status}).', { status: res.status }));
   const blob = await res.blob();
   // Storage reports the type it was given; fall back to the file name if it says nothing useful.
   const type = /^image\/(png|jpeg|webp|gif)$/.test(blob.type)

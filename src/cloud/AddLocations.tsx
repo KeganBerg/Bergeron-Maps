@@ -50,7 +50,9 @@ export function AddLocations({ companyId }: { companyId: string }) {
           />
         </label>
         <p className="muted" id="add-locations-price">
-          {n === null ? `Choose from 1 to ${MAX_MORE_LOCATIONS}. For more, call us.` : moreLocationsSummary(n)}
+          {n === null
+            ? t('Choose from 1 to {MAXMORELOCATIONS}. For more, call us.', { MAXMORELOCATIONS: MAX_MORE_LOCATIONS })
+            : moreLocationsSummary(n)}
         </p>
         <button className="btn primary" disabled={n === null || opening} data-testid="add-locations-buy">
           {opening ? t('Opening…') : t('Continue to secure payment')}

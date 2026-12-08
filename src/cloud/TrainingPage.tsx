@@ -105,7 +105,7 @@ function CourseTabs({ current }: { current: CourseKey }) {
           aria-current={c === current ? 'page' : undefined}
           data-testid={`course-tab-${c}`}
         >
-          {COURSES[c].title}
+          {t(COURSES[c].title)}
         </a>
       ))}
     </nav>
@@ -154,12 +154,16 @@ function Course({
             </a>
             <div className="course-next-text">
               <h3 id="course-next-title" className="course-next-title">
-                {next.title}
+                {t(next.title)}
               </h3>
               <p className="course-next-meta">
-                {t('Video')} {lessons.indexOf(next) + 1} {t('of')} {lessons.length}, {lessonLength(next)}
+                {t('Video {n} of {total}, {length}', {
+                  n: lessons.indexOf(next) + 1,
+                  total: lessons.length,
+                  length: lessonLength(next),
+                })}
               </p>
-              <p className="course-next-summary">{next.summary}</p>
+              <p className="course-next-summary">{t(next.summary)}</p>
               <CourseProgress progress={progress} lessons={lessons} />
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="training-start">
                 <Icon name="play" size={16} />
@@ -174,8 +178,10 @@ function Course({
         <div className="course-head">
           <h3 id="course-title">{t('The course')}</h3>
           <p className="muted">
-            {lessons.length} {t('short videos, about')} {courseMinutes(course)}{' '}
-            {t('minutes in all, each with a quick check.')}{' '}
+            {t('{n} short videos, about {minutes} minutes in all, each with a quick check.', {
+              n: lessons.length,
+              minutes: courseMinutes(course),
+            })}{' '}
             {course === 'managers'
               ? t('Watch them in order, from signing in to getting your team on the map.')
               : t('Watch them in order, from joining your site to getting directions on your phone.')}
@@ -193,7 +199,11 @@ function Course({
             return (
               <li key={l.slug} className={isDone ? 'done' : l === next ? 'next' : undefined}>
                 {/* The path through the course: a number, a check once watched, a ring on the one up next. */}
-                <span className="course-step" role="img" aria-label={`Video ${i + 1}${isDone ? t(', watched') : ''}`}>
+                <span
+                  className="course-step"
+                  role="img"
+                  aria-label={isDone ? t('Video {n}, watched', { n: i + 1 }) : t('Video {n}', { n: i + 1 })}
+                >
                   {isDone ? <Icon name="check" size={18} /> : i + 1}
                 </span>
                 <a className="course-row" href={`#${lessonRoute(l)}`} data-testid={`training-${l.slug}`}>
@@ -202,12 +212,12 @@ function Course({
                     <span className="course-length">{lessonLength(l)}</span>
                   </span>
                   <span className="course-row-text">
-                    <strong>{l.title}</strong>
-                    <span className="muted">{l.summary}</span>
+                    <strong>{t(l.title)}</strong>
+                    <span className="muted">{t(l.summary)}</span>
                   </span>
                   {right !== undefined && (
                     <span className="course-score small">
-                      {right} {t('of')} {l.check.length} {t('right')}
+                      {t('{right} of {total} right', { right, total: l.check.length })}
                     </span>
                   )}
                 </a>
@@ -222,11 +232,11 @@ function Course({
         <div className="question-groups">
           {(course === 'managers' ? QUESTIONS : EMPLOYEE_QUESTIONS).map(([group, items]) => (
             <div key={group}>
-              <h4>{group}</h4>
+              <h4>{t(group)}</h4>
               {items.map(([q, a]) => (
                 <details key={q} className="question">
-                  <summary>{q}</summary>
-                  <p>{a}</p>
+                  <summary>{t(q)}</summary>
+                  <p>{t(a)}</p>
                 </details>
               ))}
             </div>

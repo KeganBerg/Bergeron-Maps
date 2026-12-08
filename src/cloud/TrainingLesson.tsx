@@ -1,3 +1,4 @@
+import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -68,9 +69,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
     // The parts sit straight in the grid, so the course beside the video can line up with its top and bottom.
     <article className="lesson-layout" data-testid="lesson-view">
       <header className="lesson-head">
-        <h3>{lesson.title}</h3>
+        <h3>{t(lesson.title)}</h3>
         <p className="lesson-meta muted">
-          {t('Video')} {index + 1} {t('of')} {lessons.length}, {lessonLength(lesson)}
+          {t('Video {n} of {total}, {length}', { n: index + 1, total: lessons.length, length: lessonLength(lesson) })}
         </p>
       </header>
       <div className="lesson-player">
@@ -122,7 +123,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <h4>{t('In this video')}</h4>
           <ul>
             {lesson.learn.map((l) => (
-              <li key={l}>{l}</li>
+              <li key={l}>{t(l)}</li>
             ))}
           </ul>
         </section>
@@ -131,8 +132,11 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <details className="lesson-words">
             <summary>{t('Read what the video says')}</summary>
             <p className="muted small">{t('Read along, or use your browser to translate this page.')}</p>
+            {/* What the voice says, in English like the video. */}
             {words.map((p) => (
-              <p key={p}>{p}</p>
+              <p key={p} lang="en">
+                {p}
+              </p>
             ))}
           </details>
         )}
@@ -156,7 +160,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
                 <span className="step-mark" aria-hidden="true">
                   {progress.done[l.slug] ? <Icon name="check" size={14} /> : i + 1}
                 </span>
-                <span className="step-title">{l.title}</span>
+                <span className="step-title">{t(l.title)}</span>
                 <span className="muted small">{lessonLength(l)}</span>
               </a>
             </li>
@@ -207,7 +211,7 @@ function QuickCheck({
         return (
           <fieldset key={q.question} className="check-question">
             <legend>
-              {qi + 1}. {q.question}
+              {qi + 1}. {t(q.question)}
             </legend>
             <div className="check-options">
               {q.options.map((o, oi) => {
@@ -225,14 +229,14 @@ function QuickCheck({
                       {state === 'right' && <Icon name="check" size={14} />}
                       {state === 'wrong' && <Icon name="close" size={14} />}
                     </span>
-                    {o}
+                    {t(o)}
                   </button>
                 );
               })}
             </div>
             {picked !== null && (
               <p className={`check-why ${picked === q.answer ? 'right' : 'wrong'}`} role="status">
-                <strong>{picked === q.answer ? t('Right.') : t('Not quite.')}</strong> {q.why}
+                <strong>{picked === q.answer ? t('Right.') : t('Not quite.')}</strong> {t(q.why)}
               </p>
             )}
           </fieldset>
@@ -247,7 +251,7 @@ function QuickCheck({
           <div className="lesson-steps">
             {next ? (
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="lesson-next">
-                {t('Next video: {title}', { title: next.title })}
+                {t('Next video: {title}', { title: t(next.title) })}
               </a>
             ) : (
               <a className="btn primary" href={`#${courseRoute(lesson.course)}`} data-testid="lesson-next">
@@ -323,11 +327,11 @@ export function GetHelp({ course = 'managers' }: { course?: CourseKey }) {
     <section className="panel-card training-help">
       <h3>{t('Get help')}</h3>
       <p>
-        {t('Can’t find the answer? Call')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> {t('or email')}{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-        {t(
-          ', and a person on our team will help you. Have your company and site name ready, and say what you were trying to do.',
-        )}
+        <T
+          text="Can’t find the answer? Call {phone} or email {email}, and a person on our team will help you. Have your company and site name ready, and say what you were trying to do."
+          phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+          email={<a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>}
+        />
       </p>
     </section>
   );

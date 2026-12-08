@@ -71,7 +71,10 @@ export function AdminTable({
                     {c.name}
                   </a>
                   {!!c.requests?.length && (
-                    <span className="nav-count" aria-label={`${c.requests.length} manager requests waiting`}>
+                    <span
+                      className="nav-count"
+                      aria-label={t('{length} manager requests waiting', { length: c.requests.length })}
+                    >
                       {c.requests.length}
                     </span>
                   )}

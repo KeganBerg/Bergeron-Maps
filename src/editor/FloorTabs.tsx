@@ -71,7 +71,7 @@ export function FloorTabs() {
             <Icon name="back" size={16} /> {inside.floor.name}
           </button>
           <span className="crumb-name" data-testid="building-crumb">
-            {buildingName(inside.building)}
+            {buildingName(inside.building, t('Building'))}
           </span>
         </div>
       )}

@@ -72,7 +72,7 @@ export async function readSketchPhoto(file: File): Promise<SketchPage> {
   if (!r) throw new Error(tr('The photo couldn’t be sent. Check the connection and try again.'));
   const body = (await r.json().catch(() => null)) as { success?: boolean; error?: string; reading?: unknown } | null;
   if (!r.ok || !body?.success)
-    throw new Error(body?.error || 'The photo could not be read just now. Try again in a minute.');
+    throw new Error(body?.error || tr('The photo could not be read just now. Try again in a minute.'));
   const floors = parseSketchReading(body.reading);
   if (!floors.length)
     throw new Error(tr('No parking rows were found in this photo. Try a clearer photo taken from straight above.'));

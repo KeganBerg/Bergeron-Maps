@@ -1,4 +1,5 @@
-import { useTr } from '../i18n/appText';
+import { msg, useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import {
@@ -37,9 +38,9 @@ import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
 const TOOL_LABEL: Record<AdminTool, string> = {
-  setup: 'Set up a company',
-  backups: 'Backups',
-  maintenance: 'Scheduled maintenance',
+  setup: msg('Set up a company'),
+  backups: msg('Backups'),
+  maintenance: msg('Scheduled maintenance'),
 };
 
 /** The companies list order this admin last picked, kept in this browser. */
@@ -127,11 +128,16 @@ export function AdminPage({
       setBackedUp((b) => new Set([...b, ...companies.map((c) => c.id)]));
       setNote(
         companies.length === 1
-          ? `Backup of ${companies[0].name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.`
-          : `Backup of all ${companies.length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.`,
+          ? t('Backup of {name} downloaded. Keep the file somewhere safe; Restore from backup brings it back.', {
+              name: companies[0].name,
+            })
+          : t(
+              'Backup of all {length} companies downloaded. Keep the file somewhere safe; Restore from backup brings any of them back.',
+              { length: companies.length },
+            ),
       );
     } catch (e) {
-      setError(`The backup couldn’t be made: ${friendly(e)}`);
+      setError(t('The backup couldn’t be made: {reason}', { reason: friendly(e) }));
     } finally {
       setWorking(null);
     }
@@ -151,7 +157,7 @@ export function AdminPage({
   /** After a rename: say so, update the header and menus, and reload the overview. */
   const renamed = async (was: string, name: string) => {
     setError(null);
-    setNote(`${was} is now called ${name}.`);
+    setNote(t('{was} is now called {name}.', { was, name }));
     onCreated();
     await load();
   };
@@ -176,7 +182,7 @@ export function AdminPage({
   const pane = picked?.chosen ? picked : null;
   const shownId = pane?.kind === 'company' ? pane.company.id : null;
   const shownTool = pane?.kind === 'tool' ? pane.tool : null;
-  const panelTitle = pane?.kind === 'company' ? pane.company.name : shownTool ? TOOL_LABEL[shownTool] : '';
+  const panelTitle = pane?.kind === 'company' ? pane.company.name : shownTool ? t(TOOL_LABEL[shownTool]) : '';
   const status = { working: !!working, setWorking, setNote, setError };
   // A map opens in the editor; anything else opens its company here.
   const go = (h: Hit) => {
@@ -252,7 +258,7 @@ export function AdminPage({
                       onClick={() => setCompanyFilter(f.key)}
                       data-testid={`admin-filter-${f.key}`}
                     >
-                      {f.label} <span className="muted">{data ? filterCompanies(data, f.key).length : ''}</span>
+                      {t(f.label)} <span className="muted">{data ? filterCompanies(data, f.key).length : ''}</span>
                     </button>
                   ))}
                 </div>
@@ -266,7 +272,7 @@ export function AdminPage({
                 >
                   {COMPANY_ORDERS.map((o) => (
                     <option key={o.key} value={o.key}>
-                      {o.label}
+                      {t(o.label)}
                     </option>
                   ))}
                 </select>
@@ -301,7 +307,7 @@ export function AdminPage({
                             go(h);
                           }}
                         >
-                          <span className={`hit-kind ${h.kind}`}>{KIND_LABEL[h.kind]}</span>
+                          <span className={`hit-kind ${h.kind}`}>{t(KIND_LABEL[h.kind])}</span>
                           <span className="hit-text">
                             <strong>{hitTitle(h)}</strong>
                             <span className="muted small">{describeHit(h)}</span>
@@ -410,7 +416,7 @@ export function AdminPage({
           const held = s.maps + (s.trashed ?? 0);
           return held > 0 ? (
             <Dialog
-              title={`${s.name} still has maps`}
+              title={t('{name} still has maps', { name: s.name })}
               onClose={() => setDeletingSite(null)}
               footer={
                 <>
@@ -430,11 +436,18 @@ export function AdminPage({
               }
             >
               <p>
-                {t(
-                  'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has',
-                )}{' '}
-                {s.maps} {s.maps === 1 ? 'map' : 'maps'}
-                {s.trashed ? ` and ${s.trashed} in Recently deleted` : ''}.
+                {s.trashed
+                  ? t.n(
+                      s.maps,
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} map and {trashed} in Recently deleted.',
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} maps and {trashed} in Recently deleted.',
+                      { trashed: s.trashed },
+                    )
+                  : t.n(
+                      s.maps,
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} map.',
+                      'A site can’t be deleted while it holds maps, because deleting it would erase them and their history for good. It has {n} maps.',
+                    )}
               </p>
               <p>
                 {t(
@@ -500,14 +513,18 @@ export function AdminPage({
           }
         >
           <p>
-            {t('This erases')} {deletingCompany.sites.length} {deletingCompany.sites.length === 1 ? 'site' : 'sites'},{' '}
-            {(() => {
-              const n = deletingCompany.sites.reduce((t, s) => t + s.maps + (s.trashed ?? 0), 0);
-              return t.n(n, '{n} map', '{n} maps');
-            })()}{' '}
-            {t('with all their versions, every site link and join code, and the access of')}{' '}
-            {deletingCompany.people.length} {deletingCompany.people.length === 1 ? 'person' : 'people'}
-            {t(', who are signed out right away. It can’t be undone except from a backup file.')}
+            {t(
+              'This erases {sites}, {maps} with all their versions, every site link and join code, and the access of {people}, who are signed out right away. It can’t be undone except from a backup file.',
+              {
+                sites: t.n(deletingCompany.sites.length, '{n} site', '{n} sites'),
+                maps: t.n(
+                  deletingCompany.sites.reduce((sum, s) => sum + s.maps + (s.trashed ?? 0), 0),
+                  '{n} map',
+                  '{n} maps',
+                ),
+                people: t.n(deletingCompany.people.length, '{n} person', '{n} people'),
+              },
+            )}
           </p>
           <p className="backup-before-delete">
             {backedUp.has(deletingCompany.id) ? (
@@ -542,7 +559,7 @@ export function AdminPage({
           )}
           <label className="stack">
             <span>
-              {t('Type')} <strong>{deletingCompany.name}</strong> {t('to confirm')}
+              <T text="Type {name} to confirm" name={<strong>{deletingCompany.name}</strong>} />
             </span>
             <input
               value={confirmName}
@@ -557,7 +574,7 @@ export function AdminPage({
 
       {removing && (
         <ConfirmDialog
-          title={`Remove ${removing.person.email} from ${removing.company.name}?`}
+          title={t('Remove {email} from {name}?', { email: removing.person.email, name: removing.company.name })}
           confirmLabel={t('Remove access')}
           danger
           onCancel={() => setRemoving(null)}
@@ -569,7 +586,7 @@ export function AdminPage({
                 p.pending || !p.user_id
                   ? supabase!.rpc('cancel_invitation', { p_company: c.id, p_email: p.email })
                   : supabase!.rpc('remove_member', { p_company: c.id, p_user: p.user_id }),
-              `${p.email} removed from ${c.name}.`,
+              t('{email} removed from {name}.', { email: p.email, name: c.name }),
             );
           }}
           message={

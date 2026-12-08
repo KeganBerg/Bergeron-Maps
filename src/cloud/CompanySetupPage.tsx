@@ -1,3 +1,4 @@
+import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
@@ -73,7 +74,7 @@ export function CompanySetupPage({
         setBusy(false);
         return setError(
           /duplicate key/i.test(res.error.message)
-            ? 'Another site already uses one of these names. Try adding the city.'
+            ? t('Another site already uses one of these names. Try adding the city.')
             : friendly(res.error),
         );
       }
@@ -117,8 +118,9 @@ export function CompanySetupPage({
               {rows.map((r, i) => (
                 <fieldset key={r.id ?? `new-${i}`} className="setup-site">
                   <legend>
-                    {t('Location')} {i + 1}
-                    {i > 0 && !r.id ? t(' (optional for now)') : ''}
+                    {i > 0 && !r.id
+                      ? t('Location {n} (optional for now)', { n: i + 1 })
+                      : t('Location {n}', { n: i + 1 })}
                   </legend>
                   <label className="stack">
                     {t('Site name')}
@@ -151,9 +153,15 @@ export function CompanySetupPage({
                 {busy ? t('Saving…') : t('Save and build my first map')}
               </button>
               <p className="muted small">
-                {t('Need a hand? Call')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> {t('or email')}{' '}
-                <a href={`mailto:${SUPPORT_EMAIL}?subject=Help%20setting%20up%20Bergeron%20Maps`}>{SUPPORT_EMAIL}</a>{' '}
-                {t('and we’ll walk you through it.')}
+                <T
+                  text="Need a hand? Call {phone} or email {email} and we’ll walk you through it."
+                  phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+                  email={
+                    <a href={`mailto:${SUPPORT_EMAIL}?subject=Help%20setting%20up%20Bergeron%20Maps`}>
+                      {SUPPORT_EMAIL}
+                    </a>
+                  }
+                />
               </p>
             </form>
           )}

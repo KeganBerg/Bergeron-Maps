@@ -44,10 +44,10 @@ export function StripeCancelStep({
   return (
     <div className="stripe-cancel-step" data-testid="delete-company-stripe">
       <p>
-        <strong>{t('First, cancel their billing in Stripe.')}</strong> {t('Deleting here doesn’t stop Stripe charging')}{' '}
-        {companyName}
+        <strong>{t('First, cancel their billing in Stripe.')}</strong>{' '}
         {t(
-          '. Open the customer, cancel each subscription (now, or at the end of the paid month) and refund anything that needs it.',
+          'Deleting here doesn’t stop Stripe charging {company}. Open the customer, cancel each subscription (now, or at the end of the paid month) and refund anything that needs it.',
+          { company: companyName },
         )}
       </p>
       {customer === 'unknown' ? (

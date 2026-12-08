@@ -1,4 +1,4 @@
-import { useTr } from '../i18n/appText';
+import { useTr, tr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import {
   DETAILS_MAX,
@@ -41,11 +41,16 @@ async function sendTicket(company: string, t: TicketForm): Promise<Sent | string
     });
   } catch (e) {
     const msg = (e as { message?: string })?.message ?? '';
-    if (/Too many/.test(msg)) return `You’ve sent a lot of tickets today. Call us at ${SUPPORT_PHONE} instead.`;
-    if (/Only managers/.test(msg)) return 'Only managers can open a support ticket.';
-    if (/Sign in/.test(msg)) return 'Your sign-in has ended. Sign in again, then send the ticket.';
+    if (/Too many/.test(msg))
+      return tr('You’ve sent a lot of tickets today. Call us at {SUPPORTPHONE} instead.', {
+        SUPPORTPHONE: SUPPORT_PHONE,
+      });
+    if (/Only managers/.test(msg)) return tr('Only managers can open a support ticket.');
+    if (/Sign in/.test(msg)) return tr('Your sign-in has ended. Sign in again, then send the ticket.');
   }
-  return `The ticket couldn’t be sent. Check your connection and try again, or call us at ${SUPPORT_PHONE}.`;
+  return tr('The ticket couldn’t be sent. Check your connection and try again, or call us at {SUPPORTPHONE}.', {
+    SUPPORTPHONE: SUPPORT_PHONE,
+  });
 }
 
 export function SupportTicketDialog({
@@ -172,7 +177,7 @@ export function SupportTicketDialog({
                 onClick={() => set('topic', x.key)}
                 data-testid={`ticket-topic-${x.key}`}
               >
-                {x.label}
+                {t(x.label)}
               </button>
             ))}
           </div>
@@ -191,8 +196,8 @@ export function SupportTicketDialog({
                 onClick={() => set('urgency', x.key)}
                 data-testid={`ticket-urgency-${x.key}`}
               >
-                <strong>{x.label}</strong>
-                <span>{x.hint}</span>
+                <strong>{t(x.label)}</strong>
+                <span>{t(x.hint)}</span>
               </button>
             ))}
           </div>

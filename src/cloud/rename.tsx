@@ -1,4 +1,4 @@
-import { useTr } from '../i18n/appText';
+import { useTr, tr } from '../i18n/appText';
 import { useState } from 'react';
 import { cleanName, NAME_MAX, nameProblem } from '../model/names';
 import { friendly, supabase } from './client';
@@ -19,7 +19,9 @@ export async function renameCompanyOrSite(kind: 'company' | 'site', id: string, 
     .select('id');
   if (r.error) return friendly(r.error);
   if (!r.data?.length)
-    return `Only the account lead, regional managers and Bergeron Maps can rename ${kind === 'company' ? 'the company' : 'sites'}.`;
+    return kind === 'company'
+      ? tr('Only the account lead, regional managers and Bergeron Maps can rename the company.')
+      : tr('Only the account lead, regional managers and Bergeron Maps can rename sites.');
   return null;
 }
 

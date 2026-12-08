@@ -1,3 +1,4 @@
+import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
@@ -116,8 +117,11 @@ export function BillingPage({
         </section>
         {canAdd && <AddLocations companyId={companyId} />}
         <p className="muted small billing-help">
-          {t('Questions about a payment? Call')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> {t('or email')}{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}?subject=Billing%20question`}>{SUPPORT_EMAIL}</a>.
+          <T
+            text="Questions about a payment? Call {phone} or email {email}."
+            phone={<a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>}
+            email={<a href={`mailto:${SUPPORT_EMAIL}?subject=Billing%20question`}>{SUPPORT_EMAIL}</a>}
+          />
         </p>
       </main>
     </div>

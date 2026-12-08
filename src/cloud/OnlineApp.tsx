@@ -1,3 +1,4 @@
+import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -321,8 +322,10 @@ export function OnlineApp() {
             <div className="signin-card">
               <h2>{t('This site link isn’t available to you')}</h2>
               <p>
-                {t('You’re signed in as')} <strong>{s.email}</strong>
-                {t('. Check the link, or ask your admin to add this email to the site and then open the link again.')}
+                <T
+                  text="You’re signed in as {email}. Check the link, or ask your admin to add this email to the site and then open the link again."
+                  email={<strong>{s.email}</strong>}
+                />
               </p>
               <button className="btn" onClick={() => navigate('/')}>
                 {t('Go to my sites')}
@@ -358,7 +361,7 @@ export function OnlineApp() {
         nav={nav}
         headerExtra={accountMenu}
         banner={null}
-        title={siteParam ? t('Your site') : `${membership.companyName} sites`}
+        title={siteParam ? t('Your site') : t('{company} sites', { company: membership.companyName })}
         canAddSite={canManageCompany(membership) && !siteParam}
         gettingStarted={membership.role === 'owner' && !siteParam}
         people={people}

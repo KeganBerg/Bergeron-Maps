@@ -272,7 +272,9 @@ export function parseBackup(text: string): BackupFile {
     }
     for (const m of c.maps as unknown[]) {
       if (!isObj(m) || typeof m.id !== 'string' || !UUID.test(m.id) || !isObj(m.draft))
-        throw new Error(`The backup of ${c.name} is damaged: a map in it is incomplete.`);
+        throw new Error(
+          tr('The backup of {company} is damaged: a map in it is incomplete.', { company: String(c.name) }),
+        );
     }
   }
   return data as unknown as BackupFile;
@@ -357,7 +359,9 @@ export async function restoreCompany(
   if (r.error) {
     if (/admin_restore_company/.test(r.error.message) && /function|schema cache/i.test(r.error.message)) {
       throw new Error(
-        'Restoring needs a database update that hasn’t been run yet. Run the step 11 SQL in Supabase, then try again.',
+        tr(
+          'Restoring needs a database update that hasn’t been run yet. Run the step 11 SQL in Supabase, then try again.',
+        ),
       );
     }
     throw new Error(r.error.message);
@@ -429,7 +433,9 @@ export async function restoreMissing(
   if (r.error) {
     if (/admin_restore_missing/.test(r.error.message) && /function|schema cache/i.test(r.error.message)) {
       throw new Error(
-        'Restoring missing maps needs a database update that hasn’t been run yet. Run the step 15 SQL in Supabase, then try again.',
+        tr(
+          'Restoring missing maps needs a database update that hasn’t been run yet. Run the step 15 SQL in Supabase, then try again.',
+        ),
       );
     }
     throw new Error(r.error.message);

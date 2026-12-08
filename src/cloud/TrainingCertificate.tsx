@@ -77,8 +77,11 @@ export function Certificate({
           <BrandMark size={40} />
           <p className="certificate-who">{shown}</p>
           <p className="certificate-what">
-            {t('completed the Bergeron Maps University')} {COURSES[course].title.toLowerCase()}: {lessons.length}{' '}
-            {t('videos on')} {COURSES[course].certificate}.
+            {t('completed the Bergeron Maps University {course}: {n} videos on {topic}.', {
+              course: t(COURSES[course].title).toLocaleLowerCase(),
+              n: lessons.length,
+              topic: t(COURSES[course].certificate),
+            })}
           </p>
           <p className="certificate-meta">
             {company ? `${company}, ` : ''}

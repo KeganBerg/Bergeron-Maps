@@ -1,3 +1,4 @@
+import { msg, tn, tr } from '../i18n/appText';
 import { supabase } from './client';
 import type { Role } from './session';
 import type { LanguageCode } from '../i18n/languages';
@@ -29,9 +30,9 @@ export interface Member {
 /** What each kind of access means, in words a manager would use. */
 export type Access = 'regional' | 'site-manager' | 'employee';
 export const ACCESS_LABEL: Record<Access, string> = {
-  regional: 'Regional manager (all sites)',
-  'site-manager': 'Site manager',
-  employee: 'Employee (view only)',
+  regional: msg('Regional manager (all sites)'),
+  'site-manager': msg('Site manager'),
+  employee: msg('Employee (view only)'),
 };
 
 /** Asks the site's Worker to email someone just given access, in `lang`. True only when the email went out. */
@@ -85,7 +86,8 @@ export function plannedAccess(existing: Pick<Member, 'role' | 'facility_ids'>, r
 }
 
 export function describe(m: Member, sites: Site[]): string {
-  if (m.role === 'owner') return 'Account lead (all sites)';
+  if (m.role === 'owner') return tr('Account lead (all sites)');
+  if (m.role === 'manager' && m.facility_ids === null) return tr('Regional manager (all sites)');
   // A site manager only sees their own sites; others the person has are counted, not named.
   const known = (m.facility_ids ?? [])
     .map((id) => sites.find((s) => s.id === id)?.name)
@@ -93,10 +95,9 @@ export function describe(m: Member, sites: Site[]): string {
   const others = (m.facility_ids?.length ?? 0) - known.length;
   const where =
     m.facility_ids === null
-      ? 'all sites'
-      : [...known, ...(others ? [`${others} other ${others === 1 ? 'site' : 'sites'}`] : [])].join(', ');
-  if (m.role === 'manager' && m.facility_ids === null) return 'Regional manager (all sites)';
-  return `${m.role === 'manager' ? 'Site manager' : 'Employee'}, ${where}`;
+      ? tr('all sites')
+      : [...known, ...(others ? [tn(others, '{n} other site', '{n} other sites')] : [])].join(', ');
+  return m.role === 'manager' ? tr('Site manager, {where}', { where }) : tr('Employee, {where}', { where });
 }
 
 /** A link that opens the app in `lang` (?lang= goes before the #/route). English needs nothing. */

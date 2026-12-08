@@ -78,7 +78,7 @@ export function TicketThread({
   };
 
   const who = (m: SupportMessage) =>
-    m.from_support === (side === 'support') ? 'You' : m.from_support ? 'Bergeron Maps support' : ticket.email;
+    m.from_support === (side === 'support') ? t('You') : m.from_support ? t('Bergeron Maps support') : ticket.email;
 
   return (
     <div className="thread" data-testid="ticket-thread">
@@ -254,7 +254,9 @@ export function MyTicketsDialog({
       <div className="my-tickets" data-testid="my-tickets">
         {replies > 0 && (
           <p className="muted">
-            {t('You have')} {badgeCount(replies)} {t('new')} {replies === 1 ? 'reply' : 'replies'} {t('from our team.')}
+            {t.n(replies, 'You have {count} new reply from our team.', 'You have {count} new replies from our team.', {
+              count: badgeCount(replies),
+            })}
           </p>
         )}
         {error && (

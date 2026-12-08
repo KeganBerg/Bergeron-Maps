@@ -1,3 +1,5 @@
+import { T } from '../i18n/T';
+import { appDate } from '../i18n/dates';
 import { useTr } from '../i18n/appText';
 import { LANGUAGES, type LanguageCode } from '../i18n/languages';
 import type { Dispatch, RefCallback, SetStateAction } from 'react';
@@ -34,9 +36,10 @@ export function ManagerRequests({
             <span>
               <strong>{q.email}</strong>
               <span className="muted small">
-                {sites.find((x) => x.id === q.facility_id)?.name ?? t('A site')}
-                {t(', asked')}{' '}
-                {new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                {t('{site}, asked {when}', {
+                  site: sites.find((x) => x.id === q.facility_id)?.name ?? t('A site'),
+                  when: appDate(q.created_at, { month: 'short', day: 'numeric' }),
+                })}
                 {q.note ? `: “${q.note}”` : ''}
               </span>
             </span>
@@ -118,7 +121,7 @@ export function GiveAccessForm({
               .filter((a) => full || a !== 'regional')
               .map((a) => (
                 <option key={a} value={a}>
-                  {ACCESS_LABEL[a]}
+                  {t(ACCESS_LABEL[a])}
                 </option>
               ))}
           </select>
@@ -232,19 +235,22 @@ export function ReplaceAccessDialog({
   const t = useTr();
   return (
     <ConfirmDialog
-      title={`Change ${replacing.member.email}’s access?`}
+      title={t('Change {email}’s access?', { email: replacing.member.email })}
       confirmLabel={t('Change access')}
       onCancel={onCancel}
       onConfirm={onConfirm}
       message={
         <>
           <p>
-            {t('They’re')} {describe(replacing.member, sites)}{' '}
-            {t('now. Each person has one kind of access in a company, so this replaces it with')}{' '}
-            <strong>
-              {describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}
-            </strong>
-            .
+            <T
+              text="They’re {now} now. Each person has one kind of access in a company, so this replaces it with {next}."
+              now={describe(replacing.member, sites)}
+              next={
+                <strong>
+                  {describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}
+                </strong>
+              }
+            />
           </p>
         </>
       }
