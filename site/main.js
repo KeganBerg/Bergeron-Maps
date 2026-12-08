@@ -1,5 +1,8 @@
 /* bergeronmaps.com home page: a few purposeful animations (GSAP), nothing else. The header menus are in nav.js. */
 (function () {
+  // Words on translated pages (bergeronmaps.com/es/ and the rest) come from <lang>/strings.js, written by
+  // scripts/site-i18n.mjs from site/i18n/. English pages have none, so the English here is shown.
+  var tr = function (s, v) { var m = (window.BM_STRINGS || {})[s] || s; return v ? m.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }) : m; };
   // Contact form → POST /api/contact (worker/index.js), which emails it to the company inbox through Resend.
   var LEADS = '/api/contact';
   var form = document.getElementById('contact-form');
@@ -28,7 +31,8 @@
     a.href = 'mailto:sales@bergeronmaps.com';
     a.className = 'underline underline-offset-4';
     a.textContent = 'sales@bergeronmaps.com';
-    err.append("Your request didn't go through. Please try again in a minute, or email us at ", a, '.');
+    var said = tr('Your request didn\'t go through. Please try again in a minute, or email us at {email}.').split('{email}');
+    err.append(said[0], a, said[1] || '');
     err.classList.remove('hidden');
   }
   form.addEventListener('input', function (e) { e.target.removeAttribute('aria-invalid'); });
@@ -38,14 +42,16 @@
     var f = new FormData(form);
     var val = function (k) { return String(f.get(k) || '').trim(); };
     var name = val('name'), email = val('email');
-    if (!name) return fail('Please add your name.', form.elements.name);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Please add a valid email address, like you@company.com.', form.elements.email);
+    if (!name) return fail(tr('Please add your name.'), form.elements.name);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(tr('Please add a valid email address, like you@company.com.'), form.elements.email);
     err.classList.add('hidden');
     // Spam: bots fill the hidden field or submit within a moment of the page loading. Pretend it worked.
     if (val('_honey') || (!touched && Date.now() - openedAt < 3000)) return finish();
     send.disabled = true;
-    send.textContent = 'Sending…';
-    var industry = sel && sel.value ? sel.options[sel.selectedIndex].text : 'Not given';
+    send.textContent = tr('Sending…');
+    // Sales reads the English name; the page address (/es/ and so on) says which language to reply in.
+    var opt = sel && sel.value ? sel.options[sel.selectedIndex] : null;
+    var industry = opt ? opt.getAttribute('data-en') || opt.text : 'Not given';
     var company = val('company');
     // The send can hang for a long time; give up after 20 seconds so the button never spins forever.
     var ctl = window.AbortController ? new AbortController() : null;
@@ -65,7 +71,7 @@
       })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && String(j.success) === 'true'; }); })
       .then(function (ok) { if (ok) finish(); else failSend(); }, failSend)
-      .then(function () { clearTimeout(timer); send.disabled = false; send.textContent = 'Send request'; });
+      .then(function () { clearTimeout(timer); send.disabled = false; send.textContent = tr('Send request'); });
   });
   function finish() {
     form.reset();
@@ -313,7 +319,7 @@
     var route = document.getElementById('hr-route'), it = document.getElementById('hp-it'), idt = document.getElementById('hp-id');
     var box = world.getAttribute('data-box').split(' ').map(Number);
     var lanes = world.getAttribute('data-lanes').split(',').map(Number);
-    var entry = items.filter(function (e) { return e.getAttribute('data-find') === 'Entrance'; })[0];
+    var entry = items.filter(function (e) { return e.getAttribute('data-find') === tr('Entrance'); })[0];
     var whole = [box[0] - 20, box[1] - 20, box[2] + 40, box[3] + 40];
     pmap.setAttribute('viewBox', whole.join(' '));
     var current = null, auto = !reduced, timer = null;
@@ -337,7 +343,8 @@
       [ring, pring].forEach(function (r) { r.setAttribute('x', x - w / 2 - 7); r.setAttribute('y', y - h / 2 - 7); r.setAttribute('width', w + 14); r.setAttribute('height', h + 14); });
       it.textContent = el.getAttribute('data-find');
       var kind = el.getAttribute('data-kind');
-      idt.textContent = kind && kind !== el.getAttribute('data-find') ? 'Floor 1, ' + kind : 'Floor 1';
+      var where = kind && kind !== el.getAttribute('data-find') ? tr('Floor 1, {kind}', { kind: kind }) : tr('Floor 1');
+      idt.textContent = where;
       route.setAttribute('d', el === entry ? 'M0 0' : pathTo(el));
       var vw = 260, vh = 340;
       setView([x - vw / 2, y - vh / 2, vw, vh], true);
@@ -350,7 +357,7 @@
       if (how !== 'type') { q.value = el.getAttribute('data-find'); }
       // Read out what the visitor found, but not each find while the demo searches by itself.
       // A moment later, so it isn't lost behind the search box reading its new text.
-      var text = auto ? '' : el.getAttribute('data-find') + ', Floor 1' + (kind && kind !== el.getAttribute('data-find') ? ', ' + kind : '');
+      var text = auto ? '' : tr('{name}, {where}', { name: el.getAttribute('data-find'), where: where });
       if (said) { said.textContent = ''; setTimeout(function () { said.textContent = text; }, 250); }
       res.innerHTML = '';
     }
@@ -365,11 +372,11 @@
       var m = matches(text);
       res.innerHTML = '';
       if (!text.trim()) return;
-      if (!m.length) { var li = document.createElement('li'); li.className = 'none'; li.textContent = 'Nothing called “' + text.trim() + '” on this floor.'; res.appendChild(li); return; }
+      if (!m.length) { var li = document.createElement('li'); li.className = 'none'; li.textContent = tr('Nothing called “{text}” on this floor.', { text: text.trim() }); res.appendChild(li); return; }
       m.forEach(function (e, i) {
         var li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span');
         b.type = 'button'; if (i === 0) b.className = 'on';
-        n.textContent = e.getAttribute('data-find'); s.textContent = 'Floor 1';
+        n.textContent = e.getAttribute('data-find'); s.textContent = tr('Floor 1');
         b.appendChild(n); b.appendChild(s);
         b.addEventListener('click', function () { stop(); select(e); });
         li.appendChild(b); res.appendChild(li);
@@ -377,7 +384,7 @@
     }
     function stop() { auto = false; if (timer) { clearTimeout(timer); timer = null; } if (g) g.killTweensOf(typer); }
     var typer = { n: 0 };
-    var demo = ['1C12', 'Key box', 'EV charger 1', 'Parking office', '1A7'], step = 0;
+    var demo = ['1C12', tr('Key box'), tr('EV charger 1'), tr('Parking office'), '1A7'], step = 0;
     function next() {
       if (!auto) return;
       var text = demo[step++ % demo.length];
