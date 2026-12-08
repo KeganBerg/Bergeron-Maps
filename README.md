@@ -21,7 +21,7 @@ Live: the marketing site is <https://bergeronmaps.com> and the app is <https://b
 | `src/render/` | Konva shapes shared by the editor and the viewer. |
 | `supabase/migrations/` | The database: tables, row-level security and functions, in order. The source of truth for the schema. |
 | `supabase/tests/` | Database tests (permissions, concurrency, backups) run against a real Postgres. |
-| `e2e/` | Playwright browser tests (Chrome, Safari, Firefox; desktop and phone). `e2e/online/` runs the online app against a mock Supabase. |
+| `e2e/` | Playwright browser tests (Chrome, Safari, Firefox; desktop and phone). Pull requests run Chrome only; Safari, Firefox and the 1920 wide desktop run nightly (`ALL_BROWSERS=1` runs them locally). `e2e/online/` runs the online app against a mock Supabase. |
 | `site/` | The marketing site (plain HTML, Tailwind). Built by `npm run build:site`, which also writes the translated copies (`/es/` and the rest, from `site/i18n/`; see [docs/LANGUAGES.md](docs/LANGUAGES.md)). Bergeron Maps University (the tutorial videos, common questions and how to get help) is Training inside the app, with its videos in `public/training/`; old `/university/` links redirect there (`deploy/cloudflare/_redirects`). |
 | `scripts/` | Build, deploy, screenshot, load-test and uptime scripts, and the tutorial videos (`scripts/tutorials/`). |
 | `docs/` | Architecture, runbooks and rules (see below). |
@@ -51,7 +51,11 @@ npm run test:e2e   # browser tests (Playwright); run `npx playwright install` on
 npm run test:db    # database tests; needs DATABASE_URL pointing at a Postgres 16 you can create databases on
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs on pull requests. Every commit gets the type check, lint, format, unit, build and
+database tests. Browser tests run in Chrome once the pull request is ready for review (not while it is a draft) and
+only when it changes the app (only the site tests when it changes just `site/`). Safari, Firefox and the 1920 wide desktop
+run nightly when `main` changed that day. A newer commit on a pull request cancels the older run. The repository is
+private, so Actions minutes cost money: the reasoning and numbers are in the comments at the top of `ci.yml`.
 
 ## Deploy
 

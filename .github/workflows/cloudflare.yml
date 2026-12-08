@@ -2,6 +2,9 @@ name: Deploy to Cloudflare
 
 # main → the live Worker (bergeronmaps.com once the domain is attached; until then the
 # bergeron-maps.<account>.workers.dev test address). Pull requests → a preview address per PR.
+# Draft pull requests get no preview (it is made once the pull request is marked ready), to save
+# Actions minutes. Before main goes live it is type checked and unit tested: pushes to main run no CI
+# of their own (ci.yml), and the build below does not type check.
 # Skips itself (green, with a note) until the repository has the CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID secrets. Setup: docs/HOSTING.md.
 
@@ -9,6 +12,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +24,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     env:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
@@ -36,6 +41,11 @@ jobs:
           cache: npm
       - if: env.HAS_TOKEN == 'true'
         run: npm ci
+      - name: Type check and unit test main before it goes live
+        if: env.HAS_TOKEN == 'true' && github.event_name != 'pull_request'
+        run: |
+          npm run typecheck
+          npm test
       - name: Build site and app
         if: env.HAS_TOKEN == 'true'
         run: scripts/build-deploy.sh --cloudflare

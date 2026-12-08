@@ -22,6 +22,9 @@
   when they get close; logic in `src/model/` with unit tests, not in components; facts about a symbol on the
   symbol, not in lists elsewhere; plain names; comments say why. No `any` or `@ts-ignore` (ESLint). Run
   `npm run format:fix`, `npm run lint` and `npm run typecheck` before pushing (CI checks all three).
+- **CI minutes cost money** (private repo): open pull requests as drafts while you work and run the browser tests
+  you touched locally (`npx playwright test <spec>`); mark the pull request ready when it is done, which runs the
+  browser tests in CI. Don't push one commit at a time when several are coming: push them together.
 - **Docs move with the code:** update README.md, docs/ARCHITECTURE.md and docs/REQUIREMENTS.md in the same pull
   request when a change makes them wrong.
 - **Database:** every schema change is a new file in `supabase/migrations/` with tests in `supabase/tests/`;

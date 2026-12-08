@@ -44,5 +44,9 @@ it('the expected schema fingerprint matches what supabase/migrations builds', as
   const got = String(r.rows[0].fingerprint) + '\n';
   const file = join(root, 'schema-fingerprint.expected.txt');
   if (process.env.UPDATE_FINGERPRINT) writeFileSync(file, got);
-  expect(got).toBe(readFileSync(file, 'utf8'));
+  expect(
+    got,
+    'A migration changed the schema but supabase/schema-fingerprint.expected.txt was not refreshed. ' +
+      'Run UPDATE_FINGERPRINT=1 npm run test:db -- schema-fingerprint and commit the file with the migration.',
+  ).toBe(readFileSync(file, 'utf8'));
 });
