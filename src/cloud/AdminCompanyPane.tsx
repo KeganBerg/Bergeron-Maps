@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { accessText, type AdminCompany, type AdminPerson, type AdminSite } from '../model/adminAccounts';
 import { companyTodos } from '../model/adminStatus';
+import { limitInMb, pictureSpaceLine } from '../model/pictureSpace';
 import { Icon } from '../ui/icons';
 import { useMotionGroup } from '../ui/motion';
 import { MoreMenu } from '../ui/MoreMenu';
@@ -46,7 +47,11 @@ export function AdminCompanyPane({
   onDeleteCompany: () => void;
   onRemovePerson: (person: AdminPerson) => void;
 }) {
-  const [editing, setEditing] = useState<{ kind: 'limit' | 'address'; id: string; value: string } | null>(null);
+  const [editing, setEditing] = useState<{
+    kind: 'limit' | 'address' | 'pictures';
+    id: string;
+    value: string;
+  } | null>(null);
   const [renaming, setRenaming] = useState<{ kind: 'company' | 'site'; id: string } | null>(null);
   const [adding, setAdding] = useState<{ name: string; address: string } | null>(null);
   const lists = useMotionGroup();
@@ -141,6 +146,53 @@ export function AdminCompanyPane({
           </>
         )}
       </p>
+      {c.picture_space && (
+        <p className="muted small admin-contract" data-testid="picture-space">
+          {editing?.kind === 'pictures' ? (
+            <form
+              className="link-edit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setEditing(null);
+                void act(
+                  () => supabase!.rpc('set_picture_space', { p_company: c.id, p_mb: Number(editing.value) }),
+                  `Picture space for ${c.name} saved.`,
+                );
+              }}
+            >
+              {/* Storage for this company's map pictures. New pictures are refused once it is used up. */}
+              <label className="limit-label">
+                Picture space in MB
+                <input
+                  type="number"
+                  min={1}
+                  max={10240}
+                  required
+                  autoFocus
+                  value={editing.value}
+                  onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                  data-testid="picture-space-input"
+                />
+              </label>
+              <button className="btn small primary">Save</button>
+              <button type="button" className="btn small" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <>
+              {pictureSpaceLine(c.picture_space)}{' '}
+              <button
+                className="link"
+                onClick={() => setEditing({ kind: 'pictures', id: c.id, value: String(limitInMb(c.picture_space!)) })}
+                data-testid={`edit-picture-space-${c.name}`}
+              >
+                Change
+              </button>
+            </>
+          )}
+        </p>
+      )}
       <WhiteLabelSwitch key={c.id} companyId={c.id} companyName={c.name} act={act} />
 
       {todos.length > 0 && (

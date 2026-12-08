@@ -14,6 +14,8 @@ interface Company {
   id: string;
   name: string;
   max_sites?: number | null;
+  /** Picture space in MB (step 31); 100 unless set. */
+  picture_space_mb?: number;
 }
 interface Site {
   id: string;
@@ -203,6 +205,14 @@ export class MockSupabase {
   files = new Map<string, { type: string; body: Buffer }>();
   /** Set to act like a project where the step 16 SQL (the map-images bucket) hasn't been run. */
   storageMissing = false;
+  /** Bytes a company already has stored besides the files uploaded in the test, to fill its picture space. */
+  pictureBytes = new Map<string, number>();
+  pictureSpace(company: string) {
+    const files = [...this.files].filter(([n]) => n.startsWith(`${company}/`));
+    const used = files.reduce((n, [, f]) => n + f.body.length, this.pictureBytes.get(company) ?? 0);
+    const mb = this.companies.find((c) => c.id === company)?.picture_space_mb ?? 100;
+    return { used_bytes: used, limit_bytes: mb * 1024 * 1024 };
+  }
   /** Set to act like a project before the step 26 SQL: the bucket is still public. */
   publicBucket = false;
   private users = new Map<string, User>(Object.values(USERS).map((u) => [u.id, u]));
@@ -358,6 +368,12 @@ export class MockSupabase {
       const may =
         who && (who.admin || this.memberOf(who).some((m) => m.company_id === company && m.role !== 'employee'));
       if (!may)
+        return json(
+          { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
+          400,
+        );
+      const space = this.pictureSpace(company);
+      if (!who?.admin && space.used_bytes >= space.limit_bytes)
         return json(
           { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
           400,
@@ -1217,6 +1233,23 @@ export class MockSupabase {
           ).length
         : 0;
       return json([{ replies, waiting }]);
+    }
+    if (rpc === 'picture_space') {
+      const company = String(args.p_company);
+      const may = !!u.admin || this.memberOf(u).some((m) => m.company_id === company && m.role !== 'employee');
+      if (!may) return refuse('Only the company’s owners and managers can see its picture space.');
+      return json([this.pictureSpace(company)]);
+    }
+    if (rpc === 'unused_map_pictures') return json([]);
+    if (rpc === 'admin_picture_space') {
+      if (!u.admin) return refuse('Only Bergeron Maps admins can see every company’s picture space.');
+      return json(this.companies.map((c) => ({ company_id: c.id, ...this.pictureSpace(c.id) })));
+    }
+    if (rpc === 'set_picture_space') {
+      if (!u.admin) return refuse('Only Bergeron Maps admins can change picture space.');
+      const c = this.companies.find((x) => x.id === args.p_company);
+      if (c) c.picture_space_mb = Number(args.p_mb);
+      return json(null);
     }
     if (rpc === 'set_site_limit') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can change a contract.');

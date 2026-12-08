@@ -62,6 +62,18 @@ describe('company status on All accounts', () => {
     expect(companyStatus(c).label).toBe('Site needs an address');
   });
 
+  it('warns when a company’s picture space is almost full, and says when it is full', () => {
+    const MB = 1024 * 1024;
+    const space = (used: number) => company({ picture_space: { usedBytes: used * MB, limitBytes: 100 * MB } });
+    expect(companyTodos(space(50))).toEqual([]);
+    expect(companyTodos(space(92))[0]).toMatchObject({
+      status: 'Picture space low',
+      title: 'Picture space is almost full',
+      detail: expect.stringMatching(/^Map pictures use 92 MB of 100 MB\./),
+    });
+    expect(companyStatus(space(100)).label).toBe('Picture space full');
+  });
+
   it('names a problem once for every site that has it, instead of repeating the same sentence', () => {
     const c = company({
       sites: [
