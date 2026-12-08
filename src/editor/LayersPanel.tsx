@@ -434,7 +434,8 @@ export function loadBackgroundFile(file: File | undefined, done?: () => void, ad
     const img = new Image();
     img.onload = async () => {
       // Online, the picture goes to file storage first and the map keeps its address.
-      const stored = await keepImage(src);
+      const stored = await keepImage(src).catch((e: Error) => st().notify({ tone: 'error', message: e.message }));
+      if (!stored) return;
       const s = st();
       const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
       const width = img.naturalWidth * scale;

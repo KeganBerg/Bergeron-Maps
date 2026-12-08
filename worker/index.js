@@ -7,6 +7,7 @@
 //   POST /api/billing and /api/billing-portal  the account lead's Billing page (worker/billing.js).
 //   POST /api/support  a manager's support ticket, emailed to support@ (worker/support.js).
 //   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
+//   POST /api/maintenance  emails account leads and managers about scheduled maintenance (worker/maintenance.js).
 // Once a day it also emails grace-period reminders (worker/grace.js).
 // Every other request goes straight to the static files.
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
@@ -21,6 +22,7 @@ import { support } from './support.js';
 import { emailWords, accessText } from '../src/i18n/emails.ts';
 import { languageOf } from '../src/i18n/languages.ts';
 import { readSketch } from './sketch.js';
+import { maintenance, sendMaintenanceEmails } from './maintenance.js';
 
 const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 'Anything else', 'Page'];
 
@@ -37,11 +39,14 @@ export default {
     if (url.pathname === '/api/add-locations') return addLocations(request, env);
     if (url.pathname === '/api/support') return support(request, env);
     if (url.pathname === '/api/sketch') return readSketch(request, env);
+    if (url.pathname === '/api/maintenance') return maintenance(request, env);
     return env.ASSETS.fetch(request);
   },
-  // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment.
+  // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment, and
+  // the rest of any maintenance emails that didn't fit in the day they were scheduled.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(sendGraceReminders(env));
+    ctx.waitUntil(sendMaintenanceEmails(env));
   },
 };
 

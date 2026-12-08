@@ -20,6 +20,8 @@ export interface Language {
   locale: string;
   /** Month names, for a language browsers can't write dates in. */
   months?: readonly string[];
+  /** Weekday names from Sunday, for the same reason. */
+  weekdays?: readonly string[];
 }
 
 export const LANGUAGES: Language[] = [
@@ -39,6 +41,7 @@ export const LANGUAGES: Language[] = [
     htmlLang: 'ht',
     locale: 'fr-HT',
     months: ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'],
+    weekdays: ['dimanch', 'lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi'],
   },
   { code: 'pt', native: 'Português', english: 'Portuguese', htmlLang: 'pt-BR', locale: 'pt-BR' },
 ];

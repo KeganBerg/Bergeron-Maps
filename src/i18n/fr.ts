@@ -202,4 +202,22 @@ export const fr: Messages = {
         return fr.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: 'Avant de commencer',
+  eulaIntro:
+    'Veuillez lire le Contrat de licence d’utilisateur final. Il explique comment vous pouvez utiliser Bergeron Maps et les cartes qu’il contient. Choisissez J’accepte pour continuer.',
+  eulaChanged:
+    'Le Contrat de licence d’utilisateur final a changé. Veuillez lire la nouvelle version. Choisissez J’accepte pour continuer à utiliser Bergeron Maps.',
+  eulaRead: 'Lire le contrat',
+  eulaEnglishOnly: 'Le contrat est en anglais.',
+  eulaAgree: 'J’accepte',
+  signOut: 'Se déconnecter',
+  eulaFailed: 'Votre réponse n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.',
+  easternTime: 'heure de l’Est',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Maintenance prévue\u00a0: ${day}, de ${from} à ${to}. Bergeron Maps pourrait être indisponible pendant ce temps.`,
+  maintenanceNow: (to: string) =>
+    `Maintenance en cours jusqu’à ${to}. Certaines fonctions pourraient ne pas marcher pendant un court moment.`,
+  hideNotice: 'Masquer cet avis',
 };
