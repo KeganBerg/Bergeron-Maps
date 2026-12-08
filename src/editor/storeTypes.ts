@@ -59,9 +59,15 @@ export interface EditorState {
   recentAssets: string[];
   favoriteAssets: string[];
   /** Spaces/rows dialog state. */
-  rowDialog: { anchor: RowAnchor; count?: number } | null;
+  rowDialog: { anchor: RowAnchor; count?: number; drawn?: DrawnRow } | null;
   /** The site view to return to when leaving a building's floor plan. */
   outsideView: Viewport | null;
+}
+
+/** A row drawn by dragging with the row tool: where the drag started and how long the line was. */
+export interface DrawnRow {
+  from: { x: number; y: number };
+  length: number;
 }
 
 export interface EditorActions {
@@ -125,9 +131,10 @@ export interface EditorActions {
   addAsset(key: string, at: { x: number; y: number }): void;
   addText(at: { x: number; y: number }, text?: string): void;
   addImage(src: string, at: { x: number; y: number }, size: { width: number; height: number }, name?: string): void;
-  openRowDialog(anchor: RowAnchor, count?: number): void;
+  openRowDialog(anchor: RowAnchor, count?: number, drawn?: DrawnRow): void;
   closeRowDialog(): void;
-  addRow(spec: Omit<RowSpec, 'id'>, anchor: RowAnchor): void;
+  /** With `fitPhoto`, the floor's sketch photo is resized in the same step so the drawn line fits the row. */
+  addRow(spec: Omit<RowSpec, 'id'>, anchor: RowAnchor, fitPhoto?: DrawnRow): void;
   updateRow(rowId: string, patch: Partial<Omit<RowSpec, 'id'>>): void;
 
   addLayer(): void;

@@ -39,7 +39,7 @@ export function gettingStartedSteps({ sites, maps, signPrinted, people }: StartP
     {
       key: 'map',
       label: 'Build your first map',
-      hint: 'Answer four questions and we lay out the rows, or draw over a photo of your sketch.',
+      hint: 'Answer four questions and we lay out the rows, or start from a photo of your sketch.',
       done: maps.length > 0,
       lesson: 'build',
     },

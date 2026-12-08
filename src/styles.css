@@ -1434,6 +1434,21 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 /* "From a photo of your sketch" in the New map dialog (src/home/SketchPhotoMode.tsx). */
 .sketch-read { display: grid; gap: 14px; }
+/* Camera for photographing a sketch (home/SketchCamera.tsx): the live picture fills the screen, a
+   page-shaped frame shows where the page goes, and one hint at a time says what to change. */
+.sketch-camera { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #000; color: #fff; }
+.sketch-camera-view { position: relative; flex: 1; overflow: hidden; }
+.sketch-camera-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sketch-camera-guide { position: absolute; inset: 0; }
+.sketch-camera-guide .frame { stroke: #fff; stroke-width: 3; transition: stroke 160ms ease-out; }
+.sketch-camera-guide .frame.ready { stroke: #4ade80; }
+.sketch-camera-hint { position: absolute; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.7); font-size: var(--fs-lg); font-weight: var(--fw-semibold); text-align: center; }
+.sketch-camera-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); background: #000; }
+.sketch-camera-cancel { justify-self: start; background: none; border: 0; color: #fff; font: inherit; font-size: var(--fs-lg); padding: 10px 4px; }
+.sketch-camera-shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: rgba(255, 255, 255, 0.25); padding: 0; transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.sketch-camera-shutter.ready { background: #fff; border-color: #4ade80; }
+.sketch-camera-shutter:disabled { opacity: 0.4; }
+.sketch-camera-spacer { justify-self: end; }
 .sketch-check { display: grid; gap: 14px; }
 .sketch-floor { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .sketch-floor:last-child { border-bottom: 0; }

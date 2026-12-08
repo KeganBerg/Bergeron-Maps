@@ -45,7 +45,7 @@ test('a new buyer sets up the company, then goes straight to building the first 
   await page.getByTestId('create-map').click();
 
   // The editor opens with the photo already under the map.
-  await expect(page.getByText('Background image added and locked')).toBeVisible();
+  await expect(page.getByText('Draw one row along your sketch')).toBeVisible();
   await expect(page.getByTestId('workspace-rail')).toBeVisible();
 });
 
