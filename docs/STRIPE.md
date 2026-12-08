@@ -125,6 +125,14 @@ the amount, a **Pay now** button to Stripe's page for the invoice (where they ca
 and that the service will be halted when the days run out. The days count from the first failed
 attempt. The order inbox keeps getting its own alerts.
 
+## Deleting a company that pays
+
+Deleting a company in All accounts erases it from Bergeron Maps only; nothing tells Stripe, so its
+subscriptions would keep charging. For a company opened by an order, the Delete dialog first links to
+the customer in the Stripe Dashboard and asks the admin to tick "I cancelled their subscription in
+Stripe" before the company name can be typed (`src/cloud/StripeCancelStep.tsx`). Cancel each
+subscription there, now or at the end of the paid month, and refund anything that needs it.
+
 ## Safety rules in the code
 
 - Live keys (`sk_live_`/`rk_live_`) refuse to sell until the `CHECKOUT_LIVE` secret is `true`.

@@ -45,7 +45,7 @@ test('a new buyer sets up the company, then goes straight to building the first 
   await page.getByTestId('create-map').click();
 
   // The editor opens with the photo already under the map.
-  await expect(page.getByText('Background image added and locked')).toBeVisible();
+  await expect(page.getByText('Draw one row along your sketch')).toBeVisible();
   await expect(page.getByTestId('workspace-rail')).toBeVisible();
 });
 
@@ -145,6 +145,43 @@ test('the account lead starts with two ways in, and every step links its video',
   await expect(page.getByTestId('watch-publish')).toHaveText(/Watch how, 1 min/);
   await page.getByTestId('welcome-build').click();
   await expect(page.getByRole('dialog', { name: `New map at ${SITE_A.name}` })).toBeVisible();
+});
+
+test('the checklist stays after the map is live, until QR signs are printed and the team has access', async ({
+  page,
+}) => {
+  const sb = new MockSupabase(page);
+  const doc = createQuickLot('Main garage', { floors: 1, rows: 2, spacesPerRow: 6, accessible: 0 });
+  sb.maps.push({
+    id: doc.id,
+    company_id: COMPANY.id,
+    facility_id: SITE_A.id,
+    name: doc.name,
+    draft: doc as unknown as Record<string, unknown>,
+    revision: 1,
+    slot: 1,
+  });
+  sb.published.set(doc.id, { isPublic: false, revision: 1, doc: doc as unknown as Record<string, unknown> });
+  // Only the account lead has access so far.
+  sb.members = sb.members.filter((m) => m.user_id === USERS.owner.id);
+  await sb.install(USERS.owner);
+  await page.goto('/');
+  const list = page.getByTestId('getting-started');
+  await expect(list.getByTestId('gs-publish')).toHaveClass(/done/);
+  await expect(list.getByTestId('gs-sign')).not.toHaveClass(/done/);
+  await expect(list.getByTestId('gs-team')).not.toHaveClass(/done/);
+  // The step opens the QR signs window for the live map; printing ticks it.
+  await list.getByTestId('gs-sign').getByRole('button', { name: 'QR signs' }).click();
+  const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
+  await signs.evaluate(() => (window.print = () => undefined));
+  await signs.close();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.goto('/');
+  await expect(list.getByTestId('gs-sign')).toHaveClass(/done/);
+  sb.members.push({ ...sb.members[0], user_id: USERS.siteManager.id, email: USERS.siteManager.email, role: 'manager' });
+  await page.reload();
+  await expect(page.getByTestId('map-list')).toBeVisible();
+  await expect(list).toHaveCount(0);
 });
 
 test('Training plays the videos inside the app, with the common questions and the words to read along', async ({

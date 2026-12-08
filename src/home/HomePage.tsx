@@ -15,6 +15,7 @@ import { friendly } from '../errors/friendly';
 import { ConfirmDialog } from '../ui/Dialog';
 import { NewMapDialog } from './NewMapDialog';
 import { PublicLinkDialog } from './PublicLinkDialog';
+import { FloorSignsDialog } from './FloorSignsDialog';
 import { ACCESS_TEXT, mapAccess } from '../model/mapAccess';
 import { MapThumb } from './MapThumb';
 import { Icon } from '../ui/icons';
@@ -81,7 +82,9 @@ export function HomePage({
   title = 'Your sites',
   canAddSite = true,
   gettingStarted = false,
+  people = null,
   startNewMap = false,
+  company,
 }: {
   repo: MapRepository;
   banner?: ReactNode;
@@ -91,8 +94,12 @@ export function HomePage({
   canAddSite?: boolean;
   /** The account lead's first-steps checklist (online, owners only). */
   gettingStarted?: boolean;
+  /** How many people have access to the company, for the checklist's team step. */
+  people?: number | null;
   /** Just finished Company setup: open New map for the first site straight away (how to build it is the next question). */
   startNewMap?: boolean;
+  /** Online: the company's name, printed on QR signs. */
+  company?: string;
 }) {
   const [seen] = useState(() => lastSeen.get(repo));
   const [sites, setSites] = useState<string[]>(seen?.sites ?? []);
@@ -106,6 +113,7 @@ export function HomePage({
   const [unpublishing, setUnpublishing] = useState<MapSummary | null>(null);
   const [purging, setPurging] = useState<MapSummary | null>(null);
   const [sharing, setSharing] = useState<MapSummary | null>(null);
+  const [signing, setSigning] = useState<MapSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -240,7 +248,13 @@ export function HomePage({
           <Welcome hasMaps={maps.length > 0} onBuild={() => setCreating({ site: sites[0] })} />
         )}
         {gettingStarted && maps !== null && (
-          <GettingStarted sites={sites} maps={maps} onBuild={() => setCreating({ site: sites[0] })} />
+          <GettingStarted
+            sites={sites}
+            maps={maps}
+            people={people}
+            onBuild={() => setCreating({ site: sites[0] })}
+            onSigns={(id) => setSigning(maps.find((m) => m.id === id) ?? null)}
+          />
         )}
         {maps === null ? (
           <p className="muted">Loading…</p>
@@ -316,6 +330,16 @@ export function HomePage({
                           }
                         >
                           {m.isPublic ? 'Public link' : 'Make public'}
+                        </button>
+                      )}
+                      {m.publishedAt && (
+                        <button
+                          className="btn small"
+                          onClick={() => setSigning(m)}
+                          data-testid={`signs-${m.name}`}
+                          title="Print a “You are here” QR sign for each floor"
+                        >
+                          QR signs
                         </button>
                       )}
                       {m.publishedAt && (
@@ -494,6 +518,22 @@ export function HomePage({
             await refresh();
             return saved;
           }}
+        />
+      )}
+      {signing && (
+        <FloorSignsDialog
+          repo={repo}
+          map={signing}
+          company={company}
+          onClose={() => setSigning(null)}
+          onMakePublic={
+            repo.setMapPublic
+              ? () => {
+                  setSharing(signing);
+                  setSigning(null);
+                }
+              : undefined
+          }
         />
       )}
       {purging && (

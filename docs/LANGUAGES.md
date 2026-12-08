@@ -16,7 +16,7 @@ attendants, security) read another language first.
   phone gets Simplified. A pick is kept on
   the device (`localStorage`, key `bm.language`).
 - A link can ask for a language: `…/app/#/view/<site-link>?lang=es` (codes: `en`, `es`, `zh`,
-  `zh-Hant`, `tl`, `vi`, `fr`). Useful for signs printed in
+  `zh-Hant`, `tl`, `vi`, `fr`, `ht`, `pt`). Useful for signs printed in
   one language. It isn't saved; the picker is.
 - Names typed on the map (map, floor, space numbers, "Entrance", "North stairs") are never
   translated. Only the words around them are. A symbol nobody named ("Elevator", "Restroom") is
@@ -26,14 +26,14 @@ attendants, security) read another language first.
 - The sign-in email and the access email (sent after Give access) are translated too, from `src/i18n/emails.ts`
   (docs/EMAIL.md). The sign-in email uses the language the person last used, kept in their user metadata;
   the access email uses the language the manager picks.
-- The editor, admin pages, billing emails, the marketing site and Bergeron Maps University are English only
+- The editor, admin pages, billing emails and Bergeron Maps University are English only
   for now. Sign-in errors are translated too: `src/cloud/signInProblem.ts` turns the server's
   English error into a reason, and each language says it (`signInProblem`). Only an error that
   matches no known reason shows the server's English, and only to English readers.
 
 ## Code
 
-- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `zhHant.ts`, `tl.ts`, `vi.ts`, `fr.ts` must have
+- `src/i18n/en.ts` holds every sentence, and its type. `es.ts`, `zh.ts`, `zhHant.ts`, `tl.ts`, `vi.ts`, `fr.ts`, `ht.ts`, `pt.ts` must have
   the same keys or TypeScript fails. Sentences with a name or number are functions, so each
   language can order the words and handle plurals its own way.
 - `src/i18n/symbols/<lang>.ts`: symbol names, by asset key.
@@ -47,7 +47,7 @@ attendants, security) read another language first.
 
 ## Adding a sentence
 
-Add it to `en.ts`, then to the six other files. Keep it plain and short: readers may be new to
+Add it to `en.ts`, then to the eight other files. Keep it plain and short: readers may be new to
 English and new to apps.
 
 ## Review needed
@@ -59,6 +59,25 @@ accuracy, so each language needs a professional native speaker's sign-off before
 customers. The review sheets (one spreadsheet per language: English beside the translation, with
 where each line appears, an OK column, a correction column and a sign-off block) are in the project
 files under `translations/`. Copy the reviewer's corrections into the matching file in `src/i18n/`.
+
+Questions from the 2026-12-07 review, for whoever signs off each language:
+
+- Chinese (both): "经理/經理" for "your manager". "主管" may be more natural for a parking
+  attendant's supervisor, especially in Taiwan. Traditional uses "下架" for a map taken down.
+- Vietnamese: "Dốc" for a ramp in the side view key ("Đường dốc" is longer but clearer), and
+  "Khu nhận xe" / "Khu giao xe" for valet pickup and drop-off, which are worded from the
+  customer's side (an attendant may read them the other way round).
+- Haitian Creole: "Chanm machin" for a mechanical room, since "machin" usually means a car, and
+  "tankou B16" for "e.g. B16" in the search box.
+- Tagalog: "Maghanap ng parking" (the search box's spoken label) says "parking", while every
+  other line says "puwesto".
+- Spanish: "Área de entrega de vehículos" names both the valet drop-off area and the area where
+  a sold car is handed over ("... a clientes").
+- Portuguese: "site" (in "Faça login para abrir seu site") reads as "website"; a reviewer may
+  prefer "local" or "unidade".
+
+The search hint ("Find a space, e.g. B16") must fit a 320 px phone in every language;
+`e2e/language.mobile.spec.ts` checks it.
 
 Points worth a reviewer's attention:
 
@@ -77,3 +96,24 @@ Points worth a reviewer's attention:
   ("2 desanm"). Search also finds places by their French names, which many Haitians read.
 - Portuguese: Brazilian usage ("vaga", "andar", "e-mail", "você"). Names from the map follow "até"
   or a colon, because a name's gender (for "no", "do", "ao") isn't known.
+
+## Marketing site
+
+bergeronmaps.com is in the same nine languages, at `/es/`, `/zh/`, `/zh-hant/`, `/tl/`, `/vi/`, `/fr/`,
+`/ht/` and `/pt/` (English stays at the root). Home, About, Accessibility and the industry pages are
+translated; Get your map and the 404 page stay English for now.
+
+- Picking: a globe and the language name in the header (computer), the first rows of the menu (phone),
+  and a list in the footer. An English page offers the visitor's phone or browser language once in a
+  bar at the top ("Ver este sitio en español"); it never switches by itself.
+- `scripts/site-i18n.mjs` (run by `npm run build:site`) reads every English page, cuts it into units
+  (`scripts/site-i18n/units.mjs`), and writes the translated copy into `site/<folder>/`. Those folders
+  are generated and not in git. Each page gets `hreflang` links and the sitemap lists every language.
+- Words live in `site/i18n/<code>.json`, keyed by an id made from the English text. `site/i18n/en.json`
+  is generated: when English text changes, its id changes and the build warns that the unit is
+  untranslated. `src/siteI18n.test.ts` fails if any language is missing a unit or has a stale one.
+- Words that site scripts write (search results, form messages) are written as `tr('English text')`
+  and land in `<folder>/strings.js`.
+- `translate="no"` keeps a part English (the editor demo, which is English in the app too);
+  `translate="yes"` inside it turns translation back on.
+- The same native-speaker review applies: the site wording is machine-drafted.

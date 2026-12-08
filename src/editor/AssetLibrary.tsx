@@ -183,7 +183,10 @@ export function AssetLibrary() {
       const src = String(reader.result);
       const img = new Image();
       img.onload = async () => {
-        const stored = await keepImage(src);
+        const stored = await keepImage(src).catch((e: Error) =>
+          useEditor.getState().notify({ tone: 'error', message: e.message }),
+        );
+        if (!stored) return;
         const nw = img.naturalWidth || 200;
         const nh = img.naturalHeight || 200;
         const k = Math.min(1, 240 / Math.max(nw, nh));

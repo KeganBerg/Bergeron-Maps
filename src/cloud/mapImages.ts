@@ -1,6 +1,7 @@
 import type { Db } from './db';
 import type { MapDocument } from '../model/types';
 import { pictureUrl } from '../model/pictureLinks';
+import { isFull, PictureSpaceFullError, type PictureSpace } from '../model/pictureSpace';
 
 /**
  * Map pictures (background site plans and imported image objects) live in
@@ -121,6 +122,8 @@ const inFlight = new Map<string, Promise<string>>();
 /** Set once the bucket turns out not to exist yet (the SQL step hasn't run): pictures then stay inside maps, as before. */
 let storageMissing = false;
 const MISSING = /bucket not found/i;
+/** How Storage says the database refused a new file (no permission, or the picture space is full). */
+const REFUSED = /row-level security|unauthorized|forbidden|403/i;
 
 /** For tests. */
 export function resetImageCache() {
@@ -163,7 +166,9 @@ export function storeImage(db: Db, companyId: string, src: string): Promise<stri
         storageMissing = true;
         return src;
       }
-      throw e;
+      // Refused: if the company's picture space is full, unused pictures are cleared and it tries once more.
+      if (!REFUSED.test((e as Error).message) || !(await madeRoom(db, companyId))) throw e;
+      await db.storage.upload(IMAGE_BUCKET, file, dataUrlToBlob(dataUrl), type);
     }
     const url = db.storage.publicUrl(IMAGE_BUCKET, file);
     known.set(src, url);
@@ -336,4 +341,75 @@ export async function removeCompanyImages(db: Db, companyId: string): Promise<vo
       files.map((n) => `${companyId}/${n}`),
     );
   }
+}
+
+/** Owners, managers and admins: how much of the company's picture space is used, or null if it can't be read (the step 31 SQL hasn't run). */
+export async function loadPictureSpace(db: Db, companyId: string): Promise<PictureSpace | null> {
+  const r = await db.rpc('picture_space', { p_company: companyId });
+  const row = (r.data as { used_bytes: number | string; limit_bytes: number | string }[] | null)?.[0];
+  return r.error || !row ? null : { usedBytes: Number(row.used_bytes), limitBytes: Number(row.limit_bytes) };
+}
+
+/**
+ * Deletes the company's stored pictures that no map, published copy or saved version uses any more
+ * and that are over a day old (the database decides which: unused_map_pictures). Returns how many
+ * went. Safe to run any time: pictures in use can't be deleted, whoever asks.
+ */
+export async function removeUnusedPictures(db: Db, companyId: string): Promise<number> {
+  const r = await db.rpc('unused_map_pictures', { p_company: companyId });
+  if (r.error) throw new Error(r.error.message);
+  const names = (r.data ?? []) as string[];
+  for (let i = 0; i < names.length; i += 100) await db.storage.remove(IMAGE_BUCKET, names.slice(i, i + 100));
+  return names.length;
+}
+
+/**
+ * After Storage refused a picture: false if the refusal wasn't about space (the caller reports the
+ * original error), true once clearing unused pictures made room, and PictureSpaceFullError if the
+ * space is still full.
+ */
+async function madeRoom(db: Db, companyId: string): Promise<boolean> {
+  const space = await loadPictureSpace(db, companyId);
+  if (!space || !isFull(space)) return false;
+  const removed = await removeUnusedPictures(db, companyId).catch(() => 0);
+  const after = removed ? await loadPictureSpace(db, companyId) : space;
+  if (after && isFull(after)) throw new PictureSpaceFullError(after);
+  return !!after;
+}
+
+const TIDIED_KEY = 'bm-map-pictures-tidied';
+
+/**
+ * Admins: once a day per browser, clears pictures no map uses from every company that has any,
+ * quietly in the background when All accounts opens. Unused pictures would otherwise count against
+ * a company's space, and the free plan's 1 GB, forever.
+ */
+export async function tidyPicturesDaily(
+  db: Db,
+  store: Pick<Storage, 'getItem' | 'setItem'> | null = safeLocalStorage(),
+  today = new Date().toISOString().slice(0, 10),
+): Promise<number> {
+  try {
+    if (store?.getItem(TIDIED_KEY) === today) return 0;
+  } catch {
+    // Storage blocked: tidy anyway; it is safe to repeat.
+  }
+  const r = await db.rpc('admin_picture_space');
+  if (r.error) return 0;
+  let removed = 0;
+  for (const c of (r.data ?? []) as { company_id: string; used_bytes: number | string }[]) {
+    if (!Number(c.used_bytes)) continue;
+    try {
+      removed += await removeUnusedPictures(db, c.company_id);
+    } catch (e) {
+      console.warn('Unused map pictures will be cleared on a later visit:', (e as Error).message);
+      return removed;
+    }
+  }
+  try {
+    store?.setItem(TIDIED_KEY, today);
+  } catch {
+    // Not remembered: the next visit tidies again, which is harmless.
+  }
+  return removed;
 }

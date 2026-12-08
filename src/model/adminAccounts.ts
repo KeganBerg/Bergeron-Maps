@@ -5,6 +5,7 @@
  * is open. No React here, so it can be unit tested.
  */
 import { needsSetup } from './companySetup';
+import type { PictureSpace } from './pictureSpace';
 
 export interface AdminSite {
   id: string;
@@ -36,6 +37,8 @@ export interface AdminCompany {
   name: string;
   created_at: string;
   max_sites?: number | null;
+  /** Map picture storage used and allowed (admin_picture_space); missing until the step 31 SQL runs. */
+  picture_space?: PictureSpace;
   sites: AdminSite[];
   people: AdminPerson[];
   requests?: AdminRequest[];
@@ -148,7 +151,7 @@ export function accountTotals(companies: AdminCompany[]) {
 }
 
 /** The admin tools that open in the detail pane instead of a company. */
-export const ADMIN_TOOLS = ['setup', 'sale', 'backups'] as const;
+export const ADMIN_TOOLS = ['setup', 'sale', 'backups', 'maintenance'] as const;
 export type AdminTool = (typeof ADMIN_TOOLS)[number];
 
 /**

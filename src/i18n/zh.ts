@@ -38,8 +38,9 @@ export const zh: Messages = {
     walkTo: (place) => z`步行至${place}`,
     goInside: (b) => z`进入${b}`,
     leave: (b) => z`离开${b}`,
-    // "经由" (by way of) fits elevators, stairs, escalators and ramps alike.
-    take: (name) => z`经由${name}前往`,
+    // "经由" (by way of) fits elevators, stairs, escalators and ramps alike. With no floor after it,
+    // "经由…前往" would end mid-sentence, so a name that already says where it goes takes "使用" (use).
+    take: (name) => z`使用${name}`,
     takeTo: (name, way, floor) =>
       way === 'up'
         ? z`经由${name}上行至${floor}`
@@ -199,4 +200,19 @@ export const zh: Messages = {
         return zh.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: '开始之前',
+  eulaIntro: '请阅读《最终用户许可协议》。它说明了您可以如何使用 Bergeron Maps 及其中的地图。选择“我同意”即可继续。',
+  eulaChanged: '《最终用户许可协议》已更新。请阅读新版本。选择“我同意”即可继续使用 Bergeron Maps。',
+  eulaRead: '阅读协议',
+  eulaEnglishOnly: '协议为英文版。',
+  eulaAgree: '我同意',
+  signOut: '退出登录',
+  eulaFailed: '无法保存您的选择。请检查网络连接后重试。',
+  easternTime: '美国东部时间',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `计划维护：${day}，${from} 至 ${to}。在此期间可能无法使用 Bergeron Maps。`,
+  maintenanceNow: (to: string) => `正在维护，预计 ${to} 结束。部分功能可能暂时无法使用。`,
+  hideNotice: '隐藏此通知',
 };

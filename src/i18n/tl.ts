@@ -148,7 +148,8 @@ export const tl: Messages = {
   continueHere: 'Magpatuloy sa tab na ito',
   signingIn: 'Nagsa-sign in…',
   checkEmail: 'Tingnan ang iyong email',
-  sentTo: ['Nagpadala kami ng link at code para mag-sign in sa ', '.'],
+  // The address goes right after "sa": "para mag-sign in sa <email>" read as signing in to the email.
+  sentTo: ['Nagpadala kami sa ', ' ng link at code para mag-sign in.'],
   code: 'Code',
   signIn: 'Mag-sign in',
   differentEmail: 'Gumamit ng ibang email',
@@ -188,4 +189,22 @@ export const tl: Messages = {
         return tl.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: 'Bago ka magsimula',
+  eulaIntro:
+    'Pakibasa ang End User License Agreement. Ipinapaliwanag nito kung paano mo magagamit ang Bergeron Maps at ang mga mapa rito. Piliin ang Sumasang-ayon ako para magpatuloy.',
+  eulaChanged:
+    'Nagbago ang End User License Agreement. Pakibasa ang bagong bersyon. Piliin ang Sumasang-ayon ako para patuloy na magamit ang Bergeron Maps.',
+  eulaRead: 'Basahin ang kasunduan',
+  eulaEnglishOnly: 'Nasa Ingles ang kasunduan.',
+  eulaAgree: 'Sumasang-ayon ako',
+  signOut: 'Mag-sign out',
+  eulaFailed: 'Hindi na-save ang sagot mo. Tingnan ang iyong koneksyon at subukang muli.',
+  easternTime: 'oras sa Eastern Time',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Nakatakdang maintenance: ${day}, ${from} hanggang ${to}. Maaaring hindi magamit ang Bergeron Maps sa oras na iyon.`,
+  maintenanceNow: (to: string) =>
+    `May maintenance hanggang ${to}. Maaaring hindi gumana ang ilang bahagi nang sandali.`,
+  hideNotice: 'Itago ang abisong ito',
 };

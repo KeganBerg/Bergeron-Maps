@@ -154,6 +154,9 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
     strokeWidth: sw,
     strokeEnabled: sw > 0,
     dash: duplicate ? [6, 3] : undefined,
+    // Clicks go by the stall itself, not its line: the line is centred on the edge,
+    // so the next space's line (drawn later, so on top) took clicks just inside this one.
+    hitStrokeWidth: 0,
     perfectDrawEnabled: false,
   };
   const outline = angled ? spaceOutline(variant, obj.width, obj.height, skew) : null;

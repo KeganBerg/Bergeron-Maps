@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { EULA_VERSION } from '../../src/model/eula';
 
 /**
  * A stand-in for the Supabase server, so the online app's sign-in and access
@@ -14,6 +15,10 @@ interface Company {
   id: string;
   name: string;
   max_sites?: number | null;
+  /** Set for a company opened by a Stripe order. */
+  stripe_customer_id?: string | null;
+  /** Picture space in MB (step 31); 100 unless set. */
+  picture_space_mb?: number;
 }
 interface Site {
   id: string;
@@ -199,8 +204,22 @@ export class MockSupabase {
   files = new Map<string, { type: string; body: Buffer }>();
   /** Set to act like a project where the step 16 SQL (the map-images bucket) hasn't been run. */
   storageMissing = false;
+  /** Bytes a company already has stored besides the files uploaded in the test, to fill its picture space. */
+  pictureBytes = new Map<string, number>();
+  pictureSpace(company: string) {
+    const files = [...this.files].filter(([n]) => n.startsWith(`${company}/`));
+    const used = files.reduce((n, [, f]) => n + f.body.length, this.pictureBytes.get(company) ?? 0);
+    const mb = this.companies.find((c) => c.id === company)?.picture_space_mb ?? 100;
+    return { used_bytes: used, limit_bytes: mb * 1024 * 1024 };
+  }
   /** Set to act like a project before the step 26 SQL: the bucket is still public. */
   publicBucket = false;
+  /** "I agree" records from accept_eula. Until a test sets `eulaRequired`, everyone has already agreed. */
+  eula: { user_id: string; version: string; time_zone: string; company_id: string | null; site_id: string | null }[] =
+    [];
+  eulaRequired = false;
+  /** Scheduled maintenance windows (All accounts > Maintenance). */
+  maintenance: { id: string; starts_at: string; ends_at: string }[] = [];
   private users = new Map<string, User>(Object.values(USERS).map((u) => [u.id, u]));
 
   constructor(private page: Page) {}
@@ -358,6 +377,12 @@ export class MockSupabase {
           { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
           400,
         );
+      const space = this.pictureSpace(company);
+      if (!who?.admin && space.used_bytes >= space.limit_bytes)
+        return json(
+          { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
+          400,
+        );
       if (this.files.has(name))
         return json({ statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }, 409);
       this.files.set(name, {
@@ -418,6 +443,24 @@ export class MockSupabase {
       const t = this.tickets.find((x) => x.id === eq('ticket_id'));
       if (!t || !(t.created_by === u.id || u.admin)) return rows([]);
       return rows(this.ticketMessages.filter((m) => m.ticket_id === t.id));
+    }
+
+    if (path === '/rest/v1/eula_acceptances') {
+      if (!this.eulaRequired) return rows([{ version: EULA_VERSION }]);
+      return rows(this.eula.filter((e) => e.user_id === u.id).map((e) => ({ version: e.version })));
+    }
+    if (path === '/rest/v1/maintenance_emails') return rows([]);
+    if (path === '/rest/v1/maintenance_windows') {
+      if (req.method() === 'GET') return rows(this.maintenance.filter((w) => Date.parse(w.ends_at) > Date.now()));
+      if (!u.admin) return json({ code: '42501', message: 'permission denied' }, 403);
+      if (req.method() === 'DELETE') {
+        this.maintenance = this.maintenance.filter((w) => w.id !== eq('id'));
+        return json(null);
+      }
+      const b = req.postDataJSON() as { starts_at: string; ends_at: string };
+      const row = { id: crypto.randomUUID(), starts_at: b.starts_at, ends_at: b.ends_at };
+      this.maintenance.push(row);
+      return rows([row]);
     }
 
     if (path === '/rest/v1/memberships') {
@@ -642,6 +685,17 @@ export class MockSupabase {
     const rpc = path.startsWith('/rest/v1/rpc/') ? path.slice('/rest/v1/rpc/'.length) : null;
     const args = (req.postDataJSON() ?? {}) as Record<string, string>;
     if (rpc === 'is_platform_admin') return json(!!u.admin);
+    if (rpc === 'accept_eula') {
+      if (!this.eula.some((e) => e.user_id === u.id && e.version === args.p_version))
+        this.eula.push({
+          user_id: u.id,
+          version: args.p_version,
+          time_zone: args.p_time_zone,
+          company_id: args.p_company ?? null,
+          site_id: args.p_site ?? null,
+        });
+      return json(null);
+    }
     if (rpc === 'publish_map' || rpc === 'unpublish_map') {
       const m = this.maps.find((x) => x.id === String((req.postDataJSON() ?? {}).p_map));
       if (!m || !this.canManage(u, this.sites.find((s) => s.id === m.facility_id)!))
@@ -893,6 +947,10 @@ export class MockSupabase {
         });
       return json(c.id);
     }
+    if (rpc === 'admin_stripe_customer') {
+      const c = this.companies.find((x) => x.id === args.p_company);
+      return json(u.admin ? (c?.stripe_customer_id ?? null) : null);
+    }
     if (rpc === 'admin_delete_company') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can delete a company.');
       const c = this.companies.find((x) => x.id === args.p_company);
@@ -1143,6 +1201,23 @@ export class MockSupabase {
           ).length
         : 0;
       return json([{ replies, waiting }]);
+    }
+    if (rpc === 'picture_space') {
+      const company = String(args.p_company);
+      const may = !!u.admin || this.memberOf(u).some((m) => m.company_id === company && m.role !== 'employee');
+      if (!may) return refuse('Only the company’s owners and managers can see its picture space.');
+      return json([this.pictureSpace(company)]);
+    }
+    if (rpc === 'unused_map_pictures') return json([]);
+    if (rpc === 'admin_picture_space') {
+      if (!u.admin) return refuse('Only Bergeron Maps admins can see every company’s picture space.');
+      return json(this.companies.map((c) => ({ company_id: c.id, ...this.pictureSpace(c.id) })));
+    }
+    if (rpc === 'set_picture_space') {
+      if (!u.admin) return refuse('Only Bergeron Maps admins can change picture space.');
+      const c = this.companies.find((x) => x.id === args.p_company);
+      if (c) c.picture_space_mb = Number(args.p_mb);
+      return json(null);
     }
     if (rpc === 'set_site_limit') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can change a contract.');
