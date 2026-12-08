@@ -144,6 +144,8 @@ translated; Get your map and the 404 page stay English for now.
   untranslated. `src/siteI18n.test.ts` fails if any language is missing a unit or has a stale one.
 - Words that site scripts write (search results, form messages) are written as `tr('English text')`
   and land in `<folder>/strings.js`.
-- `translate="no"` keeps a part English (the editor demo, which is English in the app too);
-  `translate="yes"` inside it turns translation back on.
+- `translate="no"` keeps a part English (the drawing on the editor demo's map, whose names a
+  manager typed and so stay as typed in the app too); `translate="yes"` inside it turns translation
+  back on. The rest of the editor demo uses the app's own words (`src/i18n/app/<code>.json` and the
+  symbol names), so it matches what a visitor sees in the app in their language.
 - The same native-speaker review applies: the site wording is machine-drafted.

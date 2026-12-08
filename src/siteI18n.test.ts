@@ -100,9 +100,11 @@ describe('translated pages', () => {
     expect(html).toContain('<option value="2 to 5" data-en="2 to 5">2 a 5</option>');
   });
 
-  it('leaves the copy of the English-only editor in English, and translates the phone in it', () => {
+  it('translates the copy of the editor like the app, but not the names typed on its map', () => {
     const { html } = page('');
-    expect(html).toContain('Employees see this version');
+    expect(html).toContain('id="am-preview"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"></path></svg>Vista previa</span>');
+    expect(html).toContain('Agregar fila por número');
+    expect(html).not.toContain('Employees see this version');
     expect(html).toContain('id="am-vph">Buscar un espacio, por ejemplo B16<');
   });
 });
