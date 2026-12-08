@@ -39,7 +39,7 @@ export function gettingStartedSteps({ sites, maps, signPrinted, people }: StartP
     {
       key: 'map',
       label: 'Build your first map',
-      hint: 'Answer four questions and we lay out the rows, or draw over a photo of your sketch.',
+      hint: 'Answer four questions and we lay out the rows, or start from a photo of your sketch.',
       done: maps.length > 0,
       lesson: 'build',
     },
@@ -53,7 +53,7 @@ export function gettingStartedSteps({ sites, maps, signPrinted, people }: StartP
     {
       key: 'sign',
       label: 'Print QR signs',
-      hint: 'In your map, click an entrance or a stairway and choose “You are here” QR sign.',
+      hint: 'On your live map, click QR signs to print one for each floor.',
       done: signPrinted,
     },
     {
@@ -78,7 +78,7 @@ export function mapToOpen<M extends { id: string; publishedAt?: string | null }>
 
 const SIGN_PRINTED_KEY = 'bm-sign-printed';
 
-/** Kept in the browser: printing happens in the editor, and the checklist only needs a tick. */
+/** Kept in the browser: printing happens in a print window, and the checklist only needs a tick. */
 export function signPrinted(): boolean {
   try {
     return localStorage.getItem(SIGN_PRINTED_KEY) === '1';

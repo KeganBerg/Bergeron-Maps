@@ -15,6 +15,20 @@ beforeEach(() => {
 });
 
 describe('editor operations', () => {
+  it('resizes the sketch photo in the same step as a row drawn along it', () => {
+    s().setBackground({ src: 'data:,', x: 0, y: 0, width: 1000, height: 500, opacity: 0.6 });
+    // The line along the sketch was 300 long, but the sketch says 20 spaces (20 x 45 = 900).
+    s().addRow(
+      { ...DEFAULT_ROW, count: 20 },
+      { x: 122.5, y: 145, rotation: 0 },
+      { from: { x: 100, y: 100 }, length: 300 },
+    );
+    expect(floor().background).toMatchObject({ x: -200, y: -200, width: 3000, height: 1500 });
+    s().undo();
+    expect(floor().background).toMatchObject({ x: 0, y: 0, width: 1000 });
+    expect(spaces()).toHaveLength(0);
+  });
+
   it('generates a row and selects it', () => {
     s().addRow({ ...DEFAULT_ROW, count: 20, prefix: 'A' }, { x: 100, y: 100, rotation: 0 });
     expect(spaces()).toHaveLength(20);

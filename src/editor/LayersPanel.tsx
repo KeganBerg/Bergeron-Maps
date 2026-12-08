@@ -404,8 +404,11 @@ function BackgroundSection() {
   );
 }
 
-/** Reads an image file and sets it as the current floor's background, then calls `done` (the view fits it). */
-export function loadBackgroundFile(file: File | undefined, done?: () => void) {
+/**
+ * Reads an image file and sets it as the current floor's background, then calls `done` (the view fits it).
+ * `addedMessage` replaces the usual note when a new picture is added.
+ */
+export function loadBackgroundFile(file: File | undefined, done?: () => void, addedMessage?: string) {
   const st = useEditor.getState;
   const bg = currentFloor(st())?.background;
   if (!file) return;
@@ -449,7 +452,9 @@ export function loadBackgroundFile(file: File | undefined, done?: () => void) {
       });
       s.notify({
         tone: 'success',
-        message: bg ? 'Background image replaced.' : 'Background image added and locked so it won’t move by accident.',
+        message: bg
+          ? 'Background image replaced.'
+          : (addedMessage ?? 'Background image added and locked so it won’t move by accident.'),
       });
       done?.();
     };

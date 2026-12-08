@@ -48,7 +48,8 @@ test('a printed sign scans to its floor and spot, at every size', async ({ page 
     await page.getByTestId(`sign-size-${size}`).check();
     const [sign] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('sign-print').click()]);
     await sign.evaluate(() => (window.print = () => undefined));
-    await expect(sign.getByTestId('sign')).toContainText('Elevator 1, Floor 2');
+    await expect(sign.getByTestId('sign')).toContainText('Floor 2');
+    await expect(sign.getByTestId('sign')).toContainText('Elevator 1');
     // On the page at the size it prints at (96 CSS px to the inch).
     const qr = (await sign.getByTestId('sign-qr').boundingBox())!;
     expect(qr.width / 96).toBeCloseTo({ card: 2.5, letter: 4, poster: 6.5 }[size], 1);
@@ -81,6 +82,38 @@ test('the sign says when the map has to be published first', async ({ page }) =>
   // A card leaves the map off; the box says so.
   await page.getByTestId('sign-size-card').check();
   await expect(page.getByTestId('sign-with-map')).toBeDisabled();
+});
+
+test('the Maps page prints a sign for every floor, each scanning to its own floor', async ({ page }) => {
+  await seedGarage(page, 'Floors Garage');
+  await page.goto('/');
+  await page.getByTestId('signs-Floors Garage').click();
+  // Every floor gets its elevator without anyone picking.
+  for (const f of ['Floor 1', 'Floor 2', 'Floor 3'])
+    await expect(page.getByTestId(`floor-sign-spot-${f}`)).toContainText('Elevator 1');
+  // Floor 3's sign goes by the stairs instead.
+  await page.getByTestId('floor-sign-spot-Floor 3').click();
+  await page.getByRole('option', { name: /Stairway 1/ }).click();
+  await expect(page.getByTestId('floor-signs-print')).toHaveText('Print 3 signs');
+  const [signs] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('floor-signs-print').click()]);
+  await signs.evaluate(() => (window.print = () => undefined));
+  await expect(signs.getByTestId('sign')).toHaveCount(3);
+  // One sign to a page.
+  const pdf = await signs.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(3);
+  // Nothing runs off the page: the logo at the foot is still on it.
+  for (const s of await signs.getByTestId('sign').all())
+    expect(await s.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+  const third = signs.getByTestId('sign').nth(2);
+  await expect(third).toContainText('Floor 3');
+  await expect(third).toContainText('Stairway 1');
+  const url = await readQr(page, await third.getByTestId('sign-qr').screenshot());
+  expect(url).toContain('?from=');
+  await signs.close();
+  await page.goto(url!);
+  await expect(page.locator('.viewer-header .titles')).toContainText('Floor 3');
+  await expect(page.getByTestId('info-card')).toContainText('You are here');
+  expect(await hereMarkers(page)).toBe(1);
 });
 
 test('printing the viewer prints the whole floor, not the screen', async ({ page }) => {
