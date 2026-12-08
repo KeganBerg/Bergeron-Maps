@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-306 objects, fingerprint a29c93f0af73
+307 objects, fingerprint 9fe2f225315c
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_business_type_check bb0e8062 
@@ -120,6 +120,7 @@ function admin_picture_space() e8fa3532 authenticated
 function admin_restore_company(p_backup jsonb) 63d24888 authenticated
 function admin_restore_missing(p_backup jsonb) de43e7d6 authenticated
 function admin_restore_versions(p_map uuid, p_versions jsonb) 604d6c93 authenticated
+function admin_stripe_customer(p_company uuid) 57297145 authenticated
 function admin_swap_inline_image(p_company uuid, p_hash text, p_url text) ba8c25d4 authenticated
 function admin_swap_map_image(p_map uuid, p_hash text, p_url text, p_src text) a54280b0 authenticated
 function block_password_sign_in(event jsonb) e86d37de 

@@ -22,11 +22,13 @@ import { Icon } from '../ui/icons';
 import { useMotion } from '../ui/motion';
 import { Toast } from '../ui/Toast';
 import { COMPANY_FILTERS, filterCompanies, type CompanyFilter } from '../model/adminStatus';
+import { canDeleteCompany } from '../model/billing';
 import { AdminCompanyPane } from './AdminCompanyPane';
 import { AdminTable } from './AdminTable';
 import { lastSeen, loadAdminData } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
+import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
@@ -104,6 +106,8 @@ export function AdminPage({
   };
   const [deletingSite, setDeletingSite] = useState<{ company: AdminCompany; site: AdminSite } | null>(null);
   const [deletingCompany, setDeletingCompany] = useState<AdminCompany | null>(null);
+  const stripeCustomer = useStripeCustomer(deletingCompany?.id ?? null);
+  const [stripeCancelled, setStripeCancelled] = useState(false);
   const [confirmName, setConfirmName] = useState('');
   const [removing, setRemoving] = useState<{ company: AdminCompany; person: AdminPerson } | null>(null);
   const [working, setWorking] = useState<string | null>(null);
@@ -356,6 +360,7 @@ export function AdminPage({
                   onDeleteSite={(site) => setDeletingSite({ company: pane.company, site })}
                   onDeleteCompany={() => {
                     setConfirmName('');
+                    setStripeCancelled(false);
                     setDeletingCompany(pane.company);
                   }}
                   onRemovePerson={(person) => setRemoving({ company: pane.company, person })}
@@ -455,7 +460,10 @@ export function AdminPage({
               </button>
               <button
                 className="btn danger"
-                disabled={confirmName.trim() !== deletingCompany.name}
+                disabled={
+                  stripeCustomer === undefined ||
+                  !canDeleteCompany(confirmName, deletingCompany.name, stripeCustomer !== null, stripeCancelled)
+                }
                 data-testid="delete-company-confirm"
                 onClick={() => {
                   const c = deletingCompany;
@@ -503,12 +511,21 @@ export function AdminPage({
               {working ? 'Preparing…' : backedUp.has(deletingCompany.id) ? 'Download again' : 'Download backup'}
             </button>
           </p>
+          {stripeCustomer && (
+            <StripeCancelStep
+              customer={stripeCustomer}
+              companyName={deletingCompany.name}
+              done={stripeCancelled}
+              onDone={setStripeCancelled}
+            />
+          )}
           <label className="stack">
             <span>
               Type <strong>{deletingCompany.name}</strong> to confirm
             </span>
             <input
               value={confirmName}
+              disabled={stripeCustomer === undefined || (stripeCustomer !== null && !stripeCancelled)}
               onChange={(e) => setConfirmName(e.target.value)}
               autoComplete="off"
               data-testid="delete-company-name"
