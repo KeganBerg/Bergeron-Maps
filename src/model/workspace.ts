@@ -4,7 +4,7 @@ import { tr } from '../i18n/appText';
  * the full side bar on the Maps and Sites & people pages and the narrow icon rail beside the map
  * editor, so a customer moves between their maps, their people and the editor in one place.
  */
-export type SectionKey = 'maps' | 'team' | 'billing' | 'admin' | 'support' | 'training';
+export type SectionKey = 'maps' | 'team' | 'billing' | 'branding' | 'admin' | 'support' | 'training';
 
 export interface Section {
   key: SectionKey;
@@ -23,12 +23,15 @@ export function workspaceSections({
   editor,
   setupDue,
   billing = false,
+  branding = false,
   isAdmin,
 }: {
   editor: boolean;
   setupDue: boolean;
   /** The account lead of a company opened by an order, once live payments are on (worker/billing.js). */
   billing?: boolean;
+  /** The account lead of a company with the white-label add-on turned on (cloud/BrandingPage.tsx). */
+  branding?: boolean;
   isAdmin: boolean;
 }): Section[] {
   const list: Section[] = [];
@@ -53,6 +56,8 @@ export function workspaceSections({
     else list.push(team, { key: 'maps', to: '/', label: tr('Maps'), icon: 'map', short: tr('Maps') });
     if (billing)
       list.push({ key: 'billing', to: '/billing', label: tr('Billing'), icon: 'card', short: tr('Billing') });
+    if (branding)
+      list.push({ key: 'branding', to: '/branding', label: tr('Branding'), icon: 'palette', short: tr('Branding') });
   }
   // Bergeron Maps University. Employees have no side bar: they open their course from My Locations and the
   // account menu (OnlineApp.tsx shows each person their own course).
@@ -70,7 +75,12 @@ export function workspaceSections({
 
 /** Which section a route belongs to. Editing a map counts as Maps, so that item stays lit beside the editor. */
 export function sectionOf(route: string | undefined): SectionKey {
-  return route === 'admin' || route === 'support' || route === 'team' || route === 'billing' || route === 'training'
+  return route === 'admin' ||
+    route === 'support' ||
+    route === 'team' ||
+    route === 'billing' ||
+    route === 'branding' ||
+    route === 'training'
     ? route
     : 'maps';
 }

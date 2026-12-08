@@ -3,8 +3,8 @@
 // A "unit" is one run of text with its inline markup, such as a paragraph with a link in it. Its key
 // is the text with each inline tag written as a numbered placeholder, so a translation can move the
 // link to where the sentence needs it without copying the link's address or classes:
-//   <p>Call <a href="tel:…" class="underline">(802) 578-3856</a> or email us.</p>
-//   key: "Call <a1>(802) 578-3856</a1> or email us."
+//   <p>Call <a href="tel:…" class="underline">(802) 635-5329</a> or email us.</p>
+//   key: "Call <a1>(802) 635-5329</a1> or email us."
 // Icons and images inside a unit become <x1/>, line breaks stay <br/>.
 // Attributes people read or hear (alt, aria-label, title, placeholder, page descriptions) are units too.
 // Used by scripts/site-i18n.mjs (the build) and src/siteI18n.test.ts.

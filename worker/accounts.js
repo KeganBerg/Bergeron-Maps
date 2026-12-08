@@ -6,6 +6,7 @@
 
 import { esc, shell, button, sendEmail, para, serviceHeaders } from './shared.js';
 import { stripeCall } from './stripe-api.js';
+import { invoicePaid, startMonthly } from './invoices.js';
 
 export const APP_URL = 'https://bergeronmaps.com/app/';
 
@@ -32,6 +33,20 @@ export function accountChange(event) {
     }
     case 'checkout.session.async_payment_failed':
       return { pause: o.customer };
+    case 'invoice.paid': {
+      // The first invoice an admin sent from All accounts (invoices.js); monthly invoices are ignored.
+      const paid = invoicePaid(o);
+      if (!paid) return null;
+      const m = paid.metadata, term = Number(m.term_months);
+      return {
+        open: {
+          session: o.id || '', customer: o.customer, subscription: paid.subscription, company: m.company || o.customer_name || 'Company',
+          email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
+          term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: 'invoice',
+        },
+        startMonthly: { subscription: paid.subscription, paidAt: paid.paidAt },
+      };
+    }
     case 'customer.subscription.updated': {
       const was = event.data?.previous_attributes?.status;
       if (!was || was === o.status) return null;
@@ -74,19 +89,9 @@ export async function applyAccountChange(env, send, change) {
     return 'Not changed: SUPABASE_SERVICE_ROLE_KEY isn\'t set in Cloudflare, so do it by hand in All accounts';
   }
   if (change.open) {
-    const o = change.open;
-    const { created, added } = await provisionOrder(env, send, o);
-    if (added) {
-      const told = await moreLocationsEmail(env, send, o);
-      return `${o.locations} more location${o.locations === 1 ? '' : 's'} added to their existing account${told ? '' : ' (the email to the buyer FAILED)'}`;
-    }
-    if (!created) return 'Already open';
-    // A failed welcome email isn't retried (the account is already open, so a Stripe retry answers
-    // "Already open"), so the order email must say so: the buyer has no sign-in link yet.
-    const welcomed = await welcomeEmail(env, send, o);
-    return welcomed
-      ? `Opened, ${o.email} is the owner and got a welcome email`
-      : `Opened, ${o.email} is the owner, but the welcome email FAILED. Email them the sign-in page (${APP_URL}) by hand`;
+    const line = await openAccount(env, send, change.open);
+    // An invoiced order also starts its monthly charges now (invoices.js).
+    return change.startMonthly ? `${line}. ${await startMonthly(env, send, change.startMonthly)}` : line;
   }
   const paused = Boolean(change.pause);
   const { company, changed } = readPauseResult(await rpc(env, send, 'set_account_paused', { p_customer: target, p_paused: paused }));
@@ -96,6 +101,22 @@ export async function applyAccountChange(env, send, change) {
   if (!changed) return paused ? 'Already paused' : 'Already open';
   if (paused) await pausedEmail(env, send, target);
   return paused ? 'Paused: nobody can open its maps and its public links are off until it pays' : 'Resumed: everyone has their access back';
+}
+
+/** Opens the account or adds the locations, emails the buyer, and answers the order email's line. */
+async function openAccount(env, send, o) {
+  const { created, added } = await provisionOrder(env, send, o);
+  if (added) {
+    const told = await moreLocationsEmail(env, send, o);
+    return `${o.locations} more location${o.locations === 1 ? '' : 's'} added to their existing account${told ? '' : ' (the email to the buyer FAILED)'}`;
+  }
+  if (!created) return 'Already open';
+  // A failed welcome email isn't retried (the account is already open, so a Stripe retry answers
+  // "Already open"), so the order email must say so: the buyer has no sign-in link yet.
+  const welcomed = await welcomeEmail(env, send, o);
+  return welcomed
+    ? `Opened, ${o.email} is the owner and got a welcome email`
+    : `Opened, ${o.email} is the owner, but the welcome email FAILED. Email them the sign-in page (${APP_URL}) by hand`;
 }
 
 /**
@@ -162,7 +183,7 @@ ${para(link
     ? 'The button below signs you straight in. It works once, within an hour. After that, sign in with this email address and we email you a new link, so there is no password to remember.'
     : `Sign in with this email address (${esc(o.email)}). We email you a sign-in link, so there is no password to remember.`)}
 ${button(esc(link || fallback), 'Sign in to Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18025783856" style="color:#0b0b0b;">(802) 578-3856</a> or reply to this email.</p>`);
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
   return sendEmail(env, send, {
     to: [o.email],
     subject: 'Your Bergeron Maps account is open',
@@ -178,7 +199,7 @@ async function moreLocationsEmail(env, send, o) {
 ${para(`Thank you for your order. Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}.`)}
 ${para('Sign in, open Sites and people, and add each new location by name. The monthly fee for them starts 30 days from today.')}
 ${button(esc(APP_URL), 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18025783856" style="color:#0b0b0b;">(802) 578-3856</a> or reply to this email.</p>`);
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
   return sendEmail(env, send, {
     to: [o.email],
     subject: `Your new Bergeron Maps location${n === 1 ? ' is' : 's are'} ready`,

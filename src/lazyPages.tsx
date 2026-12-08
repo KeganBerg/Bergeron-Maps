@@ -36,6 +36,8 @@ const Admin = lazy(() => import('./cloud/AdminPage').then((m) => ({ default: m.A
 const Team = lazy(() => import('./cloud/TeamPage').then((m) => ({ default: m.TeamPage })));
 const Training = lazy(() => import('./cloud/TrainingPage').then((m) => ({ default: m.TrainingPage })));
 const Support = lazy(() => import('./cloud/SupportPage').then((m) => ({ default: m.SupportPage })));
+/** Only white-label account leads open Branding (cloud/BrandingPage.tsx). */
+const Branding = lazy(() => import('./cloud/BrandingPage').then((m) => ({ default: m.BrandingPage })));
 /** While a page's code arrives, the top bar and side bar stay put and only the page area waits, so the frame never blinks. */
 function loadingPage({ nav, account }: { nav?: ReactNode; account?: ReactNode }) {
   return (
@@ -50,6 +52,13 @@ export function AdminPage(props: ComponentProps<typeof Admin>) {
   return (
     <Suspense fallback={loadingPage(props)}>
       <Admin {...props} />
+    </Suspense>
+  );
+}
+export function BrandingPage(props: ComponentProps<typeof Branding>) {
+  return (
+    <Suspense fallback={loadingPage(props)}>
+      <Branding {...props} />
     </Suspense>
   );
 }

@@ -34,7 +34,7 @@ export function abandonedReminder(session) {
 export async function sendAbandonedReminder(env, send, reminder) {
   const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps order isn’t finished</h1>
 ${para(`You started an order${reminder.company ? ` for ${esc(reminder.company)}` : ''} on bergeronmaps.com but didn’t finish paying, so nothing was charged.`)}
-${para('If you still want your map, the button below opens the order with your choices filled in. If you have questions first, reply to this email or call (802) 578-3856.')}
+${para('If you still want your map, the button below opens the order with your choices filled in. If you have questions first, reply to this email or call (802) 635-5329.')}
 ${button(esc(reminder.link), 'Finish your order')}
 <p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">This is the only reminder we’ll send about this order. Bergeron Maps LLC, 1125 21st Street, Apt 1, West Palm Beach, FL 33407.</p>`);
   return sendEmail(env, send, {

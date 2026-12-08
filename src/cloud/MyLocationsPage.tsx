@@ -397,7 +397,7 @@ export function MyLocationsPage({
       )}
       {leaving && (
         <ConfirmDialog
-          title={`Leave ${leaving.site_name}?`}
+          title={t('Leave {site}?', { site: leaving.site_name })}
           confirmLabel={t('Leave site')}
           danger
           onCancel={() => setLeaving(null)}

@@ -6,6 +6,8 @@
 //  - word: "Language" in that language, from the viewer's own translations.
 //  - offer: the line shown to a visitor whose browser asks for that language.
 //  - close: the button that hides that line.
+import { displayControls } from './display.mjs';
+
 export const SITE_LANGUAGES = [
   {
     code: 'en',
@@ -164,6 +166,7 @@ export const pathIn = (lang, path) => (lang.folder ? `${lang.folder}/${path}` : 
  * The language picker, as links so it works without scripts and search engines find every version.
  *  - head: the globe and current language in the header, opening a menu (computers);
  *  - menu: a row of languages at the top of the phone menu;
+ *  head and menu also carry the text size and contrast choices (display.mjs), in the page's language.
  *  - foot: the list in the footer.
  * Wrapped in <!--LANG:kind-->…<!--/LANG--> so the translated copies can redraw it for their own page, and
  * marked translate="no": it is already in every language (and browsers' own translators leave it alone).
@@ -178,13 +181,13 @@ export function picker(kind, path, code) {
   }).join('');
   let html;
   if (kind === 'head')
-    html = `<div class="nav-drop lang-drop" data-menu translate="no">
+    html = `<div class="flex items-center gap-4">${displayControls('head', code)}<div class="nav-drop lang-drop" data-menu translate="no">
           <button type="button" class="flex items-center gap-1.5 hover:text-white" aria-expanded="false" aria-controls="lang-menu" aria-label="${esc(label)}: ${esc(here.native)}">${globe}<span class="hidden xl:inline">${esc(here.native)}</span>${caret}</button>
           <div class="nav-menu lang-menu" id="lang-menu" data-lang-links>${links}</div>
-        </div>`;
+        </div></div>`;
   else if (kind === 'menu')
     html = `<div class="mb-4 border-b border-white/15 pb-2" translate="no"><p class="label flex items-center gap-2 text-white/50">${globe}${esc(label)}</p>
-        <div class="mnav-lang">${links}</div></div>`;
+        <div class="mnav-lang">${links}</div></div>${displayControls('menu', code)}`;
   else
     html = `<nav translate="no" class="foot-lang flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="${esc(label)}">${globe}${links}</nav>`;
   return `<!--LANG:${kind}-->${html}<!--/LANG-->`;

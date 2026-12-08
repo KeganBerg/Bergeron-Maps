@@ -142,30 +142,30 @@ export function TopBar({
       <div className="group tools">
         <ToolButton
           icon="undo"
-          label={`Undo (${modLabel}Z)`}
+          label={t('Undo ({mod}Z)', { mod: modLabel })}
           onClick={() => st().undo()}
           disabled={!canUndo}
           testId="undo"
         />
         <ToolButton
           icon="redo"
-          label={`Redo (${modLabel}Y)`}
+          label={t('Redo ({mod}Y)', { mod: modLabel })}
           onClick={() => st().redo()}
           disabled={!canRedo}
           testId="redo"
         />
         <span className="sep" />
-        <ToolButton icon="cut" label={`Cut (${modLabel}X)`} onClick={() => st().cut()} disabled={!hasSel} />
+        <ToolButton icon="cut" label={t('Cut ({mod}X)', { mod: modLabel })} onClick={() => st().cut()} disabled={!hasSel} />
         <ToolButton
           icon="copy"
-          label={`Copy (${modLabel}C)`}
+          label={t('Copy ({mod}C)', { mod: modLabel })}
           onClick={() => st().copy()}
           disabled={!hasSel}
           testId="copy"
         />
         <ToolButton
           icon="paste"
-          label={`Paste (${modLabel}V)`}
+          label={t('Paste ({mod}V)', { mod: modLabel })}
           onClick={() => st().paste()}
           disabled={!hasClip}
           testId="paste"

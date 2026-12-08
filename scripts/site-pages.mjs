@@ -375,7 +375,7 @@ function footer(p, path) {
       </nav>`;
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
-      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18025783856">(802) 578-3856</a></p></div>
+      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
       ${col('Product', [link(`${p}#how`, 'How it works'), link(`${p}#platform`, 'Platform'), link(`${p}app/`, 'Sign in')])}
       ${col(
         'Industries',
@@ -474,6 +474,7 @@ function industryPage(ind) {
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   ${HEAD_ICONS(p)}
   <link rel="stylesheet" href="${p}styles.css" />
+  <script src="${p}display.js"></script>
   <link rel="preload" as="image" href="${p}img/industries/${ind.scene}-editor.webp" fetchpriority="high" />
 </head>
 <body>
@@ -600,7 +601,7 @@ const heroPick = [
 ].join('\n            ');
 
 /** The shell every standalone page shares: head, header, footer. */
-function page({ path, title, desc, main }) {
+function page({ path, title, desc, main, noindex = false }) {
   const p = '../';
   const url = `${SITE}${path}`;
   return `<!doctype html>
@@ -621,12 +622,13 @@ function page({ path, title, desc, main }) {
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Bergeron Maps: a parking site map in the editor, with a space found by search on a phone" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="canonical" href="${url}" />
+  <link rel="canonical" href="${url}" />${noindex ? '\n  <meta name="robots" content="noindex" />' : ''}
   <meta name="theme-color" content="#0b0b0b" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   ${HEAD_ICONS(p)}
   <link rel="stylesheet" href="${p}styles.css" />
+  <script src="${p}display.js"></script>
 </head>
 <body>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-sign focus:px-3 focus:py-2 focus:text-ink">Skip to content</a>
@@ -666,7 +668,7 @@ function aboutPage() {
             <div class="border-b border-ink/15 py-5 sm:border-r sm:pr-6"><div class="font-semibold">Kegan Bergeron</div><div class="text-ink/60">Co-founder, product</div></div>
             <div class="border-b border-ink/15 py-5 sm:pl-6"><div class="font-semibold">Alexander Bergeron</div><div class="text-ink/60">Co-founder, partnerships</div></div>
           </div>
-          <p class="mt-10 text-lg text-ink/80">To talk about a map for your site, call <a class="underline" href="tel:+18025783856">(802) 578-3856</a> or <a class="underline" href="../#contact">contact sales</a>.</p>
+          <p class="mt-10 text-lg text-ink/80">To talk about a map for your site, call <a class="underline" href="tel:+18026355329">(802) 635-5329</a> or <a class="underline" href="../#contact">contact sales</a>.</p>
         </div>
       </div>
     </section>
@@ -702,6 +704,7 @@ function accessibilityPage() {
               'Text and controls meet the WCAG AA contrast ratios in all three color themes, including the dark night theme.',
               'Buttons on phones are at least 44 pixels, and the map can be zoomed with two fingers.',
               'This website respects the reduced motion setting and sets no cookies.',
+              'On this website, the text size and contrast button in the header, or in the phone menu, makes the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.',
             ])}
           </ul>
         </div>
@@ -729,17 +732,18 @@ function accessibilityPage() {
  * the lawyer-reviewed wording, so this only wraps it in the site's header, footer and type styles
  * (the .legal rules in site/src/input.css).
  */
-function legalPage({ path, title, heading, desc, effective, file }) {
+function legalPage({ path, title, heading, desc, effective, draft, noindex, file }) {
   const body = readFileSync(`site/src/legal/${file}`, 'utf8').replace(/<!--[\s\S]*?-->\s*/g, '');
   return page({
     path,
     title,
     desc,
+    noindex,
     main: `
     <section class="bg-ink text-white">
       <div class="wrap pb-14 pt-16 lg:pt-24">
         <h1 class="max-w-4xl text-[clamp(2.4rem,5.6vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">${heading}</h1>
-        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">Bergeron Maps LLC. Effective ${effective}.</p>
+        <p class="mt-7 max-w-2xl text-lg leading-relaxed text-white/75">${draft ? 'Bergeron Maps LLC. Draft, pending review by our attorney.' : `Bergeron Maps LLC. Effective ${effective}.`}</p>
       </div>
     </section>
 
@@ -768,8 +772,20 @@ const LEGAL_PAGES = [
     file: 'terms.html',
     title: 'Terms of Use | Bergeron Maps',
     heading: 'Terms of Use',
-    desc: 'The terms for buying and using a Bergeron Maps subscription: fees, term and renewal, your content and support.',
-    effective: 'December 10, 2026',
+    desc: 'The terms for visiting the Bergeron Maps website and viewing maps hosted on Bergeron Maps.',
+    draft: true,
+  },
+  {
+    // The agreement a buyer accepts at checkout ("I agree" on the purchase page): the MSA. A contract,
+    // so it names plan options (white-label) that are not built yet; it stays out of search and is
+    // linked only from the purchase page (src/siteClaims.test.ts checks both).
+    path: 'customer-agreement/',
+    noindex: true,
+    file: 'customer-agreement.html',
+    title: 'Customer Agreement | Bergeron Maps',
+    heading: 'Customer Agreement',
+    desc: 'The Master White-Label Software License and SaaS Subscription Agreement between Bergeron Maps and its business customers.',
+    draft: true,
   },
 ];
 

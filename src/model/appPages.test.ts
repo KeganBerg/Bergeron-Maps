@@ -5,7 +5,7 @@ import { workspaceSections } from './workspace';
 
 describe('app page names', () => {
   it('include every side bar section, so a site can never hide one', () => {
-    const sections = workspaceSections({ editor: true, setupDue: false, billing: true, isAdmin: true });
+    const sections = workspaceSections({ editor: true, setupDue: false, billing: true, branding: true, isAdmin: true });
     for (const s of sections) {
       const first = s.to.split('/')[1];
       if (first) expect(APP_PAGES.has(first), s.to).toBe(true);

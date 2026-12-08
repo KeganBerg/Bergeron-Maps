@@ -1458,6 +1458,61 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-add p { margin: 0; }
 .billing-added { max-width: 640px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--ok); background: var(--panel); }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
+/* Branding (white-label account leads, cloud/BrandingPage.tsx): the window's form beside a live
+   preview. The preview sets the same CSS variables the branded app uses (model/branding.ts). */
+.dialog.large { width: min(1040px, 100%); }
+.brand-window { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; margin-top: 8px; }
+.brand-form { display: flex; flex-direction: column; gap: 18px; }
+.brand-field { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.brand-field input:not([type=file]) { width: 100%; box-sizing: border-box; }
+.brand-label { font-weight: var(--fw-semibold); }
+.brand-logo-box { width: 100%; min-height: 88px; box-sizing: border-box; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--hover-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.brand-logo-box.empty { color: var(--muted); }
+.brand-logo-box img, .brand-logo-box canvas { max-width: 100%; max-height: 120px; }
+.brand-logo-box.picking { border-color: var(--primary); }
+.brand-logo-box.picking canvas { cursor: crosshair; }
+.brand-pick-hint { margin: 0; color: var(--primary); }
+.brand-icon-row, .brand-color-row, .brand-palette, .brand-color-fact { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand-icon { width: 40px; height: 40px; border-radius: var(--radius); object-fit: cover; border: 1px solid var(--border); }
+.brand-icon.empty { display: inline-block; background: var(--hover); }
+.brand-swatch { width: 34px; height: 34px; border-radius: var(--radius); border: 1px solid var(--border-strong); flex: none; }
+.brand-swatch.small { width: 18px; height: 18px; }
+.brand-swatch.button { width: 28px; height: 28px; padding: 0; cursor: pointer; }
+.brand-hex { max-width: 120px; }
+.brand-color-row .btn { display: inline-flex; align-items: center; gap: 6px; }
+.brand-color-row .btn.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.brand-note { color: var(--warning); }
+.brand-preview-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.branding .billing-status { margin-bottom: 12px; }
+.branding-cols { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.brand-preview { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: var(--radius); background: var(--hover-2); border: 1px solid var(--border); font-size: var(--fs-sm); }
+.brand-preview-app { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.brand-preview-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; min-height: 26px; background: var(--chrome); color: var(--chrome-text); border-bottom: 1px solid var(--chrome-border); }
+.brand-preview-logo { max-height: 26px; max-width: 140px; object-fit: contain; }
+.brand-preview-icon { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
+.brand-preview-name { font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-preview-user { margin-left: auto; }
+.brand-preview-body { display: flex; }
+.brand-preview-nav { width: 110px; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); }
+.brand-preview-nav span { padding: 5px 8px; border-radius: 6px; }
+.brand-preview-nav .on { background: var(--primary-soft); color: var(--primary); font-weight: var(--fw-semibold); }
+.brand-preview-main { flex: 1; min-width: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.brand-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.brand-preview-btn { background: var(--primary); color: var(--on-primary); border-radius: 6px; padding: 5px 10px; font-weight: var(--fw-semibold); text-align: center; }
+.brand-preview-row { display: flex; justify-content: space-between; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.brand-preview-row span { color: var(--muted); }
+.brand-preview-phone { width: 170px; flex: none; border: 6px solid var(--text); border-radius: 22px; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
+.brand-preview-lot { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 10px; background: var(--canvas); }
+.brand-preview-lot span { height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid #1f2937; border-radius: 2px; background: #ffffff; color: #111827; font-size: var(--fs-xs); }
+.brand-preview-lot .picked { background: var(--primary); color: var(--on-primary); }
+.brand-preview-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-top: 1px solid var(--border); }
+@media (max-width: 860px) {
+  .brand-window, .branding-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .brand-preview { flex-direction: column; align-items: stretch; }
+  .brand-preview-phone { align-self: center; }
+}
 /* "From a photo of your sketch" in the New map dialog (src/home/SketchPhotoMode.tsx). */
 .sketch-read { display: grid; gap: 14px; }
 /* Camera for photographing a sketch (home/SketchCamera.tsx): the live picture fills the screen, a

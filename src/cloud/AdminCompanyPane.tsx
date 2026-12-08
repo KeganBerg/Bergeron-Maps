@@ -9,6 +9,7 @@ import { useMotionGroup } from '../ui/motion';
 import { MoreMenu } from '../ui/MoreMenu';
 import { supabase } from './client';
 import { RenameForm } from './rename';
+import { WhiteLabelSwitch } from './WhiteLabelSwitch';
 import { shortLink, siteLink } from './TeamPage';
 import { openMapChoices, siteReview, type ReviewMap, type SiteReview } from '../model/siteReview';
 
@@ -195,6 +196,7 @@ export function AdminCompanyPane({
           )}
         </p>
       )}
+      <WhiteLabelSwitch key={c.id} companyId={c.id} companyName={c.name} act={act} />
 
       {todos.length > 0 && (
         <div className="panel-card admin-todos" data-testid="admin-todos">

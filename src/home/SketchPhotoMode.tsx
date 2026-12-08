@@ -196,7 +196,7 @@ export function SketchPhotoMode({
                               type="button"
                               className="icon-btn"
                               title={t('Remove this row')}
-                              aria-label={`Remove ${row.label}`}
+                              aria-label={t('Remove {label}', { label: row.label })}
                               onClick={() => edit((d) => void d[p].floors[f].rows.splice(r, 1))}
                             >
                               <Icon name="close" size={14} />

@@ -174,7 +174,7 @@ export function MoveMemberDialog({
   const t = useTr();
   return (
     <Dialog
-      title={`Move ${moving.member.email}`}
+      title={t('Move {email}', { email: moving.member.email })}
       onClose={() => setMoving(null)}
       footer={
         <>
@@ -275,7 +275,7 @@ export function RemoveMemberDialog({
   const t = useTr();
   return (
     <ConfirmDialog
-      title={`Remove ${member.email}?`}
+      title={t('Remove {email}?', { email: member.email })}
       confirmLabel={t('Remove access')}
       danger
       onCancel={onCancel}

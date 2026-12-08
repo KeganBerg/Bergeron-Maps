@@ -93,7 +93,7 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
             </div>
           </section>
           {shown && (
-            <section className="panel-card support-thread" aria-label={`Ticket #${shown.number}`}>
+            <section className="panel-card support-thread" aria-label={t('Ticket #{number}', { number: shown.number })}>
               <a href="#/support" className="link back-link support-back">
                 {t('All tickets')}
               </a>

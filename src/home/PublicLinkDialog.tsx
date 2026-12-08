@@ -37,7 +37,7 @@ export function PublicLinkDialog({
   if (state === 'private')
     return (
       <Dialog
-        title={`“${map.name}” is private`}
+        title={t('“{name}” is private', { name: map.name })}
         onClose={onClose}
         footer={
           <button className="btn primary" onClick={onClose}>
@@ -45,19 +45,14 @@ export function PublicLinkDialog({
           </button>
         }
       >
-        <p data-testid="now-private">
-          {t('The public link no longer shows this map. Only people who sign in and belong to {site} can see it.', {
-            site: map.site,
-          })}
-        </p>
-        <p>{t('People who opened the map before may still have a saved copy, a printout or a screenshot.')}</p>
+        <p data-testid="now-private">{t('Only signed-in staff at {site} can see it now.', { site: map.site })}</p>
       </Dialog>
     );
 
   if (state === 'public')
     return (
       <Dialog
-        title={`“${map.name}” is public`}
+        title={t('“{name}” is public', { name: map.name })}
         onClose={onClose}
         footer={
           <>
@@ -75,12 +70,7 @@ export function PublicLinkDialog({
           </>
         }
       >
-        <p>
-          {t(
-            'Anyone with this link can see the published map at {site} without signing in. Drafts and changes you haven’t published stay private.',
-            { site: map.site },
-          )}
-        </p>
+        <p>{t('Anyone with this link can see it, no sign-in needed.')}</p>
         <div className="share-link">
           <input
             readOnly
@@ -93,15 +83,12 @@ export function PublicLinkDialog({
             {copied ? t('Copied') : t('Copy')}
           </button>
         </div>
-        <p className="muted">
-          {t('Make private turns the link off for this map. Unpublishing or deleting the map also makes it private.')}
-        </p>
       </Dialog>
     );
 
   return (
     <Dialog
-      title={`Make “${map.name}” public?`}
+      title={t('Make “{name}” public?', { name: map.name })}
       onClose={onClose}
       footer={
         <>
@@ -119,13 +106,7 @@ export function PublicLinkDialog({
         </>
       }
     >
-      <p>
-        {t(
-          'Right now only people who sign in and belong to {site} can see this map. If you make it public, anyone with the site’s public link can see the published map without signing in. They can also share the link, save the map or print it.',
-          { site: map.site },
-        )}
-      </p>
-      <p>{t('Drafts and changes you haven’t published stay private.')}</p>
+      <p>{t('Anyone with the link will see the published map, no sign-in needed.')}</p>
       <label className="check-row">
         <input
           type="checkbox"
@@ -133,9 +114,7 @@ export function PublicLinkDialog({
           onChange={(e) => setUnderstood(e.target.checked)}
           data-testid="public-understood"
         />
-        <span>
-          {t('I understand that anyone with the link can see this map. It shows nothing that must stay private.')}
-        </span>
+        <span>{t('Nothing on this map needs to stay private')}</span>
       </label>
     </Dialog>
   );

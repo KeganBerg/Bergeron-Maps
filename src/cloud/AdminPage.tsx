@@ -30,6 +30,7 @@ import { AdminTable } from './AdminTable';
 import { lastSeen, loadAdminData } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
+import { NewSalePanel } from './NewSalePanel';
 import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, saveFile, serializeBackup } from './backup';
@@ -39,6 +40,7 @@ import { friendly, supabase } from './client';
 const MAX_HITS = 50;
 const TOOL_LABEL: Record<AdminTool, string> = {
   setup: msg('Set up a company'),
+  sale: msg('New sale'),
   backups: msg('Backups'),
   maintenance: msg('Scheduled maintenance'),
 };
@@ -206,6 +208,14 @@ export function AdminPage({
             data-testid="admin-tool-backups"
           >
             <Icon name="history" size={16} /> {t('Backups')}
+          </a>
+          <a
+            href="#/admin?tool=sale"
+            className={`btn${shownTool === 'sale' ? ' on' : ''}`}
+            onClick={clear}
+            data-testid="admin-tool-sale"
+          >
+            <Icon name="card" size={16} /> New sale
           </a>
           <a href="#/admin?tool=setup" className="btn primary" onClick={clear} data-testid="admin-tool-setup">
             <Icon name="plus" size={16} /> {t('Set up a company')}
@@ -381,6 +391,7 @@ export function AdminPage({
                   }}
                 />
               )}
+              {shownTool === 'sale' && <NewSalePanel setNote={setNote} setError={setError} />}
               {shownTool === 'maintenance' && <MaintenancePanel {...status} />}
               {shownTool === 'backups' && (
                 <BackupsPanel
@@ -445,7 +456,7 @@ export function AdminPage({
             </Dialog>
           ) : (
             <ConfirmDialog
-              title={`Delete ${s.name}?`}
+              title={t('Delete {name}?', { name: s.name })}
               confirmLabel={t('Delete site')}
               danger
               onCancel={() => setDeletingSite(null)}
@@ -467,7 +478,7 @@ export function AdminPage({
 
       {deletingCompany && (
         <Dialog
-          title={`Delete ${deletingCompany.name}?`}
+          title={t('Delete {name}?', { name: deletingCompany.name })}
           onClose={() => setDeletingCompany(null)}
           footer={
             <>

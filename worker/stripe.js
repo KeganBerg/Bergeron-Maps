@@ -19,6 +19,7 @@ import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
 import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
 import { accountChange, applyAccountChange } from './accounts.js';
+import { invoicePaid } from './invoices.js';
 import { overVisitorLimit } from './limits.js';
 import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
 import { MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS, TERMS_VERSION, checkoutForm, findCustomerByEmail, readBusinessType, readLeadSource, BUSINESS_TYPES } from './orders.js';
@@ -128,7 +129,7 @@ export function readOrder(data) {
   if (!EMAIL.test(email)) return 'A valid email is needed';
   if (!Number.isInteger(locations) || locations < 1) return 'Choose how many locations';
   // The attorney's rule: an affirmative "I agree" before payment (site/get-your-map/page.js).
-  if (data.agreedToTerms !== true) return 'Agree to the Terms of Use first';
+  if (data.agreedToTerms !== true) return 'Agree to the Customer Agreement first';
   if (locations > MAX_LOCATIONS) return `For more than ${MAX_LOCATIONS} locations, contact us`;
   const term = data.term == null || data.term === '' ? 12 : Number(data.term);
   if (!TERMS.includes(term)) return 'Choose a 6 or 12 month term';
@@ -274,6 +275,25 @@ export function describeEvent(event) {
       note.rows = note.rows.map(([k, v]) => [k === 'Paid today' ? 'Not paid' : k, v]);
       note.rows.push(['Email', o.customer_details?.email || o.customer_email]);
       return note;
+    }
+    case 'invoice.paid': {
+      // Only the first invoice an admin sent from All accounts is news; monthly ones aren't.
+      const paid = invoicePaid(o);
+      if (!paid) return null;
+      const m = paid.metadata;
+      return {
+        title: `Invoice paid: ${m.company || o.customer_name || 'a customer'}`,
+        rows: [
+          ['Company', m.company], ['Contact', who({ name: m.contact_name, email: m.contact_email || o.customer_email })],
+          ['Locations', m.locations], ['Term', m.term_months && `${m.term_months} months`],
+          ['Assisted setup', m.assisted_setup === 'yes' && 'Yes, help build their first maps'],
+          ['Paid', money(o.amount_paid, o.currency)], ['Invoice', o.number],
+          ['Business type', BUSINESS_TYPES[m.business_type]],
+          ['Order', m.order_kind === 'more_locations' && 'More locations for an existing account'],
+        ],
+        link: `${dash}invoices/${o.id}`,
+        button: 'Open the invoice in Stripe',
+      };
     }
     case 'invoice.payment_failed':
       return {
