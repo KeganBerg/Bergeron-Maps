@@ -171,8 +171,27 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
    beside the page on wide screens (like the map editor's panels) or as tabs under the bar on narrow
    ones, and the page using the rest of the window. Pages with no sections (sign-in, public site,
    My Locations) keep one centred column. */
-.home { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'header' 'nav' 'main'; }
+.home { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'header' 'notice' 'nav' 'main'; }
 .home > .home-header { grid-area: header; }
+/* Scheduled maintenance (cloud/MaintenanceNotice.tsx): one quiet line under the top bar, across the window. */
+.home > .maint-notice { grid-area: notice; }
+.maint-notice { display: flex; align-items: center; gap: 10px; padding: 8px 24px; background: var(--panel); border-bottom: 1px solid var(--border); color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-body); }
+.maint-notice > svg { flex: none; }
+.maint-notice > span { flex: 1; min-width: 0; color: var(--text); }
+.maint-notice .link { flex: none; font-size: var(--fs-sm); }
+@media (max-width: 640px) { .maint-notice { padding: 8px 16px; align-items: flex-start; } }
+/* The End User License Agreement (cloud/EulaPage.tsx): a plain reading column. */
+.legal-doc { max-width: 760px; margin: 0 auto; line-height: var(--lh-body); }
+.legal-doc h2 { margin: 8px 0 4px; }
+.legal-doc h3 { margin: 28px 0 8px; font-size: var(--fs-lg); }
+.legal-doc p { margin: 0 0 12px; }
+.legal-doc .legal-meta { color: var(--muted); margin-bottom: 24px; }
+.admin-panel .maint-panel h4 { margin: 28px 0 4px; }
+.maint-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.maint-list li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+.maint-list li > span { flex: 1; min-width: 0; }
+.warn-text { color: #8a5a00; margin: 0; font-size: var(--fs-sm); }
+.eula-read { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .home > .app-nav { grid-area: nav; }
 .home > main { grid-area: main; min-width: 0; }
 .home-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--border); }
@@ -674,7 +693,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* Wide screens: a side bar of sections beside the page, and the window doesn't scroll as a whole; the
    page (or each pane of it) scrolls on its own, like the map editor. */
 @media (min-width: 1024px) {
-  .home:has(> .app-nav) { height: 100%; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
+  .home:has(> .app-nav) { height: 100%; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'header header' 'notice notice' 'nav main'; }
   .home:has(> .app-nav) > main { overflow-y: auto; }
   .app-nav { flex-direction: column; gap: 2px; padding: 16px 12px; background: var(--panel); color: var(--text); border-bottom: 0; border-right: 1px solid var(--border); overflow-y: auto; }
   .app-nav .nav-tab { flex: none; justify-content: flex-start; gap: 12px; padding: 9px 12px; border: 0; border-radius: 6px; opacity: 1; color: var(--muted); font-size: var(--fs-base); }

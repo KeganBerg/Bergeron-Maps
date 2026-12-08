@@ -197,4 +197,20 @@ export const zhHant: Messages = {
         return zhHant.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: '開始之前',
+  eulaIntro:
+    '請閱讀《終端使用者授權協議》。其中說明您可以如何使用 Bergeron Maps 及其中的地圖。選擇「我同意」即可繼續。',
+  eulaChanged: '《終端使用者授權協議》已更新。請閱讀新版本。選擇「我同意」即可繼續使用 Bergeron Maps。',
+  eulaRead: '閱讀協議',
+  eulaEnglishOnly: '協議為英文版。',
+  eulaAgree: '我同意',
+  signOut: '登出',
+  eulaFailed: '無法儲存您的選擇。請檢查網路連線後再試一次。',
+  easternTime: '美國東部時間',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `預定維護：${day}，${from} 至 ${to}。在此期間可能無法使用 Bergeron Maps。`,
+  maintenanceNow: (to: string) => `正在維護，預計 ${to} 結束。部分功能可能暫時無法使用。`,
+  hideNotice: '隱藏此通知',
 };

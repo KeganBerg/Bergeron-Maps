@@ -13,6 +13,11 @@ function sentences(w: EmailWords): [string, string][] {
     ...kinds.map((k): [string, string] => [`access.canNow.${k}`, w.access.canNow(k, 'Site Name')]),
     ['access.open', w.access.open],
     ['access.signInWith', w.access.signInWith('pat@example.com')],
+    ['maintenance.subject', w.maintenance.subject('Sunday, December 13')],
+    ['maintenance.heading', w.maintenance.heading],
+    ['maintenance.when', w.maintenance.when('Sunday, December 13', '1 AM', `4 AM ${w.maintenance.zone}`)],
+    ['maintenance.during', w.maintenance.during],
+    ['maintenance.zone', w.maintenance.zone],
   ];
 }
 

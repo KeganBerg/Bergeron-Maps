@@ -27,12 +27,17 @@ import { AdminTable } from './AdminTable';
 import { lastSeen, loadAdminData } from './adminData';
 import { openQuickSwitcher } from './QuickSwitcher';
 import { BackupsPanel, SetupCompanyPanel } from './AdminTools';
+import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
-const TOOL_LABEL: Record<AdminTool, string> = { setup: 'Set up a company', backups: 'Backups' };
+const TOOL_LABEL: Record<AdminTool, string> = {
+  setup: 'Set up a company',
+  backups: 'Backups',
+  maintenance: 'Scheduled maintenance',
+};
 
 /** The companies list order this admin last picked, kept in this browser. */
 const ORDER_KEY = 'bm.admin-order';
@@ -186,6 +191,14 @@ export function AdminPage({
       <main className={`home-main team admin${pane ? ' has-panel' : ''}`} ref={motion}>
         <div className="page-head admin-head">
           <h2>All accounts</h2>
+          <a
+            href="#/admin?tool=maintenance"
+            className={`btn${shownTool === 'maintenance' ? ' on' : ''}`}
+            onClick={clear}
+            data-testid="admin-tool-maintenance"
+          >
+            <Icon name="alert" size={16} /> Maintenance
+          </a>
           <a
             href="#/admin?tool=backups"
             className={`btn${shownTool === 'backups' ? ' on' : ''}`}
@@ -359,6 +372,7 @@ export function AdminPage({
                   }}
                 />
               )}
+              {shownTool === 'maintenance' && <MaintenancePanel {...status} />}
               {shownTool === 'backups' && (
                 <BackupsPanel
                   {...status}
