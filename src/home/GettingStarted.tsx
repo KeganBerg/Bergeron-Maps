@@ -17,11 +17,14 @@ export function GettingStarted({
   maps,
   people,
   onBuild,
+  onSigns,
 }: {
   sites: string[];
   maps: { id: string; publishedAt?: string | null }[];
   people: number | null;
   onBuild: () => void;
+  /** Opens the QR signs window for a live map (the same one as its card's QR signs button). */
+  onSigns: (mapId: string) => void;
 }) {
   const [hidden, setHidden] = useState(() => {
     try {
@@ -49,6 +52,10 @@ export function GettingStarted({
     ) : key === 'map' ? (
       <button className="btn small primary" onClick={onBuild}>
         Build a map
+      </button>
+    ) : key === 'sign' && signMap?.publishedAt ? (
+      <button className="btn small" onClick={() => onSigns(signMap.id)}>
+        QR signs
       </button>
     ) : key === 'sign' && signMap ? (
       <button className="btn small" onClick={() => navigate(`/edit/${signMap.id}`)}>
