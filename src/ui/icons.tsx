@@ -71,6 +71,10 @@ const paths: Record<string, string> = {
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7M12 17h.01',
   book: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H12v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H12v15h6.5a1.5 1.5 0 0 1 1.5 1.5z',
   card: 'M3 5.5h18v13H3zM3 10h18M7 15h4',
+  // Branding (white-label) and its Pick from logo button.
+  palette:
+    'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01',
+  eyedropper: 'M17 3a2.1 2.1 0 0 1 3 3l-2 2-3-3zM15 7l-9 9-1 3 3-1 9-9M13.5 5.5l5 5',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6H3v-6z',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   people:
