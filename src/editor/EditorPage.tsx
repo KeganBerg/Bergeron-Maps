@@ -98,7 +98,13 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
     if (!loaded || !hasStartPhoto()) return;
     const apply = () => {
       const photo = takeStartPhoto();
-      if (photo) loadBackgroundFile(photo, fitFloor);
+      if (!photo) return;
+      // Sketches aren't to scale: the first row's real count sets the photo's size (model/photoFit.ts).
+      loadBackgroundFile(
+        photo,
+        fitFloor,
+        'Draw one row along your sketch and type how many spaces it has. The photo resizes to match.',
+      );
     };
     if (useEditor.getState().viewSize.width > 0) return apply();
     const stop = useEditor.subscribe((s) => {

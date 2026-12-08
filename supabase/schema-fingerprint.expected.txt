@@ -1,9 +1,11 @@
 scheduled jobs: pg_cron is off
-263 objects, fingerprint b000491afbf9
+276 objects, fingerprint 10bfa77cd2b6
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
+constraint companies.companies_business_type_check bb0e8062 
 constraint companies.companies_contract_term_months_check 59ee97a4 
 constraint companies.companies_created_by_fkey 1ceab562 
+constraint companies.companies_lead_source_check 5d8f631c 
 constraint companies.companies_max_sites_check 80a32ef5 
 constraint companies.companies_name_check f42578d1 
 constraint companies.companies_picture_space_mb_check 9e9e69d0 
@@ -50,6 +52,12 @@ constraint memberships.memberships_company_id_fkey 328812a1
 constraint memberships.memberships_company_id_user_id_key 60e14dc5 
 constraint memberships.memberships_pkey 4c6419b3 
 constraint memberships.memberships_user_id_fkey 85d8b2f5 
+constraint orders.orders_business_type_check bb0e8062 
+constraint orders.orders_company_id_fkey c393f886 
+constraint orders.orders_kind_check 0c9edcb4 
+constraint orders.orders_lead_source_check 5d8f631c 
+constraint orders.orders_locations_check 0f0396d5 
+constraint orders.orders_pkey c084b709 
 constraint paused_invitations.invitations_email_check cee62410 
 constraint paused_invitations.paused_invitations_company_fkey 328812a1 
 constraint paused_invitations.paused_invitations_company_id_email_key dd84de95 
@@ -153,6 +161,7 @@ function on_auth_user_created() 625185a2 authenticated
 function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text) b556859a authenticated
 function picture_space(p_company uuid) 7d26c8e6 authenticated
 function provision_paid_account(p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer) 0a803f5c 
+function provision_paid_order(p_session text, p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer, p_business_type text, p_lead_source text) 3b4d349b 
 function prune_auto_versions() d14d97a0 
 function publish_map(p_map uuid) 54ad0539 authenticated
 function purge_expired_trash() 01eb4274 
@@ -199,6 +208,8 @@ index maps_pkey ba72d99d
 index memberships_company_id_user_id_key d08ae10f 
 index memberships_pkey 43b28d1f 
 index memberships_user_id_idx 2c6ba2c3 
+index orders_company_idx 493dfdf3 
+index orders_pkey 4ab0d3d9 
 index paused_invitations_company_id_email_key 9e2d0f5b 
 index paused_invitations_pkey ce7fb1b6 
 index paused_memberships_company_id_user_id_key f1f9405c 
@@ -230,11 +241,12 @@ policy maps.maps_purge 5883fbaf
 policy maps.maps_read d25145f8 
 policy maps.maps_update b6cd4fa3 
 policy memberships.memberships_read 416a3418 
+policy orders.orders_admin_read 76bbd4ed 
 policy published_maps.published_read b6051c97 
 policy support_messages.support_messages_read df6da8b7 
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
-table companies bdd312c0 true
+table companies ca71a4bf true
 table facilities 13a8527c true
 table form_sends 1b431c6f true
 table invitations 2826f599 true
@@ -243,6 +255,7 @@ table manager_requests 218eb4f7 true
 table map_versions f6b6cd69 true
 table maps 92fb1e66 true
 table memberships d80c1b71 true
+table orders 8a926244 true
 table paused_invitations 2826f599 true
 table paused_memberships d80c1b71 true
 table platform_admins f26bdfe2 true

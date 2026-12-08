@@ -792,4 +792,6 @@
     <xhtml:link rel="alternate" hreflang="ht" href="https://bergeronmaps.com/ht/industries/other/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://bergeronmaps.com/pt/industries/other/"/>
   </url>
+  <url><loc>https://bergeronmaps.com/privacy/</loc></url>
+  <url><loc>https://bergeronmaps.com/terms/</loc></url>
 </urlset>
