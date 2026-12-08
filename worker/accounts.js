@@ -24,9 +24,9 @@ export function accountChange(event) {
       const term = Number(m.term_months);
       return {
         open: {
-          customer: o.customer, subscription: o.subscription || '', company: m.company || o.customer_details?.name || 'Company',
+          session: o.id || '', customer: o.customer, subscription: o.subscription || '', company: m.company || o.customer_details?.name || 'Company',
           email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
-          term: term === 6 || term === 12 ? term : null,
+          term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: m.lead_source || '',
         },
       };
     }
@@ -35,16 +35,21 @@ export function accountChange(event) {
     case 'customer.subscription.updated': {
       const was = event.data?.previous_attributes?.status;
       if (!was || was === o.status) return null;
-      if (o.status === 'unpaid' || o.status === 'canceled') return { pause: o.customer };
+      if (o.status === 'unpaid' || (o.status === 'canceled' && !extraLocations(o))) return { pause: o.customer };
       if (o.status === 'active' && (was === 'past_due' || was === 'unpaid')) return { resume: o.customer };
       return null;
     }
     case 'customer.subscription.deleted':
-      return { pause: o.customer };
+      // Canceling the subscription for locations bought later leaves the first order's sites
+      // working; the order email tells the team to lower the site limit by hand.
+      return extraLocations(o) ? null : { pause: o.customer };
     default:
       return null;
   }
 }
+
+/** True for the subscription of locations bought after the first order (Billing page or a repeat order). */
+const extraLocations = (subscription) => subscription?.metadata?.order_kind === 'more_locations';
 
 /** Calls a database function as the service role. Throws with the database's message on failure. */
 async function rpc(env, send, name, args) {
@@ -70,11 +75,11 @@ export async function applyAccountChange(env, send, change) {
   }
   if (change.open) {
     const o = change.open;
-    const rows = await rpc(env, send, 'provision_paid_account', {
-      p_customer: o.customer, p_subscription: o.subscription, p_company: o.company,
-      p_email: o.email, p_locations: o.locations, p_term: o.term,
-    });
-    const created = Boolean(rows?.[0]?.created);
+    const { created, added } = await provisionOrder(env, send, o);
+    if (added) {
+      const told = await moreLocationsEmail(env, send, o);
+      return `${o.locations} more location${o.locations === 1 ? '' : 's'} added to their existing account${told ? '' : ' (the email to the buyer FAILED)'}`;
+    }
     if (!created) return 'Already open';
     // A failed welcome email isn't retried (the account is already open, so a Stripe retry answers
     // "Already open"), so the order email must say so: the buyer has no sign-in link yet.
@@ -91,6 +96,29 @@ export async function applyAccountChange(env, send, change) {
   if (!changed) return paused ? 'Already paused' : 'Already open';
   if (paused) await pausedEmail(env, send, target);
   return paused ? 'Paused: nobody can open its maps and its public links are off until it pays' : 'Resumed: everyone has their access back';
+}
+
+/**
+ * Records the order: a first order opens a company, a later one from the same Stripe customer adds
+ * locations to it (provision_paid_order, migration 20261207000000). Until that SQL step has run on
+ * the live database the function doesn't exist (PostgREST answers 404), so the order opens an
+ * account the old way, which never adds locations.
+ */
+async function provisionOrder(env, send, o) {
+  const args = {
+    p_customer: o.customer, p_subscription: o.subscription, p_company: o.company,
+    p_email: o.email, p_locations: o.locations, p_term: o.term,
+  };
+  try {
+    const rows = await rpc(env, send, 'provision_paid_order', {
+      ...args, p_session: o.session, p_business_type: o.businessType || null, p_lead_source: o.leadSource || null,
+    });
+    return { created: Boolean(rows?.[0]?.created), added: Boolean(rows?.[0]?.added) };
+  } catch (e) {
+    if (!/answered 404/.test(e.message) || !o.session) throw e;
+  }
+  const rows = await rpc(env, send, 'provision_paid_account', args);
+  return { created: Boolean(rows?.[0]?.created), added: false };
 }
 
 /**
@@ -140,6 +168,22 @@ ${button(esc(link || fallback), 'Sign in to Bergeron Maps')}
     subject: 'Your Bergeron Maps account is open',
     html,
     text: `Your Bergeron Maps account for ${o.company} is open. Sign in here: ${link || fallback}`,
+  });
+}
+
+/** Tells the buyer their extra locations are ready to add under Sites and people. */
+async function moreLocationsEmail(env, send, o) {
+  const n = o.locations;
+  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your new location${n === 1 ? ' is' : 's are'} ready</h1>
+${para(`Thank you for your order. Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}.`)}
+${para('Sign in, open Sites and people, and add each new location by name. The monthly fee for them starts 30 days from today.')}
+${button(esc(APP_URL), 'Open Bergeron Maps')}
+<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18025783856" style="color:#0b0b0b;">(802) 578-3856</a> or reply to this email.</p>`);
+  return sendEmail(env, send, {
+    to: [o.email],
+    subject: `Your new Bergeron Maps location${n === 1 ? ' is' : 's are'} ready`,
+    html,
+    text: `Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}. Sign in at ${APP_URL}, open Sites and people, and add each one.`,
   });
 }
 

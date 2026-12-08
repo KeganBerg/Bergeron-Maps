@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { highestNumber, rowLabels } from '../model/numbering';
-import { DEFAULT_ROW, rowAngle } from '../model/rows';
+import { photoNeedsFit } from '../model/photoFit';
+import { DEFAULT_ROW, rowAngle, rowGeometry } from '../model/rows';
 import type { LabelPlacement, RowSpec } from '../model/types';
 import { Dialog } from '../ui/Dialog';
 import { currentFloor, useEditor } from './store';
@@ -78,6 +79,10 @@ export function RowDialog() {
   }));
   const [startTouched, setStartTouched] = useState(false);
   const [more, setMore] = useState(false);
+  // Drawn along a sketch photo: offer to resize the photo so the line fits the real count.
+  const [fitPhoto, setFitPhoto] = useState(true);
+  const drawn = floor.background ? dlg.drawn : undefined;
+  const offerFit = !!drawn && photoNeedsFit(drawn.length, form.count * rowGeometry(form).pitch);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) =>
     setForm((f) => {
@@ -97,7 +102,7 @@ export function RowDialog() {
 
   const submit = () => {
     const { rotation, ...spec } = form;
-    addRow(spec, { ...dlg.anchor, rotation });
+    addRow(spec, { ...dlg.anchor, rotation }, offerFit && fitPhoto ? drawn : undefined);
   };
 
   return (
@@ -165,6 +170,17 @@ export function RowDialog() {
           </select>
         </label>
         <AngleFields angle={form.angle} lean={form.lean} onChange={(p) => setForm((f) => ({ ...f, ...p }))} />
+        {offerFit && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={fitPhoto}
+              data-testid="row-fit-photo"
+              onChange={(e) => setFitPhoto(e.target.checked)}
+            />
+            Resize the sketch photo so this row fits
+          </label>
+        )}
         {more && (
           <>
             <label>
