@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { EULA_VERSION } from '../../src/model/eula';
 
 /**
  * A stand-in for the Supabase server, so the online app's sign-in and access
@@ -201,6 +202,12 @@ export class MockSupabase {
   storageMissing = false;
   /** Set to act like a project before the step 26 SQL: the bucket is still public. */
   publicBucket = false;
+  /** "I agree" records from accept_eula. Until a test sets `eulaRequired`, everyone has already agreed. */
+  eula: { user_id: string; version: string; time_zone: string; company_id: string | null; site_id: string | null }[] =
+    [];
+  eulaRequired = false;
+  /** Scheduled maintenance windows (All accounts > Maintenance). */
+  maintenance: { id: string; starts_at: string; ends_at: string }[] = [];
   private users = new Map<string, User>(Object.values(USERS).map((u) => [u.id, u]));
 
   constructor(private page: Page) {}
@@ -418,6 +425,24 @@ export class MockSupabase {
       const t = this.tickets.find((x) => x.id === eq('ticket_id'));
       if (!t || !(t.created_by === u.id || u.admin)) return rows([]);
       return rows(this.ticketMessages.filter((m) => m.ticket_id === t.id));
+    }
+
+    if (path === '/rest/v1/eula_acceptances') {
+      if (!this.eulaRequired) return rows([{ version: EULA_VERSION }]);
+      return rows(this.eula.filter((e) => e.user_id === u.id).map((e) => ({ version: e.version })));
+    }
+    if (path === '/rest/v1/maintenance_emails') return rows([]);
+    if (path === '/rest/v1/maintenance_windows') {
+      if (req.method() === 'GET') return rows(this.maintenance.filter((w) => Date.parse(w.ends_at) > Date.now()));
+      if (!u.admin) return json({ code: '42501', message: 'permission denied' }, 403);
+      if (req.method() === 'DELETE') {
+        this.maintenance = this.maintenance.filter((w) => w.id !== eq('id'));
+        return json(null);
+      }
+      const b = req.postDataJSON() as { starts_at: string; ends_at: string };
+      const row = { id: crypto.randomUUID(), starts_at: b.starts_at, ends_at: b.ends_at };
+      this.maintenance.push(row);
+      return rows([row]);
     }
 
     if (path === '/rest/v1/memberships') {
@@ -642,6 +667,17 @@ export class MockSupabase {
     const rpc = path.startsWith('/rest/v1/rpc/') ? path.slice('/rest/v1/rpc/'.length) : null;
     const args = (req.postDataJSON() ?? {}) as Record<string, string>;
     if (rpc === 'is_platform_admin') return json(!!u.admin);
+    if (rpc === 'accept_eula') {
+      if (!this.eula.some((e) => e.user_id === u.id && e.version === args.p_version))
+        this.eula.push({
+          user_id: u.id,
+          version: args.p_version,
+          time_zone: args.p_time_zone,
+          company_id: args.p_company ?? null,
+          site_id: args.p_site ?? null,
+        });
+      return json(null);
+    }
     if (rpc === 'publish_map' || rpc === 'unpublish_map') {
       const m = this.maps.find((x) => x.id === String((req.postDataJSON() ?? {}).p_map));
       if (!m || !this.canManage(u, this.sites.find((s) => s.id === m.facility_id)!))

@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-255 objects, fingerprint 8a3f6522c6c0
+285 objects, fingerprint bdde8277093f
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
@@ -8,6 +8,14 @@ constraint companies.companies_max_sites_check 80a32ef5
 constraint companies.companies_name_check f42578d1 
 constraint companies.companies_pkey 4c6419b3 
 constraint companies.companies_stripe_customer_id_key 233ac048 
+constraint eula_acceptances.eula_acceptances_company_id_fkey c393f886 
+constraint eula_acceptances.eula_acceptances_method_check 10d2d1ea 
+constraint eula_acceptances.eula_acceptances_pkey 4c6419b3 
+constraint eula_acceptances.eula_acceptances_site_id_fkey 2be36f75 
+constraint eula_acceptances.eula_acceptances_time_zone_check f29a294b 
+constraint eula_acceptances.eula_acceptances_user_id_fkey 85d8b2f5 
+constraint eula_acceptances.eula_acceptances_user_id_version_key 49e69d70 
+constraint eula_acceptances.eula_acceptances_version_check 5c2d148d 
 constraint facilities.facilities_address_check 12801802 
 constraint facilities.facilities_company_id_fkey 328812a1 
 constraint facilities.facilities_join_code_check 342d5842 
@@ -24,6 +32,12 @@ constraint invitations.invitations_email_check cee62410
 constraint invitations.invitations_invited_by_fkey a69b0a65 
 constraint invitations.invitations_pkey 4c6419b3 
 constraint join_attempts.join_attempts_user_id_fkey 85d8b2f5 
+constraint maintenance_emails.maintenance_emails_pkey 4a7ad35b 
+constraint maintenance_emails.maintenance_emails_user_id_fkey 85d8b2f5 
+constraint maintenance_emails.maintenance_emails_window_id_fkey b13f7035 
+constraint maintenance_windows.maintenance_windows_check 5f1e92d5 
+constraint maintenance_windows.maintenance_windows_created_by_fkey 1ceab562 
+constraint maintenance_windows.maintenance_windows_pkey 4c6419b3 
 constraint manager_requests.manager_requests_company_id_fkey 328812a1 
 constraint manager_requests.manager_requests_decided_by_fkey cf31ff66 
 constraint manager_requests.manager_requests_facility_id_fkey 6e5913b4 
@@ -80,6 +94,7 @@ constraint support_tickets.support_tickets_status_check 3f8b8df3
 constraint support_tickets.support_tickets_subject_check c6af71fb 
 constraint support_tickets.support_tickets_topic_check f42125c5 
 constraint support_tickets.support_tickets_urgency_check 056e45e8 
+function accept_eula(p_version text, p_time_zone text, p_company uuid, p_site uuid) a6a2c0a7 authenticated
 function add_contract_site(p_company uuid, p_name text, p_address text) 495ba539 authenticated
 function add_member(p_company uuid, p_email text, p_role member_role, p_facility_ids uuid[]) 85ef52fc authenticated
 function admin_copy_inline_image(p_kind text, p_id uuid, p_hash text) 0f28b7bf authenticated
@@ -130,6 +145,7 @@ function leave_site(p_facility uuid) 6154918f authenticated
 function level_count(p published_maps) 5462d9f7 authenticated
 function list_members(p_company uuid) 5e7dd678 authenticated
 function log_action(p_company uuid, p_action text, p_target text, p_details jsonb) 146a9da9 
+function maintenance_recipients(p_window uuid) 5c686f2f 
 function map_copy_doc(p_kind text, p_id uuid, OUT doc jsonb, OUT company_id uuid) e433be09 
 function map_image_hash(p_src text) 902ad66c 
 function map_is_live(p_map uuid) 9ef6bc22 authenticated
@@ -171,6 +187,8 @@ index audit_log_company_id_created_at_idx 1efb4b6d
 index audit_log_pkey 699c2e83 
 index companies_pkey 5432bdbc 
 index companies_stripe_customer_id_key 243e4781 
+index eula_acceptances_pkey edd9931f 
+index eula_acceptances_user_id_version_key fb1667cc 
 index facilities_company_id_idx c4e0b71e 
 index facilities_join_code_key 586b4750 
 index facilities_pkey 074666ca 
@@ -179,6 +197,10 @@ index form_sends_pkey 93bed2f6
 index invitations_company_id_email_key d112b25e 
 index invitations_pkey 26d1075a 
 index join_attempts_user_id_at_idx 4fa9709c 
+index maintenance_emails_pkey 5d269d69 
+index maintenance_emails_sent 8d465a3b 
+index maintenance_windows_pkey 17fcf4b4 
+index maintenance_windows_upcoming ef37f871 
 index manager_requests_company c21770ae 
 index manager_requests_one_pending 7e7cd9f8 
 index manager_requests_pkey e8fbe6eb 
@@ -209,11 +231,16 @@ index support_tickets_recent 0ca9e906
 policy audit_log.audit_read 1f47789b 
 policy companies.companies_read e117602c 
 policy companies.companies_rename 4084ac9c 
+policy eula_acceptances.eula_acceptances_read 036e3341 
 policy facilities.facilities_delete 1aeb5170 
 policy facilities.facilities_insert 2d0e82e2 
 policy facilities.facilities_read dd90b6f2 
 policy facilities.facilities_update bcaade44 
 policy invitations.invitations_read 1f47789b 
+policy maintenance_emails.maintenance_emails_read 76bbd4ed 
+policy maintenance_windows.maintenance_windows_add 5b584880 
+policy maintenance_windows.maintenance_windows_cancel 68466454 
+policy maintenance_windows.maintenance_windows_read e363a0b3 
 policy manager_requests.manager_requests_read 416a3418 
 policy map_versions.versions_insert fd806abc 
 policy map_versions.versions_read c3d77c9c 
@@ -227,10 +254,13 @@ policy support_messages.support_messages_read df6da8b7
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
 table companies 6fc5cb78 true
+table eula_acceptances 5b87fac6 true
 table facilities 13a8527c true
 table form_sends 1b431c6f true
 table invitations 2826f599 true
 table join_attempts 55cfaf10 true
+table maintenance_emails 35602665 true
+table maintenance_windows be15c0c7 true
 table manager_requests 218eb4f7 true
 table map_versions f6b6cd69 true
 table maps 92fb1e66 true

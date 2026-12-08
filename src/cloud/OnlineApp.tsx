@@ -1,6 +1,15 @@
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminPage, EditorPage, preloadAdmin, preloadTeam, SupportPage, TeamPage, TrainingPage } from '../lazyPages';
+import {
+  AdminPage,
+  EditorPage,
+  EulaPage,
+  preloadAdmin,
+  preloadTeam,
+  SupportPage,
+  TeamPage,
+  TrainingPage,
+} from '../lazyPages';
 import { AppHeader } from '../home/AppHeader';
 import { HomePage } from '../home/HomePage';
 import { navigate, useRoute } from '../router';
@@ -26,6 +35,8 @@ import { LESSONS } from '../model/lessons';
 import { lessonsLeft } from '../model/trainingProgress';
 import { SupabaseRepository } from './supabaseRepository';
 import { useSiteLink } from './useSiteLink';
+import { EulaGate, useEula } from './EulaGate';
+import { useLoadMaintenance } from './MaintenanceNotice';
 
 const COMPANY_KEY = 'bm.company';
 const readCompany = () => {
@@ -48,6 +59,10 @@ export function OnlineApp() {
   // the sign-in screen ("You're signed in"), even though it picks up the sign-in too.
   const handingOver = useHandoffState() !== 'idle';
   useRememberLanguage(s.session);
+  // Everyone signed in agrees to the End User License Agreement once, before anything else.
+  const eula = useEula(s.session?.user.id ?? null);
+  // The scheduled maintenance notice under the top bar (MaintenanceNotice.tsx).
+  useLoadMaintenance(!!s.session);
 
   // After the email link brings someone back, return them to where they started (e.g. their site link).
   useEffect(() => {
@@ -155,8 +170,10 @@ export function OnlineApp() {
     return () => clearTimeout(t);
   }, [mayEdit, s.isAdmin]);
 
+  // The agreement can be read without signing in: the "I agree" screen links to it.
+  if (parts[0] === 'eula') return <EulaPage />;
   if (handingOver || (!s.loading && !s.session)) return <SignInPage siteLink={!!linkKey} />;
-  if (s.loading || (resolving && s.memberships.length))
+  if (s.loading || eula.state === 'checking' || (resolving && s.memberships.length))
     return (
       <div className="page-message">
         <p>Loading…</p>
@@ -171,6 +188,15 @@ export function OnlineApp() {
           Try again
         </button>
       </div>
+    );
+  if (eula.state === 'new' || eula.state === 'changed')
+    return (
+      <EulaGate
+        state={eula.state}
+        companyId={membership?.companyId ?? null}
+        siteId={siteParam ?? null}
+        onAgreed={eula.agreed}
+      />
     );
   const switchCompany = (id: string, to = '/') => {
     recordCompanyUse(id);
