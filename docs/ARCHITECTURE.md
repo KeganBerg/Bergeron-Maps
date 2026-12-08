@@ -34,7 +34,8 @@ src/
               useDismiss (every menu closes on a press outside it and on Escape), useMenuPlacement (a menu opens
               below its button, or above near the window's bottom, lined up with an edge and kept on screen;
               the rule is model/menuPlacement.ts), Toast (result notices that fade out), the language picker
-  i18n/       What the viewer, public links and sign-in say, one file per language (docs/LANGUAGES.md)
+  i18n/       What the app says in each language: viewer, public links and sign-in in one file per language,
+              the signed-in pages and editor in app/<code>.json keyed by the English sentence (docs/LANGUAGES.md)
   errors/     Friendly error messages and optional error reports
 supabase/
   migrations/ The database schema, in order (source of truth)
