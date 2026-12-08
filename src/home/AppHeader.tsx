@@ -4,6 +4,7 @@ import { BrandMark, BrandWordmark } from '../ui/Brand';
 import { HelpHost } from '../ui/Help';
 import { Icon } from '../ui/icons';
 import { useDismiss } from '../ui/useDismiss';
+import { MaintenanceNotice } from '../cloud/MaintenanceNotice';
 
 /**
  * The app's frame: a top bar across the whole window (logo on the left,
@@ -57,6 +58,7 @@ export function AppHeader({
         </button>
         <div className="header-actions">{children}</div>
       </header>
+      <MaintenanceNotice />
       {nav && (
         <nav
           ref={navRef}

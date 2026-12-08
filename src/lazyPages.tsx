@@ -84,3 +84,13 @@ export function SupportPage(props: ComponentProps<typeof Support>) {
 /** Starts downloading the admin and manager pages once someone who can open them is signed in. */
 export const preloadAdmin = () => void import('./cloud/AdminPage');
 export const preloadTeam = () => void import('./cloud/TeamPage');
+
+/** The End User License Agreement's text is long and read rarely, so it loads only when opened. */
+const Eula = lazy(() => import('./cloud/EulaPage').then((m) => ({ default: m.EulaPage })));
+export function EulaPage() {
+  return (
+    <Suspense fallback={loadingPage({})}>
+      <Eula />
+    </Suspense>
+  );
+}

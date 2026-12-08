@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { EULA_VERSION } from '../../src/model/eula';
 
 /**
  * A stand-in for the Supabase server, so the online app's sign-in and access
@@ -14,6 +15,8 @@ interface Company {
   id: string;
   name: string;
   max_sites?: number | null;
+  /** Set for a company opened by a Stripe order. */
+  stripe_customer_id?: string | null;
   /** Picture space in MB (step 31); 100 unless set. */
   picture_space_mb?: number;
 }
@@ -215,6 +218,12 @@ export class MockSupabase {
   }
   /** Set to act like a project before the step 26 SQL: the bucket is still public. */
   publicBucket = false;
+  /** "I agree" records from accept_eula. Until a test sets `eulaRequired`, everyone has already agreed. */
+  eula: { user_id: string; version: string; time_zone: string; company_id: string | null; site_id: string | null }[] =
+    [];
+  eulaRequired = false;
+  /** Scheduled maintenance windows (All accounts > Maintenance). */
+  maintenance: { id: string; starts_at: string; ends_at: string }[] = [];
   private users = new Map<string, User>(Object.values(USERS).map((u) => [u.id, u]));
 
   constructor(private page: Page) {}
@@ -487,6 +496,24 @@ export class MockSupabase {
       return rows(this.ticketMessages.filter((m) => m.ticket_id === t.id));
     }
 
+    if (path === '/rest/v1/eula_acceptances') {
+      if (!this.eulaRequired) return rows([{ version: EULA_VERSION }]);
+      return rows(this.eula.filter((e) => e.user_id === u.id).map((e) => ({ version: e.version })));
+    }
+    if (path === '/rest/v1/maintenance_emails') return rows([]);
+    if (path === '/rest/v1/maintenance_windows') {
+      if (req.method() === 'GET') return rows(this.maintenance.filter((w) => Date.parse(w.ends_at) > Date.now()));
+      if (!u.admin) return json({ code: '42501', message: 'permission denied' }, 403);
+      if (req.method() === 'DELETE') {
+        this.maintenance = this.maintenance.filter((w) => w.id !== eq('id'));
+        return json(null);
+      }
+      const b = req.postDataJSON() as { starts_at: string; ends_at: string };
+      const row = { id: crypto.randomUUID(), starts_at: b.starts_at, ends_at: b.ends_at };
+      this.maintenance.push(row);
+      return rows([row]);
+    }
+
     if (path === '/rest/v1/memberships') {
       return rows(
         this.memberOf(u).map((m) => ({
@@ -730,6 +757,17 @@ export class MockSupabase {
         brand_color: blank(args.p_brand_color)?.toLowerCase() ?? null,
         bar_color: blank(args.p_bar_color)?.toLowerCase() ?? null,
       });
+      return json(null);
+    }
+    if (rpc === 'accept_eula') {
+      if (!this.eula.some((e) => e.user_id === u.id && e.version === args.p_version))
+        this.eula.push({
+          user_id: u.id,
+          version: args.p_version,
+          time_zone: args.p_time_zone,
+          company_id: args.p_company ?? null,
+          site_id: args.p_site ?? null,
+        });
       return json(null);
     }
     if (rpc === 'publish_map' || rpc === 'unpublish_map') {
@@ -982,6 +1020,10 @@ export class MockSupabase {
           facility_ids: null,
         });
       return json(c.id);
+    }
+    if (rpc === 'admin_stripe_customer') {
+      const c = this.companies.find((x) => x.id === args.p_company);
+      return json(u.admin ? (c?.stripe_customer_id ?? null) : null);
     }
     if (rpc === 'admin_delete_company') {
       if (!u.admin) return refuse('Only Bergeron Maps admins can delete a company.');

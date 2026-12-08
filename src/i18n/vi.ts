@@ -184,4 +184,21 @@ export const vi: Messages = {
         return vi.enterCode;
     }
   },
+
+  // End User License Agreement and maintenance notice
+  eulaTitle: 'Trước khi bắt đầu',
+  eulaIntro:
+    'Vui lòng đọc Thỏa thuận cấp phép người dùng cuối. Thỏa thuận này giải thích cách bạn được sử dụng Bergeron Maps và các bản đồ trong đó. Chọn Tôi đồng ý để tiếp tục.',
+  eulaChanged:
+    'Thỏa thuận cấp phép người dùng cuối đã thay đổi. Vui lòng đọc phiên bản mới. Chọn Tôi đồng ý để tiếp tục sử dụng Bergeron Maps.',
+  eulaRead: 'Đọc thỏa thuận',
+  eulaEnglishOnly: 'Thỏa thuận bằng tiếng Anh.',
+  eulaAgree: 'Tôi đồng ý',
+  signOut: 'Đăng xuất',
+  eulaFailed: 'Không lưu được câu trả lời của bạn. Hãy kiểm tra kết nối và thử lại.',
+  easternTime: 'giờ miền Đông',
+  maintenanceSoon: (day: string, from: string, to: string) =>
+    `Bảo trì theo lịch: ${day}, từ ${from} đến ${to}. Bergeron Maps có thể không dùng được trong thời gian này.`,
+  maintenanceNow: (to: string) => `Đang bảo trì đến ${to}. Một số tính năng có thể tạm thời không hoạt động.`,
+  hideNotice: 'Ẩn thông báo này',
 };
