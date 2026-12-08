@@ -1,4 +1,5 @@
 import { primeImage } from '../render/useImage';
+import { PictureSpaceFullError } from '../model/pictureSpace';
 
 /**
  * Where a picture goes when someone adds a background or an image object.
@@ -18,7 +19,9 @@ export function setImageUploader(fn: ((src: string) => Promise<string>) | null) 
 /**
  * The source to put in the map for a picture just picked (a data URL). If the
  * upload fails (offline, say) the picture stays inside the map for now, and
- * the next save uploads it.
+ * the next save uploads it. If the company's picture space is full it throws
+ * PictureSpaceFullError, and the picture is not added: keeping it inside the
+ * map would only make every save fail.
  */
 export async function keepImage(src: string): Promise<string> {
   if (!uploader) return src;
@@ -27,7 +30,8 @@ export async function keepImage(src: string): Promise<string> {
     // Show the stored picture from the copy already in memory instead of downloading it again.
     if (url !== src) primeImage(url, src);
     return url;
-  } catch {
+  } catch (e) {
+    if (e instanceof PictureSpaceFullError) throw e;
     return src;
   }
 }

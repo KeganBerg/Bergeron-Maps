@@ -14,7 +14,7 @@ import { publicSiteLink } from './PublicSitePage';
 import { RenameForm } from './rename';
 import { canManageCompany, type Membership, type Role } from './session';
 import type { LanguageCode } from '../i18n/languages';
-
+import { PictureSpaceNote } from './PictureSpaceNote';
 import {
   cleanSlug,
   describe,
@@ -478,6 +478,7 @@ export function TeamPage({
                 ))}
               </ul>
               {full && maxSites !== null && <SiteLimit count={sites.length} max={maxSites} canBuy={canBuyLocations} />}
+              {full && <PictureSpaceNote companyId={company} />}
               {full && !atLimit && (
                 <form
                   className="inline-form"
