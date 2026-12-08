@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useSupportCounts } from '../cloud/supportInbox';
 import { badgeCount } from '../model/supportTicket';
 import type { Section, SectionKey } from '../model/workspace';
@@ -21,6 +22,7 @@ export function WorkspaceNav({
   /** Training videos this person has not finished yet. */
   trainingLeft?: number;
 }) {
+  const t = useTr();
   // Red counts: replies from our team on Help and support; for our team, tickets waiting on Support tickets.
   const { replies, waiting } = useSupportCounts();
   const item = (s: Section) => (
@@ -32,11 +34,11 @@ export function WorkspaceNav({
       data-testid={`nav-${s.key}`}
     >
       <Icon name={s.icon} size={18} className="nav-icon" />
-      {s.label}
+      {t(s.label)}
       {s.key === 'team' && requests > 0 && (
         <span
           className="nav-count"
-          aria-label={`${requests} manager ${requests === 1 ? 'request' : 'requests'} waiting`}
+          aria-label={t.n(requests, '{n} manager request waiting', '{n} manager requests waiting')}
         >
           {requests}
         </span>
@@ -44,7 +46,7 @@ export function WorkspaceNav({
       {s.key === 'support' && waiting > 0 && (
         <span
           className="nav-count"
-          aria-label={`${waiting} ${waiting === 1 ? 'ticket' : 'tickets'} waiting for a reply`}
+          aria-label={t.n(waiting, '{n} ticket waiting for a reply', '{n} tickets waiting for a reply')}
         >
           {badgeCount(waiting)}
         </span>
@@ -52,7 +54,7 @@ export function WorkspaceNav({
       {s.key === 'training' && trainingLeft > 0 && (
         <span
           className="nav-count"
-          aria-label={`${trainingLeft} training ${trainingLeft === 1 ? 'video' : 'videos'} left to watch`}
+          aria-label={t.n(trainingLeft, '{n} training video left to watch', '{n} training videos left to watch')}
           data-testid="nav-training-left"
         >
           {trainingLeft}
@@ -67,11 +69,11 @@ export function WorkspaceNav({
       {sections.filter((s) => s.foot).map(item)}
       <button type="button" className="nav-tab" onClick={() => openHelp()} data-testid="nav-help">
         <Icon name="help" size={18} className="nav-icon" />
-        Help and support
+        {t('Help and support')}
         {replies > 0 && (
           <span
             className="nav-count"
-            aria-label={`${replies} new ${replies === 1 ? 'reply' : 'replies'} on your support tickets`}
+            aria-label={t.n(replies, '{n} new reply on your support tickets', '{n} new replies on your support tickets')}
             data-testid="help-replies"
           >
             {badgeCount(replies)}
@@ -88,22 +90,23 @@ export function WorkspaceNav({
  * editor's own top bar, which phones see too.
  */
 export function WorkspaceRail({ sections, onGo }: { sections: Section[]; onGo: (to: string) => void }) {
+  const t = useTr();
   const item = (s: Section) => (
     <button
       key={s.key}
       type="button"
       className={`rail-item${s.key === 'maps' ? ' on' : ''}`}
-      title={s.label}
+      title={t(s.label)}
       aria-current={s.key === 'maps' ? 'page' : undefined}
       onClick={() => onGo(s.to)}
       data-testid={`rail-${s.key}`}
     >
       <Icon name={s.icon} size={20} />
-      <span>{s.short}</span>
+      <span>{t(s.short)}</span>
     </button>
   );
   return (
-    <nav className="workspace-rail" aria-label="Sections" data-testid="workspace-rail">
+    <nav className="workspace-rail" aria-label={t('Sections')} data-testid="workspace-rail">
       {sections.filter((s) => !s.foot).map(item)}
       <span className="nav-spacer" aria-hidden="true" />
       {sections.filter((s) => s.foot).map(item)}

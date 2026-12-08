@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { lessonFor, lessonLength, lessonLink, type LessonTopic } from '../model/lessons';
 
 /**
@@ -5,6 +6,7 @@ import { lessonFor, lessonLength, lessonLink, type LessonTopic } from '../model/
  * see it done first. Opens the lesson on the Training page in a new tab, so the page stays put.
  */
 export function WatchHow({ topic }: { topic?: LessonTopic }) {
+  const t = useTr();
   const lesson = topic && lessonFor(topic);
   if (!lesson) return null;
   return (
@@ -15,8 +17,8 @@ export function WatchHow({ topic }: { topic?: LessonTopic }) {
       rel="noopener"
       data-testid={`watch-${topic}`}
     >
-      Watch how, {lessonLength(lesson)}
-      <span className="sr-only">: {lesson.title} (opens in a new tab)</span>
+      {t('Watch how, {length}', { length: lessonLength(lesson) })}
+      <span className="sr-only">{t(': {title} (opens in a new tab)', { title: t(lesson.title) })}</span>
     </a>
   );
 }

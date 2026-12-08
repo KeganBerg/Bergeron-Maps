@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import type { MapDocument } from '../model/types';
 import { markSignPrinted } from '../model/gettingStarted';
@@ -44,6 +45,7 @@ export function FloorSignsDialog({
   onMakePublic?: () => void;
   onClose: () => void;
 }) {
+  const t = useTr();
   const [rows, setRows] = useState<FloorRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState<SignSize>('letter');
@@ -89,12 +91,12 @@ export function FloorSignsDialog({
 
   return (
     <Dialog
-      title="Print QR signs"
+      title={t('Print QR signs')}
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
           <button
             className="btn primary"
@@ -102,35 +104,37 @@ export function FloorSignsDialog({
             onClick={print}
             data-testid="floor-signs-print"
           >
-            {chosen.length === 1 ? 'Print 1 sign' : `Print ${chosen.length} signs`}
+            {chosen.length === 1 ? t('Print 1 sign') : `Print ${chosen.length} signs`}
           </button>
         </>
       }
     >
       <p>
-        One sign for each floor. People who scan it see the map open on that floor with “You are here” on the place
-        below, and can get directions from there.
+        {t(
+          'One sign for each floor. People who scan it see the map open on that floor with “You are here” on the place below, and can get directions from there.',
+        )}
       </p>
       {signIn && (
         <div className="callout warning" data-testid="floor-signs-private">
           <p>
-            This map is private, so only people signed in to this site can open these codes. That suits signs for staff.
-            To let visitors scan them, make the map public first.
+            {t(
+              'This map is private, so only people signed in to this site can open these codes. That suits signs for staff. To let visitors scan them, make the map public first.',
+            )}
           </p>
           {onMakePublic && map.siteSlug && (
             <button className="btn small" onClick={onMakePublic} data-testid="floor-signs-make-public">
-              Make public
+              {t('Make public')}
             </button>
           )}
         </div>
       )}
       {blocked && (
         <p className="callout warning" role="alert">
-          The print window was blocked. Allow pop-ups for this site and try again.
+          {t('The print window was blocked. Allow pop-ups for this site and try again.')}
         </p>
       )}
-      {failed && <p className="callout warning">This map couldn’t be loaded. Close this and try again.</p>}
-      {!rows && !failed && <p className="muted">Loading the floors…</p>}
+      {failed && <p className="callout warning">{t('This map couldn’t be loaded. Close this and try again.')}</p>}
+      {!rows && !failed && <p className="muted">{t('Loading the floors…')}</p>}
       {rows && (
         <ul className="floor-signs" data-testid="floor-signs">
           {rows.map((r) => (
@@ -145,13 +149,15 @@ export function FloorSignsDialog({
                 <strong>{r.floor}</strong>
               </label>
               {r.spots.length === 0 ? (
-                <span className="muted small">Add an elevator, stairs or a door to this floor to make its sign.</span>
+                <span className="muted small">
+                  {t('Add an elevator, stairs or a door to this floor to make its sign.')}
+                </span>
               ) : (
                 <DropdownSelect
                   value={r.spotId ?? r.spots[0].id}
                   options={r.spots.map((s) => ({ value: s.id, label: s.name }))}
                   onChange={(id) => setSpot(r.floorId, id)}
-                  label={`Where the ${r.floor} sign goes`}
+                  label={t('Where the {floor} sign goes', { floor: r.floor })}
                   testId={`floor-sign-spot-${r.floor}`}
                 />
               )}
@@ -160,7 +166,7 @@ export function FloorSignsDialog({
         </ul>
       )}
       <fieldset className="sign-sizes">
-        <legend>Size</legend>
+        <legend>{t('Size')}</legend>
         {SIGN_SIZES.map((s) => (
           <label key={s.key} className="check">
             <input
@@ -171,18 +177,20 @@ export function FloorSignsDialog({
               data-testid={`floor-signs-size-${s.key}`}
             />
             <span>
-              <strong>{s.label}</strong>
+              <strong>{t(s.label)}</strong>
               <br />
               <span className="muted small">
-                {s.use} QR code {qrInches(s.key, false)} in wide, scans from up to about{' '}
-                {scanFeet(qrInches(s.key, false))} ft.
+                {t(s.use)}{' '}
+{t('QR code {inches} in wide, scans from up to about {feet} ft.', { inches: qrInches(s.key, false), feet: scanFeet(qrInches(s.key, false)) })}
               </span>
             </span>
           </label>
         ))}
       </fieldset>
       <p className="hint">
-        Print at 100% (“Actual size”), not “Fit to page”. Scan one printed sign with a phone before you put them up.
+        {t(
+          'Print at 100% (“Actual size”), not “Fit to page”. Scan one printed sign with a phone before you put them up.',
+        )}
       </p>
     </Dialog>
   );

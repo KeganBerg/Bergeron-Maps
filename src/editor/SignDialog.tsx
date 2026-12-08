@@ -1,3 +1,4 @@
+import { useTr, tr } from '../i18n/appText';
 import { useEffect, useMemo, useState } from 'react';
 import type { MapObject } from '../model/types';
 import { qrSvg } from '../model/qr';
@@ -37,17 +38,23 @@ export async function signLink(repo: MapRepository, mapId: string, objectId: str
   ]);
   if (!published)
     warnings.push(
-      'This map isn’t published yet. Publish it before the sign goes up, or the code opens to a map that isn’t there.',
+      tr(
+        'This map isn’t published yet. Publish it before the sign goes up, or the code opens to a map that isn’t there.',
+      ),
     );
   else if (!published.floors.some((f) => f.objects.some((o) => o.id === objectId)))
     warnings.push(
-      `${place} was added after the last publish. Publish the map so the sign’s code shows “You are here”.`,
+      tr('{place} was added after the last publish. Publish the map so the sign’s code shows “You are here”.', {
+        place,
+      }),
     );
   const online = !!repo.setMapPublic;
   const signIn = signNeedsSignIn(online, summary?.isPublic, summary?.siteSlug);
   if (signIn)
     warnings.push(
-      'Only people signed in to this site can open this code. To let visitors scan it, make the map public on the Maps page, then make the sign again.',
+      tr(
+        'Only people signed in to this site can open this code. To let visitors scan it, make the map public on the Maps page, then make the sign again.',
+      ),
     );
   const url = signUrl({ base, mapId, objectId, siteSlug: summary?.siteSlug, isPublic: summary?.isPublic });
   return { url, site: summary?.site, signIn, warnings };
@@ -65,6 +72,7 @@ export function SignDialog({
   objectId: string;
   onClose: () => void;
 }) {
+  const t = useTr();
   const doc = useEditor((s) => s.doc)!;
   const floor = useEditor((s) => currentFloor(s))!;
   const obj = floor.objects.find((o) => o.id === objectId) as MapObject | undefined;
@@ -82,7 +90,10 @@ export function SignDialog({
       alive = false;
     };
   }, [repo, mapId, objectId, place]);
-  const preview = useMemo(() => (link ? qrSvg(link.url, { label: `QR code for ${place}` }) : ''), [link, place]);
+  const preview = useMemo(
+    () => (link ? qrSvg(link.url, { label: t('QR code for {place}', { place }) }) : ''),
+    [link, place, t],
+  );
 
   if (!obj) return null;
   const mapOn = withMap && size !== 'card';
@@ -94,7 +105,10 @@ export function SignDialog({
     if (!w) {
       useEditor
         .getState()
-        .notify({ tone: 'error', message: 'The print window was blocked. Allow pop-ups for this site and try again.' });
+        .notify({
+          tone: 'error',
+          message: tr('The print window was blocked. Allow pop-ups for this site and try again.'),
+        });
       return;
     }
     setBusy(true);
@@ -112,12 +126,12 @@ export function SignDialog({
 
   return (
     <Dialog
-      title={`“You are here” sign for ${place}`}
+      title={t('“You are here” sign for {place}', { place })}
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
           <button
             className="btn primary"
@@ -125,14 +139,16 @@ export function SignDialog({
             onClick={() => void print()}
             data-testid="sign-print"
           >
-            {busy ? 'Making the sign…' : 'Print sign'}
+            {busy ? t('Making the sign…') : t('Print sign')}
           </button>
         </>
       }
     >
       <p>
-        People who scan this sign see the map open on {floor.name}, with “You are here” on {place}. From there they can
-        get directions to any space.
+        {t(
+          'People who scan this sign see the map open on {name}, with “You are here” on {place}. From there they can get directions to any space.',
+          { name: floor.name, place },
+        )}
       </p>
       {link?.warnings.map((w) => (
         <p key={w} className="callout warning" data-testid="sign-warning">
@@ -147,7 +163,7 @@ export function SignDialog({
           data-testid="sign-qr-preview"
         />
         <fieldset className="sign-sizes">
-          <legend>Size</legend>
+          <legend>{t('Size')}</legend>
           {SIGN_SIZES.map((s) => (
             <label key={s.key} className="check">
               <input
@@ -158,11 +174,14 @@ export function SignDialog({
                 data-testid={`sign-size-${s.key}`}
               />
               <span>
-                <strong>{s.label}</strong>
+                <strong>{t(s.label)}</strong>
                 <br />
                 <span className="muted small">
-                  {s.use} QR code {qrInches(s.key, withMap)} in wide, scans from up to about{' '}
-                  {scanFeet(qrInches(s.key, withMap))} ft.
+                  {t(s.use)}{' '}
+                  {t('QR code {inches} in wide, scans from up to about {feet} ft.', {
+                    inches: qrInches(s.key, withMap),
+                    feet: scanFeet(qrInches(s.key, withMap)),
+                  })}
                 </span>
               </span>
             </label>
@@ -175,16 +194,17 @@ export function SignDialog({
               onChange={(e) => setWithMap(e.target.checked)}
               data-testid="sign-with-map"
             />
-            Show the floor with a pin on {place}
-            {size === 'card' ? ' (not on a card)' : ''}
+            {size === 'card'
+              ? t('Show the floor with a pin on {place} (not on a card)', { place })
+              : t('Show the floor with a pin on {place}', { place })}
           </label>
         </fieldset>
       </div>
       <div className="share-link">
         <input
           readOnly
-          value={link?.url ?? 'Making the link…'}
-          aria-label="Link in the QR code"
+          value={link?.url ?? t('Making the link…')}
+          aria-label={t('Link in the QR code')}
           onFocus={(e) => e.currentTarget.select()}
           data-testid="sign-link"
         />
@@ -193,7 +213,7 @@ export function SignDialog({
           disabled={!link}
           onClick={() => link && void navigator.clipboard?.writeText(link.url).then(() => setCopied(true))}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('Copied') : t('Copy')}
         </button>
         <button
           className="btn"
@@ -201,12 +221,13 @@ export function SignDialog({
           onClick={() => link && window.open(link.url, '_blank', 'noopener')}
           data-testid="sign-try"
         >
-          Try it
+          {t('Try it')}
         </button>
       </div>
       <p className="hint">
-        Print at 100% (“Actual size”), not “Fit to page”, so the code stays the size shown. Scan the printed sign with a
-        phone before you put it up.
+        {t(
+          'Print at 100% (“Actual size”), not “Fit to page”, so the code stays the size shown. Scan the printed sign with a phone before you put it up.',
+        )}
       </p>
     </Dialog>
   );

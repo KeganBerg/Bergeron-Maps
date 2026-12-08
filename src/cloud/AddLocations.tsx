@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import { MAX_MORE_LOCATIONS, moreLocationsSummary, readMoreLocations } from '../model/billing';
 import { buyMoreLocations } from './billing';
@@ -8,6 +9,7 @@ import { buyMoreLocations } from './billing';
  * (worker/accounts.js) and they add each site by name under Sites and people.
  */
 export function AddLocations({ companyId }: { companyId: string }) {
+  const t = useTr();
   const [count, setCount] = useState('1');
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function AddLocations({ companyId }: { companyId: string }) {
 
   return (
     <section className="panel-card billing-card" data-testid="add-locations">
-      <h3>Add locations</h3>
+      <h3>{t('Add locations')}</h3>
       <form
         className="billing-add"
         onSubmit={(e) => {
@@ -36,7 +38,7 @@ export function AddLocations({ companyId }: { companyId: string }) {
         }}
       >
         <label className="stack">
-          How many more locations?
+          {t('How many more locations?')}
           <input
             type="number"
             min={1}
@@ -51,7 +53,7 @@ export function AddLocations({ companyId }: { companyId: string }) {
           {n === null ? `Choose from 1 to ${MAX_MORE_LOCATIONS}. For more, call us.` : moreLocationsSummary(n)}
         </p>
         <button className="btn primary" disabled={n === null || opening} data-testid="add-locations-buy">
-          {opening ? 'Opening…' : 'Continue to secure payment'}
+          {opening ? t('Opening…') : t('Continue to secure payment')}
         </button>
       </form>
       {error && (

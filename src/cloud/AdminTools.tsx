@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import type { AdminCompany } from '../model/adminAccounts';
 import { friendly, supabase } from './client';
@@ -17,6 +18,7 @@ export function SetupCompanyPanel({
   setNote,
   setError,
 }: Pick<ToolStatus, 'setNote' | 'setError'> & { onCreated: (id: string | null) => void }) {
+  const t = useTr();
   const [company, setCompany] = useState('');
   const [site, setSite] = useState('');
   const [address, setAddress] = useState('');
@@ -47,9 +49,11 @@ export function SetupCompanyPanel({
 
   return (
     <section className="panel-card" data-testid="setup-company">
-      <h3>Set up a company</h3>
+      <h3>{t('Set up a company')}</h3>
       <p className="muted small">
-        From the signed contract: the client’s account lead, how many sites they pay for, and the first site’s address.
+        {t(
+          'From the signed contract: the client’s account lead, how many sites they pay for, and the first site’s address.',
+        )}
       </p>
       <form
         className="setup-company"
@@ -59,18 +63,18 @@ export function SetupCompanyPanel({
         }}
       >
         <label className="stack">
-          Company name
+          {t('Company name')}
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="Company"
+            placeholder={t('Company')}
             required
             maxLength={120}
             data-testid="setup-name"
           />
         </label>
         <label className="stack">
-          Account lead email
+          {t('Account lead email')}
           <input
             type="email"
             value={lead}
@@ -80,7 +84,7 @@ export function SetupCompanyPanel({
           />
         </label>
         <label className="stack">
-          Sites in contract
+          {t('Sites in contract')}
           <input
             type="number"
             min={1}
@@ -91,27 +95,27 @@ export function SetupCompanyPanel({
           />
         </label>
         <label className="stack">
-          First site
+          {t('First site')}
           <input
             value={site}
             onChange={(e) => setSite(e.target.value)}
-            placeholder="Site Name"
+            placeholder={t('Site Name')}
             required
             maxLength={120}
             data-testid="setup-site"
           />
         </label>
         <label className="stack">
-          Site address
+          {t('Site address')}
           <input
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="Street, city, state"
+            placeholder={t('Street, city, state')}
             maxLength={300}
           />
         </label>
         <button className="btn primary" disabled={busy || !company.trim() || !site.trim()}>
-          Create company
+          {t('Create company')}
         </button>
       </form>
     </section>
@@ -129,13 +133,14 @@ export function BackupsPanel({
   onDownloadAll: () => void;
   onRestored: () => Promise<void>;
 }) {
+  const t = useTr();
   return (
     <section className="panel-card" data-testid="backups">
-      <h3>Backups</h3>
+      <h3>{t('Backups')}</h3>
       <p className="muted small">
-        A backup file holds a company’s sites, links and join codes, who has access, and every map with what employees
-        see and its saved versions. Download one before deleting a company, so it can be brought back if the client
-        returns. A backup also brings back a map deleted forever or a site deleted by mistake.
+        {t(
+          'A backup file holds a company’s sites, links and join codes, who has access, and every map with what employees see and its saved versions. Download one before deleting a company, so it can be brought back if the client returns. A backup also brings back a map deleted forever or a site deleted by mistake.',
+        )}
       </p>
       <div className="site-actions backup-actions">
         <button
@@ -144,7 +149,7 @@ export function BackupsPanel({
           onClick={onDownloadAll}
           data-testid="backup-all"
         >
-          Download backup of all accounts
+          {t('Download backup of all accounts')}
         </button>
         <RestoreFromBackup
           live={new Set(data.map((c) => c.id))}

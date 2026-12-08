@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import type { Db } from './db';
 import {
   dataUrlToBlob,
@@ -246,16 +247,16 @@ export function parseBackup(text: string): BackupFile {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('That file isn’t a Bergeron Maps backup (it couldn’t be read).');
+    throw new Error(tr('That file isn’t a Bergeron Maps backup (it couldn’t be read).'));
   }
   if (isObj(data) && data.format === 'bergeron-maps/map') {
-    throw new Error('That’s a single map file. Open it from a site’s maps with Import map file instead.');
+    throw new Error(tr('That’s a single map file. Open it from a site’s maps with Import map file instead.'));
   }
   if (!isObj(data) || data.format !== BACKUP_FORMAT || !Array.isArray(data.companies)) {
-    throw new Error('That file isn’t a Bergeron Maps backup.');
+    throw new Error(tr('That file isn’t a Bergeron Maps backup.'));
   }
   if (typeof data.version !== 'number' || data.version > BACKUP_VERSION) {
-    throw new Error('That backup was made by a newer version of Bergeron Maps. Reload the page and try again.');
+    throw new Error(tr('That backup was made by a newer version of Bergeron Maps. Reload the page and try again.'));
   }
   for (const c of data.companies as unknown[]) {
     if (
@@ -267,7 +268,7 @@ export function parseBackup(text: string): BackupFile {
       !Array.isArray(c.people) ||
       !Array.isArray(c.maps)
     ) {
-      throw new Error('That backup is damaged: a company in it is incomplete.');
+      throw new Error(tr('That backup is damaged: a company in it is incomplete.'));
     }
     for (const m of c.maps as unknown[]) {
       if (!isObj(m) || typeof m.id !== 'string' || !UUID.test(m.id) || !isObj(m.draft))

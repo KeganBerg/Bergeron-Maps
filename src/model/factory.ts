@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { newId } from './ids';
 import { SCHEMA_VERSION, type Floor, type Layer, type MapDocument } from './types';
 
@@ -21,20 +22,23 @@ export function createMap(name: string, now = new Date()): MapDocument {
   return {
     id: newId('map'),
     schemaVersion: SCHEMA_VERSION,
-    name: name.trim() || 'Untitled map',
+    name: name.trim() || tr('Untitled map'),
     createdAt: iso,
     updatedAt: iso,
     revision: 0,
-    floors: [createFloor('Floor 1')],
+    floors: [createFloor(floorName(1))],
     settings: { gridSize: 10 },
   };
 }
 
 /** "Floor N" using the first N not already taken on the site map (building interiors number their own floors). */
+/** A new floor's name, in the language of the manager making it: "Floor 2", "Piso 2". */
+export const floorName = (n: number) => tr('Floor {n}', { n });
+
 export function nextFloorName(doc: MapDocument): string {
   const site = doc.floors.filter((f) => !f.interiorOf);
   const taken = new Set(site.map((f) => f.name.trim().toLowerCase()));
   let n = site.length + 1;
-  while (taken.has(`floor ${n}`)) n++;
-  return `Floor ${n}`;
+  while (taken.has(floorName(n).toLowerCase())) n++;
+  return floorName(n);
 }

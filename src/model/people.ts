@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * The people table on Sites and people: what each column says about a
  * person, and the filters above it. Pure functions, so they're unit tested.
@@ -16,7 +17,7 @@ export interface NamedSite {
 }
 
 export const ACCESS_NAME: Record<PersonAccess, string> = {
-  lead: 'Account lead',
+  lead: msg('Account lead'),
   regional: 'Regional manager',
   'site-manager': 'Site manager',
   employee: 'Employee',

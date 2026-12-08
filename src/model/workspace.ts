@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * The customer workspace: the side bar sections a signed-in person can open. The same list draws
  * the full side bar on the Maps and Sites & people pages and the narrow icon rail beside the map
@@ -33,20 +34,37 @@ export function workspaceSections({
   const list: Section[] = [];
   // Kegan's order (2026-12-02): All accounts, Sites & people, Maps, Billing. A company still being set up
   // opens on Company setup, so that comes first for its account lead.
-  if (isAdmin) list.push({ key: 'admin', to: '/admin', label: 'All accounts', icon: 'accounts', short: 'Accounts' });
+  if (isAdmin)
+    list.push({ key: 'admin', to: '/admin', label: msg('All accounts'), icon: 'accounts', short: msg('Accounts') });
   // Our team answers customers' support tickets here (cloud/SupportPage.tsx).
-  if (isAdmin) list.push({ key: 'support', to: '/support', label: 'Support tickets', icon: 'inbox', short: 'Support' });
+  if (isAdmin)
+    list.push({ key: 'support', to: '/support', label: msg('Support tickets'), icon: 'inbox', short: msg('Support') });
   if (editor) {
-    const team: Section = { key: 'team', to: '/team', label: 'Sites & people', icon: 'people', short: 'People' };
+    const team: Section = {
+      key: 'team',
+      to: '/team',
+      label: msg('Sites & people'),
+      icon: 'people',
+      short: msg('People'),
+    };
     // A company opened by an online order is set up (names and addresses) before its maps.
-    if (setupDue) list.push({ key: 'maps', to: '/', label: 'Company setup', icon: 'accounts', short: 'Setup' }, team);
-    else list.push(team, { key: 'maps', to: '/', label: 'Maps', icon: 'map', short: 'Maps' });
-    if (billing) list.push({ key: 'billing', to: '/billing', label: 'Billing', icon: 'card', short: 'Billing' });
+    if (setupDue)
+      list.push({ key: 'maps', to: '/', label: msg('Company setup'), icon: 'accounts', short: msg('Setup') }, team);
+    else list.push(team, { key: 'maps', to: '/', label: msg('Maps'), icon: 'map', short: msg('Maps') });
+    if (billing)
+      list.push({ key: 'billing', to: '/billing', label: msg('Billing'), icon: 'card', short: msg('Billing') });
   }
   // Bergeron Maps University. Employees have no side bar: they open their course from My Locations and the
   // account menu (OnlineApp.tsx shows each person their own course).
   if (editor || isAdmin)
-    list.push({ key: 'training', to: '/training', label: 'Training', icon: 'book', short: 'Training', foot: true });
+    list.push({
+      key: 'training',
+      to: '/training',
+      label: msg('Training'),
+      icon: 'book',
+      short: msg('Training'),
+      foot: true,
+    });
   return list;
 }
 

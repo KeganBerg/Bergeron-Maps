@@ -1,3 +1,5 @@
+import { useTr, tr, msg } from '../i18n/appText';
+import { appDate } from '../i18n/dates';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMotion, useMotionGroup } from '../ui/motion';
 import { newId } from '../model/ids';
@@ -25,7 +27,7 @@ import { Welcome } from './Welcome';
 import { FIRST_SITE_NAME } from '../model/gettingStarted';
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
+  appDate(iso, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -39,7 +41,6 @@ function groupBySite(maps: MapSummary[], sites: string[] = []): [string, MapSumm
   return [...by.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
  * A site's maps laid out in its numbered slots. Maps without a slot (only
@@ -56,15 +57,15 @@ function slotLayout(list: MapSummary[]): { slots: (MapSummary | null)[]; extra: 
   return { slots, extra };
 }
 
-const SLOTS_FULL = `All ${SITE_MAP_SLOTS} slots are in use. Delete a map to free a slot.`;
+const slotsFull = () => tr('All {n} slots are in use. Delete a map to free a slot.', { n: SITE_MAP_SLOTS });
 
 function publishStatus(m: MapSummary): { text: string; tone: string } {
-  if (!m.publishedAt) return { text: 'Draft', tone: 'draft' };
-  if (m.publishedRevision !== m.revision) return { text: 'Unpublished changes', tone: 'changes' };
-  return { text: 'Published', tone: 'live' };
+  if (!m.publishedAt) return { text: msg('Draft'), tone: 'draft' };
+  if (m.publishedRevision !== m.revision) return { text: msg('Unpublished changes'), tone: 'changes' };
+  return { text: msg('Published'), tone: 'live' };
 }
 
-const LOCAL_BANNER = 'Browser-only mode: maps are saved in this browser and nobody else can see them.';
+const LOCAL_BANNER = msg('Browser-only mode: maps are saved in this browser and nobody else can see them.');
 
 /** What the page last showed for each company's maps, so coming back to Maps draws at once while it reloads. */
 const lastSeen = new WeakMap<MapRepository, { maps: MapSummary[]; sites: string[]; trash: MapSummary[] }>();
@@ -79,7 +80,7 @@ export function HomePage({
   banner = LOCAL_BANNER,
   headerExtra,
   nav,
-  title = 'Your sites',
+  title = msg('Your sites'),
   canAddSite = true,
   gettingStarted = false,
   people = null,
@@ -101,6 +102,7 @@ export function HomePage({
   /** Online: the company's name, printed on QR signs. */
   company?: string;
 }) {
+  const t = useTr();
   const [seen] = useState(() => lastSeen.get(repo));
   const [sites, setSites] = useState<string[]>(seen?.sites ?? []);
   const [maps, setMaps] = useState<MapSummary[] | null>(seen?.maps ?? null);
@@ -123,7 +125,7 @@ export function HomePage({
     try {
       await fn();
     } catch (e) {
-      setError(friendly(e, 'That didn’t go through. Try again.'));
+      setError(friendly(e, tr('That didn’t go through. Try again.')));
     }
     await refresh();
   };
@@ -138,7 +140,7 @@ export function HomePage({
       setTrash(trash);
       lastSeen.set(repo, { maps, sites: sites ?? [], trash });
     } catch (e) {
-      setError(`Your maps couldn’t be loaded. ${friendly(e, '')}`.trim());
+      setError(tr('Your maps couldn’t be loaded. {reason}', { reason: friendly(e, '') }).trim());
       setMaps([]);
     }
   };
@@ -173,14 +175,14 @@ export function HomePage({
     setError(null);
     const src = await repo.getMap(m.id).catch(() => null);
     if (!src) {
-      setError(`“${m.name}” couldn’t be copied. It may have been deleted. Refresh the page and try again.`);
+      setError(tr('“{name}” couldn’t be copied. It may have been deleted. Refresh the page and try again.', { name: m.name }));
       return;
     }
     const now = new Date().toISOString();
     const copy = {
       ...structuredClone(src),
       id: newId('map'),
-      name: `${src.name} (copy)`,
+      name: tr('{name} (copy)', { name: src.name }),
       createdAt: now,
       updatedAt: now,
       revision: 0,
@@ -199,12 +201,12 @@ export function HomePage({
     importing.current = true;
     setError(null);
     try {
-      if (file.size > MAX_MAP_FILE_BYTES) throw new Error('This file is too large to be a map file.');
+      if (file.size > MAX_MAP_FILE_BYTES) throw new Error(tr('This file is too large to be a map file.'));
       const doc = parseMapFile(await file.text());
       const stored = await repo.createMap(doc);
       navigate(`/edit/${stored.id}`);
     } catch (e) {
-      setError(`“${file.name}” couldn’t be imported. ${e instanceof Error ? e.message : ''}`);
+      setError(tr('“{name}” couldn’t be imported. {reason}', { name: file.name, reason: e instanceof Error ? e.message : '' }).trim());
     } finally {
       importing.current = false;
       if (fileInput.current) fileInput.current.value = '';
@@ -216,19 +218,19 @@ export function HomePage({
       <AppHeader nav={nav}>{headerExtra}</AppHeader>
 
       <main className="home-main" ref={motion}>
-        {banner && <div className="notice-banner">{banner}</div>}
+        {banner && <div className="notice-banner">{typeof banner === 'string' ? t(banner) : banner}</div>}
         {error && <p className="error-text">{error}</p>}
         <div className="page-head">
-          <h2>{title}</h2>
+          <h2>{t(title)}</h2>
           {canAddSite && (
             <div className="page-actions">
               <button
                 className="btn"
                 onClick={() => fileInput.current?.click()}
-                title="Open a map file downloaded from Bergeron Maps"
+                title={t('Open a map file downloaded from Bergeron Maps')}
                 data-testid="import-map"
               >
-                Import map file
+                {t('Import map file')}
               </button>
               <input
                 ref={fileInput}
@@ -239,7 +241,7 @@ export function HomePage({
                 data-testid="import-map-input"
               />
               <button className="btn primary" onClick={() => setCreating({})} data-testid="new-map">
-                <Icon name="plus" size={16} /> New site
+                <Icon name="plus" size={16} /> {t('New site')}
               </button>
             </div>
           )}
@@ -257,12 +259,12 @@ export function HomePage({
           />
         )}
         {maps === null ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : maps.length === 0 && sites.length === 0 ? (
           <div className="empty-state">
-            <p>No maps yet. Create your first site map to get started. It takes about a minute.</p>
+            <p>{t('No maps yet. Create your first site map to get started. It takes about a minute.')}</p>
             <button className="btn primary" onClick={() => setCreating({})}>
-              Create a map
+              {t('Create a map')}
             </button>
           </div>
         ) : (
@@ -285,38 +287,38 @@ export function HomePage({
                       <MapThumb repo={repo} id={m.id} revision={m.revision} />
                       <span className="card-top">
                         <span className="slot-num">{label}</span>
-                        <span className={`pub-pill ${st.tone}`}>{st.text}</span>
+                        <span className={`pub-pill ${st.tone}`}>{t(st.text)}</span>
                       </span>
                       <strong>{m.name}</strong>
                       <span className="map-meta">
-                        {plural(m.floorCount, 'floor')}, {plural(m.spaceCount, 'space')}
+                        {t.n(m.floorCount, '{n} floor', '{n} floors')}, {t.n(m.spaceCount, '{n} space', '{n} spaces')}
                       </span>
                       {repo.setMapPublic && (
                         <span
                           className={`map-access ${mapAccess(m)}`}
-                          title={ACCESS_TEXT[mapAccess(m)].detail}
+                          title={t(ACCESS_TEXT[mapAccess(m)].detail)}
                           data-testid={`access-${m.name}`}
                         >
                           <Icon name={m.isPublic && m.publishedAt ? 'share' : 'lock'} />
-                          {ACCESS_TEXT[mapAccess(m)].label}
+                          {t(ACCESS_TEXT[mapAccess(m)].label)}
                         </span>
                       )}
-                      <span className="map-edited">Edited {when(m.updatedAt)}</span>
+                      <span className="map-edited">{t('Edited {when}', { when: when(m.updatedAt) })}</span>
                     </button>
                     <div className="card-actions">
                       <button
                         className="btn small"
                         onClick={() => navigate(m.publishedAt ? `/view/${m.id}` : `/view/${m.id}?preview=1`)}
                       >
-                        {m.publishedAt ? 'Employee view' : 'Preview'}
+                        {m.publishedAt ? t('Employee view') : t('Preview')}
                       </button>
                       <button
                         className="btn small"
                         onClick={() => copyMap(m)}
                         disabled={full}
-                        title={full ? SLOTS_FULL : 'Use as a starting point for another map at this site'}
+                        title={full ? slotsFull() : t('Use as a starting point for another map at this site')}
                       >
-                        Copy
+                        {t('Copy')}
                       </button>
                       {m.publishedAt && repo.setMapPublic && m.siteSlug && (
                         <button
@@ -325,11 +327,11 @@ export function HomePage({
                           data-testid={`public-${m.name}`}
                           title={
                             m.isPublic
-                              ? 'Anyone with the site’s public link can see this map'
-                              : 'Let anyone see this map without signing in'
+                              ? t('Anyone with the site’s public link can see this map')
+                              : t('Let anyone see this map without signing in')
                           }
                         >
-                          {m.isPublic ? 'Public link' : 'Make public'}
+                          {m.isPublic ? t('Public link') : t('Make public')}
                         </button>
                       )}
                       {m.publishedAt && (
@@ -337,9 +339,9 @@ export function HomePage({
                           className="btn small"
                           onClick={() => setSigning(m)}
                           data-testid={`signs-${m.name}`}
-                          title="Print a “You are here” QR sign for each floor"
+                          title={t('Print a “You are here” QR sign for each floor')}
                         >
-                          QR signs
+                          {t('QR signs')}
                         </button>
                       )}
                       {m.publishedAt && (
@@ -347,9 +349,9 @@ export function HomePage({
                           className="btn small"
                           onClick={() => setUnpublishing(m)}
                           data-testid={`unpublish-${m.name}`}
-                          title="Stop showing this map to employees. The map itself is kept."
+                          title={t('Stop showing this map to employees. The map itself is kept.')}
                         >
-                          Unpublish
+                          {t('Unpublish')}
                         </button>
                       )}
                       <button
@@ -357,7 +359,7 @@ export function HomePage({
                         onClick={() => setTrashing(m)}
                         data-testid={`delete-${m.name}`}
                       >
-                        Delete
+                        {t('Delete')}
                       </button>
                     </div>
                   </li>
@@ -366,45 +368,50 @@ export function HomePage({
               return (
                 <section key={site} className="site" data-testid={`site-${site}`}>
                   <header className="site-head">
-                    <span className="kind-tag">Site</span>
+                    <span className="kind-tag">{t('Site')}</span>
                     <h3>{site}</h3>
                     <span className="site-meta" data-testid={`site-meta-${site}`}>
-                      {list.length} of {SITE_MAP_SLOTS} slots used, {live} of {SITE_LIVE_MAPS} published,{' '}
-                      {plural(spaces, 'space')}
+                      {t('{used} of {slots} slots used, {live} of {most} published, {spaces}', {
+                        used: list.length,
+                        slots: SITE_MAP_SLOTS,
+                        live,
+                        most: SITE_LIVE_MAPS,
+                        spaces: t.n(spaces, '{n} space', '{n} spaces'),
+                      })}
                     </span>
                     <button
                       className="btn small"
                       onClick={() => setCreating({ site })}
                       disabled={full}
-                      title={full ? SLOTS_FULL : undefined}
+                      title={full ? slotsFull() : undefined}
                       data-testid={`add-map-${site}`}
                     >
-                      <Icon name="plus" size={14} /> Add map
+                      <Icon name="plus" size={14} /> {t('Add map')}
                     </button>
                   </header>
                   {full && (
                     <p className="site-note" data-testid={`slots-full-${site}`}>
-                      {SLOTS_FULL}
+                      {slotsFull()}
                     </p>
                   )}
                   <ul className="map-grid slot-grid" ref={grids(site)}>
-                    {slots.map((m, i) => m && card(m, `Slot ${i + 1}`))}
+                    {slots.map((m, i) => m && card(m, t('Slot {n}', { n: i + 1 })))}
                     {/* One tile for adding, in the first free slot, instead of a dashed box for every empty slot. */}
                     {freeSlot > 0 && (
                       <li className="map-card map-card-empty" data-testid={`slot-${site}-${freeSlot}`}>
                         <button className="map-add" onClick={() => setCreating({ site, slot: freeSlot })}>
                           <Icon name="plus" size={18} />
-                          <strong>{list.length === 0 ? 'Add the first map' : 'Add a map'}</strong>
+                          <strong>{list.length === 0 ? t('Add the first map') : t('Add a map')}</strong>
                           <span>
                             {list.length === 0
-                              ? 'Build one from a few numbers in about a minute.'
-                              : `${plural(SITE_MAP_SLOTS - list.length, 'slot')} free`}
+                              ? t('Build one from a few numbers in about a minute.')
+                              : t.n(SITE_MAP_SLOTS - list.length, '{n} slot free', '{n} slots free')}
                           </span>
                           <span className="sr-only"> ({site})</span>
                         </button>
                       </li>
                     )}
-                    {extra.map((m) => card(m, 'No slot'))}
+                    {extra.map((m) => card(m, t('No slot')))}
                   </ul>
                 </section>
               );
@@ -414,15 +421,20 @@ export function HomePage({
 
         {trash.length > 0 && (
           <section className="trash">
-            <h2>Recently deleted</h2>
+            <h2>{t('Recently deleted')}</h2>
             <p className="muted">
-              Deleted maps can be restored for {TRASH_RETENTION_DAYS} days, then they are removed permanently.
+              {t('Deleted maps can be restored for {n} days, then they are removed permanently.', {
+                n: TRASH_RETENTION_DAYS,
+              })}
             </p>
             <ul className="trash-list" data-testid="trash-list">
               {trash.map((m) => (
                 <li key={m.id}>
                   <span>
-                    <strong>{m.name}</strong> <span className="muted small">deleted {when(m.deletedAt!)}</span>
+                    <strong>{m.name}</strong>{' '}
+                    <span className="muted small">
+                      {t('deleted {when}', { when: when(m.deletedAt!) })}
+                    </span>
                   </span>
                   <span className="btn-row">
                     <button
@@ -430,10 +442,10 @@ export function HomePage({
                       onClick={() => void act(() => repo.restoreMap(m.id))}
                       data-testid={`restore-${m.name}`}
                     >
-                      <Icon name="restore" size={14} /> Restore
+                      <Icon name="restore" size={14} /> {t('Restore')}
                     </button>
                     <button className="btn small danger-text" onClick={() => setPurging(m)}>
-                      Delete forever
+                      {t('Delete forever')}
                     </button>
                   </span>
                 </li>
@@ -463,8 +475,8 @@ export function HomePage({
       )}
       {trashing && (
         <ConfirmDialog
-          title={`Delete “${trashing.name}”?`}
-          confirmLabel="Move to Recently deleted"
+          title={t('Delete “{name}”?', { name: trashing.name })}
+          confirmLabel={t('Move to Recently deleted')}
           danger
           onCancel={() => setTrashing(null)}
           onConfirm={async () => {
@@ -473,16 +485,16 @@ export function HomePage({
           }}
           message={
             <p>
-              You can restore it from “Recently deleted” for {TRASH_RETENTION_DAYS} days.
-              {trashing.isPublic && ' It also becomes private: the public link stops showing it.'}
+              {t('You can restore it from “Recently deleted” for {n} days.', { n: TRASH_RETENTION_DAYS })}
+              {trashing.isPublic && ' ' + t('It also becomes private: the public link stops showing it.')}
             </p>
           }
         />
       )}
       {unpublishing && (
         <ConfirmDialog
-          title={`Unpublish “${unpublishing.name}”?`}
-          confirmLabel="Unpublish"
+          title={t('Unpublish “{name}”?', { name: unpublishing.name })}
+          confirmLabel={t('Unpublish')}
           onCancel={() => setUnpublishing(null)}
           onConfirm={async () => {
             setUnpublishing(null);
@@ -491,11 +503,14 @@ export function HomePage({
           message={
             <>
               <p>
-                Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each
-                site can have one published map at once.
+                {t(
+                  'Employees will stop seeing this map. It stays in its slot, and you can publish it again any time. Each site can have one published map at once.',
+                )}
               </p>
               {unpublishing.isPublic && (
-                <p>This map is public now. Unpublishing also makes it private: the public link stops showing it.</p>
+                <p>
+                  {t('This map is public now. Unpublishing also makes it private: the public link stops showing it.')}
+                </p>
               )}
             </>
           }
@@ -513,7 +528,7 @@ export function HomePage({
             } catch (e) {
               saved = false;
               setSharing(null);
-              setError(friendly(e, 'That didn’t go through. Try again.'));
+              setError(friendly(e, tr('That didn’t go through. Try again.')));
             }
             await refresh();
             return saved;
@@ -538,15 +553,15 @@ export function HomePage({
       )}
       {purging && (
         <ConfirmDialog
-          title={`Permanently delete “${purging.name}”?`}
-          confirmLabel="Delete forever"
+          title={t('Permanently delete “{name}”?', { name: purging.name })}
+          confirmLabel={t('Delete forever')}
           danger
           onCancel={() => setPurging(null)}
           onConfirm={async () => {
             setPurging(null);
             await act(() => repo.purgeMap(purging.id));
           }}
-          message={<p>This removes the map and all of its versions. It can’t be undone.</p>}
+          message={<p>{t('This removes the map and all of its versions. It can’t be undone.')}</p>}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { ASSET_BY_KEY } from '../assets/library';
 import { createFloor, createMap } from './factory';
 import { newId } from './ids';
@@ -131,7 +132,7 @@ function buildFloor(sketch: SketchFloor, page: SketchPage, index: number, floors
     if (length < PITCH) continue;
     const rotation = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
     floor.objects.push(
-      asset(floor, 'road', (a.x + b.x) / 2, (a.y + b.y) / 2, 'Drive lane', {
+      asset(floor, 'road', (a.x + b.x) / 2, (a.y + b.y) / 2, tr('Drive lane'), {
         width: length,
         height: LANE_WIDTH,
         rotation,

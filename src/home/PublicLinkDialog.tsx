@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import type { MapSummary } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
@@ -20,6 +21,7 @@ export function PublicLinkDialog({
   onChange: (on: boolean) => Promise<boolean>;
   onClose: () => void;
 }) {
+  const t = useTr();
   const [state, setState] = useState<'ask' | 'public' | 'private'>(map.isPublic ? 'public' : 'ask');
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,14 +41,16 @@ export function PublicLinkDialog({
         onClose={onClose}
         footer={
           <button className="btn primary" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         }
       >
         <p data-testid="now-private">
-          The public link no longer shows this map. Only people who sign in and belong to {map.site} can see it.
+          {t('The public link no longer shows this map. Only people who sign in and belong to {site} can see it.', {
+            site: map.site,
+          })}
         </p>
-        <p>People who opened the map before may still have a saved copy, a printout or a screenshot.</p>
+        <p>{t('People who opened the map before may still have a saved copy, a printout or a screenshot.')}</p>
       </Dialog>
     );
 
@@ -63,32 +67,34 @@ export function PublicLinkDialog({
               disabled={busy}
               data-testid="make-private"
             >
-              Make private
+              {t('Make private')}
             </button>
             <button className="btn primary" onClick={onClose}>
-              Done
+              {t('Done')}
             </button>
           </>
         }
       >
         <p>
-          Anyone with this link can see the published map at {map.site} without signing in. Drafts and changes you
-          haven’t published stay private.
+          {t(
+            'Anyone with this link can see the published map at {site} without signing in. Drafts and changes you haven’t published stay private.',
+            { site: map.site },
+          )}
         </p>
         <div className="share-link">
           <input
             readOnly
             value={link}
-            aria-label="Public link"
+            aria-label={t('Public link')}
             onFocus={(e) => e.currentTarget.select()}
             data-testid="public-link"
           />
           <button className="btn" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('Copied') : t('Copy')}
           </button>
         </div>
         <p className="muted">
-          Make private turns the link off for this map. Unpublishing or deleting the map also makes it private.
+          {t('Make private turns the link off for this map. Unpublishing or deleting the map also makes it private.')}
         </p>
       </Dialog>
     );
@@ -100,7 +106,7 @@ export function PublicLinkDialog({
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="btn primary"
@@ -108,17 +114,18 @@ export function PublicLinkDialog({
             disabled={!understood || busy}
             data-testid="make-public"
           >
-            Make public
+            {t('Make public')}
           </button>
         </>
       }
     >
       <p>
-        Right now only people who sign in and belong to {map.site} can see this map. If you make it public, anyone with
-        the site’s public link can see the published map without signing in. They can also share the link, save the map
-        or print it.
+        {t(
+          'Right now only people who sign in and belong to {site} can see this map. If you make it public, anyone with the site’s public link can see the published map without signing in. They can also share the link, save the map or print it.',
+          { site: map.site },
+        )}
       </p>
-      <p>Drafts and changes you haven’t published stay private.</p>
+      <p>{t('Drafts and changes you haven’t published stay private.')}</p>
       <label className="check-row">
         <input
           type="checkbox"
@@ -126,7 +133,9 @@ export function PublicLinkDialog({
           onChange={(e) => setUnderstood(e.target.checked)}
           data-testid="public-understood"
         />
-        <span>I understand that anyone with the link can see this map. It shows nothing that must stay private.</span>
+        <span>
+          {t('I understand that anyone with the link can see this map. It shows nothing that must stay private.')}
+        </span>
       </label>
     </Dialog>
   );

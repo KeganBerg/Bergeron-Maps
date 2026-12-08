@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { CompanySetupPage, useNeedsSetup } from './CompanySetupPage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -52,6 +53,7 @@ const readCompany = () => {
  * a site link (#/site/:id) only narrows what they see, it never grants access.
  */
 export function OnlineApp() {
+  const t = useTr();
   const s = useSession();
   const { parts, query } = useRoute();
   const [companyId, setCompanyId] = useState(readCompany);
@@ -176,16 +178,16 @@ export function OnlineApp() {
   if (s.loading || eula.state === 'checking' || (resolving && s.memberships.length))
     return (
       <div className="page-message">
-        <p>Loading…</p>
+        <p>{t('Loading…')}</p>
       </div>
     );
   // A failed lookup must not look like "you have no access".
   if (s.error && !s.memberships.length)
     return (
       <div className="page-message" role="alert">
-        <p>Your sites couldn’t be loaded. Check your connection and try again.</p>
+        <p>{t('Your sites couldn’t be loaded. Check your connection and try again.')}</p>
         <button className="btn" onClick={s.reload}>
-          Try again
+          {t('Try again')}
         </button>
       </div>
     );
@@ -305,9 +307,9 @@ export function OnlineApp() {
     if (linkKey && !siteParam && siteFailed)
       return (
         <div className="page-message" role="alert">
-          <p>This site link couldn’t be opened. Check your connection and try again.</p>
+          <p>{t('This site link couldn’t be opened. Check your connection and try again.')}</p>
           <button className="btn" onClick={retry}>
-            Try again
+            {t('Try again')}
           </button>
         </div>
       );
@@ -317,13 +319,13 @@ export function OnlineApp() {
           <AppHeader nav={nav}>{accountMenu}</AppHeader>
           <main className="signin">
             <div className="signin-card">
-              <h2>This site link isn’t available to you</h2>
+              <h2>{t('This site link isn’t available to you')}</h2>
               <p>
-                You’re signed in as <strong>{s.email}</strong>. Check the link, or ask your admin to add this email to
-                the site and then open the link again.
+                {t('You’re signed in as')} <strong>{s.email}</strong>
+                {t('. Check the link, or ask your admin to add this email to the site and then open the link again.')}
               </p>
               <button className="btn" onClick={() => navigate('/')}>
-                Go to my sites
+                {t('Go to my sites')}
               </button>
             </div>
           </main>
@@ -334,7 +336,7 @@ export function OnlineApp() {
     if (setupDue === null && membership.role === 'owner' && !siteParam)
       return (
         <div className="page-message">
-          <p>Loading…</p>
+          <p>{t('Loading…')}</p>
         </div>
       );
     if (setupDue)
@@ -356,7 +358,7 @@ export function OnlineApp() {
         nav={nav}
         headerExtra={accountMenu}
         banner={null}
-        title={siteParam ? 'Your site' : `${membership.companyName} sites`}
+        title={siteParam ? t('Your site') : `${membership.companyName} sites`}
         canAddSite={canManageCompany(membership) && !siteParam}
         gettingStarted={membership.role === 'owner' && !siteParam}
         people={people}

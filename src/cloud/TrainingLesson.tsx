@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import {
   courseLessons,
@@ -29,6 +30,7 @@ const WATCHED = 0.9;
  * Beside it, the whole course with a check on each video done, so the way through is always in view.
  */
 export function LessonView({ lesson }: { lesson: Lesson }) {
+  const t = useTr();
   const progress = useTrainingProgress();
   // The way through is the lesson's own course: a manager's videos never lead into the employees' ones.
   const lessons = courseLessons(lesson.course);
@@ -68,7 +70,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       <header className="lesson-head">
         <h3>{lesson.title}</h3>
         <p className="lesson-meta muted">
-          Video {index + 1} of {lessons.length}, {lessonLength(lesson)}
+          {t('Video')} {index + 1} {t('of')} {lessons.length}, {lessonLength(lesson)}
         </p>
       </header>
       <div className="lesson-player">
@@ -95,21 +97,21 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             <span className="done-mark big" aria-hidden="true">
               <Icon name="check" size={22} />
             </span>
-            <p className="lesson-end-title">Video done</p>
+            <p className="lesson-end-title">{t('Video done')}</p>
             <div className="lesson-end-actions">
               <button
                 className="btn primary"
                 onClick={() => checkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               >
-                Take the quick check
+                {t('Take the quick check')}
               </button>
               <button className="btn" onClick={replay}>
-                Watch again
+                {t('Watch again')}
               </button>
             </div>
             {next && (
               <a className="lesson-end-next" href={`#${lessonRoute(next)}`}>
-                Up next: {next.title}
+                {t('Up next: {title}', { title: next.title })}
               </a>
             )}
           </div>
@@ -117,7 +119,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       </div>
       <div className="lesson-body">
         <section className="lesson-learn">
-          <h4>In this video</h4>
+          <h4>{t('In this video')}</h4>
           <ul>
             {lesson.learn.map((l) => (
               <li key={l}>{l}</li>
@@ -127,8 +129,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         <QuickCheck key={lesson.slug} lesson={lesson} next={next} progress={progress} sectionRef={checkRef} />
         {words.length > 0 && (
           <details className="lesson-words">
-            <summary>Read what the video says</summary>
-            <p className="muted small">Read along, or use your browser to translate this page.</p>
+            <summary>{t('Read what the video says')}</summary>
+            <p className="muted small">{t('Read along, or use your browser to translate this page.')}</p>
             {words.map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -137,9 +139,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       </div>
       <aside className="lesson-course" aria-labelledby="lesson-course-title">
         <div className="lesson-course-head">
-          <h4 id="lesson-course-title">The course</h4>
+          <h4 id="lesson-course-title">{t('The course')}</h4>
           <a className="small" href={`#${courseRoute(lesson.course)}`} data-testid="lesson-all-videos">
-            All videos
+            {t('All videos')}
           </a>
         </div>
         <CourseProgress progress={progress} lessons={lessons} />
@@ -178,6 +180,7 @@ function QuickCheck({
   progress: TrainingProgress;
   sectionRef: React.RefObject<HTMLElement>;
 }) {
+  const t = useTr();
   const [answers, setAnswers] = useState<(number | null)[]>(() => lesson.check.map(() => null));
   const complete = answers.every((a) => a !== null);
   const right = scoreCheck(lesson.check, answers);
@@ -193,9 +196,11 @@ function QuickCheck({
 
   return (
     <section ref={sectionRef} className="quick-check" aria-labelledby="quick-check-title" data-testid="quick-check">
-      <h4 id="quick-check-title">Quick check</h4>
+      <h4 id="quick-check-title">{t('Quick check')}</h4>
       <p className="muted">
-        {lesson.check.length} questions about this video. Pick an answer to see if it&apos;s right.
+        {t('{length} questions about this video. Pick an answer to see if it’s right.', {
+          length: lesson.check.length,
+        })}
       </p>
       {lesson.check.map((q, qi) => {
         const picked = answers[qi];
@@ -227,7 +232,7 @@ function QuickCheck({
             </div>
             {picked !== null && (
               <p className={`check-why ${picked === q.answer ? 'right' : 'wrong'}`} role="status">
-                <strong>{picked === q.answer ? 'Right.' : 'Not quite.'}</strong> {q.why}
+                <strong>{picked === q.answer ? t('Right.') : t('Not quite.')}</strong> {q.why}
               </p>
             )}
           </fieldset>
@@ -236,23 +241,21 @@ function QuickCheck({
       {complete && (
         <div className="check-result" data-testid="check-result">
           <p>
-            <strong>
-              You got {right} of {lesson.check.length} right.
-            </strong>{' '}
-            {right === lesson.check.length ? 'Well done.' : 'The answers above show what to remember.'}
+            <strong>{t('You got {right} of {length} right.', { right, length: lesson.check.length })}</strong>{' '}
+            {right === lesson.check.length ? t('Well done.') : t('The answers above show what to remember.')}
           </p>
           <div className="lesson-steps">
             {next ? (
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="lesson-next">
-                Next video: {next.title}
+                {t('Next video: {title}', { title: next.title })}
               </a>
             ) : (
               <a className="btn primary" href={`#${courseRoute(lesson.course)}`} data-testid="lesson-next">
-                {courseDone ? 'See your certificate' : 'Back to the course'}
+                {courseDone ? t('See your certificate') : t('Back to the course')}
               </a>
             )}
             <button className="btn" onClick={() => setAnswers(lesson.check.map(() => null))}>
-              Try again
+              {t('Try again')}
             </button>
           </div>
         </div>
@@ -263,13 +266,14 @@ function QuickCheck({
 
 /** One segment per video of a course, filled for each one watched, with "3 of 6 videos done" under it. */
 export function CourseProgress({ progress, lessons }: { progress: TrainingProgress; lessons: Lesson[] }) {
+  const t = useTr();
   const done = doneCount(progress, lessons);
   return (
     <div className="course-progress">
       <div
         className="course-progress-bar"
         role="progressbar"
-        aria-label="Videos done"
+        aria-label={t('Videos done')}
         aria-valuemin={0}
         aria-valuemax={lessons.length}
         aria-valuenow={done}
@@ -279,7 +283,7 @@ export function CourseProgress({ progress, lessons }: { progress: TrainingProgre
         ))}
       </div>
       <p className="muted small" data-testid="course-progress">
-        {done} of {lessons.length} videos done
+        {t('{done} of {length} videos done', { done, length: lessons.length })}
       </p>
     </div>
   );
@@ -302,24 +306,28 @@ function useTranscript(url: string): string[] {
 }
 
 export function GetHelp({ course = 'managers' }: { course?: CourseKey }) {
+  const t = useTr();
   // Employees' questions are about their own site, which their manager knows best.
   if (course === 'employees')
     return (
       <section className="panel-card training-help">
-        <h3>Get help</h3>
+        <h3>{t('Get help')}</h3>
         <p>
-          Questions about your site or the map? Ask your manager. They can fix anything on the map and give you the site
-          code.
+          {t(
+            'Questions about your site or the map? Ask your manager. They can fix anything on the map and give you the site code.',
+          )}
         </p>
       </section>
     );
   return (
     <section className="panel-card training-help">
-      <h3>Get help</h3>
+      <h3>{t('Get help')}</h3>
       <p>
-        Can&apos;t find the answer? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>, and a person on our team will help you. Have your
-        company and site name ready, and say what you were trying to do.
+        {t('Can’t find the answer? Call')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> {t('or email')}{' '}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        {t(
+          ', and a person on our team will help you. Have your company and site name ready, and say what you were trying to do.',
+        )}
       </p>
     </section>
   );

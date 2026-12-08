@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import {
   DETAILS_MAX,
@@ -57,14 +58,15 @@ export function SupportTicketDialog({
   /** Opens My tickets at the ticket just sent. */
   onTickets: (id: string) => void;
 }) {
+  const t = useTr();
   const company = ticketCompany;
-  const [t, setT] = useState<TicketForm>(emptyTicket);
+  const [form, setForm] = useState<TicketForm>(emptyTicket);
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
-  const set = <K extends keyof TicketForm>(k: K, v: TicketForm[K]) => setT((x) => ({ ...x, [k]: v }));
+  const set = <K extends keyof TicketForm>(k: K, v: TicketForm[K]) => setForm((x) => ({ ...x, [k]: v }));
 
   // The sites this manager can see, so the ticket says where the problem is.
   useEffect(() => {
@@ -82,14 +84,14 @@ export function SupportTicketDialog({
   }, [company?.id]);
 
   if (!company) return null;
-  const problem = ticketProblem(t);
+  const problem = ticketProblem(form);
 
   const submit = async () => {
     setTried(true);
     if (problem) return;
     setBusy(true);
     setError(null);
-    const r = await sendTicket(company.id, t);
+    const r = await sendTicket(company.id, form);
     setBusy(false);
     if (typeof r === 'string') setError(r);
     else setSent(r);
@@ -98,15 +100,15 @@ export function SupportTicketDialog({
   if (sent)
     return (
       <Dialog
-        title="Ticket sent"
+        title={t('Ticket sent')}
         onClose={onClose}
         footer={
           <>
             <button className="btn" onClick={() => onTickets(sent.id)} data-testid="ticket-see">
-              See the ticket
+              {t('See the ticket')}
             </button>
             <button className="btn primary" onClick={onClose} data-testid="ticket-done">
-              Done
+              {t('Done')}
             </button>
           </>
         }
@@ -116,11 +118,12 @@ export function SupportTicketDialog({
             <Icon name="check" size={22} />
           </span>
           <p className="ticket-number">
-            <strong>Ticket #{sent.number}</strong>
+            <strong>{t('Ticket #{number}', { number: sent.number })}</strong>
           </p>
           <p className="muted">
-            A member of our team will reply shortly. You’ll get an email, and the reply shows under Help and support, My
-            tickets.
+            {t(
+              'A member of our team will reply shortly. You’ll get an email, and the reply shows under Help and support, My tickets.',
+            )}
           </p>
         </div>
       </Dialog>
@@ -128,16 +131,16 @@ export function SupportTicketDialog({
 
   return (
     <Dialog
-      title="Open a support ticket"
+      title={t('Open a support ticket')}
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn" onClick={onBack} disabled={busy}>
-            Back
+            {t('Back')}
           </button>
           <button className="btn primary" onClick={() => void submit()} disabled={busy} data-testid="ticket-send">
-            {busy ? 'Sending…' : 'Send ticket'}
+            {busy ? t('Sending…') : t('Send ticket')}
           </button>
         </>
       }
@@ -151,19 +154,21 @@ export function SupportTicketDialog({
         }}
       >
         <p className="muted">
-          Tell us what you need and our team at Bergeron Maps will get back to you. For {company.name}.
+          {t('Tell us what you need and our team at Bergeron Maps will get back to you. For {name}.', {
+            name: company.name,
+          })}
         </p>
 
         <fieldset className="ticket-group">
-          <legend>What is this about?</legend>
+          <legend>{t('What is this about?')}</legend>
           <div className="ticket-topics" role="radiogroup">
             {TICKET_TOPICS.map((x) => (
               <button
                 key={x.key}
                 type="button"
                 role="radio"
-                aria-checked={t.topic === x.key}
-                className={`ticket-choice${t.topic === x.key ? ' on' : ''}`}
+                aria-checked={form.topic === x.key}
+                className={`ticket-choice${form.topic === x.key ? ' on' : ''}`}
                 onClick={() => set('topic', x.key)}
                 data-testid={`ticket-topic-${x.key}`}
               >
@@ -174,15 +179,15 @@ export function SupportTicketDialog({
         </fieldset>
 
         <fieldset className="ticket-group">
-          <legend>How soon do you need help?</legend>
+          <legend>{t('How soon do you need help?')}</legend>
           <div className="segmented" role="radiogroup">
             {TICKET_URGENCY.map((x) => (
               <button
                 key={x.key}
                 type="button"
                 role="radio"
-                aria-checked={t.urgency === x.key}
-                className={t.urgency === x.key ? 'on' : ''}
+                aria-checked={form.urgency === x.key}
+                className={form.urgency === x.key ? 'on' : ''}
                 onClick={() => set('urgency', x.key)}
                 data-testid={`ticket-urgency-${x.key}`}
               >
@@ -191,9 +196,9 @@ export function SupportTicketDialog({
               </button>
             ))}
           </div>
-          {t.urgency === 'urgent' && (
+          {form.urgency === 'urgent' && (
             <p className="muted small">
-              For the fastest help, also call us at <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>.
+              {t('For the fastest help, also call us at')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a>.
             </p>
           )}
         </fieldset>
@@ -201,9 +206,9 @@ export function SupportTicketDialog({
         <div className="ticket-fields">
           {sites.length > 1 && (
             <label>
-              Site
-              <select value={t.siteId} onChange={(e) => set('siteId', e.target.value)} data-testid="ticket-site">
-                <option value="">Whole company</option>
+              {t('Site')}
+              <select value={form.siteId} onChange={(e) => set('siteId', e.target.value)} data-testid="ticket-site">
+                <option value="">{t('Whole company')}</option>
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -213,22 +218,22 @@ export function SupportTicketDialog({
             </label>
           )}
           <label>
-            Title
+            {t('Title')}
             <input
-              value={t.subject}
+              value={form.subject}
               maxLength={SUBJECT_MAX}
-              placeholder="For example: The map won’t open on phones"
+              placeholder={t('For example: The map won’t open on phones')}
               onChange={(e) => set('subject', e.target.value)}
               data-testid="ticket-subject"
             />
           </label>
           <label>
-            What happened, or what do you need?
+            {t('What happened, or what do you need?')}
             <textarea
               rows={6}
-              value={t.details}
+              value={form.details}
               maxLength={DETAILS_MAX}
-              placeholder="What were you trying to do? What did you see? Which map or floor?"
+              placeholder={t('What were you trying to do? What did you see? Which map or floor?')}
               onChange={(e) => set('details', e.target.value)}
               data-testid="ticket-details"
             />
@@ -246,7 +251,9 @@ export function SupportTicketDialog({
           </p>
         )}
         <p className="muted small">
-          Your request goes to {SUPPORT_EMAIL}, and a member of our team will reply to you shortly.
+          {t('Your request goes to {SUPPORTEMAIL}, and a member of our team will reply to you shortly.', {
+            SUPPORTEMAIL: SUPPORT_EMAIL,
+          })}
         </p>
       </form>
     </Dialog>

@@ -1,3 +1,4 @@
+import { useTr, tr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { isAppPage } from '../model/appPages';
 import { AppHeader } from '../home/AppHeader';
@@ -71,6 +72,7 @@ export function TeamPage({
   /** The company was renamed: the header and account menu read the name from access, so reload it. */
   onRenamed?: () => void;
 }) {
+  const t = useTr();
   const company = membership.companyId;
   const full = canManageCompany(membership);
   const seenKey = `${myEmail}:${company}:${membership.role}:${membership.siteIds?.join(',') ?? '*'}`;
@@ -116,7 +118,7 @@ export function TeamPage({
   const saveLink = async () => {
     if (!editingLink) return;
     const slug = cleanSlug(editingLink.value);
-    if (!slug) return setError('Use letters and numbers in the link name.');
+    if (!slug) return setError(tr('Use letters and numbers in the link name.'));
     if (isAppPage(slug))
       return setError(
         `“${slug}” is used by the app itself. Try another, e.g. ${slug}-${cleanSlug(sites.find((x) => x.id === editingLink.id)?.name ?? 'site') || 'site'}.`,
@@ -131,7 +133,7 @@ export function TeamPage({
             : friendly(r.error),
       );
     }
-    if (!r.data?.length) return setError('Only owners and regional managers can change site links.');
+    if (!r.data?.length) return setError(tr('Only owners and regional managers can change site links.'));
     setEditingLink(null);
     setNote(`Site link changed. The old link no longer works.`);
     await load();
@@ -333,14 +335,14 @@ export function TeamPage({
             />
           ) : (
             <h2>
-              Sites and people <span className="page-sub">{companyName}</span>
+              {t('Sites and people')} <span className="page-sub">{companyName}</span>
               {full && (
                 <button
                   className="link rename-link"
                   onClick={() => setRenamingCompany(true)}
                   data-testid="rename-company"
                 >
-                  Rename
+                  {t('Rename')}
                 </button>
               )}
             </h2>
@@ -350,8 +352,8 @@ export function TeamPage({
             className="page-search"
             value={find}
             onChange={(e) => setFind(e.target.value)}
-            placeholder="Search sites, people or a join code"
-            aria-label="Search sites and people"
+            placeholder={t('Search sites, people or a join code')}
+            aria-label={t('Search sites and people')}
             data-testid="team-search"
           />
         </div>
@@ -365,7 +367,7 @@ export function TeamPage({
           <div className="ok-text invite-note" role="status">
             <span>{note}</span>
             <button className="btn small" onClick={() => copy(invite.text, 'Invite message')} data-testid="copy-invite">
-              Copy invite message
+              {t('Copy invite message')}
             </button>
           </div>
         ) : (
@@ -375,14 +377,16 @@ export function TeamPage({
         <div className="team-cols">
           <div className="team-col">
             <section className="panel-card">
-              <h3>Sites</h3>
+              <h3>{t('Sites')}</h3>
               <p className="muted small">
-                Send managers their site link. It only works for emails you’ve added below. Employees join a single site
-                with its code and can only view published maps. A site gets a public link (no sign-in) once one of its
-                live maps is made public on the Maps page.
+                {t(
+                  'Send managers their site link. It only works for emails you’ve added below. Employees join a single site with its code and can only view published maps. A site gets a public link (no sign-in) once one of its live maps is made public on the Maps page.',
+                )}
               </p>
               <ul className="site-list" ref={listMotion}>
-                {f && shownSites.length === 0 && <li className="muted small">No site matches “{find.trim()}”.</li>}
+                {f && shownSites.length === 0 && (
+                  <li className="muted small">{t('No site matches “{trim}”.', { trim: find.trim() })}</li>
+                )}
                 {shownSites.map((s) => (
                   <li key={s.id} data-testid={`team-site-${s.name}`}>
                     <span className="site-name">
@@ -416,17 +420,18 @@ export function TeamPage({
                             autoFocus
                             value={editingLink.value}
                             maxLength={50}
-                            aria-label="Link name"
+                            aria-label={t('Link name')}
                             data-testid="slug-input"
                             onChange={(e) => setEditingLink({ id: s.id, value: e.target.value })}
                           />
-                          <button className="btn small primary">Save</button>
+                          <button className="btn small primary">{t('Save')}</button>
                           <button type="button" className="btn small" onClick={() => setEditingLink(null)}>
-                            Cancel
+                            {t('Cancel')}
                           </button>
                           <span className="muted small link-warning" data-testid="slug-warning">
-                            Printed QR signs and links already shared with the old name stop working. Print new signs
-                            after you change it.
+                            {t(
+                              'Printed QR signs and links already shared with the old name stop working. Print new signs after you change it.',
+                            )}
                           </span>
                         </form>
                       ) : (
@@ -435,12 +440,12 @@ export function TeamPage({
                     </span>
                     <span className="site-actions">
                       {codes[s.id] && (
-                        <span className="code-chip" title="Employee join code">
+                        <span className="code-chip" title={t('Employee join code')}>
                           {codes[s.id]}
                         </span>
                       )}
                       <button className="btn small" onClick={() => copy(siteLink(s.slug), 'Site link')}>
-                        Copy link
+                        {t('Copy link')}
                       </button>
                       <MoreMenu
                         label={`More for ${s.name}`}
@@ -449,27 +454,27 @@ export function TeamPage({
                           ...(publicSites.has(s.id)
                             ? [
                                 {
-                                  label: 'Copy public link',
+                                  label: t('Copy public link'),
                                   onClick: () => copy(publicSiteLink(s.slug), 'Public link'),
-                                  title: 'Opens this site’s public maps without signing in.',
+                                  title: t('Opens this site’s public maps without signing in.'),
                                   testId: `public-link-${s.name}`,
                                 },
                               ]
                             : []),
                           ...(full && renamingSite !== s.id
-                            ? [{ label: 'Rename', onClick: () => setRenamingSite(s.id), testId: `rename-${s.name}` }]
+                            ? [{ label: t('Rename'), onClick: () => setRenamingSite(s.id), testId: `rename-${s.name}` }]
                             : []),
                           ...(full && editingLink?.id !== s.id
                             ? [
                                 {
-                                  label: 'Edit link',
+                                  label: t('Edit link'),
                                   onClick: () => setEditingLink({ id: s.id, value: s.slug }),
                                   testId: `edit-link-${s.name}`,
                                 },
                               ]
                             : []),
                           ...(codes[s.id]
-                            ? [{ label: 'New join code', onClick: () => setRotating(s), testId: `new-code-${s.name}` }]
+                            ? [{ label: t('New join code'), onClick: () => setRotating(s), testId: `new-code-${s.name}` }]
                             : []),
                         ]}
                       />
@@ -490,11 +495,11 @@ export function TeamPage({
                   <input
                     value={newSite}
                     onChange={(e) => setNewSite(e.target.value)}
-                    placeholder="Site Name"
+                    placeholder={t('Site Name')}
                     maxLength={120}
                   />
                   <button className="btn" disabled={!newSite.trim()}>
-                    <Icon name="plus" size={14} /> Add site
+                    <Icon name="plus" size={14} /> {t('Add site')}
                   </button>
                 </form>
               )}
@@ -523,7 +528,7 @@ export function TeamPage({
         </div>
 
         <section className="panel-card" ref={peopleCard}>
-          <h3>People</h3>
+          <h3>{t('People')}</h3>
           <PeopleTable
             people={members}
             sites={sites}
@@ -532,7 +537,7 @@ export function TeamPage({
               ...(full && m.role !== 'owner' && m.facility_ids !== null && sites.length > 1
                 ? [
                     {
-                      label: 'Move to another site',
+                      label: t('Move to another site'),
                       testId: `move-${m.email}`,
                       onClick: () =>
                         setMoving({
@@ -546,7 +551,7 @@ export function TeamPage({
               ...(canRemove(m)
                 ? [
                     {
-                      label: onlyMySites(m) ? 'Remove from my sites' : 'Remove access',
+                      label: onlyMySites(m) ? t('Remove from my sites') : t('Remove access'),
                       danger: true,
                       testId: `remove-${m.email}`,
                       onClick: () => setRemoving(m),
@@ -587,10 +592,10 @@ export function TeamPage({
       {rotating && (
         <ConfirmDialog
           title={`New code for ${rotating.name}?`}
-          confirmLabel="Make new code"
+          confirmLabel={t('Make new code')}
           onCancel={() => setRotating(null)}
           onConfirm={() => void rotate(rotating)}
-          message={<p>The old code stops working. People who already joined keep their access.</p>}
+          message={<p>{t('The old code stops working. People who already joined keep their access.')}</p>}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTr, tr } from '../i18n/appText';
 import { useRef, useState } from 'react';
 import { Dialog } from '../ui/Dialog';
 import {
@@ -40,6 +41,7 @@ export function RestoreFromBackup({
   setNote: (text: string | null) => void;
   onRestored: () => Promise<void>;
 }) {
+  const t = useTr();
   const [restoring, setRestoring] = useState<{
     file: BackupFile;
     fileName: string;
@@ -60,7 +62,7 @@ export function RestoreFromBackup({
     setNote(null);
     try {
       const file = parseBackup(await f.text());
-      if (!file.companies.length) return setError('That backup has no companies in it.');
+      if (!file.companies.length) return setError(tr('That backup has no companies in it.'));
       const existing = file.companies.filter((c) => live.has(c.id));
       setRestoring({
         file,
@@ -117,7 +119,7 @@ export function RestoreFromBackup({
         onClick={() => restoreInput.current?.click()}
         data-testid="restore-backup"
       >
-        Restore from backup…
+        {t('Restore from backup…')}
       </button>
       <input
         ref={restoreInput}
@@ -137,13 +139,13 @@ export function RestoreFromBackup({
           const n = restoring.picked.size;
           return (
             <Dialog
-              title="Restore from backup"
+              title={t('Restore from backup')}
               wide
               onClose={() => setRestoring(null)}
               footer={
                 <>
                   <button className="btn" onClick={() => setRestoring(null)}>
-                    Cancel
+                    {t('Cancel')}
                   </button>
                   <button
                     className="btn primary"
@@ -151,13 +153,14 @@ export function RestoreFromBackup({
                     onClick={() => void runRestore()}
                     data-testid="restore-confirm"
                   >
-                    {n === 0 ? 'Restore' : `Restore ${plural(n, 'company', 'companies')}`}
+                    {n === 0 ? t('Restore') : `Restore ${plural(n, 'company', 'companies')}`}
                   </button>
                 </>
               }
             >
               <p className="muted small">
-                {restoring.fileName}, made {when(restoring.file.exportedAt)}
+                {restoring.fileName}
+                {t(', made')} {when(restoring.file.exportedAt)}
                 {restoring.file.exportedBy ? ` by ${restoring.file.exportedBy}` : ''}
               </p>
               <ul className="restore-list">
@@ -184,14 +187,14 @@ export function RestoreFromBackup({
                         <span>
                           <strong>{c.name}</strong>
                           <span className="muted small">
-                            {exists && miss === null && 'Still in All accounts. Checking what it’s missing… '}
+                            {exists && miss === null && t('Still in All accounts. Checking what it’s missing… ')}
                             {exists &&
                               miss &&
                               missing === 0 &&
-                              'Still in All accounts, and nothing in this backup is missing from it. '}
+                              t('Still in All accounts, and nothing in this backup is missing from it. ')}
                             {exists && miss && missing > 0 && (
                               <span data-testid={`restore-missing-${c.name}`}>
-                                Still in All accounts. Brings back only what it’s missing:{' '}
+                                {t('Still in All accounts. Brings back only what it’s missing:')}{' '}
                                 {[
                                   miss.sites && plural(miss.sites, 'site'),
                                   miss.maps && plural(miss.maps, 'map'),
@@ -202,7 +205,7 @@ export function RestoreFromBackup({
                                 .{' '}
                               </span>
                             )}
-                            {exists ? 'The backup has ' : ''}
+                            {exists ? t('The backup has ') : ''}
                             {plural(k.sites, 'site')}, {plural(k.people, 'person', 'people')}, {plural(k.maps, 'map')}
                             {k.trashed ? ` and ${k.trashed} in Recently deleted` : ''},{' '}
                             {plural(k.versions, 'saved version')}
@@ -214,10 +217,9 @@ export function RestoreFromBackup({
                 })}
               </ul>
               <p className="muted small">
-                Everything comes back as it was in the backup, with the same site links and join codes (unless another
-                site has taken one since). People who still have a sign-in get their access back right away; the rest
-                get it when they next sign in. For a company that is still here, only its missing sites and maps come
-                back; nothing it has now is changed.
+                {t(
+                  'Everything comes back as it was in the backup, with the same site links and join codes (unless another site has taken one since). People who still have a sign-in get their access back right away; the rest get it when they next sign in. For a company that is still here, only its missing sites and maps come back; nothing it has now is changed.',
+                )}
               </p>
             </Dialog>
           );
@@ -225,11 +227,11 @@ export function RestoreFromBackup({
 
       {restored && (
         <Dialog
-          title={restored.failed.length ? 'Restore finished with problems' : 'Restore finished'}
+          title={restored.failed.length ? t('Restore finished with problems') : t('Restore finished')}
           onClose={() => setRestored(null)}
           footer={
             <button className="btn primary" onClick={() => setRestored(null)}>
-              Done
+              {t('Done')}
             </button>
           }
         >
@@ -237,23 +239,31 @@ export function RestoreFromBackup({
             {restored.results.map((r) => (
               <div key={r.name} className="restore-result">
                 <p>
-                  <strong>{r.name}</strong> is back: {plural(r.sites, 'site')}, {plural(r.maps, 'map')} ({r.published}{' '}
-                  published), {plural(r.members + r.invited, 'person', 'people')} with access
+                  <strong>{r.name}</strong> {t('is back:')} {plural(r.sites, 'site')}, {plural(r.maps, 'map')} (
+                  {r.published} {t('published),')} {plural(r.members + r.invited, 'person', 'people')}{' '}
+                  {t('with access')}
                   {r.invited ? ` (${r.invited} once they sign in)` : ''}, {plural(r.versions, 'saved version')}.
                 </p>
                 {r.slug_changes.map((x) => (
                   <p key={x.site} className="muted small">
-                    {x.site}’s link was taken by another site, so it is now {siteLink(x.now)}.
+                    {t('{site}’s link was taken by another site, so it is now {siteLink}.', {
+                      site: x.site,
+                      siteLink: siteLink(x.now),
+                    })}
                   </p>
                 ))}
                 {r.moved_to_trash > 0 && (
                   <p className="muted small">
-                    {plural(r.moved_to_trash, 'map')} didn’t fit in its site’s 5 slots and went to Recently deleted.
+                    {t('{plural} didn’t fit in its site’s 5 slots and went to Recently deleted.', {
+                      plural: plural(r.moved_to_trash, 'map'),
+                    })}
                   </p>
                 )}
                 {r.versionErrors > 0 && (
                   <p className="error-text">
-                    {plural(r.versionErrors, 'saved version')} couldn’t be restored. The maps themselves are fine.
+                    {t('{plural} couldn’t be restored. The maps themselves are fine.', {
+                      plural: plural(r.versionErrors, 'saved version'),
+                    })}
                   </p>
                 )}
               </div>
@@ -263,30 +273,37 @@ export function RestoreFromBackup({
                 <p>
                   <strong>{r.name}</strong>:{' '}
                   {r.sites + r.maps === 0
-                    ? 'nothing was missing.'
+                    ? t('nothing was missing.')
                     : `${[r.sites && plural(r.sites, 'site'), r.maps && `${plural(r.maps, 'map')} (${r.published} published)`].filter(Boolean).join(' and ')} back` +
                       `${r.access ? `, access back for ${plural(r.access, 'person', 'people')}` : ''}, ${plural(r.versions, 'saved version')}.`}
                 </p>
                 {r.slug_changes.map((x) => (
                   <p key={x.site} className="muted small">
-                    {x.site}’s link was taken by another site, so it is now {siteLink(x.now)}.
+                    {t('{site}’s link was taken by another site, so it is now {siteLink}.', {
+                      site: x.site,
+                      siteLink: siteLink(x.now),
+                    })}
                   </p>
                 ))}
                 {r.moved_to_trash > 0 && (
                   <p className="muted small">
-                    {plural(r.moved_to_trash, 'map')} didn’t fit in its site’s 5 slots and went to Recently deleted.
+                    {t('{plural} didn’t fit in its site’s 5 slots and went to Recently deleted.', {
+                      plural: plural(r.moved_to_trash, 'map'),
+                    })}
                   </p>
                 )}
                 {r.versionErrors > 0 && (
                   <p className="error-text">
-                    {plural(r.versionErrors, 'saved version')} couldn’t be restored. The maps themselves are fine.
+                    {t('{plural} couldn’t be restored. The maps themselves are fine.', {
+                      plural: plural(r.versionErrors, 'saved version'),
+                    })}
                   </p>
                 )}
               </div>
             ))}
             {restored.failed.map((f) => (
               <p key={f.name} className="error-text">
-                <strong>{f.name}</strong> wasn’t restored: {f.error}
+                <strong>{f.name}</strong> {t('wasn’t restored:')} {f.error}
               </p>
             ))}
           </div>

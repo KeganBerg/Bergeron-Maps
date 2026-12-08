@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * The All accounts page's data (from the admin_overview database function and
  * the maps table) and the rules that turn it into what the page shows:
@@ -206,10 +207,10 @@ export function describeHit(h: Hit): string {
 /** How All accounts orders its companies list. A to Z is the default. */
 export type CompanyOrder = 'az' | 'za' | 'newest' | 'oldest';
 export const COMPANY_ORDERS: { key: CompanyOrder; label: string }[] = [
-  { key: 'az', label: 'A to Z' },
-  { key: 'za', label: 'Z to A' },
-  { key: 'newest', label: 'Newest first' },
-  { key: 'oldest', label: 'Oldest first' },
+  { key: 'az', label: msg('A to Z') },
+  { key: 'za', label: msg('Z to A') },
+  { key: 'newest', label: msg('Newest first') },
+  { key: 'oldest', label: msg('Oldest first') },
 ];
 
 /** Names the way people read them: case ignored, "Site 2" before "Site 10". */

@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import { needsSetup, setupProblem, setupRows, type SetupSite } from '../model/companySetup';
@@ -26,6 +27,7 @@ export function CompanySetupPage({
   account?: ReactNode;
   onDone: () => void;
 }) {
+  const t = useTr();
   const [company, setCompany] = useState('');
   const [rows, setRows] = useState<SetupSite[] | null>(null);
   const [error, setError] = useState('');
@@ -87,12 +89,13 @@ export function CompanySetupPage({
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className="home-main">
         <div className="signin-card company-setup" data-testid="company-setup">
-          <h2>Set up your company</h2>
+          <h2>{t('Set up your company')}</h2>
           <p className="muted">
-            Name your company and each location you bought. Addresses are set once, so check them. You can add or rename
-            sites later on Sites &amp; people.
+            {t(
+              'Name your company and each location you bought. Addresses are set once, so check them. You can add or rename sites later on Sites & people.',
+            )}
           </p>
-          {!rows && !error && <p className="muted">Loading…</p>}
+          {!rows && !error && <p className="muted">{t('Loading…')}</p>}
           {rows && (
             <form
               onSubmit={(e) => {
@@ -101,7 +104,7 @@ export function CompanySetupPage({
               }}
             >
               <label className="stack">
-                Company name
+                {t('Company name')}
                 <input
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
@@ -114,26 +117,26 @@ export function CompanySetupPage({
               {rows.map((r, i) => (
                 <fieldset key={r.id ?? `new-${i}`} className="setup-site">
                   <legend>
-                    Location {i + 1}
-                    {i > 0 && !r.id ? ' (optional for now)' : ''}
+                    {t('Location')} {i + 1}
+                    {i > 0 && !r.id ? t(' (optional for now)') : ''}
                   </legend>
                   <label className="stack">
-                    Site name
+                    {t('Site name')}
                     <input
                       value={r.name}
                       onChange={(e) => change(i, { name: e.target.value })}
                       maxLength={120}
-                      placeholder="Site Name"
+                      placeholder={t('Site Name')}
                       data-testid={`setup-name-${i}`}
                     />
                   </label>
                   <label className="stack">
-                    Street address
+                    {t('Street address')}
                     <input
                       value={r.address}
                       onChange={(e) => change(i, { address: e.target.value })}
                       maxLength={300}
-                      placeholder="Street, city, state"
+                      placeholder={t('Street, city, state')}
                       data-testid={`setup-address-${i}`}
                     />
                   </label>
@@ -145,12 +148,12 @@ export function CompanySetupPage({
                 </p>
               )}
               <button className="btn primary" disabled={busy} data-testid="setup-save">
-                {busy ? 'Saving…' : 'Save and build my first map'}
+                {busy ? t('Saving…') : t('Save and build my first map')}
               </button>
               <p className="muted small">
-                Need a hand? Call <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> or email{' '}
+                {t('Need a hand? Call')} <a href={`tel:${SUPPORT_TEL}`}>{SUPPORT_PHONE}</a> {t('or email')}{' '}
                 <a href={`mailto:${SUPPORT_EMAIL}?subject=Help%20setting%20up%20Bergeron%20Maps`}>{SUPPORT_EMAIL}</a>{' '}
-                and we&apos;ll walk you through it.
+                {t('and we’ll walk you through it.')}
               </p>
             </form>
           )}

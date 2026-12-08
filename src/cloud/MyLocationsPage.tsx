@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toast } from '../ui/Toast';
 import { useMotion } from '../ui/motion';
@@ -69,6 +70,7 @@ export function MyLocationsPage({
   /** Opens the map at once for someone with one site and one published map (model/myLocations.ts). */
   openOnlyMap?: boolean;
 }) {
+  const t = useTr();
   const [locations, setLocations] = useState<Location[] | null>(null);
   const motion = useMotion();
   const [maps, setMaps] = useState<LiveMap[]>([]);
@@ -202,10 +204,11 @@ export function MyLocationsPage({
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className="home-main locations" ref={motion}>
         <div className="page-head loc-page-head">
-          <h2>My Locations</h2>
+          <h2>{t('My Locations')}</h2>
           <p className="muted small" data-testid="locations-intro">
-            Every <strong>site</strong> you belong to, grouped by the <strong>company</strong> that owns it. Open a
-            published map, or join another site with its code.
+            {t('Every')} <strong>{t('site')}</strong> {t('you belong to, grouped by the')}{' '}
+            <strong>{t('company')}</strong>{' '}
+            {t('that owns it. Open a published map, or join another site with its code.')}
           </p>
         </div>
         {error && (
@@ -216,18 +219,22 @@ export function MyLocationsPage({
         <Toast note={note} onClose={() => setNote(null)} />
         {paused.map((name) => (
           <p key={name} className="error-text" role="status" data-testid="paused-account">
-            {name}’s Bergeron Maps service is paused because a payment didn’t go through. Its maps come back as soon as
-            it’s paid. Questions? Email <a href="mailto:support@bergeronmaps.com">support@bergeronmaps.com</a>.
+            {name}
+            {t(
+              '’s Bergeron Maps service is paused because a payment didn’t go through. Its maps come back as soon as it’s paid. Questions? Email',
+            )}{' '}
+            <a href="mailto:support@bergeronmaps.com">{t('support@bergeronmaps.com')}</a>.
           </p>
         ))}
 
         {locations === null ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         ) : locations.length === 0 ? (
           <div className="empty-state" data-testid="no-locations">
-            <p>You haven’t joined a site yet. Enter the 6-character site code from your manager below.</p>
+            <p>{t('You haven’t joined a site yet. Enter the 6-character site code from your manager below.')}</p>
             <p className="muted small">
-              Signed in as <strong>{email}</strong>. If you’re a manager, ask your admin to add this email to your site.
+              {t('Signed in as')} <strong>{email}</strong>
+              {t('. If you’re a manager, ask your admin to add this email to your site.')}
             </p>
           </div>
         ) : (
@@ -236,7 +243,7 @@ export function MyLocationsPage({
             return (
               <section key={cid} className="loc-company">
                 <h3 className="loc-company-name" data-testid={`company-${list[0].company_name}`}>
-                  <span className="kind-tag">Company</span> {list[0].company_name}
+                  <span className="kind-tag">{t('Company')}</span> {list[0].company_name}
                 </h3>
                 {list.map((l) => {
                   const siteMaps = maps.filter((m) => m.facility_id === l.site_id);
@@ -246,19 +253,19 @@ export function MyLocationsPage({
                         <span>
                           {/* The small tag sits beside the name, not above it, so it never reads as an eyebrow. */}
                           <span className="loc-title">
-                            <span className="kind-tag">Site</span>
+                            <span className="kind-tag">{t('Site')}</span>
                             <strong className="loc-name">{l.site_name}</strong>
                           </span>
                           {l.address && <span className="muted small loc-address">{l.address}</span>}
                         </span>
                         {l.role !== 'employee' && (
                           <span className="muted small">
-                            Your role: {l.role === 'owner' ? 'Account lead' : 'Manager'}
+                            {t('Your role:')} {l.role === 'owner' ? t('Account lead') : t('Manager')}
                           </span>
                         )}
                       </header>
                       {siteMaps.length === 0 ? (
-                        <p className="muted small">No maps are published here yet.</p>
+                        <p className="muted small">{t('No maps are published here yet.')}</p>
                       ) : (
                         <ul className="loc-maps" aria-label={`Published maps at ${l.site_name}`}>
                           {siteMaps.map((m) => (
@@ -281,23 +288,23 @@ export function MyLocationsPage({
                         <footer className="loc-foot">
                           {l.request_status === 'pending' ? (
                             <span className="muted small" data-testid={`request-pending-${l.site_name}`}>
-                              Manager request sent. Waiting for approval.
+                              {t('Manager request sent. Waiting for approval.')}
                             </span>
                           ) : (
                             <span className="muted small">
-                              Need Site Manager access for this location?{' '}
+                              {t('Need Site Manager access for this location?')}{' '}
                               <button
                                 className="link"
                                 onClick={() => setRequesting(l)}
                                 data-testid={`request-manager-${l.site_name}`}
                               >
-                                Request Manager Status
+                                {t('Request Manager Status')}
                               </button>
-                              {l.request_status === 'denied' && ' Your last request wasn’t approved.'}
+                              {l.request_status === 'denied' && t(' Your last request wasn’t approved.')}
                             </span>
                           )}
                           <button className="link small muted-link" onClick={() => setLeaving(l)}>
-                            Leave this site
+                            {t('Leave this site')}
                           </button>
                         </footer>
                       )}
@@ -316,11 +323,11 @@ export function MyLocationsPage({
             void join();
           }}
         >
-          <h3>{locations?.length ? 'Add another site' : 'Join a site'}</h3>
+          <h3>{locations?.length ? t('Add another site') : t('Join a site')}</h3>
           <label className="stack">
-            Site code
+            {t('Site code')}
             <span className="muted small">
-              The 6-character code your manager gave you for that site, such as K7M2QX.
+              {t('The 6-character code your manager gave you for that site, such as K7M2QX.')}
             </span>
             {/* No placeholder: a gray sample code in the box looked like a code already typed in. */}
             <input
@@ -339,10 +346,10 @@ export function MyLocationsPage({
               onChange={(e) => setAskManager(e.target.checked)}
               data-testid="join-ask-manager"
             />
-            <span>I’m the site manager here. Ask for manager access too.</span>
+            <span>{t('I’m the site manager here. Ask for manager access too.')}</span>
           </label>
           <button className="btn primary" disabled={busy || code.trim().length < 6}>
-            Join site
+            {t('Join site')}
           </button>
         </form>
         {/* Managers have Training in their side bar; employees have no side bar, so it is here. */}
@@ -356,22 +363,24 @@ export function MyLocationsPage({
           footer={
             <>
               <button className="btn" onClick={() => setRequesting(null)}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button className="btn primary" onClick={() => void request(requesting)} data-testid="send-request">
-                Send request
+                {t('Send request')}
               </button>
             </>
           }
         >
-          <p>Your regional manager or Bergeron Maps will approve or deny it. Until then you keep view-only access.</p>
+          <p>
+            {t('Your regional manager or Bergeron Maps will approve or deny it. Until then you keep view-only access.')}
+          </p>
           <label className="stack">
-            Note (optional)
+            {t('Note (optional)')}
             <input
               value={requestNote}
               onChange={(e) => setRequestNote(e.target.value)}
               maxLength={300}
-              placeholder="e.g. I started as site manager this week"
+              placeholder={t('e.g. I started as site manager this week')}
             />
           </label>
         </Dialog>
@@ -379,11 +388,11 @@ export function MyLocationsPage({
       {leaving && (
         <ConfirmDialog
           title={`Leave ${leaving.site_name}?`}
-          confirmLabel="Leave site"
+          confirmLabel={t('Leave site')}
           danger
           onCancel={() => setLeaving(null)}
           onConfirm={() => void leave(leaving)}
-          message={<p>Its maps disappear from My Locations. You can join again with the site code.</p>}
+          message={<p>{t('Its maps disappear from My Locations. You can join again with the site code.')}</p>}
         />
       )}
     </div>
@@ -392,18 +401,23 @@ export function MyLocationsPage({
 
 /** The employees' course: what it covers, how far along this person is, and the way in. */
 function TrainingCard() {
+  const t = useTr();
   const lessons = courseLessons('employees');
   const done = doneCount(useTrainingProgress(), lessons);
   return (
     <section className="panel-card loc-training" data-testid="locations-training">
-      <h3>Learn the map</h3>
+      <h3>{t('Learn the map')}</h3>
       <p className="muted small">
-        {lessons.length} short videos, about {courseMinutes('employees')} minutes in all: joining your site, finding a
-        space, getting directions and changing the language.
+        {lessons.length} {t('short videos, about')} {courseMinutes('employees')}{' '}
+        {t('minutes in all: joining your site, finding a space, getting directions and changing the language.')}
         {done > 0 && ` ${done} of ${lessons.length} done.`}
       </p>
       <a className="btn" href={`#${TRAINING_ROUTE}`} data-testid="locations-training-open">
-        {done === 0 ? 'Start training' : done === lessons.length ? 'See your certificate' : 'Continue training'}
+        {done === 0
+          ? t('Start training')
+          : done === lessons.length
+            ? t('See your certificate')
+            : t('Continue training')}
       </a>
     </section>
   );

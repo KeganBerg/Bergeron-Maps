@@ -1,3 +1,5 @@
+import { useTr } from '../i18n/appText';
+import { T } from '../i18n/T';
 import { useMemo, useState } from 'react';
 import { highestNumber, rowLabels } from '../model/numbering';
 import { photoNeedsFit } from '../model/photoFit';
@@ -23,12 +25,13 @@ export function AngleFields({
   lean?: 'left' | 'right';
   onChange: (patch: Pick<RowSpec, 'angle' | 'lean'>) => void;
 }) {
+  const t = useTr();
   const a = rowAngle({ angle });
   const shown = Math.round(a * 10) / 10;
   return (
     <>
       <label>
-        Space angle
+        {t('Space angle')}
         <select
           value={String(shown)}
           data-testid="row-angle"
@@ -37,24 +40,24 @@ export function AngleFields({
             onChange({ angle: v === 90 ? undefined : v, lean: v === 90 ? undefined : lean });
           }}
         >
-          {!ANGLES.includes(shown) && <option value={String(shown)}>Angled {shown}°</option>}
+          {!ANGLES.includes(shown) && <option value={String(shown)}>{t('Angled {shown}°', { shown })}</option>}
           {ANGLES.map((d) => (
             <option key={d} value={String(d)}>
-              {d === 90 ? 'Straight (90°)' : `Angled ${d}°`}
+              {d === 90 ? t('Straight (90°)') : t('Angled {shown}°', { shown: d })}
             </option>
           ))}
         </select>
       </label>
       {a !== 90 && (
         <label>
-          Lean
+          {t('Lean')}
           <select
             value={lean ?? 'right'}
             data-testid="row-lean"
             onChange={(e) => onChange({ angle, lean: e.target.value === 'left' ? 'left' : undefined })}
           >
-            <option value="right">Leans right ⁄</option>
-            <option value="left">Leans left ∖</option>
+            <option value="right">{t('Leans right ⁄')}</option>
+            <option value="left">{t('Leans left ∖')}</option>
           </select>
         </label>
       )}
@@ -63,6 +66,7 @@ export function AngleFields({
 }
 
 export function RowDialog() {
+  const t = useTr();
   const dlg = useEditor((s) => s.rowDialog)!;
   const floor = useEditor((s) => currentFloor(s))!;
   const close = useEditor((s) => s.closeRowDialog);
@@ -107,15 +111,15 @@ export function RowDialog() {
 
   return (
     <Dialog
-      title="Add a row of parking spaces"
+      title={t('Add a row of parking spaces')}
       onClose={close}
       footer={
         <>
           <button className="btn" onClick={close}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button className="btn primary" onClick={submit} data-testid="create-row">
-            Create {form.count} space{form.count === 1 ? '' : 's'}
+            {t.n(form.count, 'Create {n} space', 'Create {n} spaces')}
           </button>
         </>
       }
@@ -128,7 +132,7 @@ export function RowDialog() {
         }}
       >
         <label>
-          Number of spaces
+          {t('Number of spaces')}
           <input
             type="number"
             min={1}
@@ -140,17 +144,17 @@ export function RowDialog() {
           />
         </label>
         <label>
-          Prefix
+          {t('Prefix')}
           <input
             value={form.prefix}
             maxLength={12}
-            placeholder="e.g. A or B-"
+            placeholder={t('e.g. A or B-')}
             data-testid="row-prefix"
             onChange={(e) => set('prefix', e.target.value)}
           />
         </label>
         <label>
-          Start at
+          {t('Start at')}
           <input
             type="number"
             value={form.start}
@@ -162,7 +166,7 @@ export function RowDialog() {
           />
         </label>
         <label>
-          Digits
+          {t('Digits')}
           <select value={form.digits} onChange={(e) => set('digits', Number(e.target.value))}>
             <option value={1}>1, 2, 3</option>
             <option value={2}>01, 02, 03</option>
@@ -178,29 +182,31 @@ export function RowDialog() {
               data-testid="row-fit-photo"
               onChange={(e) => setFitPhoto(e.target.checked)}
             />
-            Resize the sketch photo so this row fits
+            {t('Resize the sketch photo so this row fits')}
           </label>
         )}
         {more && (
           <>
             <label>
-              Suffix
+              {t('Suffix')}
               <input value={form.suffix} maxLength={12} onChange={(e) => set('suffix', e.target.value)} />
             </label>
             <label>
-              Row direction
+              {t('Row direction')}
               <select value={String(form.rotation)} onChange={(e) => set('rotation', Number(e.target.value))}>
                 {![0, 90, 180, 270].includes(form.rotation) && (
-                  <option value={form.rotation}>As drawn ({Math.round(form.rotation)}°)</option>
+                  <option value={form.rotation}>
+                    {t('As drawn ({round}°)', { round: Math.round(form.rotation) })}
+                  </option>
                 )}
-                <option value="0">Left to right</option>
-                <option value="180">Right to left</option>
-                <option value="90">Top to bottom</option>
-                <option value="270">Bottom to top</option>
+                <option value="0">{t('Left to right')}</option>
+                <option value="180">{t('Right to left')}</option>
+                <option value="90">{t('Top to bottom')}</option>
+                <option value="270">{t('Bottom to top')}</option>
               </select>
             </label>
             <label>
-              Space width
+              {t('Space width')}
               <input
                 type="number"
                 min={5}
@@ -209,7 +215,7 @@ export function RowDialog() {
               />
             </label>
             <label>
-              Space depth
+              {t('Space depth')}
               <input
                 type="number"
                 min={5}
@@ -218,7 +224,7 @@ export function RowDialog() {
               />
             </label>
             <label>
-              Gap between spaces
+              {t('Gap between spaces')}
               <input
                 type="number"
                 min={0}
@@ -227,34 +233,38 @@ export function RowDialog() {
               />
             </label>
             <label>
-              Number position
+              {t('Number position')}
               <select
                 value={form.labelPlacement}
                 onChange={(e) => set('labelPlacement', e.target.value as LabelPlacement)}
               >
-                <option value="center">Center</option>
-                <option value="top">Top</option>
-                <option value="bottom">Bottom</option>
+                <option value="center">{t('Center')}</option>
+                <option value="top">{t('Top')}</option>
+                <option value="bottom">{t('Bottom')}</option>
               </select>
             </label>
             <label className="check">
               <input type="checkbox" checked={form.reverse} onChange={(e) => set('reverse', e.target.checked)} />
-              Number from the other end
+              {t('Number from the other end')}
             </label>
           </>
         )}
         <button type="submit" hidden />
       </form>
       <button className="link" onClick={() => setMore((m) => !m)}>
-        {more ? 'Fewer options' : 'More options (size, spacing, direction)'}
+        {more ? t('Fewer options') : t('More options (size, spacing, direction)')}
       </button>
       <p className="preview" data-testid="row-preview">
-        Spaces will be numbered <strong>{preview}</strong>
+        <T text="Spaces will be numbered {numbers}" numbers={<strong>{preview}</strong>} />
       </p>
       {clashes.length > 0 && (
         <p className="warning-text">
-          {clashes.length} of these numbers already exist on this floor ({clashes.slice(0, 3).join(', ')}
-          {clashes.length > 3 ? '…' : ''}). Change the prefix or starting number to avoid duplicates.
+          {t.n(
+            clashes.length,
+            '{n} of these numbers already exists on this floor ({numbers}). Change the prefix or starting number to avoid duplicates.',
+            '{n} of these numbers already exist on this floor ({numbers}). Change the prefix or starting number to avoid duplicates.',
+            { numbers: clashes.slice(0, 3).join(', ') + (clashes.length > 3 ? '…' : '') },
+          )}
         </p>
       )}
     </Dialog>

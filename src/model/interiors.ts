@@ -1,4 +1,5 @@
-import { createFloor } from './factory';
+import { tr } from '../i18n/appText';
+import { createFloor, floorName } from './factory';
 import { newId } from './ids';
 import type { AssetObject, Floor, MapDocument } from './types';
 import { ENGLISH, symbolName, type MapWords } from './words';
@@ -60,8 +61,8 @@ export function nextInteriorFloorName(doc: MapDocument, buildingId: string): str
   const floors = interiorFloors(doc, buildingId);
   const taken = new Set(floors.map((f) => f.name.trim().toLowerCase()));
   let n = floors.length + 1;
-  while (taken.has(`floor ${n}`)) n++;
-  return `Floor ${n}`;
+  while (taken.has(floorName(n).toLowerCase())) n++;
+  return floorName(n);
 }
 
 /** The shortest side a new interior's outer walls get, so there is room to lay out offices. */
@@ -92,7 +93,7 @@ export function createInteriorFloor(
     width: w,
     height: h,
     rotation: 0,
-    name: 'Outer walls',
+    name: tr('Outer walls'),
   });
   return floor;
 }

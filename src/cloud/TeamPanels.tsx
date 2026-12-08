@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { LANGUAGES, type LanguageCode } from '../i18n/languages';
 import type { Dispatch, RefCallback, SetStateAction } from 'react';
 import { ConfirmDialog, Dialog } from '../ui/Dialog';
@@ -18,12 +19,14 @@ export function ManagerRequests({
   decide: (q: ManagerRequest, approve: boolean) => Promise<void>;
   listRef: RefCallback<HTMLElement>;
 }) {
+  const t = useTr();
   return (
     <section className="panel-card requests" data-testid="manager-requests">
-      <h3>Manager requests</h3>
+      <h3>{t('Manager requests')}</h3>
       <p className="muted small">
-        These people joined a site with its code and asked to manage it. Approve makes them site manager of that site
-        only.
+        {t(
+          'These people joined a site with its code and asked to manage it. Approve makes them site manager of that site only.',
+        )}
       </p>
       <ul className="people" ref={listRef}>
         {requests.map((q) => (
@@ -31,7 +34,8 @@ export function ManagerRequests({
             <span>
               <strong>{q.email}</strong>
               <span className="muted small">
-                {sites.find((x) => x.id === q.facility_id)?.name ?? 'A site'}, asked{' '}
+                {sites.find((x) => x.id === q.facility_id)?.name ?? t('A site')}
+                {t(', asked')}{' '}
                 {new Date(q.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                 {q.note ? `: “${q.note}”` : ''}
               </span>
@@ -42,10 +46,10 @@ export function ManagerRequests({
                 onClick={() => void decide(q, true)}
                 data-testid={`approve-${q.email}`}
               >
-                Approve
+                {t('Approve')}
               </button>
               <button className="btn small" onClick={() => void decide(q, false)}>
-                Deny
+                {t('Deny')}
               </button>
             </span>
           </li>
@@ -85,9 +89,10 @@ export function GiveAccessForm({
   onAdd: () => void;
   formRef: RefCallback<HTMLElement>;
 }) {
+  const t = useTr();
   return (
     <section className="panel-card">
-      <h3>Give someone access</h3>
+      <h3>{t('Give someone access')}</h3>
       <form
         className="add-person"
         ref={formRef}
@@ -97,7 +102,7 @@ export function GiveAccessForm({
         }}
       >
         <label className="stack">
-          Email
+          {t('Email')}
           <input
             type="email"
             value={email}
@@ -107,7 +112,7 @@ export function GiveAccessForm({
           />
         </label>
         <label className="stack">
-          Access
+          {t('Access')}
           <select value={access} onChange={(e) => setAccess(e.target.value as Access)}>
             {(Object.keys(ACCESS_LABEL) as Access[])
               .filter((a) => full || a !== 'regional')
@@ -120,7 +125,7 @@ export function GiveAccessForm({
         </label>
         {access !== 'regional' && (
           <label className="stack">
-            Site
+            {t('Site')}
             <select value={siteId} onChange={(e) => setSiteId(e.target.value)}>
               {sites.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -131,7 +136,7 @@ export function GiveAccessForm({
           </label>
         )}
         <label className="stack">
-          Email language
+          {t('Email language')}
           <select value={emailLang} onChange={(e) => setEmailLang(e.target.value as LanguageCode)}>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} lang={l.htmlLang}>
@@ -141,7 +146,7 @@ export function GiveAccessForm({
           </select>
         </label>
         <button className="btn primary" disabled={!email.trim() || (access !== 'regional' && !siteId)}>
-          Give access
+          {t('Give access')}
         </button>
       </form>
     </section>
@@ -162,6 +167,7 @@ export function MoveMemberDialog({
   sites: Site[];
   onMove: () => void;
 }) {
+  const t = useTr();
   return (
     <Dialog
       title={`Move ${moving.member.email}`}
@@ -169,7 +175,7 @@ export function MoveMemberDialog({
       footer={
         <>
           <button className="btn" onClick={() => setMoving(null)}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="btn primary"
@@ -177,26 +183,26 @@ export function MoveMemberDialog({
             onClick={() => onMove()}
             data-testid="move-confirm"
           >
-            Move
+            {t('Move')}
           </button>
         </>
       }
     >
-      <p>They keep the same role. Maps stay with each site.</p>
+      <p>{t('They keep the same role. Maps stay with each site.')}</p>
       {moving.member.facility_ids!.length > 1 && (
         <label className="stack">
-          From
+          {t('From')}
           <select value={moving.from} onChange={(e) => setMoving({ ...moving, from: e.target.value })}>
             {moving.member.facility_ids!.map((id) => (
               <option key={id} value={id}>
-                {sites.find((x) => x.id === id)?.name ?? 'A site'}
+                {sites.find((x) => x.id === id)?.name ?? t('A site')}
               </option>
             ))}
           </select>
         </label>
       )}
       <label className="stack">
-        To
+        {t('To')}
         <select value={moving.to} onChange={(e) => setMoving({ ...moving, to: e.target.value })} data-testid="move-to">
           {sites
             .filter((x) => !moving.member.facility_ids!.includes(x.id))
@@ -223,17 +229,18 @@ export function ReplaceAccessDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTr();
   return (
     <ConfirmDialog
       title={`Change ${replacing.member.email}’s access?`}
-      confirmLabel="Change access"
+      confirmLabel={t('Change access')}
       onCancel={onCancel}
       onConfirm={onConfirm}
       message={
         <>
           <p>
-            They’re {describe(replacing.member, sites)} now. Each person has one kind of access in a company, so this
-            replaces it with{' '}
+            {t('They’re')} {describe(replacing.member, sites)}{' '}
+            {t('now. Each person has one kind of access in a company, so this replaces it with')}{' '}
             <strong>
               {describe({ ...replacing.member, role: replacing.role, facility_ids: replacing.ids }, sites)}
             </strong>
@@ -258,20 +265,24 @@ export function RemoveMemberDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTr();
   return (
     <ConfirmDialog
       title={`Remove ${member.email}?`}
-      confirmLabel="Remove access"
+      confirmLabel={t('Remove access')}
       danger
       onCancel={onCancel}
       onConfirm={onConfirm}
       message={
         losesOnly ? (
-          <p>They lose access to {losesOnly.join(', ')} right away. They keep their other sites.</p>
+          <p>
+            {t('They lose access to {join} right away. They keep their other sites.', { join: losesOnly.join(', ') })}
+          </p>
         ) : (
           <p>
-            They lose access right away and are signed out on every device. Maps, site codes and links stay with the
-            site.
+            {t(
+              'They lose access right away and are signed out on every device. Maps, site codes and links stay with the site.',
+            )}
           </p>
         )
       }

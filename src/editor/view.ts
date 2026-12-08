@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import type Konva from 'konva';
 import { fitViewport, floorBounds, zoomAt } from '../render/viewport';
 import { currentFloor, selectionBox, useEditor } from './store';
@@ -98,7 +99,7 @@ export async function downloadFloorImage() {
   const s = useEditor.getState();
   const img = await floorImage();
   if (!img) {
-    s.notify({ tone: 'info', message: 'This floor is empty, so there is nothing to save as a picture yet.' });
+    s.notify({ tone: 'info', message: tr('This floor is empty, so there is nothing to save as a picture yet.') });
     return;
   }
   const floor = currentFloor(s)!;
@@ -116,13 +117,16 @@ export async function printFloor() {
   // Opened before the picture is drawn, while the click still counts, so pop-up blockers allow it.
   const w = window.open('', '_blank');
   if (!w) {
-    s.notify({ tone: 'error', message: 'The print window was blocked. Allow pop-ups for this site and try again.' });
+    s.notify({
+      tone: 'error',
+      message: tr('The print window was blocked. Allow pop-ups for this site and try again.'),
+    });
     return;
   }
   const img = await floorImage();
   if (!img) {
     w.close();
-    s.notify({ tone: 'info', message: 'This floor is empty, so there is nothing to print yet.' });
+    s.notify({ tone: 'info', message: tr('This floor is empty, so there is nothing to print yet.') });
     return;
   }
   const floor = currentFloor(s)!;

@@ -1,5 +1,6 @@
+import { tr } from '../i18n/appText';
 import { ASSET_BY_KEY, canHaveInterior } from '../assets/library';
-import { createFloor, nextFloorName } from '../model/factory';
+import { createFloor, floorName, nextFloorName } from '../model/factory';
 import { copyName, duplicateFloor, duplicateFloorWithIds, removeFloorReferences } from '../model/floors';
 import {
   buildingOf,
@@ -79,7 +80,10 @@ export const structureActions = ({ set, get, commit, sanitize, notify }: StoreKi
         (f) => f.id !== id && f.name.trim().toLowerCase() === name.trim().toLowerCase(),
       );
       if (clash) {
-        notify({ tone: 'warning', message: `There is already a floor called “${clash.name}”. Pick another name.` });
+        notify({
+          tone: 'warning',
+          message: tr('There is already a floor called “{floor}”. Pick another name.', { floor: clash.name }),
+        });
         return;
       }
       commit((d) => {
@@ -119,7 +123,7 @@ export const structureActions = ({ set, get, commit, sanitize, notify }: StoreKi
       if (!doc || !target) return;
       const inside = buildingOf(doc, target);
       if (!target.interiorOf && siteFloors(doc).length <= 1) {
-        notify({ tone: 'info', message: 'A map needs at least one floor.' });
+        notify({ tone: 'info', message: tr('A map needs at least one floor.') });
         return;
       }
       const group = floorGroup(doc, target);
@@ -159,7 +163,7 @@ export const structureActions = ({ set, get, commit, sanitize, notify }: StoreKi
       if (existing) {
         get().setFloor(existing.id);
       } else {
-        const floor = createInteriorFloor(doc, building, 'Floor 1');
+        const floor = createInteriorFloor(doc, building, floorName(1));
         commit((d) => {
           d.floors.push(floor);
         });

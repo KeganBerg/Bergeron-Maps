@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import { COURSES, courseLessons, type CourseKey } from '../model/lessons';
 import { longDay, NAME_MAX } from '../model/trainingProgress';
@@ -21,6 +22,7 @@ export function Certificate({
   day: string;
   course: CourseKey;
 }) {
+  const t = useTr();
   const progress = useTrainingProgress();
   const lessons = courseLessons(course);
   const [name, setName] = useState(progress.name ?? '');
@@ -46,15 +48,17 @@ export function Certificate({
     <section className="course-finished" aria-labelledby="finished-title" data-testid="training-certificate">
       <div className="course-finished-text">
         <h3 id="finished-title" className="course-next-title">
-          You finished the course
+          {t('You finished the course')}
         </h3>
         <p className="lead">
-          All {lessons.length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print
-          window.
+          {t(
+            'All {length} videos are done. Here is your certificate. Print it, or save it as a PDF from the print window.',
+            { length: lessons.length },
+          )}
         </p>
         <CourseProgress progress={progress} lessons={lessons} />
         <label className="certificate-name">
-          Name on the certificate
+          {t('Name on the certificate')}
           <input
             value={name}
             maxLength={NAME_MAX}
@@ -65,7 +69,7 @@ export function Certificate({
           />
         </label>
         <button className="btn primary" onClick={print}>
-          Print certificate
+          {t('Print certificate')}
         </button>
       </div>
       <div className="certificate" data-testid="certificate">
@@ -73,8 +77,8 @@ export function Certificate({
           <BrandMark size={40} />
           <p className="certificate-who">{shown}</p>
           <p className="certificate-what">
-            completed the Bergeron Maps University {COURSES[course].title.toLowerCase()}: {lessons.length} videos on{' '}
-            {COURSES[course].certificate}.
+            {t('completed the Bergeron Maps University')} {COURSES[course].title.toLowerCase()}: {lessons.length}{' '}
+            {t('videos on')} {COURSES[course].certificate}.
           </p>
           <p className="certificate-meta">
             {company ? `${company}, ` : ''}

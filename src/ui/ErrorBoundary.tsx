@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import {
   errorDetails,
@@ -69,15 +70,16 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       return (
         <div className="page-message" role="alert" data-testid="crash-update">
           <p>
-            <strong>Bergeron Maps was just updated.</strong>
+            <strong>{tr('Bergeron Maps was just updated.')}</strong>
           </p>
           <p>
-            Reload to get the latest version. Your saved work is safe, and changes that weren’t saved yet are kept in
-            this browser.
+            {tr(
+              'Reload to get the latest version. Your saved work is safe, and changes that weren’t saved yet are kept in this browser.',
+            )}
           </p>
           <div className="btn-row">
             <button className="btn primary" onClick={() => window.location.reload()}>
-              Reload
+              {tr('Reload')}
             </button>
           </div>
         </div>
@@ -85,23 +87,24 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <div className="page-message" role="alert" data-testid="crash">
         <p>
-          <strong>Something went wrong showing this page.</strong>
+          <strong>{tr('Something went wrong showing this page.')}</strong>
         </p>
         <p>
-          Your saved work is safe. If you had changes that weren’t saved yet, this browser kept a copy: open the map
-          again to recover them.
+          {tr(
+            'Your saved work is safe. If you had changes that weren’t saved yet, this browser kept a copy: open the map again to recover them.',
+          )}
         </p>
         {report && (
           <p className="muted" data-testid="crash-code">
-            If it keeps happening, send us code <strong>{report.code}</strong>.{' '}
+            {tr('If it keeps happening, send us code')} <strong>{report.code}</strong>.{' '}
             <button type="button" className="link" onClick={this.copy}>
-              {copied ? 'Details copied' : 'Copy details'}
+              {copied ? tr('Details copied') : tr('Copy details')}
             </button>
           </p>
         )}
         <div className="btn-row">
           <button className="btn" onClick={() => window.location.reload()}>
-            Reload
+            {tr('Reload')}
           </button>
           <button
             className="btn primary"
@@ -109,7 +112,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               window.location.hash = '/';
             }}
           >
-            Back to maps
+            {tr('Back to maps')}
           </button>
         </div>
       </div>

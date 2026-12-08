@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * Support tickets: a manager tells our team what went wrong or what they need, from Help and support.
  * Each ticket is a thread kept in the database (migration 20261203000000): the manager follows it
@@ -6,19 +7,19 @@
  * Employees can't open one: their manager does.
  */
 export const TICKET_TOPICS = [
-  { key: 'broken', label: 'Something isn’t working' },
-  { key: 'map', label: 'Help building or changing a map' },
-  { key: 'access', label: 'Access, sign-in or people' },
-  { key: 'billing', label: 'Billing or my plan' },
-  { key: 'idea', label: 'An idea or request' },
-  { key: 'other', label: 'Something else' },
+  { key: 'broken', label: msg('Something isn’t working') },
+  { key: 'map', label: msg('Help building or changing a map') },
+  { key: 'access', label: msg('Access, sign-in or people') },
+  { key: 'billing', label: msg('Billing or my plan') },
+  { key: 'idea', label: msg('An idea or request') },
+  { key: 'other', label: msg('Something else') },
 ] as const;
 export type TicketTopic = (typeof TICKET_TOPICS)[number]['key'];
 
 export const TICKET_URGENCY = [
-  { key: 'normal', label: 'Normal', hint: 'No rush, when you can.' },
-  { key: 'high', label: 'Soon', hint: 'It slows my team down.' },
-  { key: 'urgent', label: 'Urgent', hint: 'My team can’t use the map.' },
+  { key: 'normal', label: msg('Normal'), hint: msg('No rush, when you can.') },
+  { key: 'high', label: msg('Soon'), hint: msg('It slows my team down.') },
+  { key: 'urgent', label: msg('Urgent'), hint: msg('My team can’t use the map.') },
 ] as const;
 export type TicketUrgency = (typeof TICKET_URGENCY)[number]['key'];
 

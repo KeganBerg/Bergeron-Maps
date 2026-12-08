@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Icon } from '../ui/icons';
@@ -7,6 +8,7 @@ import { PropertiesPanel } from './PropertiesPanel';
 import { useEditor } from './store';
 
 export function Sidebar() {
+  const t = useTr();
   const [tab, setTab] = useState<'add' | 'layers'>('add');
   const [collapsed, setCollapsed] = useState(
     () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches,
@@ -29,7 +31,12 @@ export function Sidebar() {
   if (collapsed)
     return (
       <aside className="sidebar collapsed">
-        <button className="icon-btn" title="Show sidebar" aria-label="Show sidebar" onClick={() => setCollapsed(false)}>
+        <button
+          className="icon-btn"
+          title={t('Show sidebar')}
+          aria-label={t('Show sidebar')}
+          onClick={() => setCollapsed(false)}
+        >
           <Icon name="panel" />
         </button>
       </aside>
@@ -48,14 +55,14 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-tabs">
-        <div className="sidebar-tablist" role="tablist" aria-label="Sidebar">
+        <div className="sidebar-tablist" role="tablist" aria-label={t('Sidebar')}>
           <button
             role="tab"
             aria-selected={tab === 'add'}
             className={tab === 'add' ? 'active' : ''}
             onClick={() => setTab('add')}
           >
-            <Icon name="shapes" size={16} /> Add
+            <Icon name="shapes" size={16} /> {t('Add')}
           </button>
           <button
             role="tab"
@@ -64,13 +71,13 @@ export function Sidebar() {
             onClick={() => setTab('layers')}
             data-testid="tab-layers"
           >
-            <Icon name="layers" size={16} /> Layers
+            <Icon name="layers" size={16} /> {t('Layers')}
           </button>
         </div>
         <button
           className="icon-btn collapse"
-          title="Hide sidebar"
-          aria-label="Hide sidebar"
+          title={t('Hide sidebar')}
+          aria-label={t('Hide sidebar')}
           onClick={() => setCollapsed(true)}
         >
           <Icon name="chevronLeft" />
@@ -80,19 +87,19 @@ export function Sidebar() {
         {tab === 'add' ? (
           <>
             <section className="spaces-tools">
-              <h4>Rows of spaces</h4>
+              <h4>{t('Rows of spaces')}</h4>
               <button
                 className={`btn block primary-soft${tool.type === 'row' ? ' on' : ''}`}
                 onClick={() => st().setTool(tool.type === 'row' ? { type: 'select' } : { type: 'row' })}
                 data-testid="tool-row"
               >
-                <Icon name="rows" size={16} /> Draw a row of spaces
+                <Icon name="rows" size={16} /> {t('Draw a row of spaces')}
               </button>
               {tool.type === 'row' && (
-                <p className="hint">Drag across the map where the row goes, or click once to place it.</p>
+                <p className="hint">{t('Drag across the map where the row goes, or click once to place it.')}</p>
               )}
               <button className="btn block" onClick={addRowAtCenter} data-testid="add-row">
-                <Icon name="plus" size={16} /> Add row by number
+                <Icon name="plus" size={16} /> {t('Add row by number')}
               </button>
             </section>
             <AssetLibrary />

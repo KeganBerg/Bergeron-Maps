@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useState } from 'react';
 import { stripeCustomerUrl } from '../model/billing';
 import { supabase } from './client';
@@ -39,15 +40,20 @@ export function StripeCancelStep({
   done: boolean;
   onDone: (done: boolean) => void;
 }) {
+  const t = useTr();
   return (
     <div className="stripe-cancel-step" data-testid="delete-company-stripe">
       <p>
-        <strong>First, cancel their billing in Stripe.</strong> Deleting here doesn’t stop Stripe charging {companyName}
-        . Open the customer, cancel each subscription (now, or at the end of the paid month) and refund anything that
-        needs it.
+        <strong>{t('First, cancel their billing in Stripe.')}</strong> {t('Deleting here doesn’t stop Stripe charging')}{' '}
+        {companyName}
+        {t(
+          '. Open the customer, cancel each subscription (now, or at the end of the paid month) and refund anything that needs it.',
+        )}
       </p>
       {customer === 'unknown' ? (
-        <p className="muted small">Their Stripe customer couldn’t be looked up. Search for {companyName} in Stripe.</p>
+        <p className="muted small">
+          {t('Their Stripe customer couldn’t be looked up. Search for {companyName} in Stripe.', { companyName })}
+        </p>
       ) : (
         <a
           className="btn small"
@@ -56,7 +62,7 @@ export function StripeCancelStep({
           rel="noopener noreferrer"
           data-testid="delete-company-stripe-link"
         >
-          Open {companyName} in Stripe
+          {t('Open {companyName} in Stripe', { companyName })}
         </a>
       )}
       <label className="check">
@@ -66,7 +72,7 @@ export function StripeCancelStep({
           onChange={(e) => onDone(e.target.checked)}
           data-testid="delete-company-stripe-done"
         />{' '}
-        I cancelled their subscription in Stripe
+        {t('I cancelled their subscription in Stripe')}
       </label>
     </div>
   );

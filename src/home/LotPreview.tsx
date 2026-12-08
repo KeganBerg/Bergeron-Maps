@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useRef, useState } from 'react';
 import { Group, Layer, Stage } from 'react-konva';
 import type { MapDocument } from '../model/types';
@@ -12,6 +13,7 @@ import { floorVars } from '../theme';
  * read from a sketch photo shows the photo under it, as the editor will.
  */
 export function LotPreview({ doc }: { doc: MapDocument }) {
+  const t = useTr();
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [index, setIndex] = useState(0);
@@ -53,7 +55,7 @@ export function LotPreview({ doc }: { doc: MapDocument }) {
         )}
       </div>
       {doc.floors.length > 1 && (
-        <div className="lot-floors" role="group" aria-label="Preview a floor">
+        <div className="lot-floors" role="group" aria-label={t('Preview a floor')}>
           {doc.floors.map((f, i) => (
             <button
               key={f.id}

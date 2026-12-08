@@ -1,3 +1,4 @@
+import { tr, useTr } from '../i18n/appText';
 import { produce } from 'immer';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readSketchPhoto } from '../cloud/sketchApi';
@@ -27,6 +28,7 @@ export function SketchPhotoMode({
   onPages: (pages: SketchPage[]) => void;
   onDrawInstead: () => void;
 }) {
+  const t = useTr();
   const [reading, setReading] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [camera, setCamera] = useState(false);
@@ -37,13 +39,13 @@ export function SketchPhotoMode({
   useEffect(() => {
     latest.current = pages;
   }, [pages]);
-  const draft = useMemo(() => (pages.length ? createSketchMap(name || 'Preview', pages) : null), [name, pages]);
+  const draft = useMemo(() => (pages.length ? createSketchMap(name || tr('Preview'), pages) : null), [name, pages]);
 
   const pick = async (files: File[]) => {
     setError('');
     const room = MAX_SKETCH_PHOTOS - pages.length - reading.length;
     const chosen = files.slice(0, Math.max(0, room));
-    if (files.length > chosen.length) setError(`Up to ${MAX_SKETCH_PHOTOS} photos for one map.`);
+    if (files.length > chosen.length) setError(tr('Up to {n} photos for one map.', { n: MAX_SKETCH_PHOTOS }));
     setReading((r) => [...r, ...chosen.map((f) => f.name)]);
     for (const file of chosen) {
       try {
@@ -51,7 +53,7 @@ export function SketchPhotoMode({
         latest.current = [...latest.current, page];
         onPages(latest.current);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'The photo could not be read.');
+        setError(e instanceof Error ? e.message : tr('The photo could not be read.'));
       } finally {
         setReading((r) => r.filter((_, i) => i !== r.indexOf(file.name)));
       }
@@ -73,15 +75,15 @@ export function SketchPhotoMode({
             }}
             data-testid="sketch-camera-open"
           >
-            {pages.length ? 'Take a photo of another page' : 'Take a photo of your sketch'}
+            {pages.length ? t('Take a photo of another page') : t('Take a photo of your sketch')}
           </button>
         )}
         <label className={`btn${pages.length || hasCamera ? '' : ' primary'}`}>
           {hasCamera
-            ? 'Choose from your photos'
+            ? t('Choose from your photos')
             : pages.length
-              ? 'Add a photo of another page'
-              : 'Choose photos of your sketch'}
+              ? t('Add a photo of another page')
+              : t('Choose photos of your sketch')}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -97,8 +99,9 @@ export function SketchPhotoMode({
         </label>
         {reading.length > 0 && (
           <p className="muted" role="status" data-testid="sketch-reading">
-            Reading {reading.length === 1 ? 'your sketch' : `${reading.length} photos`}. This takes about a minute for
-            each photo.
+            {reading.length === 1
+              ? t('Reading your sketch. This takes about a minute for each photo.')
+              : t('Reading {n} photos. This takes about a minute for each photo.', { n: reading.length })}
           </p>
         )}
         {error && (
@@ -108,12 +111,14 @@ export function SketchPhotoMode({
         )}
         {!pages.length && !reading.length && (
           <ul className="photo-tips muted small">
-            <li>Take each photo from straight above, with the whole page in the picture and good light.</li>
-            <li>One photo for each page. A page may hold more than one floor.</li>
+            <li>{t('Take each photo from straight above, with the whole page in the picture and good light.')}</li>
+            <li>{t('One photo for each page. A page may hold more than one floor.')}</li>
             <li>
-              Write the number of spaces next to each row, such as &quot;23 spaces&quot;. The map is sized from them.
+              {t(
+                'Write the number of spaces next to each row, such as “23 spaces”. The map is sized from them.',
+              )}
             </li>
-            <li>You check every count before the map is made, and can change anything after.</li>
+            <li>{t('You check every count before the map is made, and can change anything after.')}</li>
           </ul>
         )}
         {camera && (
@@ -126,7 +131,7 @@ export function SketchPhotoMode({
           />
         )}
         <button type="button" className="link small" onClick={onDrawInstead} data-testid="draw-instead">
-          Rather draw over the photo yourself?
+          {t('Rather draw over the photo yourself?')}
         </button>
       </div>
 
@@ -135,7 +140,7 @@ export function SketchPhotoMode({
           <figure className="quick-preview">
             <LotPreview doc={draft} />
             <figcaption>
-              Your photo is under the draft so you can compare. It stays on the map, faded, until you remove it.
+              {t('Your photo is under the draft so you can compare. It stays on the map, faded, until you remove it.')}
             </figcaption>
           </figure>
           <div className="sketch-check" data-testid="sketch-check">
@@ -143,7 +148,7 @@ export function SketchPhotoMode({
               page.floors.map((floor, f) => (
                 <section key={`${p}-${f}`} className="sketch-floor">
                   <label className="stack">
-                    Floor name
+                    {t('Floor name')}
                     <input
                       value={floor.name}
                       maxLength={40}
@@ -153,10 +158,10 @@ export function SketchPhotoMode({
                   <table className="sketch-rows">
                     <thead>
                       <tr>
-                        <th>Row</th>
-                        <th>Spaces</th>
+                        <th>{t('Row')}</th>
+                        <th>{t('Spaces')}</th>
                         <th>
-                          <span className="sr-only">Remove</span>
+                          <span className="sr-only">{t('Remove')}</span>
                         </th>
                       </tr>
                     </thead>
@@ -166,7 +171,7 @@ export function SketchPhotoMode({
                           <td>
                             {row.label}
                             {!row.countWritten && (
-                              <span className="hint"> (counted from the drawing, please check)</span>
+                              <span className="hint"> {t('(counted from the drawing, please check)')}</span>
                             )}
                           </td>
                           <td>
@@ -177,7 +182,7 @@ export function SketchPhotoMode({
                               max={SKETCH_LIMITS.spacesPerRow}
                               value={row.count ?? ''}
                               placeholder="?"
-                              aria-label={`Spaces in ${row.label}`}
+                              aria-label={t('Spaces in {row}', { row: row.label })}
                               onChange={(e) =>
                                 edit((d) => {
                                   const n = Math.round(Number(e.target.value));
@@ -192,7 +197,7 @@ export function SketchPhotoMode({
                             <button
                               type="button"
                               className="icon-btn"
-                              title="Remove this row"
+                              title={t('Remove this row')}
                               aria-label={`Remove ${row.label}`}
                               onClick={() => edit((d) => void d[p].floors[f].rows.splice(r, 1))}
                             >
@@ -205,7 +210,7 @@ export function SketchPhotoMode({
                   </table>
                   {floor.unsure.length > 0 && (
                     <div className="sketch-unsure">
-                      <strong>Check these</strong>
+                      <strong>{t('Check these')}</strong>
                       <ul>
                         {floor.unsure.map((u, i) => (
                           <li key={i}>{u}</li>

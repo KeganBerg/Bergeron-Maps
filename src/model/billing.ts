@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * What the Billing page says about a company's plan, from the facts worker/billing.js reads off
  * its Stripe subscription. Kept here, not in the page, so every wording has a test.
@@ -44,17 +45,20 @@ export function billingStatus(b: BillingFacts): { text: string; tone: BillingTon
   if (b.status === 'canceled' || b.status === 'incomplete_expired')
     return { text: b.ends ? `Your plan ended on ${day(b.ends)}.` : 'Your plan has ended.', tone: 'attention' };
   if (b.status === 'past_due')
-    return { text: 'Your last payment didn’t go through. Update your card so your maps stay on.', tone: 'attention' };
-  if (b.status === 'unpaid')
     return {
-      text: 'Your maps are paused until the payment goes through. Update your card to turn them back on.',
+      text: msg('Your last payment didn’t go through. Update your card so your maps stay on.'),
       tone: 'attention',
     };
-  if (b.status === 'incomplete') return { text: 'Your first payment is still being processed.', tone: 'ok' };
+  if (b.status === 'unpaid')
+    return {
+      text: msg('Your maps are paused until the payment goes through. Update your card to turn them back on.'),
+      tone: 'attention',
+    };
+  if (b.status === 'incomplete') return { text: msg('Your first payment is still being processed.'), tone: 'ok' };
   if (b.ends) return { text: `Your plan is cancelled and ends on ${day(b.ends)}.`, tone: 'attention' };
   if (b.status === 'trialing' && b.trialEnds)
     return { text: `Your first month is free. Monthly payments start on ${day(b.trialEnds)}.`, tone: 'ok' };
-  return { text: 'Your plan is active and paid up.', tone: 'ok' };
+  return { text: msg('Your plan is active and paid up.'), tone: 'ok' };
 }
 
 /** The plan in a few labelled lines. */
@@ -62,16 +66,16 @@ export function billingRows(b: BillingFacts): BillingRow[] {
   const sites = `${b.locations} ${b.locations === 1 ? 'location' : 'locations'}`;
   const rows: BillingRow[] = [
     {
-      label: 'Plan',
+      label: msg('Plan'),
       value:
         b.eachMonthly !== null && b.locations > 1
           ? `${sites}, ${money(b.eachMonthly, b.currency)} a month each`
           : sites,
     },
-    { label: 'Monthly total', value: money(b.monthly, b.currency) },
+    { label: msg('Monthly total'), value: money(b.monthly, b.currency) },
   ];
-  if (b.next) rows.push({ label: 'Next payment', value: day(b.next) });
-  else if (b.ends) rows.push({ label: 'Ends', value: day(b.ends) });
+  if (b.next) rows.push({ label: msg('Next payment'), value: day(b.next) });
+  else if (b.ends) rows.push({ label: msg('Ends'), value: day(b.ends) });
   return rows;
 }
 

@@ -79,11 +79,16 @@ export function assetsIn(cat: AssetCategory, assets: AssetDef[] = ASSETS): Asset
 }
 
 /** Case-insensitive search across names, keywords and categories. */
-export function searchAssets(query: string, assets: AssetDef[] = ASSETS): AssetDef[] {
+/** `translated` adds the reader's own words for an asset (its name and category in their language). */
+export function searchAssets(
+  query: string,
+  assets: AssetDef[] = ASSETS,
+  translated?: (a: AssetDef) => string,
+): AssetDef[] {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return assets;
   return assets.filter((a) => {
-    const hay = [a.name, a.category, ...(a.also ?? []), ...a.keywords].join(' ').toLowerCase();
+    const hay = [a.name, a.category, ...(a.also ?? []), ...a.keywords, translated?.(a) ?? ''].join(' ').toLowerCase();
     return terms.every((t) => hay.includes(t));
   });
 }
@@ -188,11 +193,14 @@ export function symbolSupport(def: AssetDef): { custom: boolean; builtIn: boolea
  * it looks on the map: its drawing clipped to the outline, with the border
  * painted along the outline, so the tile shows the real shape and not a box.
  */
-function shapedPreview(def: AssetDef): string {
+function shapedPreview(def: AssetDef, label?: string): string {
   const { width: w, height: h } = def;
   const rings = localOutline({ width: w, height: h, outline: def.outline, band: def.band });
   const d = rings.map((r) => `M${r.map((v) => Math.round(v * 100) / 100).join(' ')}Z`).join('');
-  const inner = renderAssetSvg(def, { width: w, height: h, strokeWidth: 0 }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+  const inner = renderAssetSvg(def, { width: w, height: h, strokeWidth: 0, label }).replace(
+    /^<svg[^>]*>|<\/svg>$/g,
+    '',
+  );
   const sw = def.strokeWidth;
   const border =
     sw > 0
@@ -207,16 +215,18 @@ function shapedPreview(def: AssetDef): string {
 
 /** Library tile preview at the asset's default size and paint. */
 const previewCache = new Map<string, string>();
-export function assetPreviewUrl(def: AssetDef): string | undefined {
+/** `label` is the text drawn on it, when the reader's language words it differently ("Servicio"). */
+export function assetPreviewUrl(def: AssetDef, label = def.label): string | undefined {
   if (!def.draw) return undefined;
-  let url = previewCache.get(def.key);
+  const key = `${def.key}|${label ?? ''}`;
+  let url = previewCache.get(key);
   if (!url) {
     url = svgDataUrl(
       def.outline && def.outline !== 'rect'
-        ? shapedPreview(def)
-        : renderAssetSvg(def, { width: def.width, height: def.height }),
+        ? shapedPreview(def, label)
+        : renderAssetSvg(def, { width: def.width, height: def.height, label }),
     );
-    previewCache.set(def.key, url);
+    previewCache.set(key, url);
   }
   return url;
 }

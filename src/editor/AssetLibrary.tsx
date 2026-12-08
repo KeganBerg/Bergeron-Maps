@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { appLang, useTr, tr } from '../i18n/appText';
+import { useAssetName } from '../i18n/assetNames';
+import { useRef, useState } from 'react';
 import { spaceMarks, spaceOutline } from '../assets/catalog/spaces';
 import { glyph } from '../assets/glyphs';
 import {
@@ -22,8 +24,10 @@ import { useEditor } from './store';
 const extraPreviews = new Map<string, string>();
 export function previewUrl(def: AssetDef): string | undefined {
   const creates = def.creates ?? 'asset';
-  if (creates === 'asset') return assetPreviewUrl(def);
-  let url = extraPreviews.get(def.key);
+  // Sample words drawn on a tile ("Service", "ENTRANCE") are in the reader's language, like what it places.
+  if (creates === 'asset') return assetPreviewUrl(def, def.label && tr(def.label));
+  const cacheKey = `${def.key}|${appLang()}`;
+  let url = extraPreviews.get(cacheKey);
   if (url) return url;
   const { width: w, height: h } = def;
   let markup: string;
@@ -36,7 +40,7 @@ export function previewUrl(def: AssetDef): string | undefined {
     markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}" width="${(w + pad * 2) * 2}" height="${(h + pad * 2) * 2}"><path d="${path}" fill="#ffffff" stroke="${stroke}" stroke-width="2"/>${spaceMarks(v, w, h, 'center', stroke)}</svg>`;
   } else if (creates === 'text' && def.text) {
     const t = def.text;
-    const first = t.text.split('\n')[0];
+    const first = tr(t.text).split('\n')[0];
     const box =
       t.fill || t.strokeWidth
         ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="3" fill="${t.fill ? withAlpha(t.fill, t.fillOpacity ?? 1) : 'none'}" stroke="${t.stroke ?? 'none'}" stroke-width="${t.strokeWidth ?? 0}"/>`
@@ -68,7 +72,7 @@ export function previewUrl(def: AssetDef): string | undefined {
     );
   }
   url = svgDataUrl(markup);
-  extraPreviews.set(def.key, url);
+  extraPreviews.set(cacheKey, url);
   return url;
 }
 
@@ -79,6 +83,9 @@ function viewCenter() {
 }
 
 function Tile({ def, onPick }: { def: AssetDef; onPick: (def: AssetDef) => void }) {
+  const t = useTr();
+  const name = useAssetName()(def);
+  const note = def.note && t(def.note);
   const favorites = useEditor((s) => s.favoriteAssets);
   const fav = favorites.includes(def.key);
   const creates = def.creates ?? 'asset';
@@ -86,10 +93,10 @@ function Tile({ def, onPick }: { def: AssetDef; onPick: (def: AssetDef) => void 
   const src = previewUrl(def);
   const title =
     creates === 'soon'
-      ? `${def.name}: coming next. ${def.note ?? ''}`
-      : def.note
-        ? `${def.name}. ${def.note}`
-        : `${def.name}: click to add, or drag onto the map`;
+      ? t('{name}: coming next. {note}', { name, note: note ?? '' }).trim()
+      : note
+        ? `${name}. ${note}`
+        : t('{name}: click to add, or drag onto the map', { name });
   return (
     <div className="tile-wrap">
       <button
@@ -105,13 +112,13 @@ function Tile({ def, onPick }: { def: AssetDef; onPick: (def: AssetDef) => void 
         data-testid={`asset-${def.key}`}
       >
         {src && <img src={src} alt="" draggable={false} />}
-        <span>{def.name}</span>
-        {creates === 'soon' && <em className="soon-tag">Next stage</em>}
+        <span>{name}</span>
+        {creates === 'soon' && <em className="soon-tag">{t('Next stage')}</em>}
       </button>
       {creates !== 'soon' && (
         <button
           className={`fav${fav ? ' on' : ''}`}
-          title={fav ? 'Remove from favorites' : 'Add to favorites'}
+          title={fav ? t('Remove from favorites') : t('Add to favorites')}
           aria-pressed={fav}
           onClick={() => useEditor.getState().toggleFavorite(def.key)}
         >
@@ -134,11 +141,14 @@ function readOpen(): AssetCategory[] {
 }
 
 export function AssetLibrary() {
+  const t = useTr();
+  const assetName = useAssetName();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<AssetCategory[]>(readOpen);
   const recent = useEditor((s) => s.recentAssets);
   const favorites = useEditor((s) => s.favoriteAssets);
-  const results = useMemo(() => searchAssets(q), [q]);
+  // Finds a tile by its name in the reader's language as well as in English.
+  const results = searchAssets(q, ASSETS, (a) => `${assetName(a)} ${t(a.category)}`);
   const toDefs = (keys: string[]) => keys.map((k) => ASSET_BY_KEY[k]).filter(Boolean);
   const bgRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLInputElement>(null);
@@ -157,7 +167,11 @@ export function AssetLibrary() {
     const s = useEditor.getState();
     const creates = def.creates ?? 'asset';
     if (creates === 'soon') {
-      s.notify({ tone: 'info', message: `${def.name} is coming in the next stage. ${def.note ?? ''}`.trim() });
+      const note = def.note ? tr(def.note) : '';
+      s.notify({
+        tone: 'info',
+        message: tr('{name} is coming in the next stage. {note}', { name: assetName(def), note }).trim(),
+      });
     } else if (creates === 'background') {
       bgRef.current?.click();
     } else if (creates === 'image') {
@@ -175,9 +189,9 @@ export function AssetLibrary() {
     const s = useEditor.getState();
     if (!file) return;
     if (!file.type.startsWith('image/'))
-      return s.notify({ tone: 'error', message: 'That file isn’t an image. Use PNG, JPG, WebP or SVG.' });
+      return s.notify({ tone: 'error', message: tr('That file isn’t an image. Use PNG, JPG, WebP or SVG.') });
     if (file.size > MAX_IMAGE_BYTES)
-      return s.notify({ tone: 'error', message: 'That image is larger than 15 MB. Please use a smaller copy.' });
+      return s.notify({ tone: 'error', message: tr('That image is larger than 15 MB. Please use a smaller copy.') });
     const reader = new FileReader();
     reader.onload = () => {
       const src = String(reader.result);
@@ -200,7 +214,7 @@ export function AssetLibrary() {
           );
       };
       img.onerror = () =>
-        useEditor.getState().notify({ tone: 'error', message: 'This image couldn’t be opened. Try a PNG or JPG.' });
+        useEditor.getState().notify({ tone: 'error', message: tr('This image couldn’t be opened. Try a PNG or JPG.') });
       img.src = src;
     };
     reader.readAsDataURL(file);
@@ -234,9 +248,9 @@ export function AssetLibrary() {
       <div className="search">
         <Icon name="search" size={16} />
         <input
-          placeholder={`Search ${ASSETS.length} objects`}
-          title="Search by name, for example ramp, stairs or tree"
-          aria-label="Search objects"
+          placeholder={t('Search {n} objects', { n: ASSETS.length })}
+          title={t('Search by name, for example ramp, stairs or tree')}
+          aria-label={t('Search objects')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -250,25 +264,25 @@ export function AssetLibrary() {
         results.length ? (
           <div className="tiles">{results.map(onTile)}</div>
         ) : (
-          <p className="empty">No objects match “{q}”. Try a simpler word like “sign” or “booth”.</p>
+          <p className="empty">{t('No objects match “{q}”. Try a simpler word like “sign” or “booth”.', { q })}</p>
         )
       ) : (
         <>
           {favorites.length > 0 && (
             <section>
-              <h4>Favorites</h4>
+              <h4>{t('Favorites')}</h4>
               <div className="tiles">{toDefs(favorites).map(onTile)}</div>
             </section>
           )}
           {recent.length > 0 && (
             <section>
-              <h4>Recently used</h4>
+              <h4>{t('Recently used')}</h4>
               <div className="tiles">{toDefs(recent).slice(0, 6).map(onTile)}</div>
             </section>
           )}
           {ASSET_GROUPS.map((g) => (
-            <section key={g.name} className="lib-group" aria-label={g.name}>
-              <h4>{g.name}</h4>
+            <section key={g.name} className="lib-group" aria-label={t(g.name)}>
+              <h4>{t(g.name)}</h4>
               {g.categories.map((c) => {
                 const items = assetsIn(c);
                 const isOpen = open.includes(c);
@@ -281,8 +295,8 @@ export function AssetLibrary() {
                   >
                     <summary>
                       <Icon name="chevronRight" size={14} strokeWidth={2.2} className="lib-chevron" />
-                      <span className="lib-cat-name">{c}</span>
-                      <span className="lib-count" aria-label={`${items.length} objects`}>
+                      <span className="lib-cat-name">{t(c)}</span>
+                      <span className="lib-count" aria-label={t.n(items.length, '{n} object', '{n} objects')}>
                         {items.length}
                       </span>
                     </summary>

@@ -1,3 +1,5 @@
+import { useTr, msg } from '../i18n/appText';
+import { appDate } from '../i18n/dates';
 import { BrandMark } from '../ui/Brand';
 import type { SnapMode } from '../model/snapping';
 import { CommitInput, toNumber } from '../ui/fields';
@@ -10,17 +12,17 @@ import { useEditor, type SaveStatus } from './store';
 import { fitFloor, zoomBy } from './view';
 
 const SNAP_OPTIONS: DropdownOption<SnapMode>[] = [
-  { value: 'smart', label: 'Smart' },
-  { value: 'grid', label: 'Grid' },
-  { value: 'free', label: 'Free' },
+  { value: 'smart', label: msg('Smart') },
+  { value: 'grid', label: msg('Grid') },
+  { value: 'free', label: msg('Free') },
 ];
 
 const STATUS: Record<SaveStatus, { text: string; tone: string }> = {
-  saved: { text: 'Saved', tone: 'ok' },
-  unsaved: { text: 'Unsaved changes', tone: 'pending' },
-  saving: { text: 'Saving…', tone: 'pending' },
-  failed: { text: 'Save failed, retrying', tone: 'error' },
-  conflict: { text: 'Changed elsewhere', tone: 'error' },
+  saved: { text: msg('Saved'), tone: 'ok' },
+  unsaved: { text: msg('Unsaved changes'), tone: 'pending' },
+  saving: { text: msg('Saving…'), tone: 'pending' },
+  failed: { text: msg('Save failed, retrying'), tone: 'error' },
+  conflict: { text: msg('Changed elsewhere'), tone: 'error' },
 };
 
 function ToolButton({
@@ -56,9 +58,9 @@ function ToolButton({
 export type PublishState = 'never' | 'changes' | 'current';
 
 const PUBLISH_TEXT: Record<PublishState, string> = {
-  never: 'Not published yet: employees can’t see this map',
-  changes: 'Employees see an older version until you publish',
-  current: 'Employees see this version',
+  never: msg('Not published yet: employees can’t see this map'),
+  changes: msg('Employees see an older version until you publish'),
+  current: msg('Employees see this version'),
 };
 
 export function TopBar({
@@ -80,6 +82,7 @@ export function TopBar({
   publishState: PublishState;
   publishedAt?: string;
 }) {
+  const t = useTr();
   const doc = useEditor((s) => s.doc)!;
   const status = useEditor((s) => s.saveStatus);
   const error = useEditor((s) => s.saveError);
@@ -96,25 +99,25 @@ export function TopBar({
   // Offline is said plainly (the reason is otherwise only in the tooltip, which phones never show).
   const info =
     status === 'failed' && /offline/i.test(error ?? '')
-      ? { text: 'Offline, saves when back', tone: 'error' }
-      : STATUS[status];
+      ? { text: t('Offline, saves when back'), tone: 'error' }
+      : { ...STATUS[status], text: t(STATUS[status].text) };
   return (
     <header className="topbar">
       <div className="group">
-        <button className="icon-btn brand-home" title="All maps" aria-label="All maps" onClick={onHome}>
-          <BrandMark size={28} title="All maps" />
+        <button className="icon-btn brand-home" title={t('All maps')} aria-label={t('All maps')} onClick={onHome}>
+          <BrandMark size={28} title={t('All maps')} />
         </button>
         <CommitInput
           className="map-name"
           value={doc.name}
           maxLength={80}
-          aria-label="Map name"
+          aria-label={t('Map name')}
           data-testid="map-name-input-top"
           onCommit={(v) => st().renameMap(v)}
         />
         <span
           className={`save-status ${info.tone}`}
-          title={error ?? (status === 'saved' ? 'Saved in this browser on this device' : info.text)}
+          title={error ? t(error) : status === 'saved' ? t('Saved in this browser on this device') : info.text}
           data-testid="save-status"
           role="status"
         >
@@ -128,10 +131,10 @@ export function TopBar({
         <button
           className="btn small"
           onClick={onSave}
-          title={`Save now and keep a version (${modLabel}S)`}
+          title={t('Save now and keep a version ({mod}S)', { mod: modLabel })}
           data-testid="save"
         >
-          <Icon name="save" size={14} /> Save
+          <Icon name="save" size={14} /> {t('Save')}
         </button>
       </div>
 
@@ -169,33 +172,33 @@ export function TopBar({
         <span className="sep" />
         <ToolButton
           icon="cursor"
-          label="Select (Esc)"
+          label={t('Select (Esc)')}
           onClick={() => st().setTool({ type: 'select' })}
           active={tool.type === 'select'}
         />
         <ToolButton
           icon="hand"
-          label="Pan (or hold Space and drag)"
+          label={t('Pan (or hold Space and drag)')}
           onClick={() => st().setTool({ type: 'hand' })}
           active={tool.type === 'hand'}
         />
         <ToolButton
           icon="text"
-          label="Add a text label"
+          label={t('Add a text label')}
           onClick={() => st().setTool({ type: 'text' })}
           active={tool.type === 'text'}
           testId="tool-text"
         />
         <ToolButton
           icon="cutFree"
-          label="Cut out a shape: draw freely over a zone, ground area, road or building"
+          label={t('Cut out a shape: draw freely over a zone, ground area, road or building')}
           onClick={() => st().setTool({ type: 'cut', mode: 'free' })}
           active={tool.type === 'cut' && tool.mode === 'free'}
           testId="tool-cut-free"
         />
         <ToolButton
           icon="cutGrid"
-          label="Cut out a rectangle that snaps to the grid, for precise cuts"
+          label={t('Cut out a rectangle that snaps to the grid, for precise cuts')}
           onClick={() => st().setTool({ type: 'cut', mode: 'grid' })}
           active={tool.type === 'cut' && tool.mode === 'grid'}
           testId="tool-cut-grid"
@@ -204,19 +207,19 @@ export function TopBar({
         {/* A span, not a label: a label around the list's button would click the button again on a pick. */}
         <span className="snap">
           <span className="muted" aria-hidden="true">
-            Snap
+            {t('Snap')}
           </span>
           <DropdownSelect
             value={snapMode}
-            options={SNAP_OPTIONS}
+            options={SNAP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
             onChange={(v) => st().setSnapMode(v)}
-            label="Snap"
-            title="Smart: lines up with nearby objects. Grid: snaps to a grid. Free: no snapping."
+            label={t('Snap')}
+            title={t('Smart: lines up with nearby objects. Grid: snaps to a grid. Free: no snapping.')}
             testId="snap-mode"
           />
         </span>
         {snapMode === 'grid' && (
-          <label className="snap" title="Grid size">
+          <label className="snap" title={t('Grid size')}>
             <CommitInput
               type="number"
               className="grid-size"
@@ -224,28 +227,32 @@ export function TopBar({
               min={1}
               max={200}
               onCommit={(v) => st().setGridSize(toNumber(v, doc.settings.gridSize, 1, 200))}
-              aria-label="Grid size"
+              aria-label={t('Grid size')}
             />
           </label>
         )}
         <span className="sep" />
         <ToolButton
           icon="zoomOut"
-          label={`Zoom out (${modLabel}minus, scroll wheel or pinch)`}
+          label={t('Zoom out ({mod}minus, scroll wheel or pinch)', { mod: modLabel })}
           onClick={() => zoomBy(1 / 1.25)}
         />
-        <button className="zoom-pct" onClick={() => zoomBy(1 / scale)} title={`Reset to 100% (${modLabel}0)`}>
+        <button
+          className="zoom-pct"
+          onClick={() => zoomBy(1 / scale)}
+          title={t('Reset to 100% ({mod}0)', { mod: modLabel })}
+        >
           {Math.round(scale * 100)}%
         </button>
         <ToolButton
           icon="zoomIn"
-          label={`Zoom in (${modLabel}plus, scroll wheel or pinch)`}
+          label={t('Zoom in ({mod}plus, scroll wheel or pinch)', { mod: modLabel })}
           onClick={() => zoomBy(1.25)}
         />
-        <ToolButton icon="fit" label="Fit floor to screen (Shift+1)" onClick={fit} testId="fit" />
+        <ToolButton icon="fit" label={t('Fit floor to screen (Shift+1)')} onClick={fit} testId="fit" />
         <ToolButton
           icon="search"
-          label={`Find a space or object on the map (${modLabel}F)`}
+          label={t('Find a space or object on the map ({mod}F)', { mod: modLabel })}
           onClick={() => window.dispatchEvent(new CustomEvent('bm:find'))}
           testId="find"
         />
@@ -254,33 +261,40 @@ export function TopBar({
       <div className="group">
         <ToolButton
           icon="help"
-          label="Help and support: videos for the editor, shortcuts, and how to reach us"
+          label={t('Help and support: videos for the editor, shortcuts, and how to reach us')}
           onClick={() => openHelp('editor')}
           testId="help"
         />
-        <ToolButton icon="history" label="Version history" onClick={onHistory} testId="history" />
+        <ToolButton icon="history" label={t('Version history')} onClick={onHistory} testId="history" />
         <DownloadMenu />
         <button className="btn" onClick={onPreview} data-testid="preview">
-          <Icon name="play" size={14} /> Preview
+          <Icon name="play" size={14} /> {t('Preview')}
         </button>
         <button
           className={`btn ${publishState === 'current' ? 'published' : 'primary'}`}
           onClick={onPublish}
           disabled={publishing}
-          title={`${PUBLISH_TEXT[publishState]}${publishedAt ? ` (last published ${new Date(publishedAt).toLocaleString()})` : ''}`}
+          title={
+            publishedAt
+              ? t('{state} (last published {when})', {
+                  state: t(PUBLISH_TEXT[publishState]),
+                  when: appDate(publishedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+                })
+              : t(PUBLISH_TEXT[publishState])
+          }
           data-testid="publish"
           data-state={publishState}
         >
           {publishing ? (
-            'Publishing…'
+            t('Publishing…')
           ) : publishState === 'current' ? (
             <>
-              <Icon name="check" size={14} /> Published
+              <Icon name="check" size={14} /> {t('Published')}
             </>
           ) : publishState === 'changes' ? (
-            'Publish changes'
+            t('Publish changes')
           ) : (
-            'Publish'
+            t('Publish')
           )}
         </button>
       </div>

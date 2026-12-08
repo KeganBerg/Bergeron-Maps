@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
 import {
@@ -43,6 +44,7 @@ export function TrainingPage({
   /** The person's own course: employees see only theirs. */
   own?: CourseKey;
 }) {
+  const t = useTr();
   const found = findLesson(part);
   // A manager's video is not shown to employees, even from an old link: they get their own course.
   const lesson = found && (own === 'managers' || found.course === own) ? found : undefined;
@@ -56,7 +58,7 @@ export function TrainingPage({
       <AppHeader nav={nav}>{account}</AppHeader>
       <main className="home-main training" data-testid="training-page">
         <div className="page-head">
-          <h2>Bergeron Maps University</h2>
+          <h2>{t('Bergeron Maps University')}</h2>
         </div>
         {own === 'managers' && !lesson && <CourseTabs current={course} />}
         {lesson ? (
@@ -79,6 +81,7 @@ export function TrainingPage({
 
 /** For managers: their own course and the employees' one, so they know what their team learns. */
 function CourseTabs({ current }: { current: CourseKey }) {
+  const t = useTr();
   // One underline that slides from tab to tab: measured before paint, so it never jumps on first show.
   const navRef = useRef<HTMLElement>(null);
   const [line, setLine] = useState<{ x: number; w: number } | null>(null);
@@ -87,7 +90,7 @@ function CourseTabs({ current }: { current: CourseKey }) {
     if (on) setLine({ x: on.offsetLeft, w: on.offsetWidth });
   }, [current]);
   return (
-    <nav ref={navRef} className="course-tabs" aria-label="Courses">
+    <nav ref={navRef} className="course-tabs" aria-label={t('Courses')}>
       {line && (
         <span
           className="course-tabs-line"
@@ -126,6 +129,7 @@ function Course({
   /** Shown after switching tabs, so it fades in instead of cutting. */
   switched: boolean;
 }) {
+  const t = useTr();
   const lessons = courseLessons(course);
   const progress = useTrainingProgress();
   const questionsRef = useRef<HTMLElement>(null);
@@ -153,13 +157,13 @@ function Course({
                 {next.title}
               </h3>
               <p className="course-next-meta">
-                Video {lessons.indexOf(next) + 1} of {lessons.length}, {lessonLength(next)}
+                {t('Video')} {lessons.indexOf(next) + 1} {t('of')} {lessons.length}, {lessonLength(next)}
               </p>
               <p className="course-next-summary">{next.summary}</p>
               <CourseProgress progress={progress} lessons={lessons} />
               <a className="btn primary" href={`#${lessonRoute(next)}`} data-testid="training-start">
                 <Icon name="play" size={16} />
-                {done === 0 ? 'Start the course' : 'Continue the course'}
+                {done === 0 ? t('Start the course') : t('Continue the course')}
               </a>
             </div>
           </section>
@@ -168,16 +172,17 @@ function Course({
 
       <section className="course" aria-labelledby="course-title">
         <div className="course-head">
-          <h3 id="course-title">The course</h3>
+          <h3 id="course-title">{t('The course')}</h3>
           <p className="muted">
-            {lessons.length} short videos, about {courseMinutes(course)} minutes in all, each with a quick check.{' '}
+            {lessons.length} {t('short videos, about')} {courseMinutes(course)}{' '}
+            {t('minutes in all, each with a quick check.')}{' '}
             {course === 'managers'
-              ? 'Watch them in order, from signing in to getting your team on the map.'
-              : 'Watch them in order, from joining your site to getting directions on your phone.'}
+              ? t('Watch them in order, from signing in to getting your team on the map.')
+              : t('Watch them in order, from joining your site to getting directions on your phone.')}
           </p>
           {forTeam && (
             <p className="muted" data-testid="course-for-team">
-              This is the course your employees see when they open Training.
+              {t('This is the course your employees see when they open Training.')}
             </p>
           )}
         </div>
@@ -188,7 +193,7 @@ function Course({
             return (
               <li key={l.slug} className={isDone ? 'done' : l === next ? 'next' : undefined}>
                 {/* The path through the course: a number, a check once watched, a ring on the one up next. */}
-                <span className="course-step" role="img" aria-label={`Video ${i + 1}${isDone ? ', watched' : ''}`}>
+                <span className="course-step" role="img" aria-label={`Video ${i + 1}${isDone ? t(', watched') : ''}`}>
                   {isDone ? <Icon name="check" size={18} /> : i + 1}
                 </span>
                 <a className="course-row" href={`#${lessonRoute(l)}`} data-testid={`training-${l.slug}`}>
@@ -202,7 +207,7 @@ function Course({
                   </span>
                   {right !== undefined && (
                     <span className="course-score small">
-                      {right} of {l.check.length} right
+                      {right} {t('of')} {l.check.length} {t('right')}
                     </span>
                   )}
                 </a>
@@ -213,7 +218,7 @@ function Course({
       </section>
 
       <section ref={questionsRef} className="training-questions" aria-labelledby="questions-title">
-        <h3 id="questions-title">Common questions</h3>
+        <h3 id="questions-title">{t('Common questions')}</h3>
         <div className="question-groups">
           {(course === 'managers' ? QUESTIONS : EMPLOYEE_QUESTIONS).map(([group, items]) => (
             <div key={group}>

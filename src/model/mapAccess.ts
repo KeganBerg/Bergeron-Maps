@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 /**
  * Who can see a map, in words a manager reads on the Maps page. Online, a map is one of:
  *   - a draft: only people who can edit the site (managers) see it;
@@ -15,15 +16,15 @@ export function mapAccess(m: { publishedAt?: string; isPublic?: boolean }): MapA
 
 export const ACCESS_TEXT: Record<MapAccess, { label: string; detail: string }> = {
   managers: {
-    label: 'Private: managers only',
-    detail: 'Not published. Only managers of this site can see it.',
+    label: msg('Private: managers only'),
+    detail: msg('Not published. Only managers of this site can see it.'),
   },
   staff: {
-    label: 'Private: signed-in staff only',
-    detail: 'Only people who sign in and belong to this site can see it.',
+    label: msg('Private: signed-in staff only'),
+    detail: msg('Only people who sign in and belong to this site can see it.'),
   },
   public: {
-    label: 'Public: anyone with the link',
-    detail: 'Anyone with the site’s public link can see the published map without signing in.',
+    label: msg('Public: anyone with the link'),
+    detail: msg('Anyone with the site’s public link can see the published map without signing in.'),
   },
 };

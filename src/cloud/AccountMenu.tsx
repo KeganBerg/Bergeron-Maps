@@ -1,3 +1,4 @@
+import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import {
   countUse,
@@ -67,6 +68,7 @@ export function AccountMenu({
   /** My Locations and Training are here for employees; managers, account leads and admins have them in the side bar. */
   showLocations?: boolean;
 }) {
+  const t = useTr();
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState('');
   const many = memberships.length > SWITCH_LIST_ALL_UP_TO;
@@ -111,13 +113,13 @@ export function AccountMenu({
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
                   placeholder={`Search ${memberships.length} companies`}
-                  aria-label="Search companies"
+                  aria-label={t('Search companies')}
                   data-testid="menu-company-search"
                 />
               )}
-              <p className="menu-label muted small">{many && !find.trim() ? 'Most used' : 'Switch company'}</p>
+              <p className="menu-label muted small">{many && !find.trim() ? t('Most used') : t('Switch company')}</p>
               {many && find.trim() && shown.length === 0 && (
-                <p className="muted small">No company matches “{find.trim()}”.</p>
+                <p className="muted small">{t('No company matches “{trim}”.', { trim: find.trim() })}</p>
               )}
               {shown.map((m) => {
                 const on = m.companyId === current?.companyId;
@@ -152,7 +154,7 @@ export function AccountMenu({
                 data-testid="menu-locations"
               >
                 <Icon name="locate" size={16} />
-                <span className="menu-row-text">My Locations</span>
+                <span className="menu-row-text">{t('My Locations')}</span>
               </button>
               {/* Employees have no side bar, so their training course is here and on My Locations. */}
               <button
@@ -165,12 +167,12 @@ export function AccountMenu({
                 data-testid="menu-training"
               >
                 <Icon name="book" size={16} />
-                <span className="menu-row-text">Training</span>
+                <span className="menu-row-text">{t('Training')}</span>
               </button>
             </div>
           )}
           <button role="menuitem" className="menu-row" onClick={() => void signOutHere()} data-testid="sign-out">
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
       )}
