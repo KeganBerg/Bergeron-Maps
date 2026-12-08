@@ -5,6 +5,7 @@ import { createSketchMap, type SketchPage } from '../model/sketchLayout';
 import { SKETCH_LIMITS } from '../model/sketchReading';
 import { Icon } from '../ui/icons';
 import { LotPreview } from './LotPreview';
+import { askForTilt, canUseCamera, SketchCamera } from './SketchCamera';
 
 /** Photos one new map may be read from: a few pages of sketches, not a whole notebook. */
 export const MAX_SKETCH_PHOTOS = 6;
@@ -28,6 +29,8 @@ export function SketchPhotoMode({
 }) {
   const [reading, setReading] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [camera, setCamera] = useState(false);
+  const [hasCamera] = useState(canUseCamera);
   // Photos are read one after another; a count changed while the next one is still being read must
   // not be lost when it arrives, so each new page joins the latest pages, not the ones at the start.
   const latest = useRef(pages);
@@ -59,8 +62,26 @@ export function SketchPhotoMode({
   return (
     <div className="sketch-read">
       <div className="photo-start">
-        <label className={`btn${pages.length ? '' : ' primary'}`}>
-          {pages.length ? 'Add a photo of another page' : 'Choose photos of your sketch'}
+        {hasCamera && (
+          <button
+            type="button"
+            className={`btn${pages.length ? '' : ' primary'}`}
+            disabled={reading.length > 0 || pages.length >= MAX_SKETCH_PHOTOS}
+            onClick={() => {
+              askForTilt();
+              setCamera(true);
+            }}
+            data-testid="sketch-camera-open"
+          >
+            {pages.length ? 'Take a photo of another page' : 'Take a photo of your sketch'}
+          </button>
+        )}
+        <label className={`btn${pages.length || hasCamera ? '' : ' primary'}`}>
+          {hasCamera
+            ? 'Choose from your photos'
+            : pages.length
+              ? 'Add a photo of another page'
+              : 'Choose photos of your sketch'}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -94,6 +115,15 @@ export function SketchPhotoMode({
             </li>
             <li>You check every count before the map is made, and can change anything after.</li>
           </ul>
+        )}
+        {camera && (
+          <SketchCamera
+            onClose={() => setCamera(false)}
+            onPhoto={(file) => {
+              setCamera(false);
+              void pick([file]);
+            }}
+          />
         )}
         <button type="button" className="link small" onClick={onDrawInstead} data-testid="draw-instead">
           Rather draw over the photo yourself?

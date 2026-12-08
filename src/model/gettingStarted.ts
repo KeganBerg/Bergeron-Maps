@@ -1,14 +1,16 @@
 /**
  * The account lead's first steps after buying online (worker/accounts.js opens the account with
- * one site called FIRST_SITE_NAME). Shown on the home page until the first map is live, so a new
- * client can set everything up without a call.
+ * one site called FIRST_SITE_NAME). Shown on the home page until every step is done, so a new
+ * client gets from an empty account to a map visitors can scan without a call.
  */
 export const FIRST_SITE_NAME = 'First location';
 
 import type { LessonTopic } from './lessons';
 
+export type StartStepKey = 'name' | 'map' | 'publish' | 'sign' | 'team';
+
 export type StartStep = {
-  key: 'name' | 'map' | 'publish' | 'team';
+  key: StartStepKey;
   label: string;
   hint: string;
   done: boolean;
@@ -16,40 +18,79 @@ export type StartStep = {
   lesson?: LessonTopic;
 };
 
-export function gettingStartedSteps(sites: string[], maps: { publishedAt?: string | null }[]): StartStep[] {
+export type StartProgress = {
+  sites: string[];
+  maps: { publishedAt?: string | null }[];
+  /** A "You are here" sign was printed from this browser (see markSignPrinted). */
+  signPrinted: boolean;
+  /** People with access to the company, the account lead included and invitations counted; null while loading. */
+  people: number | null;
+};
+
+export function gettingStartedSteps({ sites, maps, signPrinted, people }: StartProgress): StartStep[] {
   const named = sites.length > 0 && !sites.includes(FIRST_SITE_NAME);
   return [
     {
       key: 'name',
-      label: 'Name your site',
-      hint: 'Rename "First location" on Sites & people, and add your other locations.',
+      label: 'Add your site',
+      hint: 'Your site name and address. Add other locations on Sites & people.',
       done: named,
     },
     {
       key: 'map',
       label: 'Build your first map',
-      hint: 'Answer four questions and the builder lays out the rows, or draw over a photo of your sketch.',
+      hint: 'Answer four questions and we lay out the rows, or start from a photo of your sketch.',
       done: maps.length > 0,
       lesson: 'build',
     },
     {
       key: 'publish',
       label: 'Publish it',
-      hint: 'Edits stay in draft until you publish. Preview first if you like.',
+      hint: 'Your changes stay in draft until you publish.',
       done: maps.some((m) => !!m.publishedAt),
       lesson: 'publish',
     },
     {
+      key: 'sign',
+      label: 'Print QR signs',
+      hint: 'In your map, click an entrance or a stairway and choose “You are here” QR sign.',
+      done: signPrinted,
+    },
+    {
       key: 'team',
       label: 'Give your team access',
-      hint: 'Hand out the site code, or add managers by email on Sites & people.',
-      done: false,
+      hint: 'Share the site code, or add managers by email on Sites & people.',
+      done: (people ?? 0) > 1,
       lesson: 'team',
     },
   ];
 }
 
-/** The checklist shows until a map is live, unless the account lead hides it. */
+/** The checklist shows until every step is done, unless the account lead hides it. */
 export function showGettingStarted(steps: StartStep[], hidden: boolean): boolean {
-  return !hidden && !steps.find((s) => s.key === 'publish')?.done;
+  return !hidden && steps.some((s) => !s.done);
+}
+
+/** The map a step's button opens: the first live map, or the first draft when none is live. */
+export function mapToOpen<M extends { id: string; publishedAt?: string | null }>(maps: M[]): M | undefined {
+  return maps.find((m) => !!m.publishedAt) ?? maps[0];
+}
+
+const SIGN_PRINTED_KEY = 'bm-sign-printed';
+
+/** Kept in the browser: printing happens in the editor, and the checklist only needs a tick. */
+export function signPrinted(): boolean {
+  try {
+    return localStorage.getItem(SIGN_PRINTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markSignPrinted(): void {
+  try {
+    localStorage.setItem(SIGN_PRINTED_KEY, '1');
+  } catch {
+    /* the step stays open; the sign still printed */
+  }
 }

@@ -53,6 +53,9 @@ describe('which Stripe events open or pause an account', () => {
   it('opens on an order, even while a bank payment is still clearing', () => {
     expect(accountChange(order)).toEqual({
       open: {
+        session: 'cs_1',
+        businessType: '',
+        leadSource: '',
         customer: 'cus_1',
         subscription: 'sub_1',
         company: 'Company',
@@ -75,6 +78,23 @@ describe('which Stripe events open or pause an account', () => {
     });
     expect(accountChange(statusChange('unpaid', 'active'))).toEqual({ resume: 'cus_1' });
   });
+  it('canceling the subscription for extra locations leaves the account open; not paying still pauses it', () => {
+    const extra = (status: string, was = 'active') => ({
+      type: 'customer.subscription.updated',
+      data: {
+        object: { id: 'sub_2', customer: 'cus_1', status, metadata: { order_kind: 'more_locations' } },
+        previous_attributes: { status: was },
+      },
+    });
+    expect(accountChange(extra('canceled'))).toBeNull();
+    expect(
+      accountChange({
+        type: 'customer.subscription.deleted',
+        data: { object: { customer: 'cus_1', metadata: { order_kind: 'more_locations' } } },
+      }),
+    ).toBeNull();
+    expect(accountChange(extra('unpaid', 'past_due'))).toEqual({ pause: 'cus_1' });
+  });
   it('leaves the account alone during the grace period and when nothing changed', () => {
     expect(accountChange(statusChange('active', 'past_due'))).toBeNull();
     expect(accountChange(statusChange('trialing', 'active'))).toBeNull();
@@ -84,11 +104,11 @@ describe('which Stripe events open or pause an account', () => {
 
 describe('opening and pausing', () => {
   it('opens the account with the service role key and welcomes the owner once', async () => {
-    const send = fakeServices({ provision_paid_account: [{ company_id: 'co_1', created: true }] });
+    const send = fakeServices({ provision_paid_order: [{ company_id: 'co_1', created: true, added: false }] });
     const line = await applyAccountChange(env, send, accountChange(order));
     expect(line).toMatch(/^Opened, pat@example.com is the owner/);
     const [url, init] = calls(send)[0];
-    expect(url).toBe('https://db.example/rest/v1/rpc/provision_paid_account');
+    expect(url).toBe('https://db.example/rest/v1/rpc/provision_paid_order');
     const headers = init.headers as Record<string, string>;
     expect(headers.apikey).toBe('sb_secret_abc');
     // The new sb_secret_ keys never go in Authorization; only the older JWT keys do.
@@ -100,18 +120,21 @@ describe('opening and pausing', () => {
       p_email: 'pat@example.com',
       p_locations: 2,
       p_term: 6,
+      p_session: 'cs_1',
+      p_business_type: null,
+      p_lead_source: null,
     });
     const [welcome] = emails(send);
     expect(welcome.to).toEqual(['pat@example.com']);
     expect(welcome.html).toContain('https://bergeronmaps.com/app/');
 
-    const again = fakeServices({ provision_paid_account: [{ company_id: 'co_1', created: false }] });
+    const again = fakeServices({ provision_paid_order: [{ company_id: 'co_1', created: false, added: false }] });
     expect(await applyAccountChange(env, again, accountChange(order))).toBe('Already open');
     expect(emails(again)).toEqual([]);
   });
   it('the welcome button signs the owner straight in with a one-time link', async () => {
     const send = fakeServices({
-      provision_paid_account: [{ company_id: 'co_1', created: true }],
+      provision_paid_order: [{ company_id: 'co_1', created: true }],
       generate_link: { hashed_token: 'abc123' },
     });
     await applyAccountChange(env, send, accountChange(order));
@@ -185,6 +208,30 @@ describe('opening and pausing', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await applyAccountChange(env, send, accountChange(order))).toMatch(/welcome email FAILED/);
   });
+  it('a later order from the same customer adds locations and tells the buyer, without a second welcome', async () => {
+    const send = fakeServices({ provision_paid_order: [{ company_id: 'co_1', created: false, added: true }] });
+    expect(await applyAccountChange(env, send, accountChange(order))).toBe(
+      '2 more locations added to their existing account',
+    );
+    const [mail] = emails(send);
+    expect(mail.subject).toBe('Your new Bergeron Maps locations are ready');
+    expect(mail.html).toContain('room for 2 more locations');
+  });
+  it('before the orders SQL step has run, an order opens the account the old way', async () => {
+    const send = vi.fn(async (url: string) =>
+      url.includes('provision_paid_order')
+        ? new Response('{"message":"Could not find the function"}', { status: 404 })
+        : new Response(JSON.stringify(url.includes('provision_paid_account') ? [{ created: true }] : {}), {
+            status: 200,
+          }),
+    );
+    expect(await applyAccountChange(env, send, accountChange(order))).toMatch(/^Opened/);
+    expect(
+      calls(send)
+        .map(([u]) => u.split('/rpc/')[1])
+        .filter(Boolean),
+    ).toEqual(['provision_paid_order', 'provision_paid_account']);
+  });
   it('without the key it changes nothing and says to do it by hand', async () => {
     const send = vi.fn();
     expect(await applyAccountChange({ ...env, SUPABASE_SERVICE_ROLE_KEY: '' }, send, { pause: 'cus_1' })).toMatch(
@@ -201,7 +248,7 @@ describe('opening and pausing', () => {
       headers: { 'stripe-signature': `t=${NOW / 1000},v1=${sig}` },
       body: raw,
     });
-    const send = fakeServices({ provision_paid_account: { message: 'down' } }, 500);
+    const send = fakeServices({ provision_paid_order: { message: 'down' } }, 500);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await stripeWebhook(req, env, send, NOW)).status).toBe(500);
     expect(emails(send)).toEqual([]);

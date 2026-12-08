@@ -118,13 +118,18 @@ export const video: Video = {
       },
     },
     {
-      cue: 'The site code has been joined. The pointer goes to Main garage.',
+      cue: 'The site code has been joined, and its map, Main garage, opens.',
       say: 'Sample Garage now shows up with its published map. They open it, search for a space, and choose Directions to see the way there.',
       do: async (s) => {
-        await s.page.getByTestId('view-Main garage').waitFor();
-        await s.pause(1500);
-        await s.click(s.page.getByTestId('view-Main garage'), 900);
-        await s.page.getByTestId('viewer-search').waitFor();
+        // Joining a site now opens its live map straight away; older builds showed My Locations first.
+        const card = s.page.getByTestId('view-Main garage');
+        const search = s.page.getByTestId('viewer-search');
+        await card.or(search).first().waitFor();
+        if (await card.isVisible()) {
+          await s.pause(1500);
+          await s.click(card, 900);
+        }
+        await search.waitFor();
         await s.pause(800);
         await s.type(s.page.getByTestId('viewer-search'), '1B5', 200);
         await s.pause(500);
