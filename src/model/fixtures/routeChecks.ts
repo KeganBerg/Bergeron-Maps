@@ -17,8 +17,9 @@ import { spaceOutline, spaceSkew } from '../../assets/catalog/spaces';
 import { floorGroup } from '../interiors';
 import { toLocal } from '../shape';
 import type { Floor, MapDocument, MapObject } from '../types';
-import { type Place, type Route, connectorKind } from '../route';
-import { spotOn } from '../route/places';
+import { type Place, type Route, type RouteLeg, connectorKind } from '../route';
+import { doorsOf, spotOn } from '../route/places';
+import { toWorld } from '../shape';
 import { wallHit } from './wallHits';
 
 /** How far (map px) a line may graze what it passes: lines are drawn a few px wide and corners are rounded. */
@@ -70,7 +71,7 @@ function solids(floor: Floor, ends: string[]): { o: MapObject; as: Solid }[] {
 }
 
 export interface RouteProblem {
-  kind: 'wall' | 'solid' | 'space' | 'thing' | 'chain' | 'way' | 'floors' | 'ends';
+  kind: 'wall' | 'solid' | 'space' | 'thing' | 'chain' | 'way' | 'floors' | 'ends' | 'door';
   text: string;
 }
 
@@ -206,6 +207,34 @@ export function routeProblems(
     if (!endOk(to, last.points[n - 2], last.points[n - 1]))
       out.push({ kind: 'ends', text: `ends at ${xy(last.points[n - 2], last.points[n - 1])}, not at the destination` });
   }
+
+  // A room or building is gone into and left by its door: its drawn doorway, or a door or entrance on it.
+  const viaDoor = (p: Place, leg: RouteLeg | undefined) => {
+    if (!leg || leg.floorId !== p.floorId || !p.objectId) return;
+    const f = floorOf(p.floorId);
+    const o = f.objects.find((q) => q.id === p.objectId);
+    const def = o?.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
+    if (!o || !def || !(def.enterable || def.doorway) || def.walk === 'opener') return;
+    // Through a door or entrance drawn on it (anywhere across it), or within reach of the middle of its doorway.
+    const doors = doorsOf(f, o);
+    const gap =
+      (o.strokeWidth ?? def.strokeWidth) > 0
+        ? def.doorway?.(o.width, o.height, o.strokeWidth ?? def.strokeWidth)
+        : null;
+    const mid = gap ? toWorld(o, gap.x + gap.width / 2, o.height) : null;
+    if (!doors.length && !mid) return;
+    const through = (x: number, y: number) => {
+      if (mid && Math.hypot(x - mid[0], y - mid[1]) < 30) return true;
+      return doors.some((d) => {
+        const [lx, ly] = toLocal(d, x, y);
+        return lx > -4 && ly > -4 && lx < d.width + 4 && ly < d.height + 4;
+      });
+    };
+    for (const [x, y] of along(leg.points)) if (through(x, y)) return;
+    out.push({ kind: 'door', text: `${f.name}: doesn't go through the door of ${label(o)}` });
+  };
+  viaDoor(from, route.legs[0]);
+  viaDoor(to, route.legs[route.legs.length - 1]);
 
   // Only the floors in between: never down to come back up.
   const a = floorOf(from.floorId),

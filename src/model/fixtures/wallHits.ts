@@ -38,7 +38,7 @@ function walls(floor: Floor, ends: string[]) {
     if (!def) continue;
     const sw = o.strokeWidth ?? def.strokeWidth;
     if (def.walk === 'block' && def.layer === 'structure') out.push({ o, band: null });
-    else if (!plan && (def.enterable || o.assetKey === 'custom-building')) {
+    else if (!plan && !def.doorway && (def.enterable || o.assetKey === 'custom-building')) {
       // A building the route starts or ends in (or in a department drawn inside it) can be gone into.
       const into = floor.objects.some((e) => ends.includes(e.id) && (e === o || inBox(o, e.x, e.y, 0)));
       if (!into) out.push({ o, band: null });
@@ -49,6 +49,18 @@ function walls(floor: Floor, ends: string[]) {
 
 const doors = (floor: Floor) =>
   floor.objects.filter((o) => o.kind === 'asset' && !o.hidden && ASSET_BY_KEY[o.assetKey]?.walk === 'opener');
+
+/** In a room's drawn doorway, or the wall of the next room drawn against it (the door leads into that room). */
+function inDoorway(ws: { o: MapObject; band: number | null }[], x: number, y: number, slack: number) {
+  return ws.some(({ o, band }) => {
+    if (band === null) return false;
+    const def = o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
+    const gap = def?.doorway?.(o.width, o.height, o.strokeWidth ?? def.strokeWidth);
+    if (!gap) return false;
+    const [lx, ly] = toLocal(o, x, y);
+    return lx >= gap.x && lx <= gap.x + gap.width && ly > o.height - band - slack && ly < o.height + 2 * band + slack;
+  });
+}
 
 /**
  * The first point where the line [x0, y0, x1, y1, …] is inside a wall (or,
@@ -65,6 +77,7 @@ export function wallHit(floor: Floor, points: number[], ends: string[] = [], sla
       const x = ax + ((bx - ax) * s) / n,
         y = ay + ((by - ay) * s) / n;
       if (ds.some((d) => inBox(d, x, y, 4))) continue;
+      if (inDoorway(ws, x, y, slack)) continue;
       for (const { o, band } of ws) {
         const [lx, ly] = toLocal(o, x, y);
         if (band === null) {

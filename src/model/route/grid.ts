@@ -4,7 +4,7 @@ import { objectBox } from '../geometry';
 import { toLocal, toWorld } from '../shape';
 import type { Floor, MapObject } from '../types';
 import { type Grid, cellAt, eachCell } from './cells';
-import { hasWayIn, paintRoomWalls } from './walls';
+import { hasWayIn, openDoorway, paintRoomWalls } from './walls';
 
 export { type Grid, cellAt, cellX, cellY, clampedCell, eachCell } from './cells';
 
@@ -56,7 +56,9 @@ function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Rol
   // Dashed zones (a delivery area, a service zone) mark ground, they don't pave it.
   if (def.dashed && def.category !== 'Pedestrian areas') return 'ignore';
   if (def.creates === 'space' || k === 'custom-row') return 'space';
-  if (def.enterable || k === 'custom-building') return interior ? 'room' : 'block';
+  // A room or department drawn with its own door is walked into by that door, even on a site map;
+  // a building there (drawn with no door) is solid, gone into by an entrance placed on it.
+  if (def.enterable || k === 'custom-building') return interior || def.doorway ? 'room' : 'block';
   if (def.layer === 'labels' || def.layer === 'background') return 'ignore';
   switch (def.category) {
     case 'Roads and traffic':
@@ -243,7 +245,8 @@ function buildGrid(floor: Floor): Grid {
     const tiny = (v: number) => (v < 3 * g.cell ? g.cell : 0);
     return o.width <= o.height ? [g.cell, tiny(o.height)] : [tiny(o.width), g.cell];
   };
-  for (const p of items) if (p.role === 'room') paintRoomWalls(g, p.o, p.def, COST.walk);
+  for (const p of items) if (p.role === 'room') paintRoomWalls(g, p.o, p.def);
+  for (const p of items) if (p.role === 'room') openDoorway(g, p.o, p.def, COST.walk);
   // The aisles between and around the rows, where none are drawn.
   if (ground === COST.bare) distanceToBlocked(g);
   const lot = ground === COST.bare ? paintLots(g, COST.bare, items) : null;

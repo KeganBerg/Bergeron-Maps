@@ -49,6 +49,17 @@ export function placeCells(g: Grid, e: End, cost: Uint8Array, throughWalls = fal
     const def = e.obj.kind === 'asset' ? ASSET_BY_KEY[e.obj.assetKey] : undefined;
     // Big places (a building, a lot) are reached at their edge, small ones anywhere on them.
     // Walls stay walls: a room is walked into through its doorway.
+    // A building on a site map (solid) with entrances drawn on it is gone into, and left, by them.
+    const doors = isSolidBuilding(e.floor, e.obj) ? doorsOf(e.floor, e.obj) : [];
+    if (doors.length) {
+      // The middle of the door, not its corner: a wide entrance is walked through, not brushed past.
+      for (const d of doors) {
+        const mid = { ...d, width: 1, height: 1 };
+        eachCell(g, mid, undefined, g.cell, (i) => !g.wall[i] && cells.push(i));
+      }
+      for (const i of cells) if (cost[i] === 0 || cost[i] > COST.walk) cost[i] = COST.walk;
+      return cells;
+    }
     // Not across parked cars: a zone drawn round a row of spaces is reached on its open ground,
     // and something solid (a desk, a kiosk, a zone that is all spaces) from right beside it.
     const parked: number[] = [];
@@ -61,7 +72,8 @@ export function placeCells(g: Grid, e: End, cost: Uint8Array, throughWalls = fal
       });
     if (!cells.length) cells.push(...parked);
     // Inside a building on a site map: into the building, then to it.
-    for (const b of buildingsAround(e.floor, e.obj)) eachCell(g, b, undefined, g.cell * 0.5, (i) => cells.push(i));
+    for (const b of buildingsAround(e.floor, e.obj))
+      eachCell(g, b, undefined, g.cell * 0.5, (i) => !g.wall[i] && cells.push(i));
     if (throughWalls && g.closed.has(e.obj))
       eachCell(g, e.obj, def, g.cell, (i) => {
         if (g.wall[i] && cost[i] === 0) cost[i] = COST.edge;
@@ -207,19 +219,38 @@ export function spotOn(floor: Floor, x: number, y: number): MapObject | undefine
   if (space) return space;
   const plan = !!floor.interiorOf || live.some((o) => o.kind === 'asset' && o.assetKey === 'outer-walls');
   if (plan) return undefined;
-  const building = live.find(
-    (o) => o.kind === 'asset' && (ASSET_BY_KEY[o.assetKey]?.enterable || o.assetKey === 'custom-building') && on(o),
-  );
+  // (A room drawn with its own door is walked about inside, like a floor plan.)
+  const building = live.find((o) => {
+    if (o.kind !== 'asset') return false;
+    const def = ASSET_BY_KEY[o.assetKey];
+    return !!def && (def.enterable || o.assetKey === 'custom-building') && !def.doorway && on(o);
+  });
   if (!building) return undefined;
+  return nearest(doorsOf(floor, building), x, y) ?? building;
+}
+
+/** The entrances, doors and gates drawn on a building (on its outline, or just inside or outside it). */
+export function doorsOf(floor: Floor, building: MapObject): MapObject[] {
   const b = objectBox(building);
-  let door: MapObject | undefined;
-  for (const o of live) {
+  return floor.objects.filter((o) => {
     const def = o.kind === 'asset' ? ASSET_BY_KEY[o.assetKey] : undefined;
-    if (!def || (def.walk !== 'opener' && !def.entersBuilding) || o === building) continue;
-    if (o.x < b.x - 30 || o.x > b.x + b.width + 30 || o.y < b.y - 30 || o.y > b.y + b.height + 30) continue;
-    if (!door || Math.hypot(o.x - x, o.y - y) < Math.hypot(door.x - x, door.y - y)) door = o;
-  }
-  return door ?? building;
+    if (!def || o.hidden || o === building || (def.walk !== 'opener' && !def.entersBuilding)) return false;
+    return o.x > b.x - 30 && o.x < b.x + b.width + 30 && o.y > b.y - 30 && o.y < b.y + b.height + 30;
+  });
+}
+
+const nearest = (list: MapObject[], x: number, y: number) =>
+  list.reduce<MapObject | undefined>(
+    (best, o) => (!best || Math.hypot(o.x - x, o.y - y) < Math.hypot(best.x - x, best.y - y) ? o : best),
+    undefined,
+  );
+
+/** A building drawn on a site map with no door of its own: solid, reached at its edge or by an entrance on it. */
+function isSolidBuilding(floor: Floor, o: MapObject): boolean {
+  if (o.kind !== 'asset' || floor.interiorOf) return false;
+  const def = ASSET_BY_KEY[o.assetKey];
+  if (!def || !(def.enterable || o.assetKey === 'custom-building') || def.doorway) return false;
+  return !floor.objects.some((x) => x.kind === 'asset' && x.assetKey === 'outer-walls' && !x.hidden);
 }
 
 function nearestOpen(g: Grid, cost: Uint8Array, from: number): number {
