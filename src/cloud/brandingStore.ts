@@ -3,7 +3,7 @@ import { BRAND_FILE_TYPES, type Branding } from '../model/branding';
 import { friendly, supabase } from './client';
 
 /**
- * A company's white-label branding in the database (migration 20261208000000_company_branding):
+ * A company's white-label branding in the database (migration 20261208010000_company_branding):
  * the row in company_branding and the logo and icon files in the public `brand-assets` bucket,
  * named `<company id>/<logo|icon>-<sha256>.<type>` so a file never changes once stored.
  */

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { COMPANY, MockSupabase, USERS } from './mock-supabase';
 
 /**
- * White-label branding, step 1 (migration 20261208000000): the account lead of a company with the
+ * White-label branding, step 1 (migration 20261208010000): the account lead of a company with the
  * add-on sets name, logo and colors in the branding window, picks a color from the logo, and sees
  * the live preview change. Everyone else never sees Branding.
  */

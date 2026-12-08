@@ -1,5 +1,5 @@
 /**
- * White-label branding (migration 20261208000000): only admins turn white-label on, only the
+ * White-label branding (migration 20261208010000): only admins turn white-label on, only the
  * account lead (or an admin) changes branding and only while it's on, everyone in the company can
  * read it, and logo files can only go into the company's own folder.
  */

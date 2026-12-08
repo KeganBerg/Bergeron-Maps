@@ -195,7 +195,7 @@ export class MockSupabase {
   }[] = [];
   /** Companies sent to admin_restore_company, as received. */
   restoredPayloads: Record<string, unknown>[] = [];
-  /** White-label branding by company id (table company_branding, migration 20261208000000). */
+  /** White-label branding by company id (table company_branding, migration 20261208010000). */
   branding = new Map<string, Record<string, unknown>>();
   /** Logos and icons in the public brand-assets bucket, by path. */
   brandFiles = new Map<string, { type: string; body: Buffer }>();
