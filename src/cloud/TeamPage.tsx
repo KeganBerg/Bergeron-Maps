@@ -13,7 +13,7 @@ import { publicSiteLink } from './PublicSitePage';
 import { RenameForm } from './rename';
 import { canManageCompany, type Membership, type Role } from './session';
 import type { LanguageCode } from '../i18n/languages';
-
+import { PictureSpaceNote } from './PictureSpaceNote';
 import {
   cleanSlug,
   describe,
@@ -479,6 +479,7 @@ export function TeamPage({
                   {atLimit && ' To add a site, contact Bergeron Maps to update your contract.'}
                 </p>
               )}
+              {full && <PictureSpaceNote companyId={company} />}
               {full && !atLimit && (
                 <form
                   className="inline-form"

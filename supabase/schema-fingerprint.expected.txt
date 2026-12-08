@@ -1,11 +1,12 @@
 scheduled jobs: pg_cron is off
-255 objects, fingerprint 8a3f6522c6c0
+263 objects, fingerprint b000491afbf9
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_contract_term_months_check 59ee97a4 
 constraint companies.companies_created_by_fkey 1ceab562 
 constraint companies.companies_max_sites_check 80a32ef5 
 constraint companies.companies_name_check f42578d1 
+constraint companies.companies_picture_space_mb_check 9e9e69d0 
 constraint companies.companies_pkey 4c6419b3 
 constraint companies.companies_stripe_customer_id_key 233ac048 
 constraint facilities.facilities_address_check 12801802 
@@ -92,6 +93,7 @@ function admin_map_inline_image(p_map uuid, p_hash text) 747a93ed authenticated
 function admin_map_inline_images(p_map uuid) 2ae38236 authenticated
 function admin_move_copy_images(p_kind text, p_id uuid, p_hashes text[], p_urls text[]) 854b21cb authenticated
 function admin_overview() c371f0b5 authenticated
+function admin_picture_space() e8fa3532 authenticated
 function admin_restore_company(p_backup jsonb) 63d24888 authenticated
 function admin_restore_missing(p_backup jsonb) de43e7d6 authenticated
 function admin_restore_versions(p_map uuid, p_versions jsonb) 604d6c93 authenticated
@@ -108,6 +110,7 @@ function cancel_invitation(p_company uuid, p_email text) b0eb697f authenticated
 function claim_invitations_for(p_user uuid, p_email text) f36caeb9 
 function close_support_ticket(p_ticket uuid) 3a64d38b authenticated
 function company_map_docs(p_company uuid) 02b1aa4a 
+function company_picture_bytes(p_company uuid) 37f31d39 
 function create_company(p_name text, p_facility_name text) 7f795f07 authenticated
 function decide_manager_request(p_request uuid, p_approve boolean) 4fa114b8 authenticated
 function end_sessions(p_user uuid) d5581d8e 
@@ -122,6 +125,7 @@ function floor_count(p published_maps) 3da37e6a authenticated
 function get_join_code(p_facility uuid) 121ce9bd authenticated
 function get_public_map(p_map uuid) 8c00e004 anon,authenticated
 function get_public_site(p_slug text) 802f3e0b anon,authenticated
+function has_picture_room(p_folder text) dce2a4dd authenticated
 function inline_map_images(p_doc jsonb) 800debb4 
 function is_member(p_company uuid) 1e208447 authenticated
 function is_platform_admin() 4df9982f authenticated
@@ -133,6 +137,7 @@ function log_action(p_company uuid, p_action text, p_target text, p_details json
 function map_copy_doc(p_kind text, p_id uuid, OUT doc jsonb, OUT company_id uuid) e433be09 
 function map_image_hash(p_src text) 902ad66c 
 function map_is_live(p_map uuid) 9ef6bc22 authenticated
+function map_picture_unused(p_name text, p_created timestamp with time zone) 74644414 authenticated
 function maps_access_rules() b8e02c8d 
 function maps_after_move() 430a7bda 
 function maps_assign_slot() 9c7f8258 
@@ -146,6 +151,7 @@ function my_paused_accounts() f40e97dd authenticated
 function new_join_code() 687d78f4 
 function on_auth_user_created() 625185a2 authenticated
 function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text) b556859a authenticated
+function picture_space(p_company uuid) 7d26c8e6 authenticated
 function provision_paid_account(p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer) 0a803f5c 
 function prune_auto_versions() d14d97a0 
 function publish_map(p_map uuid) 54ad0539 authenticated
@@ -156,6 +162,7 @@ function reply_support_ticket(p_ticket uuid, p_body text) 2110ba5c authenticated
 function request_manager_access(p_facility uuid, p_note text) 3b15761c authenticated
 function rotate_join_code(p_facility uuid) 92489618 authenticated
 function set_account_paused(p_customer text, p_paused boolean) ef4f06ea 
+function set_picture_space(p_company uuid, p_mb integer) 65ae9d75 authenticated
 function set_site_address(p_facility uuid, p_address text) 8d0e805b authenticated
 function set_site_limit(p_company uuid, p_max_sites integer) 259d378d authenticated
 function setup_company(p_name text, p_site_name text, p_site_address text, p_lead_email text, p_max_sites integer) 466b4cb9 authenticated
@@ -167,6 +174,7 @@ function support_unread() 76e4a3f2 authenticated
 function take_form_send(p_form text, p_daily_limit integer) 5a66b30e 
 function unique_slug(p_name text, p_except uuid) 81076c78 
 function unpublish_map(p_map uuid) 028034b2 authenticated
+function unused_map_pictures(p_company uuid) eb82790c authenticated
 index audit_log_company_id_created_at_idx 1efb4b6d 
 index audit_log_pkey 699c2e83 
 index companies_pkey 5432bdbc 
@@ -226,7 +234,7 @@ policy published_maps.published_read b6051c97
 policy support_messages.support_messages_read df6da8b7 
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
-table companies 6fc5cb78 true
+table companies bdd312c0 true
 table facilities 13a8527c true
 table form_sends 1b431c6f true
 table invitations 2826f599 true
