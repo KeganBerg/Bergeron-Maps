@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "Mwen anile abònman yo nan Stripe",
   "Needs a reply": "Bezwen yon repons",
   "Waiting on the customer": "N ap tann kliyan an",
+  "Replied": "Reponn",
+  "Waiting for our team": "Ap tann ekip nou an",
   "Closed": "Fèmen",
   "All": "Tout",
   "Support tickets": "Demann sipò",
@@ -663,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Imaj dèyè a ajoute e li fèmen pou l pa deplase pa aksidan.",
   "This image format isn’t supported. Try PNG or JPG.": "Fòma imaj sa a pa sipòte. Eseye PNG oswa JPG.",
   "{n} objects selected": "{n} objè chwazi",
+  "{n} object selected": "{n} objè chwazi",
+  "Row {first} to {last}": "Ranje {first} rive {last}",
   "Layer": "Kouch",
   "Several layers": "Plizyè kouch",
   "{layer} (locked)": "{layer} (fèmen)",
@@ -1907,5 +1911,11 @@
   "White-label isn't turned on for this company.": "Mak blanch pa aktive pou konpayi sa a.",
   "That logo file isn't one of this company's.": "Fichye logo sa a pa pou konpayi sa a.",
   "That icon file isn't one of this company's.": "Fichye ikòn sa a pa pou konpayi sa a.",
-  "Colors must be hex codes like #1d4ed8.": "Koulè yo dwe kòd hex tankou #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "Koulè yo dwe kòd hex tankou #1d4ed8.",
+  "Deleted {name}.": "{name} efase.",
+  "Deleted {n} objects.": "{n} objè efase.",
+  "Print {n} signs": "Enprime {n} pankat",
+  "Open {name}": "Louvri {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Tout {n} plas pou kat nan “{site}” yo okipe. Efase youn nan kat li yo pou libere yon plas.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” deja gen 1 kat an liy, se maksimòm yon sit ka genyen. Retire li an liy nan paj Sit yo, epi pibliye sa a."
 }

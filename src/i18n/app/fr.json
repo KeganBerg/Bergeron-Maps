@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "J’ai annulé son abonnement dans Stripe",
   "Needs a reply": "Réponse requise",
   "Waiting on the customer": "En attente du client",
+  "Replied": "Répondu",
+  "Waiting for our team": "En attente de notre équipe",
   "Closed": "Fermé",
   "All": "Tous",
   "Support tickets": "Demandes de soutien",
@@ -663,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Image d’arrière-plan ajoutée et verrouillée pour qu’elle ne bouge pas par accident.",
   "This image format isn’t supported. Try PNG or JPG.": "Ce format d’image n’est pas pris en charge. Essayez PNG ou JPG.",
   "{n} objects selected": "{n} objets sélectionnés",
+  "{n} object selected": "{n} objet sélectionné",
+  "Row {first} to {last}": "Rangée {first} à {last}",
   "Layer": "Calque",
   "Several layers": "Plusieurs calques",
   "{layer} (locked)": "{layer} (verrouillé)",
@@ -1907,5 +1911,11 @@
   "White-label isn't turned on for this company.": "La marque blanche n’est pas activée pour cette entreprise.",
   "That logo file isn't one of this company's.": "Ce fichier de logo n’appartient pas à cette entreprise.",
   "That icon file isn't one of this company's.": "Ce fichier d’icône n’appartient pas à cette entreprise.",
-  "Colors must be hex codes like #1d4ed8.": "Les couleurs doivent être des codes hexadécimaux comme #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "Les couleurs doivent être des codes hexadécimaux comme #1d4ed8.",
+  "Deleted {name}.": "{name} supprimé.",
+  "Deleted {n} objects.": "{n} objets supprimés.",
+  "Print {n} signs": "Imprimer {n} panneaux",
+  "Open {name}": "Ouvrir {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Les {n} emplacements de carte de « {site} » sont utilisés. Supprimez une de ses cartes pour libérer un emplacement.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "« {site} » a déjà 1 carte en ligne, le maximum pour un site. Mettez-la hors ligne depuis la page Sites, puis publiez celle-ci."
 }

@@ -1,4 +1,8 @@
+import { tr } from '../i18n/appText';
 import type { Floor, MapObject, SpaceObject } from './types';
+
+/** A row's name from its first and last space numbers, in the reader's language: "Row B1 to B12". */
+export const rowName = (first: string, last: string) => tr('Row {first} to {last}', { first, last });
 
 export type TreeItem =
   | { kind: 'obj'; key: string; o: MapObject; depth: 0 | 1; rowId?: string }
@@ -40,7 +44,7 @@ export function layerItems(floor: Floor, layerId: string, openRows: ReadonlySet<
       key: `row:${rowId}`,
       rowId,
       ids: byNumber.map((s) => s.id),
-      title: `Row ${first} to ${last}`,
+      title: rowName(first, last),
       top: group[0].id,
       bottom: group[group.length - 1].id,
       depth: 0,

@@ -260,7 +260,7 @@ function ObjectRow(
     st().deleteObjects(many);
     st().notify({
       tone: 'info',
-      message: many.length === 1 ? `Deleted ${name}.` : `Deleted ${many.length} objects.`,
+      message: many.length === 1 ? t('Deleted {name}.', { name }) : t('Deleted {n} objects.', { n: many.length }),
       action: { label: t('Undo'), run: () => st().undo() },
     });
   };

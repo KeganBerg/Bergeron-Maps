@@ -63,7 +63,7 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
                   onClick={() => setFilter(f.key)}
                   data-testid={`support-filter-${f.key}`}
                 >
-                  {f.label}{' '}
+                  {t(f.label)}{' '}
                   <span className="muted">{tickets ? tickets.filter((t) => matches(t, f.key)).length : ''}</span>
                 </button>
               ))}

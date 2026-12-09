@@ -35,5 +35,5 @@ export function openMapChoices(
     .filter((m) => m.facility_id === siteId && !m.deleted_at)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
   if (mine.length === 1) return [{ mapId: mine[0].id, label: tr('Open map') }];
-  return mine.map((m) => ({ mapId: m.id, label: `Open ${m.name}` }));
+  return mine.map((m) => ({ mapId: m.id, label: tr('Open {name}', { name: m.name }) }));
 }

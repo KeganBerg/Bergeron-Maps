@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "Tôi đã hủy gói đăng ký của họ trong Stripe",
   "Needs a reply": "Cần trả lời",
   "Waiting on the customer": "Đang chờ khách hàng",
+  "Replied": "Đã trả lời",
+  "Waiting for our team": "Đang chờ đội ngũ của chúng tôi",
   "Closed": "Đã đóng",
   "All": "Tất cả",
   "Support tickets": "Yêu cầu hỗ trợ",
@@ -663,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Đã thêm hình nền và khóa lại để không bị di chuyển nhầm.",
   "This image format isn’t supported. Try PNG or JPG.": "Định dạng hình này không được hỗ trợ. Hãy thử PNG hoặc JPG.",
   "{n} objects selected": "Đã chọn {n} đối tượng",
+  "{n} object selected": "Đã chọn {n} đối tượng",
+  "Row {first} to {last}": "Hàng {first} đến {last}",
   "Layer": "Lớp",
   "Several layers": "Nhiều lớp",
   "{layer} (locked)": "{layer} (đang khóa)",
@@ -1907,5 +1911,11 @@
   "White-label isn't turned on for this company.": "Nhãn trắng chưa được bật cho công ty này.",
   "That logo file isn't one of this company's.": "Tệp logo đó không thuộc công ty này.",
   "That icon file isn't one of this company's.": "Tệp biểu tượng đó không thuộc công ty này.",
-  "Colors must be hex codes like #1d4ed8.": "Màu phải là mã hex, ví dụ #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "Màu phải là mã hex, ví dụ #1d4ed8.",
+  "Deleted {name}.": "Đã xóa {name}.",
+  "Deleted {n} objects.": "Đã xóa {n} đối tượng.",
+  "Print {n} signs": "In {n} biển",
+  "Open {name}": "Mở {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Tất cả {n} chỗ bản đồ tại “{site}” đã được dùng. Xóa một bản đồ của nơi này để có chỗ trống.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” đã có 1 bản đồ đang hoạt động, mức tối đa cho một địa điểm. Gỡ bản đồ đó khỏi trang Địa điểm, rồi xuất bản bản đồ này."
 }

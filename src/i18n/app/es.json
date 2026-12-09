@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "Cancelé su suscripción en Stripe",
   "Needs a reply": "Necesita respuesta",
   "Waiting on the customer": "Esperando al cliente",
+  "Replied": "Respondido",
+  "Waiting for our team": "Esperando a nuestro equipo",
   "Closed": "Cerrado",
   "All": "Todos",
   "Support tickets": "Solicitudes de soporte",
@@ -663,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Se agregó la imagen de fondo y se bloqueó para que no se mueva por accidente.",
   "This image format isn’t supported. Try PNG or JPG.": "Este formato de imagen no es compatible. Pruebe con PNG o JPG.",
   "{n} objects selected": "{n} objetos seleccionados",
+  "{n} object selected": "{n} objeto seleccionado",
+  "Row {first} to {last}": "Fila {first} a {last}",
   "Layer": "Capa",
   "Several layers": "Varias capas",
   "{layer} (locked)": "{layer} (bloqueada)",
@@ -1907,5 +1911,11 @@
   "White-label isn't turned on for this company.": "La marca blanca no está activada para esta empresa.",
   "That logo file isn't one of this company's.": "Ese archivo de logotipo no es de esta empresa.",
   "That icon file isn't one of this company's.": "Ese archivo de ícono no es de esta empresa.",
-  "Colors must be hex codes like #1d4ed8.": "Los colores deben ser códigos hexadecimales como #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "Los colores deben ser códigos hexadecimales como #1d4ed8.",
+  "Deleted {name}.": "Se eliminó {name}.",
+  "Deleted {n} objects.": "Se eliminaron {n} objetos.",
+  "Print {n} signs": "Imprimir {n} letreros",
+  "Open {name}": "Abrir {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Los {n} espacios para mapas de “{site}” están en uso. Elimine uno de sus mapas para liberar un espacio.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” ya tiene 1 mapa publicado, el máximo para un sitio. Quite ese de la vista desde la página Sitios y luego publique este."
 }

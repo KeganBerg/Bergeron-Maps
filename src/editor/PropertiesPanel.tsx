@@ -2,6 +2,7 @@ import { useTr } from '../i18n/appText';
 import { layerName } from './layerName';
 import { duplicateSpaceIds } from '../model/duplicates';
 import { rowSpaces } from '../model/rows';
+import { rowName } from '../model/layerTree';
 import type { Floor, LabelPlacement, MapObject, SpaceObject, SpaceVariant, TextObject } from '../model/types';
 import { CommitInput, CommitTextarea, toNumber } from '../ui/fields';
 import { SPACES } from '../assets/catalog/spaces';
@@ -138,7 +139,7 @@ export function PropertiesPanel() {
 
 function rowTitle(floor: Floor, rowId: string) {
   const sp = rowSpaces(floor, rowId);
-  return `Row ${sp[0]?.label ?? ''} to ${sp[sp.length - 1]?.label ?? ''}`;
+  return rowName(sp[0]?.label ?? '', sp[sp.length - 1]?.label ?? '');
 }
 
 function SpaceFields({ s, inRow, entered }: { s: SpaceObject; inRow: boolean; entered: boolean }) {

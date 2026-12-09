@@ -1,4 +1,6 @@
 /** Small pure helpers for the editor's map (CanvasStage and its pointer handlers). */
+import { tn } from '../i18n/appText';
+import { rowName } from '../model/layerTree';
 import { angledSpecFrom, DEFAULT_ROW } from '../model/rows';
 import type { Floor, MapObject } from '../model/types';
 
@@ -14,9 +16,9 @@ export function chipForMany(floor: Floor, objs: MapObject[]): string {
     const sorted = [...spaces].sort((a, b) => (a.rowIndex ?? 0) - (b.rowIndex ?? 0));
     const spec = floor.rows[sorted[0].rowId!];
     if (spec && spaces.length === spec.count)
-      return `Row ${sorted[0].label} to ${sorted[sorted.length - 1].label} (${spaces.length} spaces)`;
+      return `${rowName(sorted[0].label, sorted[sorted.length - 1].label)} (${tn(spaces.length, '{n} space', '{n} spaces')})`;
   }
-  return `${objs.length} selected`;
+  return tn(objs.length, '{n} object selected', '{n} objects selected');
 }
 
 /** After resizing/rotating a whole row, keep its saved settings in step with what is drawn. */
