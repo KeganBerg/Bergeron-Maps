@@ -142,6 +142,25 @@ describe('POST /api/checkout', () => {
     const live = await checkout(post(buyer), { ...env, STRIPE_SECRET_KEY: 'rk_live_x', CHECKOUT_LIVE: 'true' }, send);
     expect((await live.json()).error).toBe('Payment service failed');
   });
+  it('says why the customer lookup failed with a test key, and never with a live one', async () => {
+    const send = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { message: 'The provided key does not have the required permissions' } }),
+          {
+            status: 403,
+          },
+        ),
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await checkout(post(buyer), env, send);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe(
+      'Payment service failed: The provided key does not have the required permissions',
+    );
+    const live = await checkout(post(buyer), { ...env, STRIPE_SECRET_KEY: 'rk_live_x', CHECKOUT_LIVE: 'true' }, send);
+    expect((await live.json()).error).toBe('Payment service failed');
+  });
   it('records the business type and where the buyer came from', async () => {
     const send = stripeOk();
     const source = {

@@ -11,6 +11,8 @@ export interface SetupSite {
   id?: string;
   name: string;
   address: string;
+  /** The order's placeholder site: its link (slug) was made from FIRST_SITE_NAME, so it is made again. */
+  placeholder?: boolean;
 }
 
 /** Setup is due while the placeholder site is still there without an address. */
@@ -23,11 +25,11 @@ export function setupRows(
   sites: { id: string; name: string; address: string | null }[],
   maxSites: number | null,
 ): SetupSite[] {
-  const rows: SetupSite[] = sites.map((s) => ({
-    id: s.id,
-    name: s.name === FIRST_SITE_NAME ? '' : s.name,
-    address: s.address ?? '',
-  }));
+  const rows: SetupSite[] = sites.map((s) =>
+    s.name === FIRST_SITE_NAME
+      ? { id: s.id, name: '', address: s.address ?? '', placeholder: true }
+      : { id: s.id, name: s.name, address: s.address ?? '' },
+  );
   const want = Math.max(rows.length, maxSites ?? 1);
   while (rows.length < want) rows.push({ name: '', address: '' });
   return rows;
@@ -56,4 +58,15 @@ export function setupProblem(company: string, rows: SetupSite[]): string | null 
     if (name) names.add(name.toLowerCase());
   }
   return null;
+}
+
+/**
+ * What setup saves for a row. The placeholder site's link was made from its stand-in name
+ * ("first-location-12"), so an empty slug asks the database to make it again from the real name
+ * (facilities_default_slug, migration 20261101010000). Setup comes before any map is published or
+ * any QR sign printed, so no printed link can break. Other sites keep their links.
+ */
+export function setupValues(row: SetupSite): { name: string; address: string; slug?: string } {
+  const values = { name: row.name.trim(), address: row.address.trim() };
+  return row.placeholder ? { ...values, slug: '' } : values;
 }

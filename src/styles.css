@@ -436,6 +436,8 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 .notices { position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 60; width: min(560px, calc(100% - 24px)); }
 .notice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #0f172a; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
 .notice > span { flex: 1; }
+/* On a phone the action button would squeeze the message to a word a line, so it wraps under the message. */
+@media (max-width: 480px) { .notice { flex-wrap: wrap; } .notice > span { flex: 1 1 calc(100% - 44px); } }
 .notice .btn { color: var(--text); }
 .notice .icon-btn { color: #cbd5e1; }
 .notice.warning { background: #78350f; }

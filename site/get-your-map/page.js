@@ -193,7 +193,8 @@
         .then(function (out) {
           if (out.success && out.url) { show(3); location.href = out.url; return; }
           btn.disabled = false; btn.textContent = 'Continue to secure payment';
-          var msg = out.error === 'Not open yet' || out.error === 'Not set up'
+          // "Not set up: …" names the empty setting for the team; a buyer only needs to know how to order.
+          var msg = out.error === 'Not open yet' || /^Not set up/.test(out.error || '')
             ? 'Online payment isn’t open yet. Call (802) 635-5329 or email sales@bergeronmaps.com and we’ll set up your order.'
             : (out.error || 'Something went wrong.') + '.';
           fail(err, msg.replace(/\.\.$/, '.'));

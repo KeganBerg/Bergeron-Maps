@@ -2,7 +2,7 @@ import { T } from '../i18n/T';
 import { useTr } from '../i18n/appText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppHeader } from '../home/AppHeader';
-import { needsSetup, setupProblem, setupRows, type SetupSite } from '../model/companySetup';
+import { needsSetup, setupProblem, setupRows, setupValues, type SetupSite } from '../model/companySetup';
 import { navigate } from '../router';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
 import { friendly, supabase } from './client';
@@ -62,7 +62,7 @@ export function CompanySetupPage({
       ...rows
         .filter((r) => r.name.trim())
         .map((r) => () => {
-          const values = { name: r.name.trim(), address: r.address.trim() };
+          const values = setupValues(r);
           return r.id
             ? db.from('facilities').update(values).eq('id', r.id)
             : db.from('facilities').insert({ company_id: companyId, ...values });
