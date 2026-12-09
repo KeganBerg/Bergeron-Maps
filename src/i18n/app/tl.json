@@ -665,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Naidagdag ang larawan sa background at na-lock para hindi magalaw nang hindi sinasadya.",
   "This image format isn’t supported. Try PNG or JPG.": "Hindi suportado ang format ng larawang ito. Subukan ang PNG o JPG.",
   "{n} objects selected": "{n} bagay ang napili",
+  "{n} object selected": "{n} bagay ang napili",
+  "Row {first} to {last}": "Hanay {first} hanggang {last}",
   "Layer": "Layer",
   "Several layers": "Ilang layer",
   "{layer} (locked)": "{layer} (naka-lock)",
@@ -1909,5 +1911,11 @@
   "White-label isn't turned on for this company.": "Hindi naka-on ang white-label para sa kumpanyang ito.",
   "That logo file isn't one of this company's.": "Hindi sa kumpanyang ito ang file ng logo na iyan.",
   "That icon file isn't one of this company's.": "Hindi sa kumpanyang ito ang file ng icon na iyan.",
-  "Colors must be hex codes like #1d4ed8.": "Dapat hex code ang mga kulay, tulad ng #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "Dapat hex code ang mga kulay, tulad ng #1d4ed8.",
+  "Deleted {name}.": "Nabura ang {name}.",
+  "Deleted {n} objects.": "Nabura ang {n} bagay.",
+  "Print {n} signs": "I-print ang {n} karatula",
+  "Open {name}": "Buksan ang {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Gamit na ang lahat ng {n} puwang ng mapa sa “{site}”. Burahin ang isa sa mga mapa nito para magkaroon ng puwang.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "May 1 live na mapa na ang “{site}”, ang pinakamarami para sa isang site. Alisin muna iyon mula sa pahina ng Sites, saka i-publish ito."
 }

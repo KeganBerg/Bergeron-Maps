@@ -104,7 +104,7 @@ export function FloorSignsDialog({
             onClick={print}
             data-testid="floor-signs-print"
           >
-            {chosen.length === 1 ? t('Print 1 sign') : `Print ${chosen.length} signs`}
+            {chosen.length === 1 ? t('Print 1 sign') : t('Print {n} signs', { n: chosen.length })}
           </button>
         </>
       }

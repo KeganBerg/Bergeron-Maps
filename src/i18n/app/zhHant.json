@@ -665,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "背景圖片已新增並鎖定，以免誤移。",
   "This image format isn’t supported. Try PNG or JPG.": "不支援此圖片格式。請試試 PNG 或 JPG。",
   "{n} objects selected": "已選取 {n} 個物件",
+  "{n} object selected": "已選取 {n} 個物件",
+  "Row {first} to {last}": "{first} 至 {last} 排",
   "Layer": "圖層",
   "Several layers": "多個圖層",
   "{layer} (locked)": "{layer}（已鎖定）",
@@ -1909,5 +1911,11 @@
   "White-label isn't turned on for this company.": "此公司尚未開啟白標。",
   "That logo file isn't one of this company's.": "該標誌檔案不屬於此公司。",
   "That icon file isn't one of this company's.": "該圖示檔案不屬於此公司。",
-  "Colors must be hex codes like #1d4ed8.": "顏色必須是十六進位代碼，例如 #1d4ed8。"
+  "Colors must be hex codes like #1d4ed8.": "顏色必須是十六進位代碼，例如 #1d4ed8。",
+  "Deleted {name}.": "已刪除 {name}。",
+  "Deleted {n} objects.": "已刪除 {n} 個物件。",
+  "Print {n} signs": "列印 {n} 個標牌",
+  "Open {name}": "開啟 {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "「{site}」的 {n} 個地圖位置都已使用。請刪除其中一張地圖以空出位置。",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "「{site}」已有 1 張上線地圖，這是一個地點的上限。請先在「地點」頁面將其下線，再發布這張。"
 }

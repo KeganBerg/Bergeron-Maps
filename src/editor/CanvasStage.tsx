@@ -526,7 +526,7 @@ export function CanvasStage() {
               />
               <Label x={rowDraft!.b.x} y={rowDraft!.b.y} offsetY={-12 * invScale} scaleX={invScale} scaleY={invScale}>
                 <Tag fill="#1e3a8a" cornerRadius={4} />
-                <Text text={`${draftInfo.count} spaces`} padding={6} fill="#fff" fontSize={13} />
+                <Text text={t.n(draftInfo.count, '{n} space', '{n} spaces')} padding={6} fill="#fff" fontSize={13} />
               </Label>
             </Group>
           )}

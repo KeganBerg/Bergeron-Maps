@@ -1,3 +1,4 @@
+import { tr } from '../i18n/appText';
 import type { MapDocument } from '../model/types';
 
 export interface MapSummary {
@@ -66,9 +67,12 @@ export const SITE_MAP_SLOTS = 5;
 export const SITE_LIVE_MAPS = 1;
 
 export const slotsFullMessage = (site: string) =>
-  `All ${SITE_MAP_SLOTS} map slots at “${site}” are in use. Delete one of its maps to free a slot.`;
+  tr('All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.', { n: SITE_MAP_SLOTS, site });
 export const liveFullMessage = (site: string) =>
-  `“${site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.`;
+  tr(
+    '“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.',
+    { site },
+  );
 
 /** Lowest slot number not in `used`, or null when every slot is taken. */
 export function firstFreeSlot(used: Iterable<number | undefined>, wanted?: number): number | null {

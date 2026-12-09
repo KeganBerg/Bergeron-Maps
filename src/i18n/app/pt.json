@@ -665,6 +665,8 @@
   "Background image added and locked so it won’t move by accident.": "Imagem de fundo adicionada e bloqueada para não sair do lugar por acidente.",
   "This image format isn’t supported. Try PNG or JPG.": "Este formato de imagem não é aceito. Tente PNG ou JPG.",
   "{n} objects selected": "{n} objetos selecionados",
+  "{n} object selected": "{n} objeto selecionado",
+  "Row {first} to {last}": "Fileira {first} a {last}",
   "Layer": "Camada",
   "Several layers": "Várias camadas",
   "{layer} (locked)": "{layer} (bloqueada)",
@@ -1909,5 +1911,11 @@
   "White-label isn't turned on for this company.": "A marca branca não está ativada para esta empresa.",
   "That logo file isn't one of this company's.": "Esse arquivo de logotipo não é desta empresa.",
   "That icon file isn't one of this company's.": "Esse arquivo de ícone não é desta empresa.",
-  "Colors must be hex codes like #1d4ed8.": "As cores devem ser códigos hexadecimais como #1d4ed8."
+  "Colors must be hex codes like #1d4ed8.": "As cores devem ser códigos hexadecimais como #1d4ed8.",
+  "Deleted {name}.": "{name} excluído.",
+  "Deleted {n} objects.": "{n} objetos excluídos.",
+  "Print {n} signs": "Imprimir {n} placas",
+  "Open {name}": "Abrir {name}",
+  "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Os {n} espaços de mapa de “{site}” estão em uso. Exclua um dos mapas para liberar um espaço.",
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” já tem 1 mapa publicado, o máximo para um local. Tire esse do ar pela página Locais e depois publique este."
 }

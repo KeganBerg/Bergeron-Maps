@@ -259,6 +259,9 @@
    grow together and lines rewrap to fit. The header stays the same so its links still fit on one line. */
 html[data-text="larger"] main, html[data-text="larger"] body > footer { zoom: 1.15; }
 html[data-text="largest"] main, html[data-text="largest"] body > footer { zoom: 1.3; }
+/* Zoomed text on a phone: a long word (French, Tagalog, a big heading) may break rather than push the page sideways. */
+html[data-text] main, html[data-text] body > footer { overflow-wrap: anywhere; }
+html[data-text] main :is(h1, h2) { hyphens: auto; }
 /* High contrast: faded text and lines go solid. */
 html[data-contrast="high"] [class*="text-white/"], html[data-contrast="high"] .nav-menu a, html[data-contrast="high"] .display-l,
 html[data-contrast="high"] .display-pick button:not([aria-pressed="true"]), html[data-contrast="high"] .hero-pick button { color: #fff !important; }
