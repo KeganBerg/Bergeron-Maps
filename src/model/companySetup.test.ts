@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsSetup, setupProblem, setupRows } from './companySetup';
+import { needsSetup, setupProblem, setupRows, setupValues } from './companySetup';
 
 describe('company setup after buying online', () => {
   it('is due while the placeholder site has no address', () => {
@@ -10,11 +10,23 @@ describe('company setup after buying online', () => {
   it('gives one row per paid location, blanking the placeholder name', () => {
     const rows = setupRows([{ id: 'a', name: 'First location', address: null }], 3);
     expect(rows).toEqual([
-      { id: 'a', name: '', address: '' },
+      { id: 'a', name: '', address: '', placeholder: true },
       { name: '', address: '' },
       { name: '', address: '' },
     ]);
     expect(setupRows([{ id: 'a', name: 'A', address: 'x' }], null)).toHaveLength(1);
+  });
+  it('makes the placeholder site’s link again from its real name, and leaves other links alone', () => {
+    const [first] = setupRows([{ id: 'a', name: 'First location', address: null }], 1);
+    expect(setupValues({ ...first, name: ' North Garage ', address: '1 Main St' })).toEqual({
+      name: 'North Garage',
+      address: '1 Main St',
+      slug: '',
+    });
+    expect(setupValues({ id: 'b', name: 'South', address: '2 Main St' })).toEqual({
+      name: 'South',
+      address: '2 Main St',
+    });
   });
   it('needs the company and the first location; later rows only once started', () => {
     const empty = { name: '', address: '' };

@@ -114,6 +114,21 @@ describe('opening an account for a paid order', () => {
     ]);
   });
 
+  it('company setup gives the placeholder site a link made from its real name', async () => {
+    const [{ company_id: c }] = await provision(customer, ownerEmail);
+    const [site] = (
+      await db.query<{ id: string; slug: string }>('select id, slug from facilities where company_id = $1', [c])
+    ).rows;
+    expect(site.slug).toMatch(/^first-location(-\d+)?$/);
+    // What src/cloud/CompanySetupPage.tsx sends for the placeholder row (setupValues: an empty slug).
+    await as(owner, `update facilities set name = 'North Garage', address = '1 Main St', slug = '' where id = $1`, [
+      site.id,
+    ]);
+    expect((await db.query('select name, slug from facilities where id = $1', [site.id])).rows).toEqual([
+      { name: 'North Garage', slug: expect.stringMatching(/^north-garage(-\d+)?$/) },
+    ]);
+  });
+
   it('a repeated webhook answers the same company instead of opening a second one', async () => {
     const [first] = await provision(customer, ownerEmail);
     const [again] = await provision(customer, ownerEmail);

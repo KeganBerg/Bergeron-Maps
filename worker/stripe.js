@@ -36,6 +36,12 @@ const SIGNATURE_TOLERANCE_SECONDS = 300;
 
 const isTestKey = (key) => /^(sk|rk)_test_/.test(key || '');
 const isLiveKey = (key) => /^(sk|rk)_live_/.test(key || '');
+/**
+ * Stripe's own reason for a failed call, added to the error only while the key is a test key, so
+ * setup mistakes (a missing key permission, a wrong price) are easy to spot. Live buyers only ever
+ * see the plain message.
+ */
+const testDetail = (key, message) => (isTestKey(key) && message ? `: ${String(message).slice(0, 300)}` : '');
 
 /** POST /api/checkout. Answers {success, url} or {success: false, error}. */
 export async function checkout(request, env, send = fetch) {
@@ -70,7 +76,7 @@ export async function checkout(request, env, send = fetch) {
   try { existing = await findCustomerByEmail(env, send, order.email); } catch (e) {
     if (!(e instanceof StripeError)) throw e;
     console.error('Customer lookup failed', e.status, e.message);
-    return reply(502, { success: false, error: 'Payment service failed' });
+    return reply(502, { success: false, error: `Payment service failed${testDetail(key, e.message)}` });
   }
   const form = checkoutForm({
     setupPrice, monthlyPrice, locations: order.locations, customer: existing, email: order.email,
@@ -94,7 +100,7 @@ export async function checkout(request, env, send = fetch) {
     try { referrer = code && (await findReferrer(env, send, code)); } catch (e) {
       if (!(e instanceof StripeError)) throw e;
       console.error('Referral lookup failed', e.status, e.message);
-      return reply(502, { success: false, error: 'Payment service failed' });
+      return reply(502, { success: false, error: `Payment service failed${testDetail(key, e.message)}` });
     }
     if (!referrer || referrer.email === order.email || referrer.id === existing) return reply(400, { success: false, error: "That referral code wasn't found" });
     form.set('metadata[referred_by]', referrer.id);
@@ -111,10 +117,7 @@ export async function checkout(request, env, send = fetch) {
   const session = await res.json().catch(() => null);
   if (!res.ok || !session?.url) {
     console.error('Stripe Checkout failed', res.status, session?.error?.message);
-    // With a test key, show Stripe's own reason so setup mistakes are easy to spot. Live
-    // buyers only ever see the plain message.
-    const detail = isTestKey(key) && session?.error?.message ? `: ${String(session.error.message).slice(0, 300)}` : '';
-    return reply(502, { success: false, error: `Payment service failed${detail}` });
+    return reply(502, { success: false, error: `Payment service failed${testDetail(key, session?.error?.message)}` });
   }
   return reply(200, { success: true, url: session.url });
 }

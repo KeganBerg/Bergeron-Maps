@@ -33,6 +33,8 @@ test('a new buyer sets up the company, then goes straight to building the first 
   // New map opens for the site at once, with three ways to start.
   const dialog = page.getByRole('dialog', { name: 'New map at North Garage' });
   await expect(dialog).toBeVisible();
+  // The placeholder's link ("first-location") is made again from the real name, so public links and QR signs read well.
+  expect(sb.sites[0].slug).toBe('north-garage');
   for (const m of ['quick', 'photo', 'blank']) await expect(page.getByTestId(`mode-${m}`)).toBeVisible();
   await page.getByTestId('mode-photo').click();
   await expect(page.getByTestId('create-map')).toBeDisabled();

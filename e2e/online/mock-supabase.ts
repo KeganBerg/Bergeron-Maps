@@ -532,8 +532,8 @@ export class MockSupabase {
         (m) => m.company_id === company && (m.role === 'owner' || (m.role === 'manager' && m.facility_ids === null)),
       );
     if ((path === '/rest/v1/companies' || path === '/rest/v1/facilities') && req.method() === 'PATCH') {
-      const { name, address } = req.postDataJSON() as { name: string; address?: string };
-      const list: { id: string; name: string; address?: string | null }[] =
+      const { name, address, slug } = req.postDataJSON() as { name: string; address?: string; slug?: string };
+      const list: { id: string; name: string; address?: string | null; slug?: string }[] =
         path === '/rest/v1/companies'
           ? this.companies.filter((c) => c.id === eq('id') && leads(c.id))
           : this.sites.filter((x) => x.id === eq('id') && leads(x.company_id));
@@ -541,6 +541,12 @@ export class MockSupabase {
         row.name = name;
         // Company setup also sets each site's address.
         if (address !== undefined && path === '/rest/v1/facilities') row.address = address;
+        // An empty slug: the database makes the link again from the name (facilities_default_slug).
+        if (slug === '' && path === '/rest/v1/facilities')
+          row.slug = name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
       }
       this.log.push(`renamed ${list.map((r) => r.id).join(',')} to ${name}`);
       return json(list.map((r) => ({ id: r.id })));
