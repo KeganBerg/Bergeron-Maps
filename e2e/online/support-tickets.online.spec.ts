@@ -169,3 +169,13 @@ test('our team sees tickets waiting, answers one, and the count goes', async ({ 
   await page.getByTestId('support-filter-closed').click();
   await expect(page.getByTestId('ticket-row-731904')).toBeVisible();
 });
+
+test('ticket states and the Support tickets filters show in the chosen language', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  seed(sb, false);
+  await page.addInitScript(() => localStorage.setItem('bm.language', 'es'));
+  await sb.install(USERS.admin);
+  await page.goto('/#/support');
+  await expect(page.getByTestId('support-filter-answered')).toContainText('Esperando al cliente');
+  await expect(page.getByTestId('ticket-row-731904')).toContainText('Necesita respuesta');
+});

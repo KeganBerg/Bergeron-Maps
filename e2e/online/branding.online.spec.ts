@@ -82,3 +82,22 @@ test('an admin turns white-label on from All accounts', async ({ page }) => {
   await expect(page.getByTestId('white-label-status')).toContainText('White-label: on');
   expect(db.branding.get(COMPANY.id)?.enabled).toBe(true);
 });
+
+test('opening #/branding directly waits for the branding instead of flashing the Maps page', async ({ page }) => {
+  const db = new MockSupabase(page);
+  db.branding.set(COMPANY.id, { enabled: true });
+  await db.install(USERS.owner);
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('https://mock.supabase.co/rest/v1/company_branding*', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/#/branding');
+  // Long enough for the Maps page to have drawn, had it been shown.
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('Getting started')).toHaveCount(0);
+  await expect(page.getByText('Loading…')).toBeVisible();
+  release();
+  await expect(page.getByTestId('branding-page')).toBeVisible();
+});

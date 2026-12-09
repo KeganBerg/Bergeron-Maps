@@ -390,8 +390,9 @@ p, li, dd { text-wrap: pretty; }
 /* Visitors who ask for reduced motion get menus that open at once. */
 @media (prefers-reduced-motion: reduce) { .nav-menu, .mnav, .nav-drop button svg:last-child { transition: none; } }
 
-/* Legal pages (privacy, terms): long text in one readable column. */
-.legal { max-width: 46rem; color: rgb(11 11 11 / 0.85); line-height: 1.65; }
+/* Legal pages (privacy, terms): long text in one readable column. The agreement's fill-in lines
+   ("Email: ____") are one long word, so they may break to fit a phone. */
+.legal { max-width: 46rem; color: rgb(11 11 11 / 0.85); line-height: 1.65; overflow-wrap: anywhere; }
 .legal h2 { margin: 3rem 0 1rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; color: var(--color-ink); }
 .legal h2:first-child { margin-top: 0; }
 .legal h3 { margin: 2rem 0 0.75rem; font-size: 1.15rem; font-weight: 600; color: var(--color-ink); }

@@ -87,9 +87,9 @@ export type TicketSide = 'customer' | 'support';
 
 /** The ticket's state in words, from each side's point of view. */
 export function statusLabel(status: TicketStatus, side: TicketSide): string {
-  if (status === 'closed') return 'Closed';
-  if (side === 'customer') return status === 'answered' ? 'Replied' : 'Waiting for our team';
-  return status === 'open' ? 'Needs a reply' : 'Waiting on the customer';
+  if (status === 'closed') return tr('Closed');
+  if (side === 'customer') return status === 'answered' ? tr('Replied') : tr('Waiting for our team');
+  return status === 'open' ? tr('Needs a reply') : tr('Waiting on the customer');
 }
 
 /** Something new in the ticket for this side since they last opened it. */

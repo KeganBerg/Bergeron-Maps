@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "我已在 Stripe 中取消其订阅",
   "Needs a reply": "需要回复",
   "Waiting on the customer": "等待客户回复",
+  "Replied": "已回复",
+  "Waiting for our team": "等待我们的团队回复",
   "Closed": "已关闭",
   "All": "全部",
   "Support tickets": "支持工单",

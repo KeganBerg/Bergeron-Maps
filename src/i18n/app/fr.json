@@ -282,6 +282,8 @@
   "I cancelled their subscription in Stripe": "J’ai annulé son abonnement dans Stripe",
   "Needs a reply": "Réponse requise",
   "Waiting on the customer": "En attente du client",
+  "Replied": "Répondu",
+  "Waiting for our team": "En attente de notre équipe",
   "Closed": "Fermé",
   "All": "Tous",
   "Support tickets": "Demandes de soutien",

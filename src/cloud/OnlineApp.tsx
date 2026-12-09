@@ -327,6 +327,13 @@ export function OnlineApp() {
           account={accountMenu}
         />
       );
+    // Opening #/branding directly: wait for the branding row rather than show the Maps page first.
+    if (parts[0] === 'branding' && membership.role === 'owner' && !branding.loaded)
+      return (
+        <div className="page-message">
+          <p>{t('Loading…')}</p>
+        </div>
+      );
 
     if (linkKey && !siteParam && siteFailed)
       return (

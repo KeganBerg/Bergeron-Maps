@@ -29,6 +29,8 @@ test('zone name can be hidden, dragged, resized and reset to center', async ({ p
 
   // Drag the name to the top-left corner of the zone picture.
   await page.getByTestId('label-adjust').locator('summary').click();
+  // The sidebar scrolls: bring the pad on screen, or the mouse lands below the window.
+  await page.getByTestId('label-pad').scrollIntoViewIfNeeded();
   const pad = (await page.getByTestId('label-pad').boundingBox())!;
   const text = (await page.getByTestId('label-handle-text').boundingBox())!;
   const before = await zoneState(page);
