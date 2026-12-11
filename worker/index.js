@@ -9,7 +9,8 @@
 //   POST /api/support  a manager's support ticket, emailed to support@ (worker/support.js).
 //   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
 //   POST /api/maintenance  emails account leads and managers about scheduled maintenance (worker/maintenance.js).
-// Once a day it also emails grace-period reminders (worker/grace.js).
+// Once a day it also emails grace-period reminders (worker/grace.js) and contract term reminders
+// (worker/term.js).
 // Every other request goes straight to the static files.
 // The Resend key lives only in Cloudflare (Worker → Settings → Variables and Secrets →
 // RESEND_API_KEY); see docs/EMAIL.md.
@@ -30,6 +31,7 @@ import {
 } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
+import { sendTermNotices } from './term.js';
 import { addLocations, billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
 import { support } from './support.js';
@@ -59,10 +61,12 @@ export default {
     return env.ASSETS.fetch(request);
   },
   // The daily cron in wrangler.jsonc: grace-period reminders to customers with an overdue payment, and
-  // the rest of any maintenance emails that didn't fit in the day they were scheduled.
+  // the rest of any maintenance emails that didn't fit in the day they were scheduled, and the
+  // contract term reminders (worker/term.js).
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(sendGraceReminders(env));
     ctx.waitUntil(sendMaintenanceEmails(env));
+    ctx.waitUntil(sendTermNotices(env));
   },
 };
 

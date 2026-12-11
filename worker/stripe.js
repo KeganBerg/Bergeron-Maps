@@ -22,6 +22,7 @@ import { accountChange, applyAccountChange } from './accounts.js';
 import { invoicePaid } from './invoices.js';
 import { overVisitorLimit } from './limits.js';
 import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
+import { addTermToInvoice } from './term.js';
 import { MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS, TERMS_VERSION, checkoutForm, findCustomerByEmail, readBusinessType, readLeadSource, BUSINESS_TYPES } from './orders.js';
 
 const STRIPE_API = 'https://api.stripe.com/v1';
@@ -152,6 +153,11 @@ export async function stripeWebhook(request, env, send = fetch, now = Date.now()
   let event;
   try { event = JSON.parse(raw); } catch { return reply(400, { received: false }); }
 
+  // A monthly invoice still in draft: write the term on it ("Month 4 of 12"), worker/term.js.
+  if (event.type === 'invoice.created') {
+    await addTermToInvoice(env, send, event.data?.object);
+    return reply(200, { received: true });
+  }
   const note = describeEvent(event);
   const change = accountChange(event);
   if (!note && !change) return reply(200, { received: true });
