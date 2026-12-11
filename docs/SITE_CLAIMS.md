@@ -32,7 +32,9 @@ Before merging a PR that touches `site/`, `scripts/site-pages.mjs`, `scripts/sit
       calculators use the visitor's own numbers.
 - [ ] Screenshots and clips come from the running app (`scripts/industry-shots/clips.mjs` and `tablet.mjs`,
       `scripts/og-shots.mjs`), and drawings are generated from app code
-      (`scripts/site-demo.ts`). A hand-made picture must say it is an illustration.
+      (`scripts/site-demo.ts`). A hand-made picture must say it is an illustration. The home link
+      preview (`scripts/og-card.mjs`) lays the viewer's search box, found space and route over a real
+      map render; keep its words the same as the viewer's ("To Space U19", "270 ft, about 1 min from Entrance").
 - [ ] The editor demo on the home page still matches the app's top bar and Add panel. It is
       a copy built from the app's symbols, so re-check it after any editor UI change.
 - [ ] Nothing implies payment, white-label domains, emails the app doesn't send, live
