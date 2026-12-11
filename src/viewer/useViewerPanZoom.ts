@@ -95,7 +95,7 @@ export function useViewerPanZoom({
       setView(v);
     };
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest('button, .info-card, .dir-sheet')) return;
+      if (e.button !== 0 || (e.target as HTMLElement).closest('button, .info-card, .dir-sheet, .notes-pop')) return;
       t.down(e.pointerId, at(e), viewRef.current);
       t.startPan(e.pointerId, viewRef.current);
       // No pointer capture: it would steal the pointerup from Konva, so mouse clicks on a
@@ -111,6 +111,8 @@ export function useViewerPanZoom({
       if (t.count === 0) resumeHits();
     };
     const onWheel = (e: WheelEvent) => {
+      // Scrolling a long note scrolls the note, not the map.
+      if ((e.target as HTMLElement).closest('.notes-pop')) return;
       e.preventDefault();
       pauseHits();
       window.clearTimeout(hit.current.timer);

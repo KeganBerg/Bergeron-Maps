@@ -33,6 +33,7 @@ import { ViewerFloor } from './ViewerFloor';
 import { SearchBox } from './SearchBox';
 import { MapHighlights } from './MapHighlights';
 import { InfoCard } from './InfoCard';
+import { MapNotes } from './MapNotes';
 import { FloorBar } from './FloorBar';
 import { useViewerPanZoom } from './useViewerPanZoom';
 import { useFloorPrint } from './useFloorPrint';
@@ -456,6 +457,7 @@ export function ViewerPage({
         >
           <Icon name="fit" />
         </button>
+        <MapNotes mapId={doc.id} />
         {sideOpen && group.length > 1 && (
           <SideViewSheet
             model={sideView(doc, group, {
