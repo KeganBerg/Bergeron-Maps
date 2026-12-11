@@ -1,12 +1,16 @@
 // Social preview images (Open Graph, 1200x630) for bergeronmaps.com.
-// Screenshots the top of each page as it really looks, so the preview never drifts from the site.
+// Home: a designed card (scripts/og-card.mjs) with the headline and a search answered on the map.
+// Industry pages: the top of each page as it really looks, so the preview never drifts from the site.
 //   node scripts/og-shots.mjs        (after `npm run build:site`)
 // Writes site/img/og.png (home) and site/img/og/<industry>.png. Re-run it when a hero changes.
+// The picture is baked with whatever the font stack finds on this machine, so run it on a Mac
+// (San Francisco) or with Noto Sans installed, never where the stack falls back to another font.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 import { INDUSTRIES } from './site-pages.mjs';
+import { homeCard } from './og-card.mjs';
 
 const ROOT = 'site';
 const TYPES = {
@@ -43,17 +47,18 @@ const page = await browser.newPage({
 });
 mkdirSync(join(ROOT, 'img/og'), { recursive: true });
 
-const shots = [
-  { path: '', out: 'img/og.png' },
-  ...INDUSTRIES.map((i) => ({ path: `industries/${i.slug}/`, out: `img/og/${i.slug}.png` })),
-];
+await page.setContent(homeCard());
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: join(ROOT, 'img/og.png') });
+console.log('og: img/og.png');
+
+const shots = [...INDUSTRIES.map((i) => ({ path: `industries/${i.slug}/`, out: `img/og/${i.slug}.png` }))];
 for (const s of shots) {
   await page.goto(base + s.path, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   // The preview is the page's hero, so the header bar is left out.
   await page.addStyleTag({ content: '.site-head{display:none!important}' });
-  // Let the home page's search demo settle on its found space.
-  await page.waitForTimeout(s.path ? 300 : 4000);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: join(ROOT, s.out) });
   console.log('og:', s.out);
 }
