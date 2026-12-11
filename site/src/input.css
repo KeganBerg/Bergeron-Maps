@@ -236,16 +236,19 @@
 .nav-menu a { display: block; padding: 9px 16px; color: rgb(255 255 255 / .75); white-space: nowrap; }
 .nav-menu a:hover, .nav-menu a[aria-current] { color: #fff; background: rgb(255 255 255 / .06); }
 .nav-drop button svg:last-child { transition: transform .16s ease-out; }
-.nav-drop:not(.display-drop) button[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.nav-drop button[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 /* Language picker (scripts/site-i18n/languages.mjs): the header menu opens from the right edge, the current
    language is marked in weight as well as colour, and each name is in its own script. */
-.lang-menu { left: auto; right: -16px; min-width: 190px; }
+.lang-menu { left: auto; right: -16px; width: 300px; padding: 10px 0 14px; }
+/* The one header menu: languages in two columns, then text size and contrast. */
+.lang-menu .lang-menu-l { padding: 0 16px; }
+.lang-list { display: grid; grid-template-columns: repeat(2, 1fr); }
+.lang-display { margin-top: 8px; padding: 14px 16px 0; border-top: 1px solid rgb(255 255 255 / .15); }
 .nav-menu a[aria-current], .mnav-lang a[aria-current], .foot-lang a[aria-current] { font-weight: 600; color: #fff; }
 .mnav-lang { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 32px; }
 @media (min-width: 640px) { .mnav-lang { grid-template-columns: repeat(3, 1fr); } }
 .foot-lang a:hover { color: #fff; }
 /* ===== Text size and contrast (scripts/site-i18n/display.mjs, set by site/display.js and nav.js) ===== */
-.display-drop .display-menu { left: auto; right: -16px; min-width: 260px; padding: 10px 16px 14px; }
 .display-row + .display-row { margin-top: 12px; }
 .display-l { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .6); }
 .display-pick { display: flex; border: 1px solid rgb(255 255 255 / .3); border-radius: 2px; }

@@ -26,7 +26,7 @@
   var dollars = function (v) { return money ? money.format(Math.round(v)) : '$' + whole(v); };
   [].forEach.call(document.querySelectorAll('[data-year]'), function (el) { el.textContent = new Date().getFullYear(); });
 
-  // Header menus (Industries, Language): open on hover with a mouse (CSS), and on click, Enter or Space
+  // Header menus (Industries, and Language with text size and contrast): open on hover with a mouse (CSS), and on click, Enter or Space
   // for touch and keyboards. One open at a time.
   var drops = [].slice.call(document.querySelectorAll('[data-menu]'));
   function setDrop(drop, open) { drop.classList.toggle('open', open); drop.querySelector('button').setAttribute('aria-expanded', String(open)); }

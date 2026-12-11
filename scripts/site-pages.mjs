@@ -707,7 +707,7 @@ function accessibilityPage() {
               'Text and controls meet the WCAG AA contrast ratios in all three color themes, including the dark night theme.',
               'Buttons on phones are at least 44 pixels, and the map can be zoomed with two fingers.',
               'This website respects the reduced motion setting and sets no cookies.',
-              'On this website, the text size and contrast button in the header, or in the phone menu, makes the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.',
+              'On this website, the language menu in the header (the globe), or the phone menu, also holds text size and contrast, to make the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.',
             ])}
           </ul>
         </div>

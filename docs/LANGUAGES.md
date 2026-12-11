@@ -136,8 +136,8 @@ translated; Get your map and the 404 page stay English for now.
 - Picking: a globe and the language name in the header (computer), the first rows of the menu (phone),
   and a list in the footer. An English page offers the visitor's phone or browser language once in a
   bar at the top ("Ver este sitio en español"); it never switches by itself.
-- Beside the globe is the text size and contrast menu (Standard, Larger, Largest; Standard or High
-  contrast), also under the languages in the phone menu. Its words are in `scripts/site-i18n/display.mjs`
+- The globe opens one menu: the languages, then text size and contrast (Standard, Larger, Largest;
+  Standard or High contrast). The phone menu has the same choices under the languages. Its words are in `scripts/site-i18n/display.mjs`
   per language; `site/display.js` applies the saved choice before the page draws (localStorage
   `bm.siteText`, `bm.siteContrast`), and a device set to increase contrast starts in High.
 - `scripts/site-i18n.mjs` (run by `npm run build:site`) reads every English page, cuts it into units
