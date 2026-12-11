@@ -78,6 +78,10 @@ test('everyone signed in sees upcoming maintenance under the top bar, and can hi
 test('an admin schedules maintenance on the next Sunday and account leads and managers are emailed', async ({
   page,
 }) => {
+  // A Monday: the next routine Sunday is then far enough off to schedule (48 hours) and near
+  // enough for the notice to show (7 days). From Friday morning to Sunday it is neither, so
+  // this test failed on those days with the real clock.
+  await page.clock.setFixedTime(new Date('2026-12-07T15:00:00Z'));
   const sb = new MockSupabase(page);
   await sb.install(USERS.admin);
   const asked: unknown[] = [];
