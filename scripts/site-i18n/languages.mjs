@@ -6,7 +6,7 @@
 //  - word: "Language" in that language, from the viewer's own translations.
 //  - offer: the line shown to a visitor whose browser asks for that language.
 //  - close: the button that hides that line.
-import { displayControls } from './display.mjs';
+import { DISPLAY_WORDS, displayControls, displayRows } from './display.mjs';
 
 export const SITE_LANGUAGES = [
   {
@@ -164,9 +164,9 @@ export const pathIn = (lang, path) => (lang.folder ? `${lang.folder}/${path}` : 
 
 /**
  * The language picker, as links so it works without scripts and search engines find every version.
- *  - head: the globe and current language in the header, opening a menu (computers);
- *  - menu: a row of languages at the top of the phone menu;
- *  head and menu also carry the text size and contrast choices (display.mjs), in the page's language.
+ *  - head: the globe and current language in the header, opening one menu that holds the languages
+ *    and, under them, text size and contrast (display.mjs), so the header has a single settings button;
+ *  - menu: a row of languages at the top of the phone menu, then the text size and contrast choices;
  *  - foot: the list in the footer.
  * Wrapped in <!--LANG:kind-->…<!--/LANG--> so the translated copies can redraw it for their own page, and
  * marked translate="no": it is already in every language (and browsers' own translators leave it alone).
@@ -180,14 +180,19 @@ export function picker(kind, path, code) {
     return `<a href="${href}" hreflang="${l.htmlLang}" lang="${l.htmlLang}"${cur} data-offer="${esc(l.offer)}" data-close="${esc(l.close)}">${esc(l.native)}</a>`;
   }).join('');
   let html;
-  if (kind === 'head')
-    html = `<div class="flex items-center gap-4">${displayControls('head', code)}<div class="nav-drop lang-drop" data-menu translate="no">
-          <button type="button" class="flex items-center gap-1.5 hover:text-white" aria-expanded="false" aria-controls="lang-menu" aria-label="${esc(label)}: ${esc(here.native)}">${globe}<span class="hidden xl:inline">${esc(here.native)}</span>${caret}</button>
-          <div class="nav-menu lang-menu" id="lang-menu" data-lang-links>${links}</div>
-        </div></div>`;
-  else if (kind === 'menu')
+  if (kind === 'head') {
+    // One button for language, text size and contrast. Its name says all three, so a screen reader user
+    // knows text size is in here too; on screen it stays the familiar globe and language.
+    const settings = DISPLAY_WORDS[code].title;
+    const name = `${here.word}, ${settings.charAt(0).toLowerCase()}${settings.slice(1)}`;
+    const buttonLabel = code === 'en' ? name : `${name} (Language)`;
+    html = `<div class="nav-drop lang-drop" data-menu translate="no">
+          <button type="button" class="flex items-center gap-1.5 hover:text-white" aria-expanded="false" aria-controls="lang-menu" aria-label="${esc(buttonLabel)}: ${esc(here.native)}" title="${esc(buttonLabel)}">${globe}<span class="hidden xl:inline">${esc(here.native)}</span>${caret}</button>
+          <div class="nav-menu lang-menu" id="lang-menu"><p id="lh-lang" class="display-l lang-menu-l">${esc(here.word)}</p><div class="lang-list" role="group" aria-labelledby="lh-lang" data-lang-links>${links}</div><div class="lang-display">${displayRows('head', code)}</div></div>
+        </div>`;
+  } else if (kind === 'menu')
     html = `<div class="mb-4 border-b border-white/15 pb-2" translate="no"><p class="label flex items-center gap-2 text-white/50">${globe}${esc(label)}</p>
-        <div class="mnav-lang">${links}</div></div>${displayControls('menu', code)}`;
+        <div class="mnav-lang">${links}</div></div>${displayControls(code)}`;
   else
     html = `<nav translate="no" class="foot-lang flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="${esc(label)}">${globe}${links}</nav>`;
   return `<!--LANG:${kind}-->${html}<!--/LANG-->`;

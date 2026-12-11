@@ -1,5 +1,5 @@
-// Text size and contrast for bergeronmaps.com: a menu beside the language globe in the header, and the
-// same choices under the languages in the phone menu. site/display.js applies the saved choice before the
+// Text size and contrast for bergeronmaps.com: under the languages in the header's one language menu
+// (languages.mjs), and the same choices under the languages in the phone menu. site/display.js applies the saved choice before the
 // page draws, site/nav.js handles the buttons and the CSS is under "Text size and contrast" in
 // site/src/input.css. Drawn inside the language picker, so every language's pages get it in their words.
 
@@ -127,13 +127,13 @@ function rows(w, prefix) {
   );
 }
 
-/** head: the menu in the header (computers); menu: the rows in the phone menu. */
-export function displayControls(kind, code) {
+/** The rows of choices, for the header's language menu (head) or the phone menu (menu). */
+export function displayRows(kind, code) {
+  return rows(DISPLAY_WORDS[code], kind === 'head' ? 'dh' : 'dm');
+}
+
+/** The phone menu's block: a heading and the rows, under the languages. */
+export function displayControls(code) {
   const w = DISPLAY_WORDS[code];
-  if (kind === 'head')
-    return `<div class="nav-drop display-drop" data-menu translate="no">
-          <button type="button" class="flex items-center hover:text-white" aria-expanded="false" aria-controls="display-menu" aria-label="${esc(w.title)}" title="${esc(w.title)}">${textIcon}</button>
-          <div class="nav-menu display-menu" id="display-menu">${rows(w, 'dh')}</div>
-        </div>`;
   return `<div class="mb-4 border-b border-white/15 pb-4" translate="no"><p class="label flex items-center gap-2 text-white/50">${textIcon}${esc(w.title)}</p>${rows(w, 'dm')}</div>`;
 }

@@ -254,7 +254,7 @@
   "7765125b55": "Text and controls meet the WCAG AA contrast ratios in all three color themes, including the dark night theme.",
   "8bd9b4a003": "Buttons on phones are at least 44 pixels, and the map can be zoomed with two fingers.",
   "a0e5e1fd7f": "This website respects the reduced motion setting and sets no cookies.",
-  "64630163c0": "On this website, the text size and contrast button in the header, or in the phone menu, makes the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.",
+  "4e9455a541": "On this website, the language menu in the header (the globe), or the phone menu, also holds text size and contrast, to make the text larger and the colors stronger. A device set to increase contrast gets the stronger colors on its own.",
   "4a68934ee4": "What we’re still working on",
   "ac34d637bc": "In the editor, freehand drawing (dragging out a shape or a road) needs a mouse, pen or finger. Objects and rows of spaces can be added, picked, moved, sized and renamed from the keyboard.",
   "05ba63256f": "The map drawing itself can’t be described in full by a screen reader. Search and the list view cover what’s on it.",
