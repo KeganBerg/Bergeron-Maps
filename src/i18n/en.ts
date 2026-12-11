@@ -38,6 +38,18 @@ export const en = {
   // The map
   mapOf: (floor: string) => `Map of ${floor}. Use the search box to find a space or place.`,
   showWholeFloor: 'Show whole floor',
+
+  // A person's own notes, kept on this device (viewer/MapNotes.tsx)
+  notesButton: 'Your notes',
+  notesTitle: 'Notes',
+  notesPlaceholder: 'For example, the VIN of a car you need to move',
+  notesPrivate: 'Saved on this device only.',
+  notesLimit: (n: number) => `Notes can be up to ${n} characters.`,
+  notesErase: 'Erase',
+  notesEraseAsk: 'Are you sure you’d like to erase your notes?',
+  yes: 'Yes',
+  no: 'No',
+
   youAreHere: 'You are here',
   floorShown: (floor: string) => `${floor} shown.`,
   floorShownWithRoute: (floor: string) => `${floor} shown, with the route.`,

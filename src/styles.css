@@ -469,6 +469,16 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 .fab { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(15,23,42,0.08), 0 2px 8px rgba(15,23,42,0.08); display: grid; place-items: center; cursor: pointer; transition: bottom 0.15s ease; }
 /* On a phone the map button rides just above the place card, never under or beside it. */
 .viewer-canvas:has(.info-card) .fab { bottom: var(--sheet-room, 172px); }
+/* Notes: a button beside Show whole floor, and a small box above the two buttons (viewer/MapNotes.tsx). */
+.notes-fab { right: 64px; }
+.notes-fab.on { color: var(--primary); border-color: var(--primary); }
+.notes-pop { position: absolute; right: 12px; bottom: 64px; z-index: 6; width: min(320px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); touch-action: auto; }
+.viewer-canvas:has(.info-card) .notes-pop { bottom: calc(var(--sheet-room, 172px) + 52px); }
+.notes-pop h2 { margin: 0; font-size: var(--fs-base); font-weight: var(--fw-semibold); }
+.notes-pop textarea { width: 100%; box-sizing: border-box; resize: none; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-lg); line-height: 1.4; }
+.notes-hint { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.notes-ask p { margin: 0 0 8px; font-size: var(--fs-base); }
+.notes-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .info-card {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px 8px;
@@ -489,6 +499,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 @media (min-width: 900px) {
   .info-card { left: 16px; right: auto; bottom: 16px; width: 380px; padding-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); }
   .viewer-canvas:has(.info-card) .fab { bottom: 12px; }
+  .viewer-canvas:has(.info-card) .notes-pop { bottom: 64px; }
 }
 .viewer-floors { display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--panel); }
 .viewer-floors button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-semibold); cursor: pointer; }
@@ -550,7 +561,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 :root[data-theme='night'] .notice { background: #0d0d0e; border: 1px solid #333; }
 :root[data-theme='night'] .viewer, :root[data-theme='night'] .home { background: var(--bg); }
 :root[data-theme='night'] .viewer-search { border-color: var(--field-border); background: #232428; }
-:root[data-theme='night'] .results, :root[data-theme='night'] .info-card, :root[data-theme='night'] .fab, :root[data-theme='night'] .menu { background: #232428; color: var(--text); border-color: #34363c; }
+:root[data-theme='night'] .results, :root[data-theme='night'] .info-card, :root[data-theme='night'] .fab, :root[data-theme='night'] .notes-pop, :root[data-theme='night'] .menu { background: #232428; color: var(--text); border-color: #34363c; }
 :root[data-theme='night'] .viewer-floors { background: var(--chrome); border-top-color: #000; }
 :root[data-theme='night'] .viewer-floors button { background: transparent; color: #d9d7d0; border-color: #3a3c42; border-radius: 3px; }
 :root[data-theme='night'] .viewer-floors button.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
