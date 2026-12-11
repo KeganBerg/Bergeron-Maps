@@ -22,7 +22,7 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
      Stripe's page collects the card or bank account, billing address and phone, and (once turned on) the
      "I agree to the terms" box. Payment methods are chosen in the Stripe Dashboard, not in code.
 3. Stripe sends signed events to `POST /api/stripe-webhook`. The Worker checks the signature and emails
-   bergeronmaps@gmail.com about each one it acts on:
+   bergeronmaps@gmail.com about each one it acts on (all but `invoice.created`):
 
    | Stripe event                               | Email                                                                                                          |
    | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -37,6 +37,7 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
    | `radar.early_fraud_warning.created`        | Fraud warning on a payment                                                                                     |
    | `checkout.session.expired`                 | Checkout not finished (a lead to call); the buyer also gets one reminder email                                 |
    | `invoice.paid`                             | Invoice paid (only the first invoice of a sale sent from All accounts, New sale); opens the account            |
+   | `invoice.created`                          | No email: writes the contract term on each monthly invoice while it is a draft (see "Contract terms" below)    |
 
    Monthly renewals, retries of failed cards and receipts are Stripe Billing's job; nothing in our code
    runs them. Stripe's Customer portal lets customers change their card or cancel.
@@ -125,6 +126,45 @@ the amount, a **Pay now** button to Stripe's page for the invoice (where they ca
 and that the service will be halted when the days run out. The days count from the first failed
 attempt. The order inbox keeps getting its own alerts.
 
+## Contract terms and automatic renewal
+
+Every order is a 6- or 12-month term (`term_months` in the metadata), at the same price. The Customer
+Agreement (16.2) says a term renews for the same length unless either side gives 30 days' notice before
+it ends. Code: `worker/term.js`.
+
+- **When a term starts.** At the first monthly payment, after the free first 30 days (Kegan, 2026-12-11),
+  so a 12-month term is 12 monthly payments. Each purchase of locations is its own subscription with its
+  own term.
+- **Renewing.** Stripe bills every month with no end date, so a term renews with nothing to do. The count
+  starts again at month 1.
+- **Billing day.** Today the monthly fee is charged on the same day each month as the first monthly payment
+  (`MONTHLY_STARTS_AFTER_DAYS` in `worker/orders.js`). Kegan and Alex may pick a different day; the term
+  count doesn't depend on it, because each invoice is counted from the period it pays for. The term's end
+  date stays the start date plus 6 or 12 months.
+- **On each monthly invoice.** When Stripe makes a monthly invoice (`invoice.created`), the Worker adds two
+  fields at the top, "Term: Month 4 of 12" and "Term ends: June 9, 2028", and a memo line with the months
+  left, the date it renews and the last day to give notice. It shows on the invoice page and the PDF. If
+  Stripe can't be reached the invoice goes out without the line; a payment is never held up.
+- **Emails to the customer** (daily cron, 15:00 UTC), copied to the inbox except the last one:
+  60 days before the term ends; 37 days before (one week before the 30-day notice deadline); and on the day
+  a new term starts. Each subscription remembers which it got (`term_notice` in its metadata), so none is
+  sent twice. They go through Resend like the other customer emails: at most a few a day, well inside the
+  free 100 a day.
+- **When a customer gives notice** (by the notice date): Stripe → the subscription → **Actions → Cancel
+  subscription → On a custom date**, and pick the term's end date (on their last invoice, "Term ends").
+  Choose not to refund or prorate. From then on the invoices say "Service ends" on that date and the
+  reminders stop. On that date the subscription ends and the account pauses as usual.
+
+What Kegan sets in Stripe (test mode first, then again for live):
+
+1. Webhook (step 4): add the event **`invoice.created`**.
+2. The restricted key already has **Invoices: Write** and **Subscriptions: Write** (step 3), which this needs.
+3. Settings → Customer emails: turn on **Successful payments** (the receipt links to the invoice with the
+   term on it). If customers should get the full invoice each month, also turn on emailing finalized
+   invoices to customers.
+4. Customer portal: keep "Cancel subscriptions" off (see "Before taking real money"), so notice goes
+   through support@ and the term holds.
+
 ## Deleting a company that pays
 
 Deleting a company in All accounts erases it from Bergeron Maps only; nothing tells Stripe, so its
@@ -156,7 +196,7 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
    **Invoices: Write**, **Products: Read**, **Prices: Read** and **Customer portal: Write**; leave everything else at None. (Customers and
    Subscriptions are for referral codes, credits, the app's Billing page and invoiced sales; Invoices for the pay link in reminders and for sending New sale invoices; Customer portal for the Billing page's "Change card or see invoices" button.) Create it and keep the `rk_test_…` value on screen for step 5.
 4. **Webhook.** Developers → Webhooks → **Add destination** → your account → choose these events:
-   the eleven in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
+   the twelve in the table above. Endpoint URL `https://bergeronmaps.com/api/stripe-webhook`. After saving,
    reveal the **Signing secret** (`whsec_…`).
 5. **Cloudflare secrets.** Cloudflare → Workers & Pages → **bergeron-maps** → Settings → Variables and
    Secrets → **Add**. Pick type **Secret** for every one (plain text variables are wiped by each deploy):
