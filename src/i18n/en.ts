@@ -193,10 +193,8 @@ export const en = {
   // The End User License Agreement, agreed to once after signing in (cloud/EulaGate.tsx). The agreement
   // itself stays in English, as the attorney wrote it.
   eulaTitle: 'Before you start',
-  eulaIntro:
-    'Please read the End User License Agreement. It explains how you may use Bergeron Maps and the maps in it. Choose I agree to continue.',
-  eulaChanged:
-    'The End User License Agreement has changed. Please read the new version. Choose I agree to keep using Bergeron Maps.',
+  eulaIntro: 'Please read the End User License Agreement. Select I agree when finished.',
+  eulaChanged: 'The End User License Agreement has changed. Please read it and select I agree when finished.',
   eulaRead: 'Read the agreement',
   eulaEnglishOnly: 'The agreement is in English.',
   eulaAgree: 'I agree',

@@ -209,10 +209,8 @@ export const ht: Messages = {
 
   // End User License Agreement and maintenance notice
   eulaTitle: 'Anvan ou kòmanse',
-  eulaIntro:
-    'Tanpri li Akò Lisans Itilizatè Final la. Li esplike kijan ou ka itilize Bergeron Maps ak kat ki ladan l yo. Chwazi Mwen dakò pou kontinye.',
-  eulaChanged:
-    'Akò Lisans Itilizatè Final la chanje. Tanpri li nouvo vèsyon an. Chwazi Mwen dakò pou kontinye itilize Bergeron Maps.',
+  eulaIntro: 'Tanpri li Akò Lisans Itilizatè Final la. Chwazi Mwen dakò lè ou fini.',
+  eulaChanged: 'Akò Lisans Itilizatè Final la chanje. Tanpri li l epi chwazi Mwen dakò lè ou fini.',
   eulaRead: 'Li akò a',
   eulaEnglishOnly: 'Akò a an angle.',
   eulaAgree: 'Mwen dakò',
