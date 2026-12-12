@@ -8,7 +8,8 @@ What the app and site send, and the one-time setup that makes those emails arriv
 | --- | --- | --- | --- |
 | Sign-in link and code (existing person), in the person's language | Supabase Auth, **Magic Link** template (`supabase/email-templates/`, pasted into the Supabase dashboard) | Bergeron Maps &lt;noreply@bergeronmaps.com&gt;, through Resend (Supabase custom SMTP, set up 2026-11-24 with section 1) | Reaches any address. |
 | Sign-in link and code (first sign-in for an email) | Supabase Auth, **Confirm signup** template | same | Same flow; Supabase picks this template the first time an email signs in. |
-| Contact form lead ("Get your map now") | The site's Worker (`worker/index.js`, `POST /api/contact`) through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com; press Reply to answer the visitor. Needs the `RESEND_API_KEY` secret in Cloudflare (section 5). Limited against bots (section 6). |
+| Talk to Alex lead (purchase page) | The site's Worker (`worker/index.js`, `POST /api/contact`) through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com; press Reply to answer the visitor. Needs the `RESEND_API_KEY` secret in Cloudflare (section 5). Limited against bots (section 6). |
+| Quote ("Request a quote" on the purchase page) | `worker/quote.js`, `POST /api/quote`, through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | The quote goes to the customer (replies come to bergeronmaps@gmail.com) and a copy to bergeronmaps@gmail.com with the customer as reply-to. Only numbers the Worker checked go in the customer's email. Limited against bots (section 6). |
 | Access given ("You now have access to Site Name") | The site's Worker (`worker/index.js`, `POST /api/access`) through Resend, right after **Give access** on Sites and people | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | In the language the manager picks under **Email language** (`src/i18n/emails.ts`); its link opens the app in that language (`?lang=`). Says where to go (the site link for one site) and how to sign in. The Worker checks the manager's own sign-in and that the person is on their team, and writes the email itself. Replies go to support@bergeronmaps.com. Uses the same `RESEND_API_KEY` as the form. At most 10 a minute per visitor (`worker/limits.js`). |
 | Support ticket ("[Urgent] Ticket #482193: title (Company)") | The site's Worker (`worker/support.js`, `POST /api/support`) through Resend, when a manager sends **Open a support ticket** in Help and support | Bergeron Maps support &lt;noreply@bergeronmaps.com&gt; | New tickets and the manager's replies go to support@bergeronmaps.com, reply-to the manager. Our team's replies (written in the app) go to the manager, reply-to support@bergeronmaps.com. The Worker checks the manager's own sign-in (employees are refused). Same `RESEND_API_KEY`. At most 10 a minute per visitor (`worker/limits.js`). |
 | Scheduled maintenance ("Scheduled maintenance on Sunday, December 13") | The site's Worker (`worker/maintenance.js`, `POST /api/maintenance`) through Resend's batch call, when an admin schedules a window in All accounts > Maintenance | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | One email per account lead and manager of every company, in the language they use the app in, with the day and times in Eastern Time (SLA section 4.2 promises 48 hours' notice). At most 50 a day, to leave room in Resend's free 100 a day for sign-in emails; the daily cron sends the rest. Nobody gets the same one twice (`maintenance_emails`). Needs `RESEND_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. |
@@ -91,17 +92,17 @@ What the new emails fix:
 3. In Gmail open the email → **⋮ → Show original**: SPF, DKIM and DMARC should all say **PASS**.
 4. Press **Sign in** in one email, and type the code from the other. Both should sign you in.
 
-## 5. Contact form
+## 5. Website emails (quote and Talk to Alex)
 
-The form on bergeronmaps.com posts to `/api/contact` on our own Worker, which emails the lead through Resend.
+The purchase page posts quotes to `/api/quote` and Talk to Alex to `/api/contact` on our own Worker, which emails them through Resend.
 The Resend key is kept only in Cloudflare, once:
 
 1. Resend → **API Keys → Create API key**: name `Website form`, **Sending access**, domain `bergeronmaps.com`.
    Copy the `re_…` key (it's shown once).
 2. Cloudflare dashboard → **Workers & Pages → bergeron-maps → Settings → Variables and Secrets → Add**:
    type **Secret**, name `RESEND_API_KEY`, value the key. Press **Deploy**.
-3. Send a test from bergeronmaps.com#contact. It arrives from "Bergeron Maps website" with the visitor as the
-   reply-to address.
+3. Send a test with Request a quote on bergeronmaps.com/get-your-map/. The quote arrives at the address you
+   typed, and a copy arrives at the inbox with that address as the reply-to.
 
 Until the secret exists, the form says it didn't go through and shows the email address instead. Deploys keep
 the secret; it never goes in the repository or GitHub.
@@ -115,7 +116,7 @@ before sending (`overFormLimit` in `worker/shared.js`):
 - **Per minute** (Cloudflare rate limits in `wrangler.jsonc`, free, nothing to set up): 3 sends a minute from one
   visitor, 10 a minute from everyone together.
 - **Per day** (the database counter in `supabase/migrations/20261130000000_form_daily_limit.sql`): at most 30
-  contact form emails a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
+  Talk to Alex emails and 20 quotes a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
   database doesn't answer, the form still sends.
 
 A visitor over a limit sees "Your request didn't go through. Please try again in a minute, or email us at

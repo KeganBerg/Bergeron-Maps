@@ -304,6 +304,11 @@ describe('GET /api/checkout-test', () => {
     expect(checkoutTestPage(get, { ...env, STRIPE_SECRET_KEY: 'rk_live_abc' }).status).toBe(404);
     expect(checkoutTestPage(get, {}).status).toBe(404);
   });
+  it('asks for the same "I agree" tick the real order needs', async () => {
+    const html = await checkoutTestPage(new Request('https://bergeronmaps.com/api/checkout-test'), env).text();
+    expect(html).toContain('id="agree"');
+    expect(html).toContain("agreedToTerms: document.getElementById('agree').checked");
+  });
 });
 
 /** A fake Stripe + Resend that answers by URL, and records every call. */

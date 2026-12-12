@@ -7,7 +7,7 @@ screenshots, drawings and animations, alt text, titles, meta descriptions, link 
 
 When a claim isn't true yet, either build it (if it's small and clearly valuable) or reword
 or remove the claim. Bigger gaps go to Kegan as a build-or-cut choice. Planned work that
-isn't live (online payment, white-label subdomains, notification emails other than the access email,
+isn't live (white-label subdomains, notification emails other than the access email,
 self-serve sign-up, "Use my location") must not be implied. A finished section that waits
 for launch stays in an HTML comment.
 
@@ -17,8 +17,8 @@ reading the copy.
 The purchase page (`site/get-your-map/`) really takes payment through Stripe, so prices and
 payment are allowed there and on the legal pages (`site/privacy/`, `site/terms/`, written from
 `site/src/legal/`), which describe how buying works, and nowhere else. The privacy policy names the
-signed agreement by its legal title, which contains "White-Label"; the test skips only that exact title. Until sales go live it stays unlinked, `noindex` and
-out of the sitemap, and the test checks that too.
+signed agreement by its legal title, which contains "White-Label"; the test skips only that exact title. Every "Get your map now" button
+links to the purchase page, and "Request a quote" opens it with `?quote=1`.
 
 ## Checklist for any change to the site or the app
 
