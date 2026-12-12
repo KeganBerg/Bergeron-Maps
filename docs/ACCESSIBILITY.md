@@ -67,7 +67,7 @@ These can't be run in the cloud: VoiceOver only runs on Apple devices, and phone
 6. **Close the card.** Use the two-finger "scrub" (Z shape) to back out: does the card close? (The app's Escape key does this on a keyboard; scrub may not trigger it.)
 7. **QR "You are here" link.** Open one from the camera: is "You are here" read with the place?
 8. **Sign-in email.** Enter an email and send: is "Check your email" read? Then open the email in the Mail app and check the link is read as a link.
-9. **bergeronmaps.com.** Swipe through the home page while the demos play: VoiceOver should stay quiet about them. Fill in the contact form with a missing name: is the error read? Send: is "Request sent" read?
+9. **bergeronmaps.com.** Swipe through the home page while the demos play: VoiceOver should stay quiet about them. On the purchase page, open Request a quote and send it with no email: is the error read? Send: is "Quote sent" read?
 10. **Text size.** Settings > Accessibility > Display & Text Size > Larger Text, at the largest size: do the viewer buttons and panel text still fit?
 
 On NVDA (Windows), repeat 2 to 4 and 9 with the keyboard: NVDA and Orca both read the same Chromium accessibility tree, so differences there would be surprising, but NVDA is what most school IT staff test with.

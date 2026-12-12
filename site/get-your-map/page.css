@@ -236,3 +236,6 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--ink); }
 .agree input[aria-invalid="true"] { outline: 2px solid #b42318; outline-offset: 2px; }
 .agree a { color: inherit; text-decoration: underline; }
+
+/* Spam trap in the quote form: hidden from people, bots fill it in. */
+.hp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

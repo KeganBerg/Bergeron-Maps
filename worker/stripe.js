@@ -396,6 +396,7 @@ main{max-width:440px;margin:40px auto;padding:24px;background:#fff;border:1px so
 h1{font-size:22px;font-weight:700;margin:0 0 4px}p{margin:0 0 16px;color:#444}
 label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid #b8b8b0;border-radius:4px}
 button{margin-top:20px;padding:12px 20px;font:inherit;font-weight:600;color:#fff;background:#0b0b0b;border:0;border-radius:4px;cursor:pointer}
+.agree{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:16px}.agree input{width:auto}
 .note{padding:12px;background:#f7f7f4;border-left:3px solid #0b0b0b}#error{color:#a00000}
 </style></head><body><main>
 <h1>Checkout test</h1>
@@ -406,6 +407,7 @@ ${notice}
 <label for="name">Your name</label><input id="name" required maxlength="200">
 <label for="email">Email</label><input id="email" type="email" required>
 <label for="locations">Locations</label><input id="locations" type="number" min="1" max="${MAX_LOCATIONS}" value="1" required>
+<label class="agree"><input id="agree" type="checkbox" required> I agree to the <a href="/customer-agreement/" target="_blank" rel="noopener">Customer Agreement</a></label>
 <button type="submit">Continue to payment</button>
 <p id="error" role="alert"></p>
 </form></main>
@@ -416,7 +418,8 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   const err = document.getElementById('error');
   err.textContent = '';
   const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ company: v('company'), name: v('name'), email: v('email'), locations: Number(v('locations')) }) });
+    body: JSON.stringify({ company: v('company'), name: v('name'), email: v('email'), locations: Number(v('locations')),
+      agreedToTerms: document.getElementById('agree').checked }) });
   const out = await res.json().catch(() => ({}));
   if (out.url) location.href = out.url; else err.textContent = out.error || 'Something went wrong.';
 });

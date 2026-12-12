@@ -94,12 +94,6 @@ describe('translated pages', () => {
     expect(html).toMatch(/href="\.\/" hreflang="es"[^>]*aria-current="true"/);
   });
 
-  it('sends sales the English industry and number of sites', () => {
-    const { html } = page('');
-    expect(html).toContain('<option value="dealerships" data-en="Dealership">Concesionario</option>');
-    expect(html).toContain('<option value="2 to 5" data-en="2 to 5">2 a 5</option>');
-  });
-
   it('translates the copy of the editor like the app, but not the names typed on its map', () => {
     const { html } = page('');
     expect(html).toContain(
