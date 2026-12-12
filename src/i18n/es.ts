@@ -209,10 +209,8 @@ export const es: Messages = {
 
   // End User License Agreement and maintenance notice
   eulaTitle: 'Antes de empezar',
-  eulaIntro:
-    'Lea el Acuerdo de licencia de usuario final. Explica cómo puede usar Bergeron Maps y los mapas que contiene. Elija Acepto para continuar.',
-  eulaChanged:
-    'El Acuerdo de licencia de usuario final cambió. Lea la nueva versión. Elija Acepto para seguir usando Bergeron Maps.',
+  eulaIntro: 'Lea el Acuerdo de licencia de usuario final. Seleccione Acepto cuando termine.',
+  eulaChanged: 'El Acuerdo de licencia de usuario final cambió. Léalo y seleccione Acepto cuando termine.',
   eulaRead: 'Leer el acuerdo',
   eulaEnglishOnly: 'El acuerdo está en inglés.',
   eulaAgree: 'Acepto',
