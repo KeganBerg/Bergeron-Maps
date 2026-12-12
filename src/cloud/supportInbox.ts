@@ -61,6 +61,8 @@ export async function openTicket(fields: {
   urgency: string;
   subject: string;
   body: string;
+  /** Files already uploaded (cloud/ticketFiles.ts). */
+  files?: { path: string; name: string }[];
 }): Promise<{ id: string; number: string }> {
   const { data, error } = await supabase!.rpc('open_support_ticket', {
     p_company: fields.company,
@@ -69,6 +71,8 @@ export async function openTicket(fields: {
     p_urgency: fields.urgency,
     p_subject: fields.subject,
     p_body: fields.body,
+    // Named only when there are files, so a ticket still sends before the step 34 SQL has run.
+    ...(fields.files?.length ? { p_files: fields.files } : {}),
   });
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as { id: string; number: string };
@@ -77,8 +81,16 @@ export async function openTicket(fields: {
   return row;
 }
 
-export async function replyToTicket(ticket: string, body: string): Promise<void> {
-  const { error } = await supabase!.rpc('reply_support_ticket', { p_ticket: ticket, p_body: body });
+export async function replyToTicket(
+  ticket: string,
+  body: string,
+  files: { path: string; name: string }[] = [],
+): Promise<void> {
+  const { error } = await supabase!.rpc('reply_support_ticket', {
+    p_ticket: ticket,
+    p_body: body,
+    ...(files.length ? { p_files: files } : {}),
+  });
   if (error) throw error;
   void emailAbout(ticket, 'reply');
   refreshSupportCounts();

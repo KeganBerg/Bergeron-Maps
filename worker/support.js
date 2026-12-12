@@ -47,7 +47,7 @@ export async function support(request, env, send = fetch, now = Date.now()) {
     send(`${base}/auth/v1/user`, { headers: auth }),
     send(`${base}/rest/v1/support_tickets?id=eq.${id}&select=*,companies(name),facilities(name)`, { headers: auth }),
     send(
-      `${base}/rest/v1/support_messages?ticket_id=eq.${id}&select=from_support,author,body,created_at&order=created_at.desc&limit=1`,
+      `${base}/rest/v1/support_messages?ticket_id=eq.${id}&select=id,from_support,author,body,created_at&order=created_at.desc&limit=1`,
       { headers: auth },
     ),
   ]);
@@ -65,8 +65,17 @@ export async function support(request, env, send = fetch, now = Date.now()) {
   )
     return reply(409, { success: false, error: 'Nothing new to send' });
 
+  // Files sent with the message are named in the email; they open in the app, never as attachments.
+  const files = await send(
+    `${base}/rest/v1/support_files?message_id=eq.${last.id}&select=name&order=created_at`,
+    { headers: auth },
+  ).then(
+    async (r) => (r.ok ? (await r.json()).map((f) => line(f.name, 120)) : []),
+    () => [],
+  );
   const t = {
     id,
+    files,
     number: row.number,
     subject: line(row.subject, 120),
     topic: line(row.topic, 80),
@@ -205,7 +214,7 @@ export function ticketEmail(t) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-bottom:1px solid #e6e6e1;">${facts.map(row).join('')}</table>
 <p style="margin:0 0 6px;font-size:14px;font-weight:bold;color:#0b0b0b;">What they wrote</p>
 <p style="margin:0 0 24px;padding:12px 16px;background:#f7f7f4;border-left:3px solid #0b0b0b;font-size:15px;line-height:1.5;color:#333333;white-space:pre-wrap;">${esc(t.details)}</p>
-${button(ticketLink(t.id, 'support'), 'Reply in Bergeron Maps')}
+${filesHtml(t)}${button(ticketLink(t.id, 'support'), 'Reply in Bergeron Maps')}
 <p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">Reply in the app so they see it under My tickets.</p>`,
     esc(sentFrom(t)),
   );
@@ -223,10 +232,21 @@ export function ticketText(t) {
     '',
     t.details,
     '',
+    ...filesText(t),
   ];
   lines.push(sentFrom(t), '', `Reply in Bergeron Maps: ${ticketLink(t.id, 'support')}`);
   return lines.join('\n');
 }
+
+/** "2 files: screenshot.png, invoice.pdf. Open the ticket to see them." Nothing when there are none. */
+export function filesLine(t) {
+  const n = t.files?.length ?? 0;
+  if (!n) return '';
+  return `${n === 1 ? '1 file' : `${n} files`}: ${t.files.join(', ')}. Open the ticket to see ${n === 1 ? 'it' : 'them'}.`;
+}
+const filesHtml = (t) =>
+  filesLine(t) ? `<p style="margin:-12px 0 24px;font-size:14px;color:#555555;">${esc(filesLine(t))}</p>\n` : '';
+const filesText = (t) => (filesLine(t) ? [filesLine(t), ''] : []);
 
 /**
  * A reply in the thread. To the customer: our team's words and a button to the ticket in the app,
@@ -241,7 +261,7 @@ export function replyEmail(t, to) {
     `<p style="margin:0 0 10px;font-size:14px;color:#666666;">${intro}</p>
 <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">${esc(t.subject)}</h1>
 <p style="margin:0 0 24px;padding:12px 16px;background:#f7f7f4;border-left:3px solid #0b0b0b;font-size:15px;line-height:1.5;color:#333333;white-space:pre-wrap;">${esc(t.details)}</p>
-${button(ticketLink(t.id, to), to === 'customer' ? 'See the ticket and reply' : 'Reply in Bergeron Maps')}
+${filesHtml(t)}${button(ticketLink(t.id, to), to === 'customer' ? 'See the ticket and reply' : 'Reply in Bergeron Maps')}
 <p style="margin:16px 0 24px;font-size:13px;line-height:1.5;color:#777777;">${
       to === 'customer'
         ? 'You can also find it in the app under Help and support, My tickets.'
@@ -260,6 +280,7 @@ export function replyText(t, to) {
     '',
     t.details,
     '',
+    ...filesText(t),
     `${to === 'customer' ? 'See the ticket and reply' : 'Reply in Bergeron Maps'}: ${ticketLink(t.id, to)}`,
   ].join('\n');
 }

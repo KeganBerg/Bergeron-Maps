@@ -1917,5 +1917,20 @@
   "Print {n} signs": "I-print ang {n} karatula",
   "Open {name}": "Buksan ang {name}",
   "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Gamit na ang lahat ng {n} puwang ng mapa sa “{site}”. Burahin ang isa sa mga mapa nito para magkaroon ng puwang.",
-  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "May 1 live na mapa na ang “{site}”, ang pinakamarami para sa isang site. Alisin muna iyon mula sa pahina ng Sites, saka i-publish ito."
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "May 1 live na mapa na ang “{site}”, ang pinakamarami para sa isang site. Alisin muna iyon mula sa pahina ng Sites, saka i-publish ito.",
+  "Remove {name}": "Alisin ang {name}",
+  "Attach files": "Mag-attach ng file",
+  "Pictures or PDFs, up to {max} files of {size} each.": "Mga larawan o PDF, hanggang {max} file na tig-{size} bawat isa.",
+  "This file can’t be opened right now.": "Hindi mabuksan ang file na ito ngayon.",
+  "{n} KB": "{n} KB",
+  "You can add up to {max} files.": "Hanggang {max} file lang ang puwedeng idagdag.",
+  "{name} can’t be added. Add a picture (PNG, JPG, WebP or GIF) or a PDF.": "Hindi maidagdag ang {name}. Magdagdag ng larawan (PNG, JPG, WebP o GIF) o PDF.",
+  "{name} is bigger than {max}. Add a smaller file.": "Mas malaki ang {name} kaysa {max}. Magdagdag ng mas maliit na file.",
+  "Your company’s space for ticket files ({max}) is full. Send this without files, or call us. Files on tickets closed for 90 days are cleared to make room.": "Puno na ang espasyo ng inyong kumpanya para sa mga file ng ticket ({max}). Ipadala ito nang walang file, o tawagan kami. Binubura ang mga file sa mga ticket na sarado na nang 90 araw para magkaroon ng espasyo.",
+  "You’ve added {max} files today, the most for one day. Send this without files, or try tomorrow.": "Nakapagdagdag ka na ng {max} file ngayong araw, ang pinakamarami sa isang araw. Ipadala ito nang walang file, o subukan bukas.",
+  "The files couldn’t be added. Check your connection and try again, or send this without files.": "Hindi maidagdag ang mga file. Tingnan ang iyong koneksyon at subukang muli, o ipadala ito nang walang file.",
+  "Up to 3 files on each message": "Hanggang 3 file sa bawat mensahe",
+  "That file isn't one you just added": "Hindi iyan ang file na kadadagdag mo lang",
+  "That file is already on a ticket": "Nasa isang ticket na ang file na iyan",
+  "Only Bergeron Maps admins can clear old ticket files.": "Ang mga admin lang ng Bergeron Maps ang puwedeng magbura ng mga lumang file ng ticket."
 }

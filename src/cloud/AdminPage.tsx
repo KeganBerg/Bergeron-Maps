@@ -35,6 +35,7 @@ import { StripeCancelStep, useStripeCustomer } from './StripeCancelStep';
 import { MaintenancePanel } from './MaintenancePanel';
 import { backupCompany, backupFileName, saveFile, serializeBackup } from './backup';
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
+import { removeCompanyTicketFiles, tidyTicketFilesDaily } from './ticketFiles';
 import { friendly, supabase } from './client';
 
 const MAX_HITS = 50;
@@ -147,6 +148,7 @@ export function AdminPage({
     // Pictures in maps saved before file storage existed move out on their own, in the background, then pictures
     // no map uses are cleared once a day so they stop counting against each company's space (cloud/mapImages.ts).
     void runPictureMoveOnce(supabase!).then(() => tidyPicturesDaily(supabase!));
+    void tidyTicketFilesDaily(supabase!); // files on tickets closed 90 days ago (cloud/ticketFiles.ts)
   }, []);
 
   const q = filter.trim();
@@ -484,8 +486,9 @@ export function AdminPage({
                       p_company: c.id,
                       p_confirm_name: confirmName,
                     });
-                    // Its map pictures go too. A backup file keeps its own copy of them.
+                    // Its map pictures and ticket files go too. A backup file keeps its own copy of them.
                     if (!r.error) await removeCompanyImages(supabase!, c.id).catch(() => {});
+                    if (!r.error) await removeCompanyTicketFiles(supabase!, c.id).catch(() => {});
                     return r;
                   }, `${c.name} deleted.`);
                 }}

@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-319 objects, fingerprint b45ddc509b04
+337 objects, fingerprint d801fd15316b
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_business_type_check bb0e8062 
@@ -95,6 +95,11 @@ constraint published_maps.published_maps_map_id_fkey dba32ac9
 constraint published_maps.published_maps_pkey d49b11e4 
 constraint published_maps.published_maps_private_unless_live aac6dc9e 
 constraint published_maps.published_maps_published_by_fkey f9035883 
+constraint support_files.support_files_message_id_fkey 23924338 
+constraint support_files.support_files_name_check 8e7487be 
+constraint support_files.support_files_path_key 54c3333d 
+constraint support_files.support_files_pkey 4c6419b3 
+constraint support_files.support_files_ticket_id_fkey 860c69f0 
 constraint support_messages.support_messages_author_fkey 1dccb022 
 constraint support_messages.support_messages_body_check 6a966aa7 
 constraint support_messages.support_messages_pkey 4c6419b3 
@@ -130,11 +135,14 @@ function admin_set_white_label(p_company uuid, p_on boolean) 95b0cce4 authentica
 function admin_stripe_customer(p_company uuid) 57297145 authenticated
 function admin_swap_inline_image(p_company uuid, p_hash text, p_url text) ba8c25d4 authenticated
 function admin_swap_map_image(p_map uuid, p_hash text, p_url text, p_src text) a54280b0 authenticated
+function attach_ticket_files(p_ticket uuid, p_message uuid, p_files jsonb) 15c5a3a6 
 function block_password_sign_in(event jsonb) e86d37de 
 function can_add_map_image(p_folder text) d9c988f8 authenticated
+function can_add_ticket_file(p_folder text) 3306beb9 authenticated
 function can_edit_branding(p_company text) 98b4fd29 authenticated
 function can_edit_facility(p_facility uuid) 72653af5 authenticated
 function can_manage_company(p_company uuid) bb6a90ea authenticated
+function can_read_ticket_file(p_name text) 4a06607f authenticated
 function can_view_facility(p_facility uuid) ad724639 authenticated
 function can_view_facility_row(p_company uuid, p_facility uuid) e5257ed6 authenticated
 function can_view_map_image(p_name text) 53f16549 anon,authenticated
@@ -143,6 +151,7 @@ function claim_invitations_for(p_user uuid, p_email text) f36caeb9
 function close_support_ticket(p_ticket uuid) 3a64d38b authenticated
 function company_map_docs(p_company uuid) 02b1aa4a 
 function company_picture_bytes(p_company uuid) 37f31d39 
+function company_ticket_file_bytes(p_company uuid) f18a602b 
 function create_company(p_name text, p_facility_name text) 7f795f07 authenticated
 function decide_manager_request(p_request uuid, p_approve boolean) 4fa114b8 authenticated
 function end_sessions(p_user uuid) d5581d8e 
@@ -182,8 +191,9 @@ function my_locations() f14a06f2 authenticated
 function my_membership(p_company uuid) bc894708 authenticated
 function my_paused_accounts() f40e97dd authenticated
 function new_join_code() 687d78f4 
+function old_ticket_files() b908f5a1 authenticated
 function on_auth_user_created() 625185a2 authenticated
-function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text) b556859a authenticated
+function open_support_ticket(p_company uuid, p_site uuid, p_topic text, p_urgency text, p_subject text, p_body text, p_files jsonb) 900f41f7 authenticated
 function picture_space(p_company uuid) 7d26c8e6 authenticated
 function provision_paid_account(p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer) 0a803f5c 
 function provision_paid_order(p_session text, p_customer text, p_subscription text, p_company text, p_email text, p_locations integer, p_term integer, p_business_type text, p_lead_source text) 3b4d349b 
@@ -192,7 +202,7 @@ function publish_map(p_map uuid) 54ad0539 authenticated
 function purge_expired_trash() 01eb4274 
 function purge_old_versions() 3227040b 
 function remove_member(p_company uuid, p_user uuid) ccfdfee0 authenticated
-function reply_support_ticket(p_ticket uuid, p_body text) 2110ba5c authenticated
+function reply_support_ticket(p_ticket uuid, p_body text, p_files jsonb) c688164d authenticated
 function request_manager_access(p_facility uuid, p_note text) 3b15761c authenticated
 function rotate_join_code(p_facility uuid) 92489618 authenticated
 function set_account_paused(p_customer text, p_paused boolean) ef4f06ea 
@@ -207,6 +217,8 @@ function space_count(m maps) 511d47c5 authenticated
 function space_count(p published_maps) 58e8ae71 authenticated
 function support_unread() 76e4a3f2 authenticated
 function take_form_send(p_form text, p_daily_limit integer) 5a66b30e 
+function ticket_file_space(p_company uuid) d0a1b21f authenticated
+function ticket_files_limit() 8fc81b9d authenticated
 function unique_slug(p_name text, p_except uuid) 6ca57e6d 
 function unpublish_map(p_map uuid) 028034b2 authenticated
 function unused_map_pictures(p_company uuid) eb82790c authenticated
@@ -252,6 +264,10 @@ index paused_memberships_user_id_idx da6981e5
 index platform_admins_pkey 12df5d77 
 index published_maps_company_id 62565497 
 index published_maps_pkey cb5e3b79 
+index support_files_message 5388df42 
+index support_files_path_key 948d160e 
+index support_files_pkey 54682e20 
+index support_files_ticket 5cc2af1b 
 index support_messages_pkey 6afe5122 
 index support_messages_thread feed716c 
 index support_tickets_mine e0d26a7d 
@@ -282,6 +298,7 @@ policy maps.maps_update b6cd4fa3
 policy memberships.memberships_read 416a3418 
 policy orders.orders_admin_read 76bbd4ed 
 policy published_maps.published_read b6051c97 
+policy support_files.support_files_read 60f1a6ce 
 policy support_messages.support_messages_read df6da8b7 
 policy support_tickets.support_tickets_read 6099fc51 
 table audit_log 89529d30 true
@@ -303,6 +320,7 @@ table paused_invitations 2826f599 true
 table paused_memberships d80c1b71 true
 table platform_admins f26bdfe2 true
 table published_maps 56059395 true
+table support_files 2481c018 true
 table support_messages ecfaaea5 true
 table support_tickets 16e14807 true
 trigger facilities.facilities_after_delete 287ec6c5 
