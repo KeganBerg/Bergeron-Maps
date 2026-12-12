@@ -7,6 +7,7 @@
 import { esc, shell, button, sendEmail, para, serviceHeaders } from './shared.js';
 import { stripeCall } from './stripe-api.js';
 import { invoicePaid, startMonthly } from './invoices.js';
+import { welcomeMessage, moreLocationsMessage } from './welcome.js';
 
 export const APP_URL = 'https://bergeronmaps.com/app/';
 
@@ -26,7 +27,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: o.subscription || '', company: m.company || o.customer_details?.name || 'Company',
-          email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_details?.name || '', email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: m.lead_source || '',
         },
       };
@@ -41,7 +42,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: paid.subscription, company: m.company || o.customer_name || 'Company',
-          email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_name || '', email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: 'invoice',
         },
         startMonthly: { subscription: paid.subscription, paidAt: paid.paidAt },
@@ -176,36 +177,13 @@ export async function signInLink(env, send, email) {
 
 async function welcomeEmail(env, send, o) {
   const link = await signInLink(env, send, o.email);
-  const fallback = `${APP_URL}?email=${encodeURIComponent(o.email)}`;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps account is open</h1>
-${para(`Thank you for your order. The account for ${esc(o.company)} is ready, with room for ${o.locations} location${o.locations === 1 ? '' : 's'}.`)}
-${para(link
-    ? 'The button below signs you straight in. It works once, within an hour. After that, sign in with this email address and we email you a new link, so there is no password to remember.'
-    : `Sign in with this email address (${esc(o.email)}). We email you a sign-in link, so there is no password to remember.`)}
-${button(esc(link || fallback), 'Sign in to Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
-  return sendEmail(env, send, {
-    to: [o.email],
-    subject: 'Your Bergeron Maps account is open',
-    html,
-    text: `Your Bergeron Maps account for ${o.company} is open. Sign in here: ${link || fallback}`,
-  });
+  return sendEmail(env, send, { to: [o.email], ...welcomeMessage({ ...o, link, appUrl: APP_URL }) });
 }
 
-/** Tells the buyer their extra locations are ready to add under Sites and people. */
+/** Tells the buyer their extra locations are ready to add under Sites & people. */
 async function moreLocationsEmail(env, send, o) {
-  const n = o.locations;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your new location${n === 1 ? ' is' : 's are'} ready</h1>
-${para(`Thank you for your order. Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}.`)}
-${para('Sign in, open Sites and people, and add each new location by name. The monthly fee for them starts 30 days from today.')}
-${button(esc(APP_URL), 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
-  return sendEmail(env, send, {
-    to: [o.email],
-    subject: `Your new Bergeron Maps location${n === 1 ? ' is' : 's are'} ready`,
-    html,
-    text: `Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}. Sign in at ${APP_URL}, open Sites and people, and add each one.`,
-  });
+  const link = await signInLink(env, send, o.email);
+  return sendEmail(env, send, { to: [o.email], ...moreLocationsMessage({ ...o, link, appUrl: APP_URL }) });
 }
 
 /**
