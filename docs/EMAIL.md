@@ -118,6 +118,9 @@ before sending (`overFormLimit` in `worker/shared.js`):
 - **Per day** (the database counter in `supabase/migrations/20261130000000_form_daily_limit.sql`): at most 30
   Talk to Alex emails and 20 quotes a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
   database doesn't answer, the form still sends.
+- **Unfinished checkouts**: anyone can open a Stripe Checkout page for any email, and each one Stripe closes
+  unpaid would send the inbox lead and the buyer's reminder. Only 20 closed pages a day get those emails
+  (`takeDailySend(..., 'checkout-expired')` in `worker/stripe.js`); the rest are skipped and logged.
 
 A visitor over a limit sees "Your request didn't go through. Please try again in a minute, or email us at
 sales@bergeronmaps.com". The Worker log says "Form limit reached" each time. If real leads ever hit the daily
