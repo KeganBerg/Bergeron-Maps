@@ -15,6 +15,7 @@ import {
 } from './client';
 import { handLinkToWaitingTab, setHandoffState, useHandoffState, waitForEmailLink } from './linkHandoff';
 import { sendProblem, type SignInProblem } from './signInProblem';
+import { useBotCheck } from './botCheck';
 
 const RETURN_KEY = 'bm.returnTo';
 
@@ -53,6 +54,9 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   }, [sent]);
   const [link, setLink] = useState(pendingEmailLink);
   const [code, setCode] = useState('');
+  const handoff = useHandoffState();
+  // The bot check sits under the sign-in card, so it stays put while the card changes.
+  const botCheck = useBotCheck(!link && handoff !== 'done');
 
   const send = async () => {
     if (!supabase) return;
@@ -68,9 +72,10 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
     }
     const base = `${window.location.origin}${window.location.pathname}`;
     // A first sign-in stores the language, so that first email is already in it (rememberLanguage.ts).
+    const captchaToken = await botCheck.token();
     const { error: e } = await supabase.auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: base, data: { lang: lang.code } },
+      options: { emailRedirectTo: base, data: { lang: lang.code }, captchaToken },
     });
     setBusy(false);
     if (e) setError(sendProblem(e));
@@ -94,7 +99,6 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   // Opened from the email: sign in back in the tab that asked for the email, if it is still open in
   // this browser. If not, the welcome email's link (auto) signs in here at once; the sign-in email's
   // link waits for "Finish signing in" so an email scanner can't use it up.
-  const handoff = useHandoffState();
   const handing = useRef(false);
   useEffect(() => {
     // Once per link, also when React runs this twice in development.
@@ -315,6 +319,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
             )}
           </div>
         )}
+        <div ref={botCheck.box} className="signin-bot-check" />
         <div className="lang-row">
           <LanguagePicker />
         </div>

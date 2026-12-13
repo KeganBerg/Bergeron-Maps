@@ -11,6 +11,10 @@ describe('sign-in problems', () => {
     });
     expect(sendProblem({ message: 'Error sending magic link email' })).toEqual({ kind: 'sendFailed' });
     expect(sendProblem({ message: 'Signups not allowed for otp' })).toEqual({ kind: 'noAccount' });
+    // The sign-in bot check (botCheck.ts) failed or its token was refused: send again.
+    expect(sendProblem({ message: 'captcha protection: request disallowed (timeout-or-duplicate)' })).toEqual({
+      kind: 'sendFailed',
+    });
     expect(sendProblem({ message: 'Load failed' })).toEqual({ kind: 'offline' });
     expect(sendProblem({ message: 'Something odd' })).toEqual({ kind: 'other', message: 'Something odd' });
     expect(verifyProblem({ message: 'Token has expired or is invalid' }, 'badCode')).toEqual({ kind: 'badCode' });
