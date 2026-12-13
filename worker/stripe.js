@@ -15,11 +15,11 @@
 // Secrets): STRIPE_SECRET_KEY (a restricted key), STRIPE_WEBHOOK_SECRET, STRIPE_SETUP_PRICE,
 // STRIPE_MONTHLY_PRICE.
 
-import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
+import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button, takeDailySend } from './shared.js';
 import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
 import { accountChange, applyAccountChange } from './accounts.js';
-import { invoicePaid } from './invoices.js';
+import { invoicePaid, isAdmin } from './invoices.js';
 import { overVisitorLimit } from './limits.js';
 import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
 import { addTermToInvoice } from './term.js';
@@ -34,6 +34,11 @@ export const TERMS = [6, 12];
 export const ASSISTED_FROM_LOCATIONS = 5;
 // How old a signed webhook may be before it's refused as a replay (Stripe's own default).
 const SIGNATURE_TOLERANCE_SECONDS = 300;
+/** What a buyer whose email already has an account is told (POST /api/checkout answers 409). */
+export const ALREADY_A_CUSTOMER = 'This email already has a Bergeron Maps account. Sign in and open Billing to add locations, or call (802) 635-5329';
+
+/** The Supabase sign-in token a request carries, or ''. */
+const bearer = (request) => (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
 
 const isTestKey = (key) => /^(sk|rk)_test_/.test(key || '');
 const isLiveKey = (key) => /^(sk|rk)_live_/.test(key || '');
@@ -70,15 +75,19 @@ export async function checkout(request, env, send = fetch) {
   if (typeof order === 'string') return reply(400, { success: false, error: order });
 
   const back = `${origin}${order.returnPath}`;
-  // A buyer whose email already has a Stripe customer (they bought before) pays as that customer,
-  // so the order adds locations to their company instead of opening a second one
-  // (provision_paid_order, migration 20261207000000).
+  // A buyer whose email already has a Stripe customer (they bought before) pays as that customer, so the
+  // order adds locations to their company instead of opening a second one (provision_paid_order,
+  // migration 20261207000000). Only a Bergeron Maps admin may open that page (New sale, with the customer
+  // beside them): anyone can type any email here, and a Checkout page for an existing customer shows that
+  // customer's saved card, name and billing address. Everyone else is sent to the app's Billing page,
+  // which checks the account lead's sign-in first (POST /api/add-locations).
   let existing = null;
   try { existing = await findCustomerByEmail(env, send, order.email); } catch (e) {
     if (!(e instanceof StripeError)) throw e;
     console.error('Customer lookup failed', e.status, e.message);
     return reply(502, { success: false, error: `Payment service failed${testDetail(key, e.message)}` });
   }
+  if (existing && !(await isAdmin(env, send, bearer(request)))) return reply(409, { success: false, error: ALREADY_A_CUSTOMER });
   const form = checkoutForm({
     setupPrice, monthlyPrice, locations: order.locations, customer: existing, email: order.email,
     note: `${order.term}-month term, paid monthly, that renews automatically unless either side gives 30 days' notice before it ends. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
@@ -171,6 +180,11 @@ export async function stripeWebhook(request, env, send = fetch, now = Date.now()
     return reply(500, { received: false });
   }
   if (!note) return reply(200, { received: true });
+  // Anyone can open a Checkout page for any email, and each one Stripe closes unpaid sends two emails
+  // (the lead to the inbox, the reminder to that email). A daily ceiling keeps a script from spending the
+  // Resend allowance that sign-in emails share.
+  if (event.type === 'checkout.session.expired' && !(await takeDailySend(env, send, 'checkout-expired')))
+    return reply(200, { received: true, emailed: false });
   if (account) note.rows.push(['Bergeron Maps account', account]);
   if (note.paidOrder) {
     // A failed Stripe call answers 500 before any email goes out, so Stripe retries the whole

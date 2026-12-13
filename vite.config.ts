@@ -42,9 +42,13 @@ function materialSymbols(): Plugin {
  * file storage (older maps hold them inside as data: URLs).
  */
 const SUPABASE = supabaseOrigins(process.env.VITE_SUPABASE_URL);
+// The sign-in bot check (src/cloud/botCheck.ts) loads a script and a frame from Cloudflare, only when the
+// build has its site key.
+const TURNSTILE = process.env.VITE_TURNSTILE_SITE_KEY?.trim() ? ' https://challenges.cloudflare.com' : '';
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self'${TURNSTILE}`,
+  ...(TURNSTILE ? [`frame-src${TURNSTILE}`] : []),
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${SUPABASE.https}`,
   "font-src 'self' data:",

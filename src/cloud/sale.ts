@@ -10,9 +10,12 @@ import { supabase } from './client';
 /** Opens Stripe's payment page for the customer, on this device. */
 export async function takePaymentNow(form: SaleForm): Promise<string | null> {
   try {
+    // The admin's sign-in lets the page charge a customer who bought before (worker/stripe.js checkout).
+    const { data } = await supabase!.auth.getSession();
+    const token = data.session?.access_token;
     const r = await fetch('/api/checkout', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(checkoutBody(form)),
     });
     const body = ((await r.json().catch(() => null)) ?? {}) as Record<string, unknown>;

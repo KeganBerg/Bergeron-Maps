@@ -56,9 +56,12 @@ Not built yet (on purpose, waiting on decisions): sales tax and white-label ($5,
 
 ## Repeat buyers and more locations
 
-A buyer whose email already belongs to a Stripe customer pays as that customer, so the order adds
-locations to their existing company instead of opening a second one. The account lead can also buy
-more locations on the app's Billing page (**Add locations**, `POST /api/add-locations` in
+On the purchase page, an email that already belongs to a Stripe customer is refused with "This email
+already has a Bergeron Maps account. Sign in and open Billing to add locations": anyone can type any
+email there, and a Checkout page opened for an existing customer would show that customer's saved card,
+name and billing address. A Bergeron Maps admin's New sale ("Take payment now", signed in) may still
+charge an existing customer, and that order adds locations to their company instead of opening a second
+one. The account lead buys more locations on the app's Billing page (**Add locations**, `POST /api/add-locations` in
 `worker/billing.js`): same prices, Stripe's own page, and back to Billing afterwards. Either way the
 webhook records the order once in `orders` (keyed by the Checkout page, so a repeated event adds
 nothing), raises the company's site limit by that many, and emails the buyer that the new locations

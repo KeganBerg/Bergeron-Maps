@@ -55,6 +55,8 @@ jobs:
           VITE_SUPABASE_URL: https://ysebxeokxpnmckwdtimj.supabase.co
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzZWJ4ZW9reHBubWNrd2R0aW1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NDU3OTEsImV4cCI6MjEwOTEyMTc5MX0._gioylYj_sf6pLy3o6riTL0n9Y-EVsu3VNzpeRXYQkY
           VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          # The sign-in bot check's public site key (src/cloud/botCheck.ts, docs/EMAIL.md section 7). Empty: no check.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           VITE_RELEASE: ${{ github.sha }}
       - name: Deploy (main)
         id: deploy

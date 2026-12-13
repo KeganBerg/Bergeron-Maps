@@ -45,7 +45,8 @@ export function readInvoice(data) {
 }
 
 /** True when the signed-in person behind `token` is a Bergeron Maps admin (is_platform_admin). */
-async function isAdmin(env, send, token) {
+export async function isAdmin(env, send, token) {
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return false;
   const res = await send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/is_platform_admin`, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json' },

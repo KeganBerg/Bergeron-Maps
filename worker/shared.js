@@ -73,7 +73,8 @@ export function serviceHeaders(env) {
 
 /** Emails each public form may send in a day (UTC), all visitors together. */
 // A quote sends two emails (the customer's and our copy), so it gets a smaller count.
-export const FORM_DAILY_LIMIT = { contact: 30, quote: 20 };
+// 'checkout-expired' counts Checkout pages that closed unpaid (stripe.js), each a lead email and a reminder.
+export const FORM_DAILY_LIMIT = { contact: 30, quote: 20, 'checkout-expired': 20 };
 
 /**
  * Bot protection for the public forms, which anyone can post without signing in. Every email
@@ -100,21 +101,31 @@ export async function overFormLimit(env, request, form, send = fetch) {
     console.warn(`Form limit reached (per minute): ${form}`);
     return true;
   }
-  if (!(env.SUPABASE_SERVICE_ROLE_KEY || '').trim() || !env.SUPABASE_URL) return false;
+  return !(await takeDailySend(env, send, form));
+}
+
+/**
+ * Counts one email toward today's FORM_DAILY_LIMIT[form] (take_form_send, migration
+ * 20261130000000) and answers false once the day's ceiling is used up. When the count can't be taken
+ * (local development, the tests, the database not answering) it answers true: a lost lead costs more
+ * than an occasional extra email.
+ */
+export async function takeDailySend(env, send, form) {
+  if (!(env.SUPABASE_SERVICE_ROLE_KEY || '').trim() || !env.SUPABASE_URL) return true;
   try {
     const res = await send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/take_form_send`, {
       method: 'POST', headers: serviceHeaders(env), body: JSON.stringify({ p_form: form, p_daily_limit: FORM_DAILY_LIMIT[form] }),
     });
     if (!res.ok) {
-      console.error('Daily form limit check failed', res.status);
-      return false;
-    }
-    if ((await res.json()) === false) {
-      console.warn(`Form limit reached (daily): ${form}`);
+      console.error('Daily email limit check failed', res.status);
       return true;
     }
+    if ((await res.json()) === false) {
+      console.warn(`Daily email limit reached: ${form}`);
+      return false;
+    }
   } catch (e) {
-    console.error('Daily form limit check failed', e.message);
+    console.error('Daily email limit check failed', e.message);
   }
-  return false;
+  return true;
 }

@@ -187,8 +187,10 @@ export async function access(request, env, send = fetch) {
   const sites = fac.ok ? await fac.json() : [];
   const ids = person.facility_ids;
   const theirs = ids ? sites.filter((f) => ids.includes(f.id)) : [];
-  // ?lang= opens the app, and so the sign-in screen and its first email, in that language.
-  const app = `${origin}/app/${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
+  // ?lang= opens the app, and so the sign-in screen and its first email, in that language. The link
+  // uses this Worker's own address, not the request's Origin header: a script can send any Origin the
+  // allow-list accepts (http://localhost among them), and the email must never point there.
+  const app = `${new URL(request.url).origin}/app/${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
   const one = ids && ids.length === 1 && theirs[0];
   const link = one ? `${app}#/${one.slug}` : app;
   const where = one ? one.name : ids && theirs.length ? theirs.map((f) => f.name).join(words.comma) : companyName;

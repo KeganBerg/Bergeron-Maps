@@ -118,8 +118,35 @@ before sending (`overFormLimit` in `worker/shared.js`):
 - **Per day** (the database counter in `supabase/migrations/20261130000000_form_daily_limit.sql`): at most 30
   Talk to Alex emails and 20 quotes a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
   database doesn't answer, the form still sends.
+- **Unfinished checkouts**: anyone can open a Stripe Checkout page for any email, and each one Stripe closes
+  unpaid would send the inbox lead and the buyer's reminder. Only 20 closed pages a day get those emails
+  (`takeDailySend(..., 'checkout-expired')` in `worker/stripe.js`); the rest are skipped and logged.
 
 A visitor over a limit sees "Your request didn't go through. Please try again in a minute, or email us at
 sales@bergeronmaps.com". The Worker log says "Form limit reached" each time. If real leads ever hit the daily
 limit, raise `FORM_DAILY_LIMIT` in `worker/shared.js` (and check Resend's plan first).
 
+
+## 7. Bot check on sign-in (Cloudflare Turnstile, free)
+
+Anyone can type any address on the sign-in screen, and each press sends a real email through the same Resend
+allowance (100 a day, 3,000 a month on the free plan). Supabase lets one computer ask 30 times every 5 minutes,
+so without a check a script could use up the day's emails in under 20 minutes and nobody would get a sign-in
+link until the next day. The sign-in screen therefore runs Cloudflare Turnstile (`src/cloud/botCheck.ts`):
+most people never see it, and Turnstile shows a small tick box only when it is unsure. Supabase checks the
+token before sending any sign-in email. The check is off until both halves below are done, **in this order**
+(the other order stops every sign-in until the first half is live):
+
+1. Cloudflare dashboard → **Turnstile** → **Add widget**. Name `Sign-in`, hostnames `bergeronmaps.com` and
+   `bergeronmaps.workers.dev` (covers the test and preview addresses), widget mode **Managed**, pre-clearance **No**. Create. Keep the page
+   open: it shows a **Site key** (public) and a **Secret key**.
+2. GitHub → the repository → **Settings → Secrets and variables → Actions → Variables** → **New repository
+   variable**: name `TURNSTILE_SITE_KEY`, value the **Site key**. Then **Actions → Deploy to Cloudflare → Run
+   workflow** on `main`, and wait for it to finish green.
+3. Open bergeronmaps.com/app/ in a private window and sign in once to check it still works.
+4. Supabase dashboard → **Authentication → Attack Protection** (Bot and Abuse Protection) → turn on **Enable
+   CAPTCHA protection**, provider **Turnstile**, paste the **Secret key**, **Save**.
+5. Sign in once more in a private window.
+
+To turn it off: switch off CAPTCHA protection in Supabase first, then delete the GitHub variable and deploy.
+The welcome email's one-time link and the code typed from an email don't need the check (they don't send email).

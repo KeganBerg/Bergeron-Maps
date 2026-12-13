@@ -139,6 +139,18 @@ describe('POST /api/access', () => {
     expect(mail.html).toContain('lockup.png');
     expect(mail.text).not.toContain('Other Site');
   });
+  it('links to this site even when a script sends another allowed Origin', async () => {
+    const { fn, calls } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: [site.id] }]);
+    const res = await access(
+      req({ company, email: 'pat@example.com' }, { authorization: 'Bearer user-jwt', origin: 'http://localhost:5173' }),
+      aEnv,
+      fn,
+    );
+    expect(res.status).toBe(200);
+    const mail = JSON.parse(String(calls.find((c) => c.url.includes('resend'))!.init.body));
+    expect(mail.text).toContain('https://bergeronmaps.com/app/#/site-name');
+    expect(mail.text).not.toContain('localhost');
+  });
   it('a regional manager gets the company and the app link', async () => {
     const { fn, calls } = fake([{ email: 'r@example.com', role: 'manager', facility_ids: null }]);
     expect((await access(req({ company, email: 'r@example.com' }), aEnv, fn)).status).toBe(200);
