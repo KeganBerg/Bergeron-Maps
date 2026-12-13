@@ -130,7 +130,7 @@
   "Try again": "Intentar de nuevo",
   "Your plan details aren’t ready yet. Check back in a few minutes.": "Los detalles de su plan todavía no están listos. Vuelva a revisar en unos minutos.",
   "Change card or see invoices": "Cambiar tarjeta o ver facturas",
-  "Opens Stripe, our payment company, where you can also download receipts or cancel.": "Abre Stripe, nuestra empresa de pagos, donde también puede descargar recibos o cancelar.",
+  "Opens Stripe, our payment company, where you can also download receipts. To end your plan, contact support.": "Abre Stripe, nuestra empresa de pagos, donde también puede descargar recibos. Para terminar su plan, contacte a soporte.",
   "Questions about a payment? Call {phone} or email {email}.": "¿Preguntas sobre un pago? Llame al {phone} o escriba a {email}.",
   "Another site already uses one of these names. Try adding the city.": "Otro sitio ya usa uno de estos nombres. Intente agregar la ciudad.",
   "Set up your company": "Configure su empresa",

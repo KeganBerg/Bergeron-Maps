@@ -289,8 +289,12 @@ export function describeEvent(event) {
       return o.payment_status === 'unpaid' ? order('Order placed, bank payment pending') : order('New order paid', true);
     case 'checkout.session.async_payment_succeeded':
       return order('Bank payment cleared, order paid', true);
-    case 'checkout.session.async_payment_failed':
-      return order('Bank payment failed');
+    case 'checkout.session.async_payment_failed': {
+      const note = order('Bank payment failed');
+      if (o.metadata?.order_kind === 'more_locations')
+        note.rows.push(['Account', 'Not paused: these were extra locations. Lower the site limit in All accounts by hand.']);
+      return note;
+    }
     case 'checkout.session.expired': {
       // Someone started paying and left (Stripe closes an unpaid Checkout page after 24 hours).
       // A lead worth a call; the buyer gets one reminder too (abandoned.js).

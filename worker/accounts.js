@@ -32,7 +32,9 @@ export function accountChange(event) {
       };
     }
     case 'checkout.session.async_payment_failed':
-      return { pause: o.customer };
+      // A failed bank payment for extra locations leaves the first order's sites working, like a
+      // canceled extra subscription; the order email tells the team to lower the site limit.
+      return extraLocations(o) ? null : { pause: o.customer };
     case 'invoice.paid': {
       // The first invoice an admin sent from All accounts (invoices.js); monthly invoices are ignored.
       const paid = invoicePaid(o);
@@ -66,6 +68,27 @@ export function accountChange(event) {
 /** True for the subscription of locations bought after the first order (Billing page or a repeat order). */
 const extraLocations = (subscription) => subscription?.metadata?.order_kind === 'more_locations';
 
+/** Subscription states in which the company keeps its maps. */
+const PAYING = ['active', 'trialing', 'past_due'];
+
+/**
+ * Why a customer's company must stay paused even though one subscription was just paid, or ''
+ * when nothing else is owed: another subscription is unpaid, or the first order's subscription
+ * has ended (its locations were the account itself).
+ */
+export function owedReason(subscriptions) {
+  if (subscriptions.some((s) => s?.status === 'unpaid')) return 'another subscription of this customer is still unpaid';
+  const first = subscriptions.filter((s) => !extraLocations(s));
+  if (first.length && !first.some((s) => PAYING.includes(s?.status)))
+    return 'the subscription for their first order has ended';
+  return '';
+}
+
+async function stillOwed(env, send, customer) {
+  const list = await stripeCall(env, send, 'GET', `/subscriptions?customer=${encodeURIComponent(customer)}&status=all&limit=100`);
+  return owedReason(list?.data || []);
+}
+
 /** Calls a database function as the service role. Throws with the database's message on failure. */
 async function rpc(env, send, name, args) {
   const headers = serviceHeaders(env);
@@ -94,6 +117,12 @@ export async function applyAccountChange(env, send, change) {
     return change.startMonthly ? `${line}. ${await startMonthly(env, send, change.startMonthly)}` : line;
   }
   const paused = Boolean(change.pause);
+  // One customer can pay several subscriptions (the first order and later locations). Paying one
+  // of them must not reopen a company whose other subscription is still unpaid or has ended.
+  if (!paused) {
+    const owed = await stillOwed(env, send, target);
+    if (owed) return `Not resumed: ${owed}`;
+  }
   const { company, changed } = readPauseResult(await rpc(env, send, 'set_account_paused', { p_customer: target, p_paused: paused }));
   if (!company) return 'No Bergeron Maps account belongs to this customer';
   // Stripe can report the same pause more than once (unpaid, then canceled, or a retried event).

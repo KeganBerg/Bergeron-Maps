@@ -105,7 +105,9 @@ export function BillingPage({
                 {opening ? t('Opening…') : t('Change card or see invoices')}
               </button>
               <p className="muted small">
-                {t('Opens Stripe, our payment company, where you can also download receipts or cancel.')}
+                {t(
+                  'Opens Stripe, our payment company, where you can also download receipts. To end your plan, contact support.',
+                )}
               </p>
               {error && (
                 <p className="error-text" role="alert">

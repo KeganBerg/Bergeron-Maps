@@ -130,7 +130,7 @@
   "Try again": "Subukan ulit",
   "Your plan details aren’t ready yet. Check back in a few minutes.": "Hindi pa handa ang mga detalye ng plano mo. Bumalik pagkalipas ng ilang minuto.",
   "Change card or see invoices": "Palitan ang card o tingnan ang mga invoice",
-  "Opens Stripe, our payment company, where you can also download receipts or cancel.": "Binubuksan ang Stripe, ang aming kumpanya sa pagbabayad, kung saan puwede ka ring mag-download ng resibo o magkansela.",
+  "Opens Stripe, our payment company, where you can also download receipts. To end your plan, contact support.": "Binubuksan ang Stripe, ang aming kumpanya sa pagbabayad, kung saan puwede ka ring mag-download ng resibo. Para tapusin ang iyong plan, kontakin ang support.",
   "Questions about a payment? Call {phone} or email {email}.": "May tanong tungkol sa bayad? Tumawag sa {phone} o mag-email sa {email}.",
   "Another site already uses one of these names. Try adding the city.": "May ibang site na gumagamit na ng isa sa mga pangalang ito. Subukang idagdag ang lungsod.",
   "Set up your company": "I-set up ang iyong kumpanya",
