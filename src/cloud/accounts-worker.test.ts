@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { accountChange, applyAccountChange, readPauseResult, signInLink } from '../../worker/accounts.js';
+import { accountChange, applyAccountChange, owedReason, readPauseResult, signInLink } from '../../worker/accounts.js';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { graceDaysLeft, reminderFor, sendGraceReminders } from '../../worker/grace.js';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
@@ -94,6 +94,13 @@ describe('which Stripe events open or pause an account', () => {
       }),
     ).toBeNull();
     expect(accountChange(extra('unpaid', 'past_due'))).toEqual({ pause: 'cus_1' });
+    // A failed bank payment for extra locations doesn't stop the sites already paid for.
+    expect(
+      accountChange({
+        type: 'checkout.session.async_payment_failed',
+        data: { object: { customer: 'cus_1', metadata: { order_kind: 'more_locations' } } },
+      }),
+    ).toBeNull();
   });
   it('leaves the account alone during the grace period and when nothing changed', () => {
     expect(accountChange(statusChange('active', 'past_due'))).toBeNull();
@@ -190,6 +197,25 @@ describe('opening and pausing', () => {
     const again = fakeServices({ set_account_paused: [{ company_id: 'co_1', changed: false }], ...answers });
     expect(await applyAccountChange(env, again, { pause: 'cus_1' })).toBe('Already paused');
     expect(emails(again)).toEqual([]);
+  });
+  it('paying one subscription does not reopen a company that still owes on another', async () => {
+    const extra = { metadata: { order_kind: 'more_locations' } };
+    expect(owedReason([{ status: 'active' }, { status: 'active', ...extra }])).toBe('');
+    expect(owedReason([{ status: 'unpaid' }, { status: 'active', ...extra }])).toMatch(/still unpaid/);
+    expect(owedReason([{ status: 'canceled' }, { status: 'active', ...extra }])).toMatch(/first order/);
+    // A customer whose first order was invoiced and canceled, then bought again, is paying.
+    expect(owedReason([{ status: 'canceled' }, { status: 'active' }])).toBe('');
+    const owing = fakeServices({
+      'subscriptions?customer=cus_1': { data: [{ status: 'unpaid' }, { status: 'active', ...extra }] },
+      set_account_paused: [{ company_id: 'co_1', changed: true }],
+    });
+    expect(await applyAccountChange(env, owing, { resume: 'cus_1' })).toMatch(/^Not resumed/);
+    expect(calls(owing).some(([u]) => u.includes('set_account_paused'))).toBe(false);
+    const paid = fakeServices({
+      'subscriptions?customer=cus_1': { data: [{ status: 'active' }, { status: 'active', ...extra }] },
+      set_account_paused: [{ company_id: 'co_1', changed: true }],
+    });
+    expect(await applyAccountChange(env, paid, { resume: 'cus_1' })).toMatch(/^Resumed/);
   });
   it('reads the pause answer from before and after the 2026-11-30 SQL step', () => {
     expect(readPauseResult('co_1')).toEqual({ company: 'co_1', changed: true });

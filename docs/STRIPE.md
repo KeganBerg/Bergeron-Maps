@@ -91,14 +91,17 @@ sent twice.
   webhook never opens a second company: the Stripe customer ID is the key. If the welcome email
   fails to send, the order email says so plainly ("welcome email FAILED"), so someone sends the
   buyer the sign-in page by hand; it isn't retried.
-- **Pausing.** A failed bank payment, the end of the grace period (subscription unpaid) or a canceled
+- **Pausing.** A failed bank payment for a first order, the end of the grace period (subscription unpaid) or a canceled
   subscription pauses the whole company: nobody in it can open its maps, everyone is signed out, and
   its public map links stop working. Nothing is deleted. The billing contact gets "Your service is
   paused" with a link to pay, once (Stripe often reports the same pause twice, such as unpaid and
   then canceled), and people who sign in see why their maps are gone. Site codes stop working too,
   so nobody can join a paused company with one (`supabase/migrations/20261130010000_paused_accounts_locked.sql`).
+  A customer who bought more locations later has a second subscription for them: canceling it, or its
+  bank payment failing, leaves the company open, and the order email says to lower the site limit by hand.
 - **Resuming.** Once the payment goes through (subscription active again), everyone gets their access
-  back exactly as it was.
+  back exactly as it was, unless the same customer still has another subscription unpaid or their first
+  order's subscription has ended; then the order email says "Not resumed" and why.
 - The order email says what happened under "Bergeron Maps account". Until the
   `SUPABASE_SERVICE_ROLE_KEY` secret is set, the Worker changes nothing and that line says to do it by
   hand in All accounts.
@@ -255,8 +258,8 @@ It is hidden until live payments are on: with a live key it shows only once `CHE
 key it shows for companies opened by a test purchase, so it can be tried first. Before going live:
 
 1. Add **Customer portal: Write** to the restricted key (step 3), for both the test and the live key.
-2. Settings → Billing → **Customer portal**: turn on updating the payment method, invoice history and cancelling,
-   and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.
+2. Settings → Billing → **Customer portal**: turn on updating the payment method and invoice history, keep
+   cancelling off (the term holds, notice goes through support@), and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.
 
 ## Selling in person or by invoice (All accounts, New sale)
 

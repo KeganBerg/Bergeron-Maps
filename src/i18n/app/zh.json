@@ -130,7 +130,7 @@
   "Try again": "重试",
   "Your plan details aren’t ready yet. Check back in a few minutes.": "您的套餐详情还没准备好。请几分钟后再查看。",
   "Change card or see invoices": "更换银行卡或查看发票",
-  "Opens Stripe, our payment company, where you can also download receipts or cancel.": "打开我们的支付公司 Stripe，您也可以在那里下载收据或取消。",
+  "Opens Stripe, our payment company, where you can also download receipts. To end your plan, contact support.": "打开我们的支付公司 Stripe，您也可以在那里下载收据。如需结束您的服务计划，请联系客服。",
   "Questions about a payment? Call {phone} or email {email}.": "对付款有疑问？请致电 {phone} 或发邮件至 {email}。",
   "Another site already uses one of these names. Try adding the city.": "另一个场地已在使用其中一个名称。请尝试加上城市名。",
   "Set up your company": "设立您的公司",
