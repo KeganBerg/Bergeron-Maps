@@ -11,7 +11,10 @@ import {
   type TicketSide,
 } from '../model/supportTicket';
 import { Dialog } from '../ui/Dialog';
+import { supabase } from './client';
 import { closeTicket, markTicketSeen, myTickets, replyToTicket, ticketMessages } from './supportInbox';
+import { FilePicker, MessageFiles } from './TicketAttachments';
+import { ticketFileLinks, ticketFiles, TicketFilesError, uploadTicketFiles, type TicketFile } from './ticketFiles';
 
 /**
  * A support ticket read like an email thread: every message in order, each with who wrote it and when,
@@ -36,10 +39,21 @@ export function TicketThread({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [files, setFiles] = useState<TicketFile[]>([]);
+  const [links, setLinks] = useState(new Map<string, string>());
+  const [chosen, setChosen] = useState<File[]>([]);
 
   const load = async () => {
     try {
-      setMessages(await ticketMessages(ticket.id));
+      const [list, attached] = await Promise.all([ticketMessages(ticket.id), ticketFiles(supabase!, ticket.id)]);
+      setMessages(list);
+      setFiles(attached);
+      setLinks(
+        await ticketFileLinks(
+          supabase!,
+          attached.map((f) => f.path),
+        ).catch(() => new Map<string, string>()),
+      );
     } catch {
       setError(tr('This ticket couldn’t be loaded. Check your connection and try again.'));
     }
@@ -47,6 +61,7 @@ export function TicketThread({
   useEffect(() => {
     setMessages(null);
     setDraft('');
+    setChosen([]);
     setError(null);
     void load();
     void markTicketSeen(ticket.id).then(() => onChanged?.());
@@ -57,12 +72,15 @@ export function TicketThread({
     setBusy(true);
     setError(null);
     try {
-      await replyToTicket(ticket.id, draft.trim());
+      const uploaded = chosen.length ? await uploadTicketFiles(supabase!, ticket.company_id, chosen) : [];
+      await replyToTicket(ticket.id, draft.trim(), uploaded);
       setDraft('');
+      setChosen([]);
       await load();
       onChanged?.();
-    } catch {
-      setError(tr('Your reply couldn’t be sent. Check your connection and try again.'));
+    } catch (e) {
+      if (e instanceof TicketFilesError) setError(e.message);
+      else setError(tr('Your reply couldn’t be sent. Check your connection and try again.'));
     }
     setBusy(false);
   };
@@ -103,6 +121,7 @@ export function TicketThread({
               <span className="muted small">{messageTime(m.created_at)}</span>
             </div>
             <p>{m.body}</p>
+            <MessageFiles files={files.filter((f) => f.message_id === m.id)} links={links} />
           </li>
         ))}
       </ol>
@@ -128,6 +147,7 @@ export function TicketThread({
             data-testid="thread-reply"
           />
         </label>
+        <FilePicker files={chosen} onChange={setChosen} onProblem={setError} disabled={busy} />
         <div className="thread-actions">
           <button className="btn primary" disabled={busy || !draft.trim()} data-testid="thread-send">
             {busy ? t('Sending…') : t('Send reply')}

@@ -1917,5 +1917,20 @@
   "Print {n} signs": "Imprimer {n} panneaux",
   "Open {name}": "Ouvrir {name}",
   "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Les {n} emplacements de carte de « {site} » sont utilisés. Supprimez une de ses cartes pour libérer un emplacement.",
-  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "« {site} » a déjà 1 carte en ligne, le maximum pour un site. Mettez-la hors ligne depuis la page Sites, puis publiez celle-ci."
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "« {site} » a déjà 1 carte en ligne, le maximum pour un site. Mettez-la hors ligne depuis la page Sites, puis publiez celle-ci.",
+  "Remove {name}": "Retirer {name}",
+  "Attach files": "Joindre des fichiers",
+  "Pictures or PDFs, up to {max} files of {size} each.": "Images ou PDF, jusqu’à {max} fichiers de {size} chacun.",
+  "This file can’t be opened right now.": "Ce fichier ne peut pas être ouvert pour le moment.",
+  "{n} KB": "{n} Ko",
+  "You can add up to {max} files.": "Vous pouvez ajouter jusqu’à {max} fichiers.",
+  "{name} can’t be added. Add a picture (PNG, JPG, WebP or GIF) or a PDF.": "Impossible d’ajouter {name}. Ajoutez une image (PNG, JPG, WebP ou GIF) ou un PDF.",
+  "{name} is bigger than {max}. Add a smaller file.": "{name} dépasse {max}. Ajoutez un fichier plus petit.",
+  "Your company’s space for ticket files ({max}) is full. Send this without files, or call us. Files on tickets closed for 90 days are cleared to make room.": "L’espace de votre entreprise pour les fichiers de tickets ({max}) est plein. Envoyez sans fichiers, ou appelez-nous. Les fichiers des tickets fermés depuis 90 jours sont effacés pour libérer de l’espace.",
+  "You’ve added {max} files today, the most for one day. Send this without files, or try tomorrow.": "Vous avez ajouté {max} fichiers aujourd’hui, le maximum pour une journée. Envoyez sans fichiers, ou réessayez demain.",
+  "The files couldn’t be added. Check your connection and try again, or send this without files.": "Les fichiers n’ont pas pu être ajoutés. Vérifiez votre connexion et réessayez, ou envoyez sans fichiers.",
+  "Up to 3 files on each message": "3 fichiers maximum par message",
+  "That file isn't one you just added": "Ce fichier n’est pas un fichier que vous venez d’ajouter",
+  "That file is already on a ticket": "Ce fichier est déjà dans un ticket",
+  "Only Bergeron Maps admins can clear old ticket files.": "Seuls les administrateurs de Bergeron Maps peuvent effacer les anciens fichiers de tickets."
 }

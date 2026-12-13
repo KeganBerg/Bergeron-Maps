@@ -1917,5 +1917,20 @@
   "Print {n} signs": "In {n} biển",
   "Open {name}": "Mở {name}",
   "All {n} map slots at “{site}” are in use. Delete one of its maps to free a slot.": "Tất cả {n} chỗ bản đồ tại “{site}” đã được dùng. Xóa một bản đồ của nơi này để có chỗ trống.",
-  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” đã có 1 bản đồ đang hoạt động, mức tối đa cho một địa điểm. Gỡ bản đồ đó khỏi trang Địa điểm, rồi xuất bản bản đồ này."
+  "“{site}” already has 1 live map, the most a site can have. Take that one offline from the Sites page, then publish this one.": "“{site}” đã có 1 bản đồ đang hoạt động, mức tối đa cho một địa điểm. Gỡ bản đồ đó khỏi trang Địa điểm, rồi xuất bản bản đồ này.",
+  "Remove {name}": "Xóa {name}",
+  "Attach files": "Đính kèm tệp",
+  "Pictures or PDFs, up to {max} files of {size} each.": "Hình ảnh hoặc PDF, tối đa {max} tệp, mỗi tệp {size}.",
+  "This file can’t be opened right now.": "Hiện không thể mở tệp này.",
+  "{n} KB": "{n} KB",
+  "You can add up to {max} files.": "Bạn có thể thêm tối đa {max} tệp.",
+  "{name} can’t be added. Add a picture (PNG, JPG, WebP or GIF) or a PDF.": "Không thể thêm {name}. Hãy thêm hình ảnh (PNG, JPG, WebP hoặc GIF) hoặc PDF.",
+  "{name} is bigger than {max}. Add a smaller file.": "{name} lớn hơn {max}. Hãy thêm tệp nhỏ hơn.",
+  "Your company’s space for ticket files ({max}) is full. Send this without files, or call us. Files on tickets closed for 90 days are cleared to make room.": "Dung lượng tệp phiếu hỗ trợ của công ty bạn ({max}) đã đầy. Hãy gửi mà không có tệp, hoặc gọi cho chúng tôi. Tệp trên các phiếu đã đóng 90 ngày sẽ được xóa để có chỗ trống.",
+  "You’ve added {max} files today, the most for one day. Send this without files, or try tomorrow.": "Hôm nay bạn đã thêm {max} tệp, mức tối đa cho một ngày. Hãy gửi mà không có tệp, hoặc thử lại vào ngày mai.",
+  "The files couldn’t be added. Check your connection and try again, or send this without files.": "Không thể thêm tệp. Hãy kiểm tra kết nối và thử lại, hoặc gửi mà không có tệp.",
+  "Up to 3 files on each message": "Tối đa 3 tệp cho mỗi tin nhắn",
+  "That file isn't one you just added": "Tệp đó không phải tệp bạn vừa thêm",
+  "That file is already on a ticket": "Tệp đó đã có trong một phiếu hỗ trợ",
+  "Only Bergeron Maps admins can clear old ticket files.": "Chỉ quản trị viên Bergeron Maps mới có thể xóa tệp phiếu hỗ trợ cũ."
 }

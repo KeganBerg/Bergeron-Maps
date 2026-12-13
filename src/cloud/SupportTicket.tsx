@@ -14,6 +14,8 @@ import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/icons';
 import { supabase } from './client';
 import { openTicket } from './supportInbox';
+import { FilePicker } from './TicketAttachments';
+import { TicketFilesError, uploadTicketFiles } from './ticketFiles';
 
 /**
  * Support tickets from Help and support (model/supportTicket.ts). Only managers open them: the app
@@ -28,9 +30,13 @@ export const canOpenTicket = () => ticketCompany !== null;
 
 type Sent = { id: string; number: string };
 
-/** Saves the ticket (the database gives it its number), then the Worker emails it to our team. */
-async function sendTicket(company: string, t: TicketForm): Promise<Sent | string> {
+/**
+ * Uploads any files, saves the ticket (the database gives it its number), then the Worker emails it to
+ * our team. Nothing is saved if a file is refused.
+ */
+async function sendTicket(company: string, t: TicketForm, files: File[]): Promise<Sent | string> {
   try {
+    const uploaded = files.length ? await uploadTicketFiles(supabase!, company, files) : [];
     return await openTicket({
       company,
       site: t.siteId || null,
@@ -38,8 +44,10 @@ async function sendTicket(company: string, t: TicketForm): Promise<Sent | string
       urgency: TICKET_URGENCY.find((x) => x.key === t.urgency)?.label ?? 'Normal',
       subject: t.subject.trim(),
       body: t.details.trim(),
+      files: uploaded,
     });
   } catch (e) {
+    if (e instanceof TicketFilesError) return e.message;
     const msg = (e as { message?: string })?.message ?? '';
     if (/Too many/.test(msg))
       return tr('You’ve sent a lot of tickets today. Call us at {SUPPORTPHONE} instead.', {
@@ -71,6 +79,8 @@ export function SupportTicketDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const set = <K extends keyof TicketForm>(k: K, v: TicketForm[K]) => setForm((x) => ({ ...x, [k]: v }));
 
   // The sites this manager can see, so the ticket says where the problem is.
@@ -96,7 +106,7 @@ export function SupportTicketDialog({
     if (problem) return;
     setBusy(true);
     setError(null);
-    const r = await sendTicket(company.id, form);
+    const r = await sendTicket(company.id, form, files);
     setBusy(false);
     if (typeof r === 'string') setError(r);
     else setSent(r);
@@ -243,7 +253,14 @@ export function SupportTicketDialog({
               data-testid="ticket-details"
             />
           </label>
+          <FilePicker files={files} onChange={setFiles} onProblem={setFileProblem} disabled={busy} />
         </div>
+
+        {fileProblem && (
+          <p className="ticket-problem" role="alert">
+            {fileProblem}
+          </p>
+        )}
 
         {tried && problem && (
           <p className="ticket-problem" role="alert">

@@ -19,6 +19,7 @@ const row = {
   facilities: { name: 'Site Name' },
 };
 const first = {
+  id: '33333333-3333-4333-8333-333333333333',
   from_support: false,
   author: me,
   body: 'The map spins forever on the phone.\nSince this morning.',
@@ -33,13 +34,14 @@ const req = (body: unknown, origin = 'https://bergeronmaps.com', token = 'user-j
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
 
 /** A fake Supabase and Resend. `ticket` null is what the database answers someone who may not see it. */
-function fake(ticket: unknown | null = row, last: unknown = first) {
+function fake(ticket: unknown | null = row, last: unknown = first, files: { name: string }[] = []) {
   const calls: { url: string; init: RequestInit }[] = [];
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, init });
     if (url.endsWith('/auth/v1/user')) return json({ id: me, email: 'pat@example.com' });
     if (url.includes('/support_tickets?')) return json(ticket ? [ticket] : []);
     if (url.includes('/support_messages?')) return json(ticket ? [last] : []);
+    if (url.includes('/support_files?message_id=eq.33333333-3333-4333-8333-333333333333&')) return json(files);
     if (url.endsWith('/rpc/list_members')) return json([{ email: 'pat@example.com', role: 'manager' }]);
     if (url === 'https://api.resend.com/emails') return json({ id: 'e1' });
     return json({}, 404);
@@ -78,6 +80,18 @@ describe('POST /api/support', () => {
     // Where it was sent from, in plain words: no raw addresses or browser strings.
     expect(m.html).toContain('Sent from Sites &amp; people, Safari on iPhone.');
     expect(m.html).not.toContain('#/team');
+  });
+
+  it('names the files sent with the message; they open in the app, never as attachments', async () => {
+    const f = fake(row, first, [{ name: 'screenshot.png' }, { name: 'invoice <1>.pdf' }]);
+    expect((await run({ kind: 'new', ticket: id }, f)).status).toBe(200);
+    const m = f.mail();
+    expect(m.text).toContain('2 files: screenshot.png, invoice <1>.pdf. Open the ticket to see them.');
+    expect(m.html).toContain('2 files: screenshot.png, invoice &lt;1&gt;.pdf.');
+    expect(m.attachments).toBeUndefined();
+    const none = fake();
+    await run({ kind: 'new', ticket: id }, none);
+    expect(none.mail().text).not.toContain('Open the ticket to see');
   });
 
   it('names the page and browser in plain words', () => {

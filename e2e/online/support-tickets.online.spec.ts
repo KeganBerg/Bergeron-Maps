@@ -179,3 +179,87 @@ test('ticket states and the Support tickets filters show in the chosen language'
   await expect(page.getByTestId('support-filter-answered')).toContainText('Esperando al cliente');
   await expect(page.getByTestId('ticket-row-731904')).toContainText('Necesita respuesta');
 });
+
+/** A small PNG, a PDF and a PDF too big to send, as the file picker hands them over. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const shot = { name: 'Floor 2 on my phone.png', mimeType: 'image/png', buffer: PNG };
+const pdf = { name: 'Site plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') };
+const bigPdf = { name: 'Scan.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(6 * 1024 * 1024, 1) };
+
+test('a manager attaches a screenshot and a PDF to a new ticket, and both show in the thread', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  await emails(page);
+  await page.goto('/');
+  await page.getByTestId('nav-help').click();
+  await page.getByTestId('help-ticket').click();
+  const form = page.getByTestId('ticket-form');
+  await expect(form).toContainText('Pictures or PDFs, up to 3 files of 5 MB each.');
+  await page.getByTestId('ticket-topic-broken').click();
+  await page.getByTestId('ticket-subject').fill('Floor 2 is missing');
+  await page.getByTestId('ticket-details').fill('Phones only show floor 1. Screenshot attached.');
+
+  // A PDF over 5 MB is left out, with the reason; the others are listed with their sizes.
+  await page.getByTestId('ticket-file-input').setInputFiles([shot, bigPdf, pdf]);
+  await expect(form.getByRole('alert')).toHaveText('Scan.pdf is bigger than 5 MB. Add a smaller file.');
+  await expect(form.getByTestId('ticket-file-chosen')).toHaveText([
+    /Floor 2 on my phone\.png\s*1 KB/,
+    /Site plan\.pdf/,
+  ]);
+  await form.getByRole('button', { name: 'Remove Site plan.pdf' }).click();
+  await expect(form.getByTestId('ticket-file-chosen')).toHaveCount(1);
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await page.getByTestId('ticket-file-input').setInputFiles([pdf]);
+  await page.screenshot({ path: 'test-results/ticket-files-form.png' });
+
+  await page.getByTestId('ticket-send').click();
+  await expect(page.getByTestId('ticket-sent')).toBeVisible();
+  expect(sb.attached.map((f) => [f.name, f.type])).toEqual([
+    ['Floor 2 on my phone.png', 'image/png'],
+    ['Site plan.pdf', 'application/pdf'],
+  ]);
+  expect(sb.attached[0].path).toMatch(new RegExp(`^${COMPANY.id}/[0-9a-f-]{36}\\.png$`));
+
+  await page.getByTestId('ticket-see').click();
+  const files = page.getByTestId('ticket-thread').getByTestId('message-file');
+  await expect(files).toHaveText(['Floor 2 on my phone.png', 'Site plan.pdf']);
+  await expect(files.first().locator('img')).toHaveJSProperty('naturalWidth', 1);
+  await expect(files.last().getByRole('link')).toHaveAttribute('href', /ticket-files\/.+\.pdf\?token=mock$/);
+  await page.screenshot({ path: 'test-results/ticket-files-thread.png' });
+});
+
+test('our team answers with a file, and the customer opens it from their thread', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  seed(sb, false);
+  await sb.install(USERS.admin);
+  await emails(page);
+  await page.goto('/#/support/00000000-0000-4000-8000-0000000000aa');
+  const thread = page.getByTestId('ticket-thread');
+  await page.getByTestId('thread-reply').fill('Here is where to tap.');
+  await page.getByTestId('ticket-file-input').setInputFiles([shot]);
+  await page.getByTestId('thread-send').click();
+  await expect(thread.getByTestId('thread-message').last().getByTestId('message-file')).toHaveText(
+    'Floor 2 on my phone.png',
+  );
+  await expect(thread.getByTestId('ticket-file-chosen')).toHaveCount(0);
+  expect(sb.attached).toHaveLength(1);
+});
+
+test('a company whose ticket file space is full is told so, and nothing is sent', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  seed(sb);
+  sb.ticketFileBytes.set(COMPANY.id, 25 * 1048576);
+  await sb.install(USERS.owner);
+  const sent = await emails(page);
+  await page.goto(`/#/tickets/00000000-0000-4000-8000-0000000000aa`);
+  const thread = page.getByTestId('ticket-thread');
+  await page.getByTestId('thread-reply').fill('One more screenshot.');
+  await page.getByTestId('ticket-file-input').setInputFiles([shot]);
+  await page.getByTestId('thread-send').click();
+  await expect(thread.getByRole('alert')).toContainText('space for ticket files (25 MB) is full');
+  await expect(thread.getByTestId('thread-message')).toHaveCount(2);
+  expect(sent).toEqual([]);
+});
