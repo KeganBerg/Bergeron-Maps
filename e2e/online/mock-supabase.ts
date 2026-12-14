@@ -591,7 +591,13 @@ export class MockSupabase {
     }
     if (path === '/rest/v1/maintenance_emails') return rows([]);
     if (path === '/rest/v1/maintenance_windows') {
-      if (req.method() === 'GET') return rows(this.maintenance.filter((w) => Date.parse(w.ends_at) > Date.now()));
+      if (req.method() === 'GET') {
+        // The page asks for windows that end after its own "now" (ends_at=gt.<time>). Use that time,
+        // not this machine's clock: a test that sets the page's clock to a past Monday would
+        // otherwise lose the window it just scheduled once that Sunday has passed for real.
+        const after = Date.parse(url.searchParams.get('ends_at')?.replace(/^gt\./, '') ?? '') || Date.now();
+        return rows(this.maintenance.filter((w) => Date.parse(w.ends_at) > after));
+      }
       if (!u.admin) return json({ code: '42501', message: 'permission denied' }, 403);
       if (req.method() === 'DELETE') {
         this.maintenance = this.maintenance.filter((w) => w.id !== eq('id'));
