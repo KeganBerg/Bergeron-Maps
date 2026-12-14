@@ -33,7 +33,8 @@ export function sendProblem(e: { message?: string } | null): SignInProblem {
   const wait = m.match(/only request this after (\d+) seconds/i);
   if (wait) return { kind: 'wait', seconds: Number(wait[1]) };
   if (isNetworkMessage(m)) return { kind: 'offline' };
-  if (/error sending|smtp|mail/i.test(m)) return { kind: 'sendFailed' };
+  // The bot check (botCheck.ts) didn't finish or Supabase refused its token: asking again usually works.
+  if (/error sending|smtp|mail|captcha/i.test(m)) return { kind: 'sendFailed' };
   if (/signups not allowed/i.test(m)) return { kind: 'noAccount' };
   return { kind: 'other', message: friendly(e) };
 }

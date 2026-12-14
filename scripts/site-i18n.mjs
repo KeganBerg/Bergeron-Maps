@@ -20,7 +20,7 @@ import { pageUnits, scriptStrings, unitId } from './site-i18n/units.mjs';
 import { SITE_LANGUAGES, TRANSLATED_PAGES, pathIn, picker } from './site-i18n/languages.mjs';
 
 // Pages that exist in English only and still belong in the sitemap.
-const ENGLISH_ONLY_PAGES = ['privacy/', 'terms/'];
+const ENGLISH_ONLY_PAGES = ['get-your-map/', 'privacy/', 'terms/'];
 
 const SITE = 'https://bergeronmaps.com/';
 export const SCRIPTS = ['site/main.js', 'site/nav.js', 'site/try.js', 'site/clips.js'];

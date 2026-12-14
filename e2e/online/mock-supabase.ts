@@ -129,6 +129,43 @@ export class MockSupabase {
     body: string;
     created_at: string;
   }[] = [];
+  /** Files on tickets (bucket ticket-files, table support_files: migration 20261212040000), by path. */
+  ticketFiles = new Map<string, { type: string; body: Buffer; owner: string }>();
+  attached: {
+    id: string;
+    ticket_id: string;
+    message_id: string;
+    path: string;
+    name: string;
+    size: number;
+    type: string;
+  }[] = [];
+  /** Bytes a company already has in ticket files, to fill its 25 MB. */
+  ticketFileBytes = new Map<string, number>();
+  ticketFileSpace(company: string) {
+    const files = [...this.ticketFiles].filter(([n]) => n.startsWith(`${company}/`));
+    return {
+      used_bytes: files.reduce((n, [, f]) => n + f.body.length, this.ticketFileBytes.get(company) ?? 0),
+      limit_bytes: 25 * 1048576,
+    };
+  }
+  /** Records the files named for a message, as attach_ticket_files does (owner and folder checked). */
+  private attach(ticket: { id: string; company_id: string }, message: string, who: string, files: unknown) {
+    for (const f of (files ?? []) as { path: string; name: string }[]) {
+      const stored = this.ticketFiles.get(f.path);
+      if (!stored || stored.owner !== who || !f.path.startsWith(`${ticket.company_id}/`)) return false;
+      this.attached.push({
+        id: `f${this.attached.length}`,
+        ticket_id: ticket.id,
+        message_id: message,
+        path: f.path,
+        name: f.name,
+        size: stored.body.length,
+        type: stored.type,
+      });
+    }
+    return true;
+  }
   /** A clock that moves a second each time it's read, so messages keep their order. */
   private tick = Date.parse('2026-12-03T14:00:00Z');
   now() {
@@ -340,6 +377,53 @@ export class MockSupabase {
       return json(userJson(u, this.metadata.get(u.id)));
     }
 
+    // ---- file storage: ticket files. Private: the uploader, the ticket's creator and admins may open one.
+    if (path === '/storage/v1/object/sign/ticket-files' && req.method() === 'POST') {
+      const who = this.who(route);
+      const { paths } = (req.postDataJSON() ?? {}) as { paths: string[] };
+      return json(
+        paths.map((p) => {
+          const f = this.ticketFiles.get(p);
+          const t = this.tickets.find((x) => x.id === this.attached.find((a) => a.path === p)?.ticket_id);
+          const may = who && f && (who.admin || f.owner === who.id || t?.created_by === who.id);
+          return may
+            ? { path: p, signedURL: `/object/sign/ticket-files/${p}?token=mock`, error: null }
+            : { path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' };
+        }),
+      );
+    }
+    const ticketGet = /^\/storage\/v1\/object\/sign\/ticket-files\/(.+)$/.exec(path);
+    if (ticketGet && req.method() === 'GET') {
+      const f = this.ticketFiles.get(decodeURIComponent(ticketGet[1]));
+      if (!f) return json({ statusCode: '404', error: 'not_found', message: 'Object not found' }, 404);
+      return route.fulfill({ status: 200, contentType: f.type, body: f.body });
+    }
+    const ticketUp = /^\/storage\/v1\/object\/ticket-files\/(.+)$/.exec(path);
+    if (ticketUp && req.method() === 'POST') {
+      const who = this.who(route);
+      const name = decodeURIComponent(ticketUp[1]);
+      const company = name.split('/')[0];
+      const may =
+        who &&
+        (who.admin ||
+          ((this.memberOf(who).some((m) => m.company_id === company && m.role !== 'employee') ||
+            this.tickets.some((t) => t.company_id === company && t.created_by === who.id)) &&
+            this.ticketFileSpace(company).used_bytes < this.ticketFileSpace(company).limit_bytes));
+      if (!may)
+        return json(
+          { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' },
+          400,
+        );
+      const body = req.postDataBuffer() ?? Buffer.alloc(0);
+      if (body.length > 5 * 1048576)
+        return json(
+          { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' },
+          413,
+        );
+      this.ticketFiles.set(name, { type: req.headers()['content-type'] ?? '', body, owner: who!.id });
+      return json({ Key: `ticket-files/${name}` });
+    }
+
     // ---- file storage: map pictures. The bucket is private (step 26): pictures load through signed
     // links, given here to the company's people and admins (the real rules also cover public maps).
     if (path === '/storage/v1/object/sign/map-images' && req.method() === 'POST') {
@@ -489,6 +573,11 @@ export class MockSupabase {
             : {}),
         }));
       return rows(list);
+    }
+    if (path === '/rest/v1/support_files') {
+      const t = this.tickets.find((x) => x.id === eq('ticket_id'));
+      if (!t || !(t.created_by === u.id || u.admin)) return rows([]);
+      return rows(this.attached.filter((f) => f.ticket_id === t.id));
     }
     if (path === '/rest/v1/support_messages') {
       const t = this.tickets.find((x) => x.id === eq('ticket_id'));
@@ -1234,6 +1323,11 @@ export class MockSupabase {
         body: args.p_body,
         created_at: at,
       });
+      if (!this.attach(t, this.ticketMessages.at(-1)!.id, u.id, args.p_files)) {
+        this.tickets.pop();
+        this.ticketMessages.pop();
+        return refuse("That file isn't one you just added");
+      }
       return json([{ id: t.id, number: t.number }]);
     }
     if (rpc === 'reply_support_ticket') {
@@ -1249,11 +1343,20 @@ export class MockSupabase {
         body: args.p_body,
         created_at: at,
       });
+      if (!this.attach(t, this.ticketMessages.at(-1)!.id, u.id, args.p_files)) {
+        this.ticketMessages.pop();
+        return refuse("That file isn't one you just added");
+      }
       t.status = fromSupport ? 'answered' : 'open';
       t.last_message_at = at;
       if (fromSupport) t.support_seen_at = at;
       else t.customer_seen_at = at;
       return json(fromSupport);
+    }
+    if (rpc === 'ticket_file_space') {
+      const space = this.ticketFileSpace(String(args.p_company));
+      const today = [...this.ticketFiles.values()].filter((f) => f.owner === u.id).length;
+      return json([{ ...space, added_today: today }]);
     }
     if (rpc === 'mark_support_ticket_seen') {
       const t = this.tickets.find((x) => x.id === args.p_ticket);

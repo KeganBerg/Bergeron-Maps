@@ -100,7 +100,7 @@ All coordinates are fractions of the photo's width and height, from 0 to 1, meas
 Do not invent rows or features you cannot see.`;
 
 /**
- * Checks the caller is signed in and may build maps: an account lead or manager in some company,
+ * Checks the caller is signed in and may build maps: an account lead or manager in a company that isn't paused,
  * or a Bergeron Maps admin. Answers the person's id, or a Response to send back.
  */
 async function builder(request, env, send) {
@@ -112,7 +112,8 @@ async function builder(request, env, send) {
   const user = who.ok ? await who.json().catch(() => null) : null;
   if (!user?.id) return reply(401, { success: false, error: 'Sign in first' });
   const [member, admin] = await Promise.all([
-    send(`${base}/rest/v1/memberships?user_id=eq.${user.id}&role=in.(owner,manager)&select=user_id&limit=1`, { headers: serviceHeaders(env) }),
+    // Only companies that are open: a paused company (payment missing, or it left) can't run up photo costs.
+    send(`${base}/rest/v1/memberships?user_id=eq.${user.id}&role=in.(owner,manager)&select=user_id,companies!inner(paused_at)&companies.paused_at=is.null&limit=1`, { headers: serviceHeaders(env) }),
     send(`${base}/rest/v1/rpc/is_platform_admin`, { method: 'POST', headers: { ...asUser, 'content-type': 'application/json' }, body: '{}' }),
   ]);
   const isMember = member.ok && ((await member.json().catch(() => [])) || []).length > 0;

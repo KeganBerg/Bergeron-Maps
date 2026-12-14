@@ -87,6 +87,13 @@ describe('reading a sketch photo (worker/sketch.js)', () => {
     expect(urls(send).some((u) => u.includes('anthropic'))).toBe(false);
   });
 
+  it('counts only memberships in companies that are not paused', async () => {
+    const send = services();
+    await readSketch(post(), env, send);
+    const member = urls(send).find((u) => u.includes('/rest/v1/memberships'));
+    expect(member).toContain('companies!inner(paused_at)');
+    expect(member).toContain('companies.paused_at=is.null');
+  });
   it('lets a Bergeron Maps admin in without a membership', async () => {
     expect((await readSketch(post(), env, services({ member: false, admin: true }))).status).toBe(200);
   });

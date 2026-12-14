@@ -15,11 +15,11 @@
 // Secrets): STRIPE_SECRET_KEY (a restricted key), STRIPE_WEBHOOK_SECRET, STRIPE_SETUP_PRICE,
 // STRIPE_MONTHLY_PRICE.
 
-import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
+import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button, takeDailySend } from './shared.js';
 import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
 import { accountChange, applyAccountChange } from './accounts.js';
-import { invoicePaid } from './invoices.js';
+import { invoicePaid, isAdmin } from './invoices.js';
 import { overVisitorLimit } from './limits.js';
 import { abandonedReminder, sendAbandonedReminder } from './abandoned.js';
 import { addTermToInvoice } from './term.js';
@@ -34,6 +34,11 @@ export const TERMS = [6, 12];
 export const ASSISTED_FROM_LOCATIONS = 5;
 // How old a signed webhook may be before it's refused as a replay (Stripe's own default).
 const SIGNATURE_TOLERANCE_SECONDS = 300;
+/** What a buyer whose email already has an account is told (POST /api/checkout answers 409). */
+export const ALREADY_A_CUSTOMER = 'This email already has a Bergeron Maps account. Sign in and open Billing to add locations, or call (802) 635-5329';
+
+/** The Supabase sign-in token a request carries, or ''. */
+const bearer = (request) => (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
 
 const isTestKey = (key) => /^(sk|rk)_test_/.test(key || '');
 const isLiveKey = (key) => /^(sk|rk)_live_/.test(key || '');
@@ -70,15 +75,19 @@ export async function checkout(request, env, send = fetch) {
   if (typeof order === 'string') return reply(400, { success: false, error: order });
 
   const back = `${origin}${order.returnPath}`;
-  // A buyer whose email already has a Stripe customer (they bought before) pays as that customer,
-  // so the order adds locations to their company instead of opening a second one
-  // (provision_paid_order, migration 20261207000000).
+  // A buyer whose email already has a Stripe customer (they bought before) pays as that customer, so the
+  // order adds locations to their company instead of opening a second one (provision_paid_order,
+  // migration 20261207000000). Only a Bergeron Maps admin may open that page (New sale, with the customer
+  // beside them): anyone can type any email here, and a Checkout page for an existing customer shows that
+  // customer's saved card, name and billing address. Everyone else is sent to the app's Billing page,
+  // which checks the account lead's sign-in first (POST /api/add-locations).
   let existing = null;
   try { existing = await findCustomerByEmail(env, send, order.email); } catch (e) {
     if (!(e instanceof StripeError)) throw e;
     console.error('Customer lookup failed', e.status, e.message);
     return reply(502, { success: false, error: `Payment service failed${testDetail(key, e.message)}` });
   }
+  if (existing && !(await isAdmin(env, send, bearer(request)))) return reply(409, { success: false, error: ALREADY_A_CUSTOMER });
   const form = checkoutForm({
     setupPrice, monthlyPrice, locations: order.locations, customer: existing, email: order.email,
     note: `${order.term}-month term, paid monthly, that renews automatically unless either side gives 30 days' notice before it ends. Today you pay the one-time setup fee, which is non-refundable. The monthly fee starts ${MONTHLY_STARTS_AFTER_DAYS} days from today.`,
@@ -171,6 +180,11 @@ export async function stripeWebhook(request, env, send = fetch, now = Date.now()
     return reply(500, { received: false });
   }
   if (!note) return reply(200, { received: true });
+  // Anyone can open a Checkout page for any email, and each one Stripe closes unpaid sends two emails
+  // (the lead to the inbox, the reminder to that email). A daily ceiling keeps a script from spending the
+  // Resend allowance that sign-in emails share.
+  if (event.type === 'checkout.session.expired' && !(await takeDailySend(env, send, 'checkout-expired')))
+    return reply(200, { received: true, emailed: false });
   if (account) note.rows.push(['Bergeron Maps account', account]);
   if (note.paidOrder) {
     // A failed Stripe call answers 500 before any email goes out, so Stripe retries the whole
@@ -275,8 +289,12 @@ export function describeEvent(event) {
       return o.payment_status === 'unpaid' ? order('Order placed, bank payment pending') : order('New order paid', true);
     case 'checkout.session.async_payment_succeeded':
       return order('Bank payment cleared, order paid', true);
-    case 'checkout.session.async_payment_failed':
-      return order('Bank payment failed');
+    case 'checkout.session.async_payment_failed': {
+      const note = order('Bank payment failed');
+      if (o.metadata?.order_kind === 'more_locations')
+        note.rows.push(['Account', 'Not paused: these were extra locations. Lower the site limit in All accounts by hand.']);
+      return note;
+    }
     case 'checkout.session.expired': {
       // Someone started paying and left (Stripe closes an unpaid Checkout page after 24 hours).
       // A lead worth a call; the buyer gets one reminder too (abandoned.js).
@@ -396,6 +414,7 @@ main{max-width:440px;margin:40px auto;padding:24px;background:#fff;border:1px so
 h1{font-size:22px;font-weight:700;margin:0 0 4px}p{margin:0 0 16px;color:#444}
 label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid #b8b8b0;border-radius:4px}
 button{margin-top:20px;padding:12px 20px;font:inherit;font-weight:600;color:#fff;background:#0b0b0b;border:0;border-radius:4px;cursor:pointer}
+.agree{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:16px}.agree input{width:auto}
 .note{padding:12px;background:#f7f7f4;border-left:3px solid #0b0b0b}#error{color:#a00000}
 </style></head><body><main>
 <h1>Checkout test</h1>
@@ -406,6 +425,7 @@ ${notice}
 <label for="name">Your name</label><input id="name" required maxlength="200">
 <label for="email">Email</label><input id="email" type="email" required>
 <label for="locations">Locations</label><input id="locations" type="number" min="1" max="${MAX_LOCATIONS}" value="1" required>
+<label class="agree"><input id="agree" type="checkbox" required> I agree to the <a href="/customer-agreement/" target="_blank" rel="noopener">Customer Agreement</a></label>
 <button type="submit">Continue to payment</button>
 <p id="error" role="alert"></p>
 </form></main>
@@ -416,7 +436,8 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   const err = document.getElementById('error');
   err.textContent = '';
   const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ company: v('company'), name: v('name'), email: v('email'), locations: Number(v('locations')) }) });
+    body: JSON.stringify({ company: v('company'), name: v('name'), email: v('email'), locations: Number(v('locations')),
+      agreedToTerms: document.getElementById('agree').checked }) });
   const out = await res.json().catch(() => ({}));
   if (out.url) location.href = out.url; else err.textContent = out.error || 'Something went wrong.';
 });

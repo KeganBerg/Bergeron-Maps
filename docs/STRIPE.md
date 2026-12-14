@@ -12,8 +12,9 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
    locations (1 to 20; more goes through a conversation with Alex) and a 6 or 12 month term (same
    price), then fills in company, name and email. The page posts that to `POST /api/checkout` with
    `term` and `returnPath: '/get-your-map/'`, and Stripe sends the buyer back there with
-   `?checkout=done` or `?checkout=canceled`. The page isn't linked from the site, is `noindex` and
-   isn't in the sitemap until sales go live (`src/siteClaims.test.ts` checks this).
+   `?checkout=done` or `?checkout=canceled`. Every "Get your map now" button on the site links here,
+   and "Request a quote" opens it with `?quote=1`, which emails the quote to the buyer and to us
+   (`worker/quote.js`, `POST /api/quote`).
 2. The Worker starts a Stripe Checkout page in subscription mode with two lines, both times the number
    of locations:
    - **Map setup**, one-time, $2,500: charged today.
@@ -55,9 +56,12 @@ Not built yet (on purpose, waiting on decisions): sales tax and white-label ($5,
 
 ## Repeat buyers and more locations
 
-A buyer whose email already belongs to a Stripe customer pays as that customer, so the order adds
-locations to their existing company instead of opening a second one. The account lead can also buy
-more locations on the app's Billing page (**Add locations**, `POST /api/add-locations` in
+On the purchase page, an email that already belongs to a Stripe customer is refused with "This email
+already has a Bergeron Maps account. Sign in and open Billing to add locations": anyone can type any
+email there, and a Checkout page opened for an existing customer would show that customer's saved card,
+name and billing address. A Bergeron Maps admin's New sale ("Take payment now", signed in) may still
+charge an existing customer, and that order adds locations to their company instead of opening a second
+one. The account lead buys more locations on the app's Billing page (**Add locations**, `POST /api/add-locations` in
 `worker/billing.js`): same prices, Stripe's own page, and back to Billing afterwards. Either way the
 webhook records the order once in `orders` (keyed by the Checkout page, so a repeated event adds
 nothing), raises the company's site limit by that many, and emails the buyer that the new locations
@@ -93,14 +97,17 @@ sent twice.
   webhook never opens a second company: the Stripe customer ID is the key. If the welcome email
   fails to send, the order email says so plainly ("welcome email FAILED"), so someone sends the
   buyer the sign-in page by hand; it isn't retried.
-- **Pausing.** A failed bank payment, the end of the grace period (subscription unpaid) or a canceled
+- **Pausing.** A failed bank payment for a first order, the end of the grace period (subscription unpaid) or a canceled
   subscription pauses the whole company: nobody in it can open its maps, everyone is signed out, and
   its public map links stop working. Nothing is deleted. The billing contact gets "Your service is
   paused" with a link to pay, once (Stripe often reports the same pause twice, such as unpaid and
   then canceled), and people who sign in see why their maps are gone. Site codes stop working too,
   so nobody can join a paused company with one (`supabase/migrations/20261130010000_paused_accounts_locked.sql`).
+  A customer who bought more locations later has a second subscription for them: canceling it, or its
+  bank payment failing, leaves the company open, and the order email says to lower the site limit by hand.
 - **Resuming.** Once the payment goes through (subscription active again), everyone gets their access
-  back exactly as it was.
+  back exactly as it was, unless the same customer still has another subscription unpaid or their first
+  order's subscription has ended; then the order email says "Not resumed" and why.
 - The order email says what happened under "Bergeron Maps account". Until the
   `SUPABASE_SERVICE_ROLE_KEY` secret is set, the Worker changes nothing and that line says to do it by
   hand in All accounts.
@@ -234,8 +241,6 @@ Never paste keys in chat. They go straight from Stripe into Cloudflare.
 - The terms say the term is fixed and renews automatically, so in Stripe → Settings → Billing →
   Customer portal, turn off "Cancel subscriptions" (cancellations go through support@).
 - Sales tax: decide with an accountant. Stripe Tax costs extra per transaction, so it stays off until then.
-- Link the purchase page from the site (the "Get your map now" buttons) and add it to the sitemap only
-  once it works end to end in live mode, and remove the "nothing links to the purchase page" test then.
 - Live mode: repeat steps 2 to 5 outside the sandbox with live values, then set `CHECKOUT_LIVE` to `true`.
 - Large, phone or on-site deals: All accounts → **New sale** (see "Selling in person or by invoice" below), not a
   Dashboard invoice, which would not open the account.
@@ -259,8 +264,8 @@ It is hidden until live payments are on: with a live key it shows only once `CHE
 key it shows for companies opened by a test purchase, so it can be tried first. Before going live:
 
 1. Add **Customer portal: Write** to the restricted key (step 3), for both the test and the live key.
-2. Settings → Billing → **Customer portal**: turn on updating the payment method, invoice history and cancelling,
-   and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.
+2. Settings → Billing → **Customer portal**: turn on updating the payment method and invoice history, keep
+   cancelling off (the term holds, notice goes through support@), and set the default return link to `https://bergeronmaps.com/app/#/billing`. Free.
 
 ## Selling in person or by invoice (All accounts, New sale)
 

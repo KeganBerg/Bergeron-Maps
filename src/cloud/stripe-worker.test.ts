@@ -5,7 +5,7 @@ import { newReferralCode, readReferralCode } from '../../worker/referrals.js';
 import { abandonedReminder, sendAbandonedReminder } from '../../worker/abandoned.js';
 // prettier-ignore
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { checkout, checkoutTestPage, stripeWebhook, verifySignature, hmacHex, readOrder, describeEvent, STRIPE_VERSION } from '../../worker/stripe.js';
+import { checkout, checkoutTestPage, stripeWebhook, verifySignature, hmacHex, readOrder, describeEvent, STRIPE_VERSION, ALREADY_A_CUSTOMER } from '../../worker/stripe.js';
 
 const env = {
   STRIPE_SECRET_KEY: 'rk_test_abc',
@@ -23,7 +23,7 @@ const post = (body: unknown, origin = 'https://bergeronmaps.com') =>
   });
 /** Stripe answering: no customer with that email yet (or `existing`), then the new Checkout page. */
 const stripeOk = (existing: string | null = null) =>
-  vi.fn(async (url: string) =>
+  vi.fn(async (url: string, _init?: RequestInit) =>
     url.includes('/v1/customers?')
       ? new Response(JSON.stringify({ data: existing ? [{ id: existing }] : [] }), { status: 200 })
       : new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), {
@@ -183,16 +183,30 @@ describe('POST /api/checkout', () => {
     expect(readOrder({ ...buyer, source: { direct: true } }).leadSource).toBe('direct visit');
     expect(readOrder({ ...buyer, source: 'nope' }).leadSource).toBe('');
   });
-  it('a buyer who already has an account pays as that customer, so the order adds to their company', async () => {
+  it('sends a buyer whose email already has an account to Billing, without opening a Checkout page', async () => {
+    // Anyone can type any email, and a Checkout page for an existing customer shows their saved card.
     const send = stripeOk('cus_known');
-    await checkout(post({ ...buyer, locations: 6 }), env, send);
-    const form = new URLSearchParams(String(checkoutCall(send)[1].body));
+    const res = await checkout(post({ ...buyer, locations: 6 }), env, send);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(ALREADY_A_CUSTOMER);
+    expect(checkoutCall(send)).toBeUndefined();
+  });
+  it('a Bergeron Maps admin (New sale) may charge a customer who bought before, adding to their company', async () => {
+    const adminEnv = { ...env, SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'anon' };
+    const base = stripeOk('cus_known');
+    const send = vi.fn(async (url: string, init?: RequestInit) =>
+      url.endsWith('/rpc/is_platform_admin') ? new Response('true', { status: 200 }) : base(url, init),
+    );
+    const req = new Request('https://bergeronmaps.com/api/checkout', {
+      method: 'POST',
+      headers: { origin: 'https://bergeronmaps.com', authorization: 'Bearer admin-jwt' },
+      body: JSON.stringify({ ...buyer, locations: 6 }),
+    });
+    expect((await checkout(req, adminEnv, send)).status).toBe(200);
+    const form = new URLSearchParams(String(checkoutCall(base)[1].body));
     expect(form.get('customer')).toBe('cus_known');
     expect(form.has('customer_email')).toBe(false);
-    expect(form.get('customer_update[name]')).toBe('auto');
     expect(form.get('metadata[order_kind]')).toBe('more_locations');
-    expect(form.get('subscription_data[metadata][order_kind]')).toBe('more_locations');
-    // Assisted setup is for a first order.
     expect(form.get('metadata[assisted_setup]')).toBe('no');
   });
   it('only sends buyers back to a page on this site', () => {
@@ -303,6 +317,11 @@ describe('GET /api/checkout-test', () => {
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(checkoutTestPage(get, { ...env, STRIPE_SECRET_KEY: 'rk_live_abc' }).status).toBe(404);
     expect(checkoutTestPage(get, {}).status).toBe(404);
+  });
+  it('asks for the same "I agree" tick the real order needs', async () => {
+    const html = await checkoutTestPage(new Request('https://bergeronmaps.com/api/checkout-test'), env).text();
+    expect(html).toContain('id="agree"');
+    expect(html).toContain("agreedToTerms: document.getElementById('agree').checked");
   });
 });
 
@@ -462,6 +481,26 @@ describe('checkout not finished', () => {
     const mail = JSON.parse(String((send.mock.calls[0] as unknown as Call)[1].body));
     expect(mail.to).toEqual(['pat@example.com']);
     expect(mail.html).toContain('only reminder');
+  });
+
+  it('stops emailing about closed Checkout pages once the day has had its share', async () => {
+    // A script can open pages for any email; each unpaid one would send two emails a day later.
+    const dbEnv = { ...env, SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+    const answer = (dailyRoom: boolean) =>
+      vi.fn(async (url: string) =>
+        url.endsWith('/rpc/take_form_send')
+          ? new Response(JSON.stringify(dailyRoom), { status: 200 })
+          : new Response('{}', { status: 200 }),
+      );
+    const full = answer(false);
+    const res = await stripeWebhook(await signed(expired()), dbEnv, full, NOW);
+    expect(await res.json()).toEqual({ received: true, emailed: false });
+    expect((full.mock.calls as unknown as Call[]).some(([u]) => u.includes('resend.com'))).toBe(false);
+    const room = answer(true);
+    await stripeWebhook(await signed(expired()), dbEnv, room, NOW);
+    const count = (room.mock.calls as unknown as Call[]).find(([u]) => u.endsWith('/rpc/take_form_send'));
+    expect(JSON.parse(String(count?.[1].body))).toEqual({ p_form: 'checkout-expired', p_daily_limit: 20 });
+    expect((room.mock.calls as unknown as Call[]).filter(([u]) => u.includes('resend.com'))).toHaveLength(2);
   });
 
   it('no reminder for an existing customer, an order from the app, a paid page, or no email', () => {

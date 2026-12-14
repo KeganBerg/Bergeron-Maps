@@ -1,6 +1,7 @@
 // bergeronmaps.com Worker. Serves the built site and app from _site/ (the ASSETS binding) and
 // handles a few routes of its own (emails go through Resend):
-//   POST /api/contact  the "Get your map now" form, emailed to the company inbox;
+//   POST /api/contact  Talk to Alex on the purchase page, emailed to the company inbox;
+//   POST /api/quote    Request a quote: the quote to the customer, a copy to the company inbox (worker/quote.js);
 //   POST /api/access   the "you've been given access" email to a person a manager just added.
 //   POST /api/checkout and /api/stripe-webhook  Get Your Map Now payments (worker/stripe.js),
 //                      which also open and pause accounts (worker/accounts.js).
@@ -31,6 +32,7 @@ import {
 } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
+import { quote } from './quote.js';
 import { sendTermNotices } from './term.js';
 import { addLocations, billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
@@ -46,6 +48,7 @@ const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/quote') return quote(request, env);
     if (url.pathname === '/api/contact') return contact(request, env);
     if (url.pathname === '/api/access') return access(request, env);
     if (url.pathname === '/api/checkout') return checkout(request, env);
@@ -184,8 +187,10 @@ export async function access(request, env, send = fetch) {
   const sites = fac.ok ? await fac.json() : [];
   const ids = person.facility_ids;
   const theirs = ids ? sites.filter((f) => ids.includes(f.id)) : [];
-  // ?lang= opens the app, and so the sign-in screen and its first email, in that language.
-  const app = `${origin}/app/${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
+  // ?lang= opens the app, and so the sign-in screen and its first email, in that language. The link
+  // uses this Worker's own address, not the request's Origin header: a script can send any Origin the
+  // allow-list accepts (http://localhost among them), and the email must never point there.
+  const app = `${new URL(request.url).origin}/app/${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
   const one = ids && ids.length === 1 && theirs[0];
   const link = one ? `${app}#/${one.slug}` : app;
   const where = one ? one.name : ids && theirs.length ? theirs.map((f) => f.name).join(words.comma) : companyName;

@@ -211,9 +211,8 @@ export const zhHant: Messages = {
 
   // End User License Agreement and maintenance notice
   eulaTitle: '開始之前',
-  eulaIntro:
-    '請閱讀《終端使用者授權協議》。其中說明您可以如何使用 Bergeron Maps 及其中的地圖。選擇「我同意」即可繼續。',
-  eulaChanged: '《終端使用者授權協議》已更新。請閱讀新版本。選擇「我同意」即可繼續使用 Bergeron Maps。',
+  eulaIntro: '請閱讀《終端使用者授權協議》。讀完後選擇「我同意」。',
+  eulaChanged: '《終端使用者授權協議》已更新。請閱讀後選擇「我同意」。',
   eulaRead: '閱讀協議',
   eulaEnglishOnly: '協議為英文版。',
   eulaAgree: '我同意',
