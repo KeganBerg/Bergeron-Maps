@@ -4,9 +4,11 @@
 // work (supabase/migrations/20261124030000_paid_accounts.sql); this file decides when, and calls
 // it with the Supabase service role key (Cloudflare secret SUPABASE_SERVICE_ROLE_KEY).
 
-import { esc, shell, button, sendEmail, para, serviceHeaders } from './shared.js';
+import { esc, sendEmail, serviceHeaders } from './shared.js';
 import { stripeCall } from './stripe-api.js';
 import { invoicePaid, startMonthly } from './invoices.js';
+import { welcomeMessage, moreLocationsMessage } from './welcome.js';
+import { customerLanguage, letter, heading, para, small, summary, greeting, button } from './emailParts.js';
 
 export const APP_URL = 'https://bergeronmaps.com/app/';
 
@@ -26,7 +28,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: o.subscription || '', company: m.company || o.customer_details?.name || 'Company',
-          email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_details?.name || '', lang: m.lang || '', email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: m.lead_source || '',
         },
       };
@@ -43,7 +45,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: paid.subscription, company: m.company || o.customer_name || 'Company',
-          email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_name || '', lang: m.lang || '', email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: 'invoice',
         },
         startMonthly: { subscription: paid.subscription, paidAt: paid.paidAt },
@@ -205,66 +207,57 @@ export async function signInLink(env, send, email) {
 
 async function welcomeEmail(env, send, o) {
   const link = await signInLink(env, send, o.email);
-  const fallback = `${APP_URL}?email=${encodeURIComponent(o.email)}`;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps account is open</h1>
-${para(`Thank you for your order. The account for ${esc(o.company)} is ready, with room for ${o.locations} location${o.locations === 1 ? '' : 's'}.`)}
-${para(link
-    ? 'The button below signs you straight in. It works once, within an hour. After that, sign in with this email address and we email you a new link, so there is no password to remember.'
-    : `Sign in with this email address (${esc(o.email)}). We email you a sign-in link, so there is no password to remember.`)}
-${button(esc(link || fallback), 'Sign in to Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">When you sign in, name your company and your location${o.locations === 1 ? '' : 's'}, then build your first map. Short training videos are under Training in the side bar. For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
-  return sendEmail(env, send, {
-    to: [o.email],
-    subject: 'Your Bergeron Maps account is open',
-    html,
-    text: `Your Bergeron Maps account for ${o.company} is open. Sign in here: ${link || fallback}`,
-  });
+  return sendEmail(env, send, { to: [o.email], ...welcomeMessage({ ...o, link, appUrl: APP_URL }) });
 }
 
-/** Tells the buyer their extra locations are ready to add under Sites and people. */
+/** Tells the buyer their extra locations are ready to add under Sites & people. */
 async function moreLocationsEmail(env, send, o) {
-  const n = o.locations;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your new location${n === 1 ? ' is' : 's are'} ready</h1>
-${para(`Thank you for your order. Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}.`)}
-${para('Sign in, open Sites and people, and add each new location by name. The monthly fee for them starts 30 days from today.')}
-${button(esc(APP_URL), 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">For help, call <a href="tel:+18026355329" style="color:#0b0b0b;">(802) 635-5329</a> or reply to this email.</p>`);
-  return sendEmail(env, send, {
-    to: [o.email],
-    subject: `Your new Bergeron Maps location${n === 1 ? ' is' : 's are'} ready`,
-    html,
-    text: `Your Bergeron Maps account now has room for ${n} more location${n === 1 ? '' : 's'}. Sign in at ${APP_URL}, open Sites and people, and add each one.`,
-  });
+  const link = await signInLink(env, send, o.email);
+  return sendEmail(env, send, { to: [o.email], ...moreLocationsMessage({ ...o, link, appUrl: APP_URL }) });
 }
 
 /**
- * The customer's email and the Stripe page where they can pay what's owed (with a new card if
- * needed): the oldest open invoice. Either can be empty when Stripe has nothing.
+ * Who to tell about the customer's bill and where they can pay what's owed (with a new card if
+ * needed): the customer's email and name, and the oldest open invoice's page, amount and the
+ * language its order was placed in. Anything Stripe doesn't have is empty.
  */
 export async function billingContact(env, send, customerId) {
   const customer = await stripeCall(env, send, 'GET', `/customers/${customerId}`);
   const open = await stripeCall(env, send, 'GET', `/invoices?customer=${customerId}&status=open&limit=1`);
-  return { email: customer?.email || '', payUrl: open?.data?.[0]?.hosted_invoice_url || '' };
+  const invoice = open?.data?.[0];
+  // Newer Stripe API versions keep the subscription's metadata under parent.subscription_details.
+  const details = invoice?.parent?.subscription_details || invoice?.subscription_details || {};
+  return {
+    email: customer?.email || '',
+    name: customer?.name || '',
+    payUrl: invoice?.hosted_invoice_url || '',
+    due: invoice ? { cents: invoice.amount_remaining, currency: invoice.currency || 'usd' } : null,
+    lang: details.metadata?.lang || '',
+  };
 }
 
 /** Tells the billing contact why the maps stopped, with the link to pay. */
 async function pausedEmail(env, send, customerId) {
-  let contact = { email: '', payUrl: '' };
+  let contact = { email: '' };
   try {
     contact = await billingContact(env, send, customerId);
   } catch (e) {
     console.error('Could not look up the customer for the pause email', e.message);
   }
   if (!contact.email) return;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps service is paused</h1>
-${para('We could not collect your payment, so your service is paused: your team can’t open your maps, and your public map links don’t work. Nothing has been deleted.')}
-${para('Everything comes back as soon as the payment goes through.')}
-${button(esc(contact.payUrl || APP_URL), contact.payUrl ? 'Pay now' : 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">Questions, or think this is a mistake? Reply to this email.</p>`);
-  await sendEmail(env, send, {
-    to: [contact.email],
-    subject: 'Your Bergeron Maps service is paused',
-    html,
-    text: `We could not collect your payment, so your Bergeron Maps service is paused. Nothing has been deleted; it comes back as soon as the payment goes through.${contact.payUrl ? ` Pay here: ${contact.payUrl}` : ''}`,
-  });
+  await sendEmail(env, send, { to: [contact.email], ...pausedMessage(contact, APP_URL) });
+}
+
+/** The "service is paused" email, in the language the order was placed in. */
+export function pausedMessage(contact, appUrl) {
+  const L = customerLanguage(contact.lang);
+  const w = L.words, x = w.paused;
+  const body = `${heading(esc(x.heading))}
+${greeting(w, contact.name)}
+${para(esc(x.body))}
+${para(esc(x.back))}
+${contact.due ? summary('', [[x.amountDue, esc(L.money(contact.due.cents, contact.due.currency))]]) : ''}
+${button(esc(contact.payUrl || appUrl), esc(contact.payUrl ? x.pay : x.open))}
+${small(esc(x.mistake))}`;
+  return { subject: x.subject, ...letter(L, { preview: x.preview, body }) };
 }

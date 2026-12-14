@@ -220,6 +220,8 @@ describe('a paid invoice', () => {
       customer: 'cus_new',
       subscription: 'sub_9',
       company: 'Company',
+      name: 'Pat Lee',
+      lang: '',
       email: 'pat@example.com',
       locations: 3,
       term: 12,

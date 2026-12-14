@@ -4,7 +4,8 @@
 // (wrangler.jsonc "triggers"). Stripe itself retries the card and, after the last retry on day
 // 10, marks the subscription unpaid, which pauses the account (worker/accounts.js).
 
-import { esc, shell, button, sendEmail, para } from './shared.js';
+import { esc, sendEmail } from './shared.js';
+import { customerLanguage, letter, heading, para, small, summary, greeting, button } from './emailParts.js';
 import { stripeCall } from './stripe-api.js';
 
 export const GRACE_DAYS = 10;
@@ -21,9 +22,6 @@ export function graceDaysLeft(invoice, now = Date.now()) {
   return Math.max(0, Math.min(GRACE_DAYS, GRACE_DAYS - elapsedDays));
 }
 
-const money = (cents, currency = 'usd') =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format((cents || 0) / 100);
-
 /** The reminder for one overdue subscription, as a Resend message, or null when none is due. */
 export function reminderFor(subscription, now = Date.now()) {
   const invoice = subscription?.latest_invoice;
@@ -31,25 +29,25 @@ export function reminderFor(subscription, now = Date.now()) {
   const to = subscription.customer?.email || invoice.customer_email;
   const left = graceDaysLeft(invoice, now);
   if (!to || left < 1) return null;
-  const company = subscription.metadata?.company || subscription.customer?.name || 'your company';
-  const days = `${left} day${left === 1 ? '' : 's'}`;
-  const amount = money(invoice.amount_remaining, invoice.currency);
+  const L = customerLanguage(subscription.metadata?.lang);
+  const w = L.words, x = w.overdue;
+  const company = subscription.metadata?.company || subscription.customer?.name || '';
+  const days = w.days(left);
+  const amount = L.money(invoice.amount_remaining, invoice.currency);
   const pay = invoice.hosted_invoice_url || '';
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Payment overdue: ${days} left</h1>
-${para(`We could not collect the monthly payment of ${esc(amount)} for ${esc(company)}’s Bergeron Maps service.`)}
-${para(`<strong>If it isn’t paid within ${days}, your service will stop.</strong> Your team won’t be able to open your maps, and your public map links won’t work, until the payment goes through. Nothing is deleted.`)}
-${pay ? button(esc(pay), 'Pay now') : ''}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">You can pay with a different card on that page. Already paid? Thank you. You can ignore this email. Questions? Reply to it.</p>`);
-  return {
-    to: [to],
-    subject: `Payment overdue: ${days} left before your Bergeron Maps service stops`,
-    html,
-    text: [
-      `We could not collect the monthly payment of ${amount} for ${company}’s Bergeron Maps service.`,
-      `If it isn’t paid within ${days}, your service will stop: your team won’t be able to open your maps, and your public map links won’t work, until the payment goes through.`,
-      pay && `Pay here: ${pay}`,
-    ].filter(Boolean).join('\n\n'),
-  };
+  const started = invoice.status_transitions?.finalized_at || invoice.created;
+  const body = `${heading(esc(x.heading(days)))}
+${greeting(w, subscription.metadata?.contact_name)}
+${para(x.couldNot(esc(amount), `<strong>${esc(company || w.order.company)}</strong>`))}
+${para(`<strong>${esc(x.willStop(days))}</strong> ${esc(x.whatStops)}`)}
+${summary('', [
+  [w.order.company, esc(company)],
+  [x.amountDue, esc(amount)],
+  [x.payBy, esc(L.date(started + GRACE_DAYS * 86400))],
+])}
+${pay ? button(esc(pay), esc(x.pay)) : ''}
+${small(esc(x.note))}`;
+  return { to: [to], subject: x.subject(days), ...letter(L, { preview: x.preview(days), body }) };
 }
 
 /** The daily run: emails every customer whose monthly payment is overdue. Answers how many were sent. */

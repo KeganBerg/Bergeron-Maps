@@ -18,6 +18,25 @@
 
   var state = { n: 1, term: '12', kind: 'valet' };
 
+  // This page is English only, so the buyer's language is the one of the site pages they came from
+  // (/es/, /zh-hant/ and the rest). The emails about the order use it: the quote, the welcome email,
+  // and the billing emails after it. Kept for the visit, so it survives a canceled payment.
+  var LANG_FOLDER = /^\/(es|zh|zh-hant|tl|vi|fr|ht|pt)\//;
+  var siteLanguage = (function () {
+    var lang = '';
+    try {
+      lang = sessionStorage.getItem('bm-lang') || '';
+      if (!lang) {
+        var from = document.referrer ? new URL(document.referrer) : null;
+        var landing = (JSON.parse(sessionStorage.getItem('bm-source') || 'null') || {}).landing || '';
+        var m = (from && from.hostname === location.hostname && LANG_FOLDER.exec(from.pathname)) || LANG_FOLDER.exec(landing);
+        lang = m ? m[1] : 'en';
+        sessionStorage.setItem('bm-lang', lang);
+      }
+    } catch { /* private browsing: English */ }
+    return lang || 'en';
+  })();
+
   // Saved between the details step and Stripe, so a canceled payment comes back with its choices.
   function save(extra) {
     try { sessionStorage.setItem(KEY, JSON.stringify(Object.assign({}, state, extra || {}))); } catch { /* private mode */ }
@@ -121,7 +140,7 @@
       // POST /api/quote (worker/quote.js) emails the quote to this address and a copy to our inbox.
       fetch('/api/quote', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email: to, name: $('q-nm').value.trim(), locations: state.n, term: Number(state.term), site: state.kind, _honey: $('q-hp').value }),
+        body: JSON.stringify({ email: to, name: $('q-nm').value.trim(), locations: state.n, term: Number(state.term), site: state.kind, lang: siteLanguage, _honey: $('q-hp').value }),
       }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (out) {
         btn.disabled = false; btn.textContent = 'Email the quote';
         if (!out.success) return fail($('q-err'), "That didn't send. Please call (802) 635-5329 or email sales@bergeronmaps.com instead.");
@@ -180,7 +199,7 @@
       save({ company: company, name: name, email: email, ref: ref });
       var btn = $('pay');
       btn.disabled = true; btn.textContent = 'Opening secure payment…';
-      var body = { company: company, name: name, email: email, locations: state.n, term: Number(state.term), returnPath: '/get-your-map/', agreedToTerms: true };
+      var body = { company: company, name: name, email: email, locations: state.n, term: Number(state.term), returnPath: '/get-your-map/', agreedToTerms: true, lang: siteLanguage };
       if (ref) body.referralCode = ref;
       body.businessType = state.kind;
       try { body.source = JSON.parse(sessionStorage.getItem('bm-source') || 'null') || undefined; } catch { /* none */ }

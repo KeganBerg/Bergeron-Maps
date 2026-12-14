@@ -15,6 +15,7 @@
 // Secrets): STRIPE_SECRET_KEY (a restricted key), STRIPE_WEBHOOK_SECRET, STRIPE_SETUP_PRICE,
 // STRIPE_MONTHLY_PRICE.
 
+import { matchLanguage } from '../src/i18n/languages.ts';
 import { INBOX, ORIGIN, EMAIL, reply, esc, shell, button, takeDailySend } from './shared.js';
 import { STRIPE_VERSION, StripeError } from './stripe-api.js';
 import { findReferrer, readReferralCode, settleReferral } from './referrals.js';
@@ -97,7 +98,7 @@ export async function checkout(request, env, send = fetch) {
       company: order.company, contact_name: order.name, locations: String(order.locations),
       term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
       source: 'get-your-map-now', order_kind: existing ? 'more_locations' : 'new',
-      business_type: order.businessType, lead_source: order.leadSource,
+      business_type: order.businessType, lead_source: order.leadSource, lang: order.lang,
       // The buyer ticked "I agree" on the purchase page (readOrder refuses an order without it).
       terms_version: TERMS_VERSION, terms_accepted: 'checkbox on the purchase page',
     },
@@ -149,7 +150,9 @@ export function readOrder(data) {
   // Only a page on this same site, so the redirect can't be pointed somewhere else.
   const path = String(data.returnPath || '/get-your-map/');
   const returnPath = /^\/[a-z0-9/_-]*$/i.test(path) && !path.startsWith('//') ? path : '/get-your-map/';
-  return { company, name, email, locations, term, returnPath, businessType: readBusinessType(data.businessType), leadSource: readLeadSource(data.source) };
+  // The language of the site pages the buyer read, for the emails about this order (one of the app's, or English).
+  const lang = matchLanguage(typeof data.lang === 'string' ? data.lang : '') || 'en';
+  return { company, name, email, locations, term, returnPath, lang, businessType: readBusinessType(data.businessType), leadSource: readLeadSource(data.source) };
 }
 
 /** POST /api/stripe-webhook. Answers 200 once handled, so Stripe stops retrying. */

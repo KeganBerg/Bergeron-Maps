@@ -59,6 +59,8 @@ describe('which Stripe events open or pause an account', () => {
         customer: 'cus_1',
         subscription: 'sub_1',
         company: 'Company',
+        name: 'Pat Lee',
+        lang: '',
         email: 'pat@example.com',
         locations: 2,
         term: 6,
@@ -240,8 +242,10 @@ describe('opening and pausing', () => {
       '2 more locations added to their existing account',
     );
     const [mail] = emails(send);
-    expect(mail.subject).toBe('Your new Bergeron Maps locations are ready');
+    expect(mail.subject).toBe('Your 2 new Bergeron Maps locations are ready');
     expect(mail.html).toContain('room for 2 more locations');
+    expect(mail.html).toContain('Hi Pat,');
+    expect(mail.html).toContain('Add your new locations');
   });
   it('before the orders SQL step has run, an order opens the account the old way', async () => {
     const send = vi.fn(async (url: string) =>

@@ -6,6 +6,7 @@
 // rules decide what they may see, and only the newest message, written by the caller in the last ten
 // minutes, can be emailed: an old or someone else's message can never be sent again from here.
 import { ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
+import { customerLanguage, letter, heading, para, small } from './emailParts.js';
 import { overVisitorLimit } from './limits.js';
 import { APP_URL } from './accounts.js';
 
@@ -111,8 +112,7 @@ export async function support(request, env, send = fetch, now = Date.now()) {
       to: [t.email],
       reply_to: SUPPORT,
       subject: `Re: Ticket #${t.number}: ${t.subject}`,
-      html: replyEmail(t, 'customer'),
-      text: replyText(t, 'customer'),
+      ...customerReplyMessage(t),
     };
   } else {
     message = {
@@ -247,6 +247,23 @@ export function filesLine(t) {
 const filesHtml = (t) =>
   filesLine(t) ? `<p style="margin:-12px 0 24px;font-size:14px;color:#555555;">${esc(filesLine(t))}</p>\n` : '';
 const filesText = (t) => (filesLine(t) ? [filesLine(t), ''] : []);
+
+/** The block that quotes what someone wrote in a ticket. */
+const quoted = (text) =>
+  `<p style="margin:0 0 24px;padding:12px 16px;background:#f7f7f4;border-left:3px solid #0b0b0b;font-size:15px;line-height:1.5;color:#333333;white-space:pre-wrap;">${esc(text)}</p>`;
+
+/**
+ * Our team's reply, for the customer, as {html, text}: the same building blocks as every other
+ * customer email (emailParts.js). In English, the language the team writes replies in.
+ */
+export function customerReplyMessage(t) {
+  const body = `${heading('We replied to your support ticket')}
+${para(`<strong>#${esc(t.number)}: ${esc(t.subject)}</strong>`)}
+${quoted(t.details)}
+${filesHtml(t)}${button(ticketLink(t.id, 'customer'), 'See the ticket and reply')}
+${small('You can also find it in the app under Help and support, My tickets.')}`;
+  return letter(customerLanguage('en'), { preview: `Ticket #${t.number}: ${t.subject}`, body });
+}
 
 /**
  * A reply in the thread. To the customer: our team's words and a button to the ticket in the app,

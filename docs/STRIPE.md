@@ -87,9 +87,12 @@ sent twice.
 - **Opening.** As soon as Checkout finishes (even while a bank payment is still clearing), the Worker
   opens a company named after the order, with one site called "First location", room for as many
   sites as were bought and the contract term on record. The buyer's email becomes the owner (invited,
-  if they have never signed in) and gets a "Your Bergeron Maps account is open" email. Its button
-  is a one-time sign-in link (Supabase's admin `generate_link`, carried on the app's own
-  `?token_hash=…&auto=1` address), so it signs them straight in; it lasts as long as Supabase's email
+  if they have never signed in) and gets a "Welcome to Bergeron Maps" email (`worker/welcome.js`):
+  a greeting by first name, the first steps from the home page's Getting started checklist, the order
+  at a glance and how to reach support. A later order from the same Stripe customer adds locations
+  instead and gets "Your new Bergeron Maps location is ready", with how to add it. Both buttons are
+  one-time sign-in links (Supabase's admin `generate_link`, carried on the app's own
+  `?token_hash=…&auto=1` address), so they sign the buyer straight in; each lasts as long as Supabase's email
   link setting, 1 hour by default, and after that they sign in with their email as usual. A repeated
   webhook never opens a second company: the Stripe customer ID is the key. If the welcome email
   fails to send, the order email says so plainly ("welcome email FAILED"), so someone sends the
