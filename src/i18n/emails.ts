@@ -3,8 +3,9 @@ import type { LanguageCode } from './languages';
 /**
  * The emails a person gets in their own language: the sign-in email (Supabase's Magic Link and
  * Confirm signup templates, built from these words by src/i18n/emailTemplates.ts) and the "you
- * now have access" email the site's Worker sends after Give access (worker/index.js). Billing
- * emails go to the account lead and stay English.
+ * now have access" email the site's Worker sends after Give access (worker/index.js). The billing
+ * emails' words, and the help section and sign-off every customer email ends with, are in
+ * customerEmails/.
  *
  * Kept apart from the app's words (en.ts and the rest) so the Worker can import them without the
  * map symbols. Machine-drafted like the rest: native speakers review them on the same sheets

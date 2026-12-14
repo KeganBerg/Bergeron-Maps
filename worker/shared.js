@@ -25,10 +25,17 @@ export const footerWith = ([before, after]) =>
   `<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>${esc(before)}<a href="mailto:support@bergeronmaps.com" style="color:#777777;">support@bergeronmaps.com</a>${esc(after)}`;
 const FOOTER = footerWith(['Questions? Email ', '']);
 
-export function shell(inner, footer = FOOTER, htmlLang = 'en') {
+/**
+ * `preview` is the grey line inboxes show beside the subject. Without it they show the first text
+ * they find, which is the logo's alt text. Hidden in the email itself.
+ */
+export function shell(inner, footer = FOOTER, htmlLang = 'en', preview = '') {
+  const hidden = preview
+    ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preview)}</div>\n`
+    : '';
   return `<!doctype html><html lang="${htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:#f2f2ef;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;"><tr><td align="center" style="padding:32px 16px;">
+${hidden}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2ef;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border:1px solid #dcdcd6;">
 <tr><td style="padding:24px 28px;background:#0b0b0b;"><img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;"></td></tr>
 <tr><td style="padding:28px 28px 8px;${FONT}color:#0b0b0b;">

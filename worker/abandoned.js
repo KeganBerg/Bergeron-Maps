@@ -4,10 +4,13 @@
 // Stripe sends each event until it is answered, so a failed reminder is not retried: one missed
 // reminder is better than two.
 
-import { esc, shell, button, para, sendEmail } from './shared.js';
+import { esc, sendEmail } from './shared.js';
+import { customerLanguage, letter, heading, para, small, greeting, button } from './emailParts.js';
 import { readBusinessType } from './orders.js';
 
 const SITE = 'https://bergeronmaps.com';
+// A marketing email must carry the sender's postal address (US CAN-SPAM).
+const POSTAL_ADDRESS = 'Bergeron Maps LLC, 1125 21st Street, Apt 1, West Palm Beach, FL 33407';
 
 /**
  * The reminder to send for an expired Checkout page, as {to, link}, or null when none should go:
@@ -27,20 +30,23 @@ export function abandonedReminder(session) {
   const kind = readBusinessType(m.business_type);
   if (kind) q.set('site', kind);
   const query = q.toString();
-  return { to, company: m.company || '', link: `${SITE}/get-your-map/${query ? `?${query}` : ''}` };
+  return { to, company: m.company || '', name: m.contact_name || '', lang: m.lang || '', link: `${SITE}/get-your-map/${query ? `?${query}` : ''}` };
+}
+
+/** The reminder email, in the language the order was started in. */
+export function abandonedMessage(reminder) {
+  const L = customerLanguage(reminder.lang);
+  const w = L.words, x = w.unfinished;
+  const body = `${heading(esc(x.heading))}
+${greeting(w, reminder.name)}
+${para(x.started(reminder.company ? `<strong>${esc(reminder.company)}</strong>` : ''))}
+${para(esc(x.ifStill))}
+${button(esc(reminder.link), esc(x.button))}
+${small(`${esc(x.onlyOnce)} ${POSTAL_ADDRESS}.`)}`;
+  return { subject: x.subject, ...letter(L, { preview: x.preview, body }) };
 }
 
 /** Sends the reminder. Answers true when it was sent. */
 export async function sendAbandonedReminder(env, send, reminder) {
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps order isn’t finished</h1>
-${para(`You started an order${reminder.company ? ` for ${esc(reminder.company)}` : ''} on bergeronmaps.com but didn’t finish paying, so nothing was charged.`)}
-${para('If you still want your map, the button below opens the order with your choices filled in. If you have questions first, reply to this email or call (802) 635-5329.')}
-${button(esc(reminder.link), 'Finish your order')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">This is the only reminder we’ll send about this order. Bergeron Maps LLC, 1125 21st Street, Apt 1, West Palm Beach, FL 33407.</p>`);
-  return sendEmail(env, send, {
-    to: [reminder.to],
-    subject: 'Your Bergeron Maps order isn’t finished',
-    html,
-    text: `You started a Bergeron Maps order but didn't finish paying, so nothing was charged. Finish it here: ${reminder.link}\nThis is the only reminder we'll send about this order.`,
-  });
+  return sendEmail(env, send, { to: [reminder.to], ...abandonedMessage(reminder) });
 }

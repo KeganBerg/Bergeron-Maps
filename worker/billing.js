@@ -6,6 +6,7 @@
 // Hidden until live payments are on (CHECKOUT_LIVE, docs/STRIPE.md), so the app never shows a
 // page that doesn't work yet. With a test key it works too, so a test purchase can try it. A
 // company that was not opened by an order (no Stripe customer) never sees it either.
+import { matchLanguage } from '../src/i18n/languages.ts';
 import { ORIGIN, reply, serviceHeaders } from './shared.js';
 import { overVisitorLimit } from './limits.js';
 import { stripeCall, StripeError } from './stripe-api.js';
@@ -56,6 +57,8 @@ async function leadOf(request, env, send, route) {
   return {
     company, origin, locations, customer: row.stripe_customer_id, subscription: row.stripe_subscription_id,
     name: row.name, term: row.contract_term_months, paused: Boolean(row.paused_at), email: user.email || '',
+    // The language the lead uses the app in, for the emails about this order.
+    lang: matchLanguage(user.user_metadata?.lang) || 'en',
   };
 }
 
@@ -143,7 +146,7 @@ export async function addLocations(request, env, send = fetch) {
     cancelUrl: `${lead.origin}/app/#/billing`,
     facts: {
       company: lead.name, locations: String(lead.locations), term_months: lead.term ? String(lead.term) : '',
-      source: 'app-billing', order_kind: 'more_locations', company_id: lead.company,
+      source: 'app-billing', order_kind: 'more_locations', company_id: lead.company, lang: lead.lang,
     },
   });
   if (env.STRIPE_TERMS === 'required') form.set('consent_collection[terms_of_service]', 'required');

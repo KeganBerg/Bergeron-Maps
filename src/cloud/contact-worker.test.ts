@@ -156,7 +156,7 @@ describe('POST /api/access', () => {
     expect((await access(req({ company, email: 'r@example.com' }), aEnv, fn)).status).toBe(200);
     const mail = JSON.parse(String(calls.find((c) => c.url.includes('resend'))!.init.body));
     expect(mail.text).toContain('manage every site in Company');
-    expect(mail.text).toContain('\n\nhttps://bergeronmaps.com/app/\n\n');
+    expect(mail.text).toContain('Open Bergeron Maps: https://bergeronmaps.com/app/\n');
   });
   it('writes the email in the language the manager picked, and the link opens the app in it', async () => {
     const { fn, calls } = fake([{ email: 'pat@example.com', role: 'employee', facility_ids: [site.id] }]);
@@ -166,7 +166,8 @@ describe('POST /api/access', () => {
     expect(mail.text).toContain('Ahora puede ver los mapas de Site Name en Bergeron Maps.');
     expect(mail.text).toContain('https://bergeronmaps.com/app/?lang=es#/site-name');
     expect(mail.html).toContain('<html lang="es">');
-    expect(mail.html).toContain('¿Preguntas? Escriba a <a');
+    expect(mail.html).toContain('Estamos aquí para ayudarle');
+    expect(mail.html).toContain('El equipo de Bergeron Maps');
     expect(mail.html).toContain('<strong>Site Name</strong>');
   });
   it('falls back to English for a language it doesn’t know', async () => {

@@ -1,6 +1,7 @@
 import { EMAILS, type EmailWords } from './emails';
 import { LANGUAGES, type LanguageCode } from './languages';
-import { SUPPORT_EMAIL } from '../support';
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_TEL } from '../support';
+import { CUSTOMER_EMAILS } from './customerEmails';
 
 /**
  * Supabase's sign-in email templates (supabase/email-templates/), one block per language.
@@ -35,7 +36,12 @@ function perLanguage(block: (w: EmailWords, code: LanguageCode) => string): stri
 function page(w: EmailWords, code: LanguageCode, kind: TemplateKind): string {
   const s = w.signIn;
   const lang = LANGUAGES.find((l) => l.code === code)!.htmlLang;
-  const support = `<a href="mailto:${SUPPORT_EMAIL}" style="color:#777777;">${SUPPORT_EMAIL}</a>`;
+  // The same help section and sign-off as every other customer email (worker/emailParts.js).
+  const c = CUSTOMER_EMAILS[code];
+  const help = c.helpNoReply(
+    `<a href="tel:${SUPPORT_TEL}" style="color:#0b0b0b;">${SUPPORT_PHONE}</a>`,
+    `<a href="mailto:${SUPPORT_EMAIL}" style="color:#0b0b0b;">${SUPPORT_EMAIL}</a>`,
+  );
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -53,7 +59,7 @@ function page(w: EmailWords, code: LanguageCode, kind: TemplateKind): string {
 <img src="https://bergeronmaps.com/img/email/lockup.png" width="331" height="40" alt="Bergeron Maps" style="display:block;border:0;">
 </td></tr>
 <tr><td style="padding:28px 28px 8px;font-family:Arial,Helvetica,sans-serif;color:#0b0b0b;">
-<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(s.subject)}</h1>
+<h1 style="margin:0 0 20px;font-size:24px;line-height:1.3;font-weight:bold;">${esc(s.subject)}</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">${esc(kind === 'magic-link' ? s.body : s.welcome)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td bgcolor="#0b0b0b" style="background:#0b0b0b;">
@@ -61,10 +67,13 @@ function page(w: EmailWords, code: LanguageCode, kind: TemplateKind): string {
 </td></tr></table>
 <p style="margin:24px 0 6px;font-size:15px;line-height:1.5;color:#333333;">${esc(s.orCode)}</p>
 <p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:bold;letter-spacing:4px;color:#0b0b0b;">{{ .Token }}</p>
-<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#666666;">${esc(kind === 'magic-link' ? s.ignore : s.ignoreNew)}</p>
+<p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#555555;">${esc(kind === 'magic-link' ? s.ignore : s.ignoreNew)}</p>
+<h2 style="margin:0 0 12px;font-size:17px;line-height:1.4;font-weight:bold;color:#0b0b0b;">${esc(c.helpHeading)}</h2>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.5;">${help}</p>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.5;">${esc(c.thanks)}<br>${esc(c.team)}</p>
 </td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #e6e6e1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#777777;">
-<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a><br>${esc(w.questions[0])}${support}${esc(w.questions[1])}
+<a href="https://bergeronmaps.com" style="color:#777777;">bergeronmaps.com</a>
 </td></tr>
 </table>
 </td></tr>

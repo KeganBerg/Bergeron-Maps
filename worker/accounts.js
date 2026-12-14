@@ -4,10 +4,11 @@
 // work (supabase/migrations/20261124030000_paid_accounts.sql); this file decides when, and calls
 // it with the Supabase service role key (Cloudflare secret SUPABASE_SERVICE_ROLE_KEY).
 
-import { esc, shell, button, sendEmail, para, serviceHeaders } from './shared.js';
+import { esc, sendEmail, serviceHeaders } from './shared.js';
 import { stripeCall } from './stripe-api.js';
 import { invoicePaid, startMonthly } from './invoices.js';
 import { welcomeMessage, moreLocationsMessage } from './welcome.js';
+import { customerLanguage, letter, heading, para, small, summary, greeting, button } from './emailParts.js';
 
 export const APP_URL = 'https://bergeronmaps.com/app/';
 
@@ -27,7 +28,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: o.subscription || '', company: m.company || o.customer_details?.name || 'Company',
-          name: m.contact_name || o.customer_details?.name || '', email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_details?.name || '', lang: m.lang || '', email: o.customer_details?.email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: m.lead_source || '',
         },
       };
@@ -44,7 +45,7 @@ export function accountChange(event) {
       return {
         open: {
           session: o.id || '', customer: o.customer, subscription: paid.subscription, company: m.company || o.customer_name || 'Company',
-          name: m.contact_name || o.customer_name || '', email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
+          name: m.contact_name || o.customer_name || '', lang: m.lang || '', email: m.contact_email || o.customer_email || '', locations: Number(m.locations) || 1,
           term: term === 6 || term === 12 ? term : null, businessType: m.business_type || '', leadSource: 'invoice',
         },
         startMonthly: { subscription: paid.subscription, paidAt: paid.paidAt },
@@ -216,33 +217,47 @@ async function moreLocationsEmail(env, send, o) {
 }
 
 /**
- * The customer's email and the Stripe page where they can pay what's owed (with a new card if
- * needed): the oldest open invoice. Either can be empty when Stripe has nothing.
+ * Who to tell about the customer's bill and where they can pay what's owed (with a new card if
+ * needed): the customer's email and name, and the oldest open invoice's page, amount and the
+ * language its order was placed in. Anything Stripe doesn't have is empty.
  */
 export async function billingContact(env, send, customerId) {
   const customer = await stripeCall(env, send, 'GET', `/customers/${customerId}`);
   const open = await stripeCall(env, send, 'GET', `/invoices?customer=${customerId}&status=open&limit=1`);
-  return { email: customer?.email || '', payUrl: open?.data?.[0]?.hosted_invoice_url || '' };
+  const invoice = open?.data?.[0];
+  // Newer Stripe API versions keep the subscription's metadata under parent.subscription_details.
+  const details = invoice?.parent?.subscription_details || invoice?.subscription_details || {};
+  return {
+    email: customer?.email || '',
+    name: customer?.name || '',
+    payUrl: invoice?.hosted_invoice_url || '',
+    due: invoice ? { cents: invoice.amount_remaining, currency: invoice.currency || 'usd' } : null,
+    lang: details.metadata?.lang || '',
+  };
 }
 
 /** Tells the billing contact why the maps stopped, with the link to pay. */
 async function pausedEmail(env, send, customerId) {
-  let contact = { email: '', payUrl: '' };
+  let contact = { email: '' };
   try {
     contact = await billingContact(env, send, customerId);
   } catch (e) {
     console.error('Could not look up the customer for the pause email', e.message);
   }
   if (!contact.email) return;
-  const html = shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">Your Bergeron Maps service is paused</h1>
-${para('We could not collect your payment, so your service is paused: your team can’t open your maps, and your public map links don’t work. Nothing has been deleted.')}
-${para('Everything comes back as soon as the payment goes through.')}
-${button(esc(contact.payUrl || APP_URL), contact.payUrl ? 'Pay now' : 'Open Bergeron Maps')}
-<p style="margin:16px 0 24px;font-size:14px;line-height:1.5;color:#555555;">Questions, or think this is a mistake? Reply to this email.</p>`);
-  await sendEmail(env, send, {
-    to: [contact.email],
-    subject: 'Your Bergeron Maps service is paused',
-    html,
-    text: `We could not collect your payment, so your Bergeron Maps service is paused. Nothing has been deleted; it comes back as soon as the payment goes through.${contact.payUrl ? ` Pay here: ${contact.payUrl}` : ''}`,
-  });
+  await sendEmail(env, send, { to: [contact.email], ...pausedMessage(contact, APP_URL) });
+}
+
+/** The "service is paused" email, in the language the order was placed in. */
+export function pausedMessage(contact, appUrl) {
+  const L = customerLanguage(contact.lang);
+  const w = L.words, x = w.paused;
+  const body = `${heading(esc(x.heading))}
+${greeting(w, contact.name)}
+${para(esc(x.body))}
+${para(esc(x.back))}
+${contact.due ? summary('', [[x.amountDue, esc(L.money(contact.due.cents, contact.due.currency))]]) : ''}
+${button(esc(contact.payUrl || appUrl), esc(contact.payUrl ? x.pay : x.open))}
+${small(esc(x.mistake))}`;
+  return { subject: x.subject, ...letter(L, { preview: x.preview, body }) };
 }

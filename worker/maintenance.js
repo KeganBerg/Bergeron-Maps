@@ -6,7 +6,8 @@
 // Resend's free plan sends 100 emails a day in all, sign-in emails included, so this sends at most
 // DAILY_EMAILS a day and the daily cron (worker/index.js "scheduled") sends the rest the next day.
 // Who was emailed is kept in maintenance_emails (migration 20261208030000), so nobody gets two.
-import { ORIGIN, reply, esc, shell, para, footerWith, serviceHeaders } from './shared.js';
+import { ORIGIN, reply, esc, serviceHeaders } from './shared.js';
+import { customerLanguage, letter, heading, para, greeting } from './emailParts.js';
 import { emailWords } from '../src/i18n/emails.ts';
 import { languageOf, matchLanguage } from '../src/i18n/languages.ts';
 import { describeWindow } from '../src/model/maintenance.ts';
@@ -102,19 +103,17 @@ export function maintenanceEmail(w, person) {
   const m = words.maintenance;
   const lang = languageOf(code);
   const { day, from, to } = describeWindow(w, lang, m.zone);
-  const html = shell(
-    `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(m.heading)}</h1>
+  const subject = m.subject(day).replace(/[\r\n]+/g, ' ');
+  const body = `${heading(esc(m.heading))}
+${greeting(customerLanguage(code).words, '')}
 ${para(esc(m.when(day, from, to)))}
-${para(esc(m.during))}`,
-    footerWith(words.questions),
-    lang.htmlLang,
-  );
-  const text = `${m.when(day, from, to)}\n\n${m.during}\n\n${words.questions.join('support@bergeronmaps.com')}\n\nBergeron Maps, bergeronmaps.com`;
+${para(esc(m.during))}`;
+  const { html, text } = letter(customerLanguage(code), { preview: subject, body });
   return {
     from: 'Bergeron Maps <noreply@bergeronmaps.com>',
     reply_to: 'support@bergeronmaps.com',
     to: [person.email],
-    subject: m.subject(day).replace(/[\r\n]+/g, ' '),
+    subject,
     html,
     text,
   };

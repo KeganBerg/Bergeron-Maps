@@ -14,7 +14,8 @@
 // Which emails a subscription already got is kept on the subscription itself (metadata term_notice),
 // so no database table is needed.
 
-import { INBOX, SUPPORT_EMAIL, esc, shell, para, sendEmail } from './shared.js';
+import { INBOX, SUPPORT_EMAIL, esc, sendEmail } from './shared.js';
+import { customerLanguage, letter, heading, para, greeting, supportLink } from './emailParts.js';
 import { stripeCall, StripeError } from './stripe-api.js';
 
 // The Customer Agreement's notice period (16.2).
@@ -113,8 +114,6 @@ function stopDate(subscription) {
 export const dateText = (seconds) =>
   new Date(seconds * 1000).toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'long', day: 'numeric' });
 
-const money = (cents, currency = 'usd') =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format((cents || 0) / 100);
 
 /**
  * What a monthly invoice says about the term: two short fields at the top of the invoice and one
@@ -203,53 +202,34 @@ export function termNoticeFor(subscription, now = Date.now()) {
   return { key, message: termEmail(kind, term, subscription, to, at) };
 }
 
-/** The email itself: short, plain sentences, with the dates and the price spelled out. */
+/** The email itself: short, plain sentences, with the dates and the price spelled out, in the order's language. */
 function termEmail(kind, term, subscription, to, at) {
-  const company = subscription.metadata?.company || subscription.customer?.name || 'your company';
+  const L = customerLanguage(subscription.metadata?.lang);
+  const w = L.words;
   const { monthly, currency, locations } = plan(subscription);
-  const where = `${locations} location${locations === 1 ? '' : 's'}`;
-  const price = `${money(monthly, currency)} a month`;
-  const ends = dateText(term.ends), noticeBy = dateText(term.noticeBy);
-  const daysToNotice = Math.max(1, Math.ceil((term.noticeBy - at) / DAY));
-  const tell = `Reply to this email or write to <a href="mailto:${SUPPORT_EMAIL}" style="color:#0b0b0b;">${SUPPORT_EMAIL}</a>.`;
-  const emails = {
-    'heads-up': {
-      subject: `Your Bergeron Maps term ends on ${ends}`,
-      heading: `Your term ends in ${term.daysLeft} days`,
-      lines: [
-        `The ${term.months}-month term for ${esc(company)} (${where}) ends on <strong>${ends}</strong>.`,
-        `It renews automatically for another ${term.months} months at the same price, ${price}. You don’t need to do anything.`,
-        `If you don’t want it to renew, tell us by <strong>${noticeBy}</strong>. ${tell}`,
-      ],
-    },
-    'last-call': {
-      subject: `Last reminder: your Bergeron Maps term renews on ${ends}`,
-      heading: `Your term renews in ${term.daysLeft} days`,
-      lines: [
-        `The ${term.months}-month term for ${esc(company)} (${where}) ends on <strong>${ends}</strong>. A new ${term.months}-month term then starts automatically, at ${price}.`,
-        `If you don’t want it to renew, tell us by <strong>${noticeBy}</strong>, ${daysToNotice} day${daysToNotice === 1 ? '' : 's'} from now. ${tell}`,
-        'If you want to keep your maps, you don’t need to do anything.',
-      ],
-    },
-    renewed: {
-      subject: 'Your Bergeron Maps term has renewed',
-      heading: 'Your term has renewed',
-      lines: [
-        `A new ${term.months}-month term for ${esc(company)} (${where}) started on ${dateText(term.begins)}. It ends on <strong>${ends}</strong>.`,
-        `The price stays ${price}. Each monthly invoice shows how many months of the term are left.`,
-        'Thank you for staying with us.',
-      ],
-    },
-  }[kind];
-  const strip = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  const facts = {
+    company: esc(subscription.metadata?.company || subscription.customer?.name || w.order.company),
+    where: esc(w.locations(locations)),
+    months: term.months,
+    price: esc(w.perMonth(L.money(monthly, currency))),
+    ends: esc(L.date(term.ends)),
+    noticeBy: esc(L.date(term.noticeBy)),
+    begins: esc(L.date(term.begins)),
+    daysLeft: term.daysLeft,
+    daysToNotice: Math.max(1, Math.ceil((term.noticeBy - at) / DAY)),
+    tell: w.term.tell(supportLink()),
+  };
+  const x = { 'heads-up': w.term.headsUp, 'last-call': w.term.lastCall, renewed: w.term.renewed }[kind];
+  const subject = x.subject(facts);
+  const body = `${heading(esc(x.heading(facts)))}
+${greeting(w, subscription.metadata?.contact_name)}
+${x.lines(facts).map(para).join('\n')}`;
   return {
     to: [to],
     // The team sees the renewal reminders too, so they can call the customer before the deadline.
     ...(kind === 'renewed' ? {} : { bcc: [INBOX] }),
-    subject: emails.subject,
-    html: shell(`<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;">${emails.heading}</h1>
-${emails.lines.map(para).join('\n')}`),
-    text: emails.lines.map(strip).join('\n\n'),
+    subject,
+    ...letter(L, { preview: subject, body }),
   };
 }
 

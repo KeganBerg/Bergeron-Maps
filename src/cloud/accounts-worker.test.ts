@@ -60,6 +60,7 @@ describe('which Stripe events open or pause an account', () => {
         subscription: 'sub_1',
         company: 'Company',
         name: 'Pat Lee',
+        lang: '',
         email: 'pat@example.com',
         locations: 2,
         term: 6,

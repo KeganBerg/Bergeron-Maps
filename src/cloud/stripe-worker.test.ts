@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { newReferralCode, readReferralCode } from '../../worker/referrals.js';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { abandonedReminder, sendAbandonedReminder } from '../../worker/abandoned.js';
+import { abandonedMessage, abandonedReminder, sendAbandonedReminder } from '../../worker/abandoned.js';
 // prettier-ignore
 // @ts-expect-error plain JS module run by the Cloudflare Worker
 import { checkout, checkoutTestPage, stripeWebhook, verifySignature, hmacHex, readOrder, describeEvent, STRIPE_VERSION, ALREADY_A_CUSTOMER } from '../../worker/stripe.js';
@@ -474,6 +474,8 @@ describe('checkout not finished', () => {
     expect(r).toEqual({
       to: 'pat@example.com',
       company: 'Company',
+      name: '',
+      lang: '',
       link: 'https://bergeronmaps.com/get-your-map/?n=3&term=6&site=valet',
     });
     const send = vi.fn(async () => new Response('{}', { status: 200 }));
@@ -481,6 +483,21 @@ describe('checkout not finished', () => {
     const mail = JSON.parse(String((send.mock.calls[0] as unknown as Call)[1].body));
     expect(mail.to).toEqual(['pat@example.com']);
     expect(mail.html).toContain('only reminder');
+    expect(mail.subject).toBe('Your Bergeron Maps order isn’t finished');
+    expect(mail.text).toContain('Finish your order: https://bergeronmaps.com/get-your-map/?n=3&term=6&site=valet');
+    expect(mail.html).toContain('West Palm Beach, FL 33407');
+  });
+  it('writes the reminder in the language of the pages the buyer read', () => {
+    const m = abandonedMessage({
+      to: 'p@example.com',
+      company: 'Company',
+      name: 'Pat Lee',
+      lang: 'es',
+      link: 'https://x',
+    });
+    expect(m.subject).toBe('Su pedido de Bergeron Maps no está terminado');
+    expect(m.html).toContain('Hola, Pat:');
+    expect(m.html).toContain('<html lang="es">');
   });
 
   it('stops emailing about closed Checkout pages once the day has had its share', async () => {

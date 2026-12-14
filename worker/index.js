@@ -22,7 +22,6 @@ import {
   CUSTOMER_FROM,
   SUPPORT_EMAIL,
   ORIGIN,
-  footerWith,
   EMAIL,
   reply,
   esc,
@@ -37,8 +36,8 @@ import { sendTermNotices } from './term.js';
 import { addLocations, billing, billingPortal } from './billing.js';
 import { overVisitorLimit } from './limits.js';
 import { support } from './support.js';
-import { emailWords, accessText } from '../src/i18n/emails.ts';
-import { languageOf } from '../src/i18n/languages.ts';
+import { emailWords } from '../src/i18n/emails.ts';
+import { customerLanguage, letter, heading, para, small, greeting } from './emailParts.js';
 import { readSketch } from './sketch.js';
 import { sendInvoice } from './invoices.js';
 import { maintenance, sendMaintenanceEmails } from './maintenance.js';
@@ -197,8 +196,7 @@ export async function access(request, env, send = fetch) {
   const role = person.role;
   const kind = role === 'employee' ? 'view' : role === 'owner' || !ids ? 'manageAll' : 'manage';
   const subject = words.access.subject(one ? one.name : companyName);
-  const html = accessEmail({ words, kind, where: esc(where), link: esc(link), email: esc(email), lang: lang || 'en' });
-  const text = `${accessText(words, kind, where, link, email)}\n\nBergeron Maps, bergeronmaps.com`;
+  const { html, text } = accessEmail({ words, kind, where: esc(where), link: esc(link), email: esc(email), lang: lang || 'en', subject });
   const res = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
@@ -250,15 +248,17 @@ ${button(mailto, `Reply to ${esc(name.split(/\s+/)[0])}`)}
   );
 }
 
-/** The access email in the person's language. `where` and `email` arrive already escaped. */
-function accessEmail({ words, kind, where, link, email, lang }) {
+/**
+ * The access email in the person's language, as {html, text}. `where` and `email` arrive already
+ * escaped. Same building blocks as the billing emails (emailParts.js).
+ */
+function accessEmail({ words, kind, where, link, email, lang, subject }) {
   const w = words.access;
-  return shell(
-    `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">${esc(w.heading)}</h1>
-<p style="margin:0 0 20px;font-size:16px;line-height:1.5;color:#333333;">${w.canNow(kind, `<strong>${where}</strong>`)}</p>
+  const L = customerLanguage(lang);
+  const body = `${heading(esc(w.heading))}
+${greeting(L.words, '')}
+${para(w.canNow(kind, `<strong>${where}</strong>`))}
 ${button(link, esc(w.open))}
-<p style="margin:24px 0 24px;font-size:15px;line-height:1.5;color:#333333;">${w.signInWith(`<strong>${email}</strong>`)}</p>`,
-    footerWith(words.questions),
-    languageOf(lang).htmlLang,
-  );
+${small(w.signInWith(`<strong>${email}</strong>`))}`;
+  return letter(L, { preview: subject, body });
 }
