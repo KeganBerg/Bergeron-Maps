@@ -26,6 +26,12 @@ const NOT_LIVE: [RegExp, string][] = [
   [/\bapi\b|integrates? with|integration/i, 'there is no public API or integration'],
   [/offline/i, 'the viewer needs a connection'],
   [/\bpdf\b(?! reference)/i, 'PDF import is not built'],
+  [
+    /artificial intelligence|reads? (a |the |your )?(photo|picture|sketch|drawing)|(photo|picture) of your (sketch|drawing)/i,
+    'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)',
+  ],
+  // Capital letters only: "ai" is a Vietnamese word on the translated pages.
+  [/\bAI\b/, 'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)'],
   [/\b\d+% (faster|more|less|fewer|of)|\b\d+x faster|thousands of (customers|sites)/i, 'no made-up statistics'],
 ];
 
