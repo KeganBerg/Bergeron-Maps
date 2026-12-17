@@ -1,6 +1,6 @@
 // bergeronmaps.com Worker. Serves the built site and app from _site/ (the ASSETS binding) and
 // handles a few routes of its own (emails go through Resend):
-//   POST /api/contact  Talk to Alex on the purchase page, emailed to the company inbox;
+//   POST /api/contact  Talk to us on the purchase page, emailed to the company inbox;
 //   POST /api/quote    Request a quote: the quote to the customer, a copy to the company inbox (worker/quote.js);
 //   POST /api/access   the "you've been given access" email to a person a manager just added.
 //   POST /api/checkout and /api/stripe-webhook  Get Your Map Now payments (worker/stripe.js),

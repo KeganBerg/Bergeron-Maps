@@ -10,8 +10,8 @@ import { customerLanguage, letter, heading, para, small, summary } from './email
 /** List prices (Kegan, 2026-11-23). Stripe charges the prices stored in Stripe; these are for the quote. */
 export const SETUP = 2500;
 export const MONTHLY = 500;
-/** The purchase page's limits: 1 to 20 locations, and assisted setup from 5 (site/get-your-map/page.js). */
-const MAX = 20, ASSISTED_FROM = 5;
+/** The purchase page's limits: 1 to 20 locations, (site/get-your-map/page.js). */
+const MAX = 20;
 const TERMS = ['6', '12'];
 const KINDS = { valet: 'Valet', dealership: 'Dealership', school: 'School', warehouse: 'Warehouse', office: 'Other' };
 const SALES = 'sales@bergeronmaps.com';
@@ -36,7 +36,6 @@ export function quoteLines({ n, term }, L = customerLanguage('en')) {
     [q.setup(n, L.dollars(SETUP)), q.oneTime(L.dollars(SETUP * n))],
     [q.monthly, q.monthlyValue(L.words.perMonth(L.dollars(MONTHLY * n)))],
     [q.term, q.termValue(Number(term))],
-    ...(n >= ASSISTED_FROM ? [[q.assisted, q.assistedValue]] : []),
     [q.due, L.dollars(SETUP * n)],
   ];
 }

@@ -30,6 +30,10 @@ const NOT_LIVE: [RegExp, string][] = [
     /artificial intelligence|reads? (a |the |your )?(photo|picture|sketch|drawing)|(photo|picture) of your (sketch|drawing)/i,
     'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)',
   ],
+  [
+    /four questions|we('ll| will)? (help you )?build|build (it|the map|your first map|the first map) (for|with) you|map it with you|done for you|assisted setup|talk to alex/i,
+    'we give customers the tools and training, not a map built for them or extras for bigger orders (Alex, 2026-12-17)',
+  ],
   // Capital letters only: "ai" is a Vietnamese word on the translated pages.
   [/\bAI\b/, 'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)'],
   [/\b\d+% (faster|more|less|fewer|of)|\b\d+x faster|thousands of (customers|sites)/i, 'no made-up statistics'],

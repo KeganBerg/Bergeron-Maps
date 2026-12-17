@@ -192,7 +192,7 @@ input[type=text], input[type=email], input[type=number] { font: inherit; color: 
 input:focus { outline: 2px solid var(--sign); outline-offset: 0; border-color: var(--sign); }
 input[aria-invalid="true"] { border-color: var(--bad); }
 
-/* reply panels: email this quote, talk to Alex */
+/* reply panels: email this quote, talk to us */
 .reply { border-radius: 6px; padding: 18px; display: grid; gap: 14px; border: 1px solid var(--line); background: var(--paper); }
 .reply.dark-panel { background: var(--ink-2); border-color: var(--ink-line); color: #fff; }
 .reply form { display: grid; gap: 14px; }

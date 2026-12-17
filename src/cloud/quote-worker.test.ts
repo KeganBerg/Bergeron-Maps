@@ -38,10 +38,10 @@ describe('POST /api/quote', () => {
     const [customer] = mails(send);
     expect(customer.html + customer.text).not.toContain('spam.example');
   });
-  it('lists assisted setup from 5 locations', async () => {
+  it('lists no setup extras for bigger orders', async () => {
     const send = ok();
     await quote(post({ ...order, locations: 5 }), env, send);
-    expect(mails(send)[0].html).toContain('Assisted setup');
+    expect(mails(send)[0].html).not.toContain('Assisted setup');
   });
   it('refuses orders the purchase page cannot make, other sites, and missing setup', async () => {
     expect(readQuote({ ...order, locations: 21 })).toBeNull();

@@ -74,7 +74,7 @@ export const INDUSTRIES = [
       ['Always the current map', 'Students, staff and administrators always see the latest published map.'],
       ['Access by role', 'Administrators make changes. Everyone else can look but not edit.'],
     ],
-    cta: "Send us your campus layout, even a rough sketch, and we'll build the first map with you.",
+    cta: 'Short how-to videos walk you through building your first map, and our team is here to help.',
   },
   {
     slug: 'dealerships',
@@ -140,7 +140,7 @@ export const INDUSTRIES = [
       ['One version for everyone', 'Sales, service and lot staff always see the latest published map.'],
       ['Managers edit, staff look up', 'Only the people you choose can move zones around.'],
     ],
-    cta: "Tell us about your lot and we'll map it with you, row by row.",
+    cta: 'Short how-to videos walk you through building your first map, and our team is here to help.',
   },
   {
     slug: 'valet',
@@ -197,7 +197,7 @@ export const INDUSTRIES = [
         'Valets and attendants',
         'View the published map for the site they work at. They join with a six-character site code.',
       ],
-      ['Done for you', 'Send us a walkthrough or a sketch and we will build the map.'],
+      ['Easy to build', 'Short how-to videos walk you through building the map.'],
     ],
     calc: {
       title: 'Minutes per retrieval become hours every month.',
@@ -215,7 +215,7 @@ export const INDUSTRIES = [
       ['Current for the crew', 'Attendants and site managers always see the latest published map.'],
       ['Site codes', 'Attendants join with a six-character code and only see their site.'],
     ],
-    cta: "Tell us about your site and we'll build the first map with you.",
+    cta: 'Short how-to videos walk you through building your first map, and our team is here to help.',
   },
   {
     slug: 'warehouses',
@@ -271,7 +271,7 @@ export const INDUSTRIES = [
       ['One current map', 'Pickers, receiving and leads always see the latest published map.'],
       ['Leads edit, the floor views', 'Only leads and managers can change the layout.'],
     ],
-    cta: "Send us a floor plan or a sketch of your building and we'll map it with you.",
+    cta: 'Short how-to videos walk you through building your first map, and our team is here to help.',
   },
   {
     slug: 'other',
@@ -315,7 +315,7 @@ export const INDUSTRIES = [
       ['Publish when ready', 'Your team always sees the latest published map.'],
       ['You choose who edits', 'Everyone else just looks things up.'],
     ],
-    cta: "Tell us what you need mapped, even if it's unusual, and we'll build the first map with you.",
+    cta: 'Short how-to videos walk you through building your first map, and our team is here to help.',
   },
 ];
 

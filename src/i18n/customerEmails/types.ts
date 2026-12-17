@@ -139,8 +139,6 @@ export interface CustomerWords {
     monthlyValue: (perMonth: string) => string;
     term: string;
     termValue: (months: number) => string;
-    assisted: string;
-    assistedValue: string;
     due: string;
     button: string;
     note: string;

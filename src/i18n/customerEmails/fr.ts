@@ -46,10 +46,7 @@ export const fr: CustomerWords = {
         `Nommez votre entreprise et ${s(n, 'votre emplacement', 'vos emplacements')}`,
         'Ajoutez le nom et l’adresse de chaque site.',
       ],
-      [
-        'Créez votre première carte',
-        'Répondez à quatre questions et nous plaçons les rangées, ou partez d’une photo de votre croquis à la main.',
-      ],
+      ['Créez votre première carte', 'De courtes vidéos vous montrent chaque étape.'],
       ['Publiez-la', 'Vos modifications restent en brouillon tant que vous ne publiez pas.'],
       [
         'Imprimez les affiches QR',
@@ -154,8 +151,6 @@ export const fr: CustomerWords = {
     monthlyValue: (perMonth) => `${perMonth}, à partir de 30 jours après le paiement de la mise en place`,
     term: 'Durée',
     termValue: (m) => `${m} mois`,
-    assisted: 'Mise en place assistée',
-    assistedValue: 'Incluse : nous vous aidons à créer vos premières cartes'.replace(' :', `${nb}:`),
     due: 'À payer à la commande',
     button: 'Ouvrir cette commande',
     note: 'Le bouton ouvre la commande avec ces choix, prête à payer.',
