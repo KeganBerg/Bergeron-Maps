@@ -28,14 +28,14 @@ const NOT_LIVE: [RegExp, string][] = [
   [/\bpdf\b(?! reference)/i, 'PDF import is not built'],
   [
     /artificial intelligence|reads? (a |the |your )?(photo|picture|sketch|drawing)|(photo|picture) of your (sketch|drawing)/i,
-    'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)',
+    'the app has no AI and does not read sketch photos (removed 2026-12-17)',
   ],
   [
     /four questions|we('ll| will)? (help you )?build|build (it|the map|your first map|the first map) (for|with) you|map it with you|done for you|assisted setup|talk to alex/i,
     'we give customers the tools and training, not a map built for them or extras for bigger orders (Alex, 2026-12-17)',
   ],
   // Capital letters only: "ai" is a Vietnamese word on the translated pages.
-  [/\bAI\b/, 'reading a sketch photo is a quiet bonus in the app, never promised on the site (Alex, 2026-12-16)'],
+  [/\bAI\b/, 'the app has no AI and does not read sketch photos (removed 2026-12-17)'],
   [/\b\d+% (faster|more|less|fewer|of)|\b\d+x faster|thousands of (customers|sites)/i, 'no made-up statistics'],
 ];
 

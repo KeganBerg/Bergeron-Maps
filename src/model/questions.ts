@@ -33,7 +33,7 @@ export const QUESTIONS: QuestionGroup[] = [
       ],
       [
         'Can I use my paper drawing?',
-        'Yes. Take a photo of it with your phone. Choose New map, then From a photo of your sketch. The app reads it into a draft map. Check the number of spaces in each row, then make the map.',
+        'Yes. Take a photo of it with your phone. Choose New map, then Draw over a photo. Draw one row along the sketch and type how many spaces it has. The photo resizes to fit. Then draw the rest.',
       ],
       ['Do I need to save?', 'No. The map saves as you work. You see Saved at the top of the editor.'],
       [

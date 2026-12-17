@@ -8,7 +8,6 @@
 //   POST /api/billing and /api/billing-portal  the account lead's Billing page (worker/billing.js).
 //   POST /api/send-invoice  an admin's invoice from All accounts (worker/invoices.js).
 //   POST /api/support  a manager's support ticket, emailed to support@ (worker/support.js).
-//   POST /api/sketch   reads a photo of a hand-drawn sketch into a draft map (worker/sketch.js).
 //   POST /api/maintenance  emails account leads and managers about scheduled maintenance (worker/maintenance.js).
 // Once a day it also emails grace-period reminders (worker/grace.js) and contract term reminders
 // (worker/term.js).
@@ -40,7 +39,6 @@ import { overVisitorLimit } from './limits.js';
 import { support } from './support.js';
 import { emailWords } from '../src/i18n/emails.ts';
 import { customerLanguage, letter, heading, para, small, greeting } from './emailParts.js';
-import { readSketch } from './sketch.js';
 import { sendInvoice } from './invoices.js';
 import { maintenance, sendMaintenanceEmails } from './maintenance.js';
 
@@ -62,7 +60,6 @@ export default {
     if (url.pathname === '/api/add-locations') return addLocations(request, env);
     if (url.pathname === '/api/send-invoice') return sendInvoice(request, env);
     if (url.pathname === '/api/support') return support(request, env);
-    if (url.pathname === '/api/sketch') return readSketch(request, env);
     if (url.pathname === '/api/maintenance') return maintenance(request, env);
     return env.ASSETS.fetch(request);
   },
