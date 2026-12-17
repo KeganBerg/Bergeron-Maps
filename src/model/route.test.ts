@@ -67,6 +67,20 @@ describe('walking directions', () => {
     expect(sf.ok && sf.route.steps.some((s) => s.kind === 'elevator' || s.kind === 'ramp')).toBe(true);
   });
 
+  it('someone starting at the stairs climbs them, not walks over to the elevator', () => {
+    const doc = createQuickLot('Garage', { floors: 3, rows: 2, spacesPerRow: 10, accessible: 0 });
+    for (const floor of [0, 1]) {
+      const r = findRoute(doc, named(doc, floor, 'Stairway 1'), space(doc, 2, '3B5'));
+      expect(r.ok && r.route.steps.map((s) => s.text)[0]).toBe('Take Stairway 1 up to Floor 3');
+    }
+    // Step-free still sends them to the elevator.
+    const sf = findRoute(doc, named(doc, 0, 'Stairway 1'), space(doc, 2, '3B5'), { avoidStairs: true });
+    expect(sf.ok && sf.route.steps.map((s) => s.text).slice(0, 2)).toEqual([
+      'Walk to Elevator 1',
+      'Take Elevator 1 up to Floor 3',
+    ]);
+  });
+
   it('comes back down too, and starts from a tapped spot', () => {
     const doc = createQuickLot('Garage', { floors: 2, rows: 2, spacesPerRow: 6, accessible: 0 });
     const s = space(doc, 1, '2A3');

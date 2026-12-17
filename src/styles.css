@@ -286,8 +286,9 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
 label.check { flex-direction: row !important; align-items: center; gap: 8px; font-weight: var(--fw-regular); }
 .form-grid label.check { grid-column: 1 / -1; }
 .preview { background: var(--hover); padding: 8px 10px; border-radius: 6px; }
-.inline-form { display: flex; gap: 8px; margin-bottom: 12px; }
-.inline-form input { flex: 1; }
+/* A field with its button: the button drops under the field when both don't fit (phones). */
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.inline-form input { flex: 1 1 12rem; min-width: 0; }
 .version-list { list-style: none; padding: 0; margin: 0; border: 1px solid var(--border); border-radius: 8px; max-height: 340px; overflow: auto; }
 .version-list li { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); gap: 12px; }
 .version-list li > div { display: flex; flex-direction: column; }
@@ -531,8 +532,8 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; fon
 .dir-note { margin: 0 14px 8px; font-size: var(--fs-base); color: var(--muted); }
 @media (min-width: 900px) { .dir-sheet { left: 16px; bottom: 16px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); padding-bottom: 0; } .dir-sheet:not(.dir-banner) { right: auto; width: 420px; max-height: calc(100% - 32px); } .dir-banner { right: auto; width: 420px; } }
 .dir-banner { top: 12px; left: 12px; right: 12px; bottom: auto; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.10); flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; font-weight: var(--fw-bold); max-height: none; }
-.viewer-floors button.on-route { position: relative; }
-.viewer-floors button.on-route::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--text); border: 2px solid var(--panel); }
+/* A floor the route passes through: a dot after the name, in the text's colour, so it never covers the name. */
+.viewer-floors button.on-route::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 :root[data-theme='signage'] .dir-option, :root[data-theme='signage'] .dir-steps button { border-radius: 4px; }
 :root[data-theme='night'] .dir-sheet { background: #232428; }
 @media (min-width: 900px) {
@@ -812,8 +813,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .site-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 /* Same height as the small buttons beside it, and the same width for every code, so the row's buttons line up. */
 .code-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 8ch; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); line-height: 1.2; font-size: var(--fs-md); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; background: var(--hover-2); }
-.inline-form { display: flex; gap: 8px; }
-.inline-form input { flex: 1; }
 .add-person { display: grid; grid-template-columns: 2fr 1.4fr 1.2fr auto; gap: 10px; align-items: end; }
 @media (max-width: 700px) { .add-person { grid-template-columns: 1fr; } .header-actions .btn { padding: 6px 8px; } }
 .site-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

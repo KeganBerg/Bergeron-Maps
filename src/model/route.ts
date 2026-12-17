@@ -370,6 +370,8 @@ function routeOnce(
     const prev = new Array<number>(N).fill(-1);
     const via = new Array<Hop | null>(N).fill(null);
     const done = new Array<boolean>(N).fill(false);
+    // Reached by riding up or down from the connector the walk starts at, without walking yet.
+    const atStart = new Array<boolean>(N).fill(false);
     dist[0] = 0;
     for (;;) {
       let u = -1;
@@ -382,6 +384,7 @@ function routeOnce(
           dist[v] = dist[u] + w;
           prev[v] = u;
           via[v] = hop;
+          atStart[v] = u === 0 ? sameEnd(ends[v], from) : atStart[u] && (!!hop || w === 0);
         }
       };
       const fl = ends[u].floor;
@@ -392,7 +395,11 @@ function routeOnce(
       // Through the portal to its other end.
       const pi = (u - 2) >> 1;
       const forward = (u - 2) % 2 === 0;
-      relax(forward ? u + 1 : u - 1, all[pi].penalty, { portal: all[pi], forward });
+      const p = all[pi];
+      relax(forward ? u + 1 : u - 1, atStart[u] ? (p.startPenalty ?? p.penalty) : p.penalty, {
+        portal: p,
+        forward,
+      });
       if (fl === to.floor) relax(1, exact.get(`${u}>1`)?.cost ?? Infinity, null);
       // Across a floor in between: a straight-line estimate, walked for real once a route is picked.
       for (const v of floorEnds.get(fl) ?? []) {

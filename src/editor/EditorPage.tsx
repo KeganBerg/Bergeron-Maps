@@ -25,6 +25,7 @@ import { fitFloor } from './view';
 import type { Section } from '../model/workspace';
 import { HelpHost } from '../ui/Help';
 import { WorkspaceRail } from '../ui/Workspace';
+import { copyText } from '../ui/copyText';
 
 /**
  * The map editor. Online, `sections` puts it inside the customer workspace: the side bar, narrowed
@@ -194,7 +195,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       s.notify({
         tone: 'success',
         message: tr('Published. Employees now see this version.'),
-        action: { label: t('Copy employee link'), run: () => void navigator.clipboard?.writeText(link) },
+        action: { label: t('Copy employee link'), run: () => void copyText(link) },
       });
     } catch (e) {
       useEditor.getState().notify({ tone: 'error', message: friendly(e, tr('Publishing failed. Try again.')) });
