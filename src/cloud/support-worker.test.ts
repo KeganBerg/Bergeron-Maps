@@ -34,7 +34,7 @@ const req = (body: unknown, origin = 'https://bergeronmaps.com', token = 'user-j
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
 
 /** A fake Supabase and Resend. `ticket` null is what the database answers someone who may not see it. */
-function fake(ticket: unknown | null = row, last: unknown = first, files: { name: string }[] = []) {
+function fake(ticket: unknown | null = row, last: unknown = first, files: { name: string }[] = [], dailyRoom = true) {
   const calls: { url: string; init: RequestInit }[] = [];
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, init });
@@ -43,6 +43,7 @@ function fake(ticket: unknown | null = row, last: unknown = first, files: { name
     if (url.includes('/support_messages?')) return json(ticket ? [last] : []);
     if (url.includes('/support_files?message_id=eq.33333333-3333-4333-8333-333333333333&')) return json(files);
     if (url.endsWith('/rpc/list_members')) return json([{ email: 'pat@example.com', role: 'manager' }]);
+    if (url.endsWith('/rpc/take_form_send')) return json(dailyRoom);
     if (url === 'https://api.resend.com/emails') return json({ id: 'e1' });
     return json({}, 404);
   });
@@ -53,6 +54,18 @@ function fake(ticket: unknown | null = row, last: unknown = first, files: { name
 const run = (body: unknown, f: ReturnType<typeof fake>, e: object = env) => support(req(body), e, f.fn, NOW);
 
 describe('POST /api/support', () => {
+  it('stops a customer’s ticket emails after a day’s worth, counted by who they are, but never our replies', async () => {
+    const counted = { ...env, SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+    const full = fake(row, first, [], false);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await run({ kind: 'new', ticket: id }, full, counted)).status).toBe(429);
+    expect(full.sent()).toBe(false);
+    const take = full.calls.find((c) => c.url.endsWith('/rpc/take_form_send'))!;
+    expect(JSON.parse(String(take.init.body))).toEqual({ p_form: `su:${me}`, p_daily_limit: 30 });
+    const ours = fake(row, { ...first, from_support: true }, [], false);
+    expect((await run({ kind: 'reply', ticket: id }, ours, counted)).status).toBe(200);
+    expect(ours.sent()).toBe(true);
+  });
   it('emails a new ticket to support, with the manager as the reply address and a link to answer in the app', async () => {
     const f = fake();
     const res = await run(

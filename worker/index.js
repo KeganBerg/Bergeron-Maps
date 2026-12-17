@@ -28,6 +28,7 @@ import {
   shell,
   button,
   overFormLimit,
+  takePersonSend,
 } from './shared.js';
 import { checkout, checkoutTestPage, stripeWebhook } from './stripe.js';
 import { sendGraceReminders } from './grace.js';
@@ -177,6 +178,14 @@ export async function access(request, env, send = fetch) {
   if (!members.ok) return reply(403, { success: false, error: 'Not allowed' });
   const person = ((await members.json()) || []).find((m) => String(m.email || '').toLowerCase() === email);
   if (!person) return reply(404, { success: false, error: 'Not on your team' });
+  // A daily ceiling per manager (PERSON_DAILY_LIMIT), so one account can't use up the day's emails.
+  const who = await send(`${env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
+    headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
+  });
+  const manager = who.ok ? await who.json().catch(() => null) : null;
+  if (!manager?.id) return reply(401, { success: false, error: 'Sign in first' });
+  if (!(await takePersonSend(env, send, 'access', manager.id)))
+    return reply(429, { success: false, error: 'That is the most access emails for today. Copy the invite message instead.' });
 
   const [co, fac] = await Promise.all([
     db(`companies?id=eq.${company}&select=name`),

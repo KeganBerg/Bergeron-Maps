@@ -128,6 +128,11 @@ before sending (`overFormLimit` in `worker/shared.js`):
   unpaid would send the inbox lead and the buyer's reminder. Only 20 closed pages a day get those emails
   (`takeDailySend(..., 'checkout-expired')` in `worker/stripe.js`); the rest are skipped and logged.
 
+- **Per person, per day** (`PERSON_DAILY_LIMIT` in `worker/shared.js`, same counter): one signed-in manager can
+  send at most 40 "you've been given access" emails a day, and one customer at most 30 support ticket emails.
+  Over that, the access email is skipped (the Team page's copy button still works) and the ticket stays in the
+  app without its email. Our own support replies are never counted.
+
 A visitor over a limit sees "Your request didn't go through. Please try again in a minute, or email us at
 sales@bergeronmaps.com". The Worker log says "Form limit reached" each time. If real leads ever hit the daily
 limit, raise `FORM_DAILY_LIMIT` in `worker/shared.js` (and check Resend's plan first).
