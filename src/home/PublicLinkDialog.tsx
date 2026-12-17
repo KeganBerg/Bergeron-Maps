@@ -2,6 +2,7 @@ import { useTr } from '../i18n/appText';
 import { useState } from 'react';
 import type { MapSummary } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
+import { copyText } from '../ui/copyText';
 
 /**
  * Makes a published map public or private. Making it public asks the manager to tick that they
@@ -79,7 +80,12 @@ export function PublicLinkDialog({
             onFocus={(e) => e.currentTarget.select()}
             data-testid="public-link"
           />
-          <button className="btn" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>
+          <button
+            className="btn"
+            onClick={(e) =>
+              void copyText(link, e.currentTarget.previousElementSibling as HTMLInputElement).then(setCopied)
+            }
+          >
             {copied ? t('Copied') : t('Copy')}
           </button>
         </div>

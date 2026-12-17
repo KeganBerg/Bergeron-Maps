@@ -21,6 +21,11 @@ export interface Portal {
   b: End;
   name: string;
   penalty: number;
+  /**
+   * The penalty when the walk starts at this connector. Someone standing at the stairs climbs them,
+   * so stairs cost no more than the elevator there: otherwise they'd be told to walk over to the elevator.
+   */
+  startPenalty?: number;
 }
 
 export function connectorKind(key: string): PortalKind {
@@ -86,12 +91,15 @@ export function portals(doc: MapDocument): Portal[] {
                 : kind === 'walkway'
                   ? 50
                   : 250 * steps;
+        const pairing = best ? bestD * (COST.road / 10) : 0;
         out.push({
           kind,
           name: nameOf(o, ASSET_BY_KEY[o.assetKey]?.name ?? 'Stairs'),
+          startPenalty:
+            kind === 'stairs' || kind === 'escalator' ? Math.min(penalty, 150 + 30 * steps) + pairing : undefined,
           // Paired with one drawn somewhere else on the other floor (that floor shows only one stair, say):
           // the walk between where the two are drawn still counts, so it's never a shortcut across the building.
-          penalty: penalty + (best ? bestD * (COST.road / 10) : 0),
+          penalty: penalty + pairing,
           a: { floor: f, obj: o, x: o.x, y: o.y },
           b: best
             ? { floor: to, obj: best, x: best.x, y: best.y }

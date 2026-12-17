@@ -10,6 +10,7 @@ import { pinnedPicture, printSigns, qrInches, scanFeet, SIGN_SIZES, type SignSiz
 import { signNeedsSignIn, signUrl } from '../model/signSpots';
 import { currentFloor, useEditor } from './store';
 import { floorImage } from './view';
+import { copyText } from '../ui/copyText';
 
 export interface SignLink {
   url: string;
@@ -209,7 +210,9 @@ export function SignDialog({
         <button
           className="btn"
           disabled={!link}
-          onClick={() => link && void navigator.clipboard?.writeText(link.url).then(() => setCopied(true))}
+          onClick={(e) =>
+            link && void copyText(link.url, e.currentTarget.previousElementSibling as HTMLInputElement).then(setCopied)
+          }
         >
           {copied ? t('Copied') : t('Copy')}
         </button>
