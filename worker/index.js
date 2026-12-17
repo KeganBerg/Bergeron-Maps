@@ -22,6 +22,7 @@ import {
   CUSTOMER_FROM,
   SUPPORT_EMAIL,
   ORIGIN,
+  API_HOST,
   EMAIL,
   reply,
   esc,
@@ -48,6 +49,8 @@ const FIELDS = ['Name', 'Company', 'Work email', 'Industry', 'Number of sites', 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/') && !API_HOST.test(url.hostname))
+      return reply(403, { success: false, error: 'Not on preview addresses' });
     if (url.pathname === '/api/quote') return quote(request, env);
     if (url.pathname === '/api/contact') return contact(request, env);
     if (url.pathname === '/api/access') return access(request, env);

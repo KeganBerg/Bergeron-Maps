@@ -12,7 +12,9 @@ How it works:
 - `deploy/cloudflare/_headers` adds security headers (HTTPS only, no framing by other sites, no camera,
   microphone or payment access) and long caching for the app's hashed files.
 - `.github/workflows/cloudflare.yml` deploys `main` on every merge, and gives every pull request its own
-  preview address (`pr-<number>-bergeron-maps.<account>.workers.dev`). Until the two secrets below exist it
+  preview address (`pr-<number>-bergeron-maps.<account>.workers.dev`). A preview runs unmerged code with the
+  live Worker's secrets, so it serves pages only: every `/api/` route there answers 403 (`API_HOST` in
+  `worker/shared.js`); try payments and emails on localhost or after merging. Until the two secrets below exist it
   skips itself with a note, so checks stay green. After each deploy, `scripts/check-deploy.sh` checks the
   live copy: pages answer, unknown pages are 404s, `/app` redirects, and the headers are on.
 

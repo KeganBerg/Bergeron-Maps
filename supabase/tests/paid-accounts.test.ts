@@ -225,11 +225,11 @@ describe('pausing until paid', () => {
     await as(owner, 'update maps set is_public = true where id = $1', [map]);
     await as(owner, `select public.add_member($1, $2, 'manager')`, [c, `mgr${seq}@company.test`]);
     await db.query('insert into auth.sessions (user_id) values ($1)', [owner]);
-    expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toHaveLength(1);
+    expect(await as(null, 'select name from public.get_public_site($1, $2)', [slug, map])).toHaveLength(1);
 
     expect(await pause(customer, true)).toEqual([{ company_id: c, changed: true }]);
     expect(await as(owner, 'select id from maps where company_id = $1', [c])).toEqual([]);
-    expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toEqual([]);
+    expect(await as(null, 'select name from public.get_public_site($1, $2)', [slug, map])).toEqual([]);
     expect(await as(null, 'select name from public.get_public_map($1)', [map])).toEqual([]);
     expect((await db.query('select count(*)::int n from auth.sessions where user_id = $1', [owner])).rows[0].n).toBe(0);
     expect((await db.query('select count(*)::int n from invitations where company_id = $1', [c])).rows[0].n).toBe(0);
@@ -246,7 +246,7 @@ describe('pausing until paid', () => {
     expect(await pause(customer, false)).toEqual([{ company_id: c, changed: true }]);
     expect(await pause(customer, false)).toEqual([{ company_id: c, changed: false }]);
     expect(await as(owner, 'select id from maps where company_id = $1', [c])).toEqual([{ id: map }]);
-    expect(await as(null, 'select name from public.get_public_site($1)', [slug])).toHaveLength(1);
+    expect(await as(null, 'select name from public.get_public_site($1, $2)', [slug, map])).toHaveLength(1);
     expect((await db.query('select email from invitations where company_id = $1', [c])).rows).toEqual([
       { email: `mgr${seq}@company.test` },
     ]);

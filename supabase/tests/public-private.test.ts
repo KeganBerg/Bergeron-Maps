@@ -74,7 +74,7 @@ let map: string;
 const isPublic = async () =>
   (await db.query<{ is_public: boolean }>('select is_public from maps where id = $1', [map])).rows[0].is_public;
 const publicMap = () => as(null, 'select name from public.get_public_map($1)', [map]);
-const publicSite = () => as(null, 'select name from public.get_public_site($1)', [slugA]);
+const publicSite = () => as(null, 'select name from public.get_public_site($1, $2)', [slugA, map]);
 
 beforeEach(async () => {
   seq++;

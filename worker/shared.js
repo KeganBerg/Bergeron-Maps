@@ -8,9 +8,14 @@ export const FROM = 'Bergeron Maps website <noreply@bergeronmaps.com>';
 // (it forwards to INBOX), so the company Gmail address never shows.
 export const CUSTOMER_FROM = 'Bergeron Maps <noreply@bergeronmaps.com>';
 export const SUPPORT_EMAIL = 'support@bergeronmaps.com';
-// Pages allowed to call the API: the live site, the workers.dev test and preview addresses,
-// and local development.
-export const ORIGIN = /^https:\/\/((www\.)?bergeronmaps\.com|([a-z0-9-]+-)?bergeron-maps\.bergeronmaps\.workers\.dev)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// Pages allowed to call the API: the live site and local development. Not the workers.dev test and
+// preview addresses: every preview runs with the live Worker's secrets (Stripe, Resend, the database's
+// service key), so its API stays shut (API_HOST below).
+export const ORIGIN = /^https:\/\/(www\.)?bergeronmaps\.com$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+// Addresses where the Worker's own routes (/api/*) answer. A pull request's preview copy
+// (pr-<n>-bergeron-maps...workers.dev) runs code nobody has merged yet with the live secrets, so it
+// serves the pages but not the routes that send email, take payments or use the service key.
+export const API_HOST = /^((www\.)?bergeronmaps\.com|localhost|127\.0\.0\.1)$/;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const reply = (status, body) =>

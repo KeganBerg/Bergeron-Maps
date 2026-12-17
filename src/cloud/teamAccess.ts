@@ -121,3 +121,14 @@ export function inviteText(o: {
   const href = langLink(site ? siteLink(site.slug) : window.location.origin + window.location.pathname, o.lang);
   return accessText(EMAILS[o.lang], kind, site?.name ?? o.companyName, href, o.who);
 }
+
+/** A map row as the Sites & people page reads it: is it public, and is it live (published)? */
+export interface PublicMapRow {
+  id: string;
+  facility_id: string;
+  is_public: boolean;
+  published_maps: unknown;
+}
+/** Each site with a public live map, to that map's id: the public link names the map (PublicSitePage.tsx). */
+export const publicMapBySite = (rows: PublicMapRow[]) =>
+  new Map(rows.filter((r) => r.is_public && r.published_maps).map((r) => [r.facility_id, r.id] as const));

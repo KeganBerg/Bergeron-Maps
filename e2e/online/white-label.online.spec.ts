@@ -58,7 +58,7 @@ test('the account lead moves a site manager to another site', async ({ page }) =
   expect(sb.members.find((m) => m.user_id === USERS.siteManager.id)?.facility_ids).toEqual([SITE_B.id]);
 });
 
-test('a public map opens from the site link with no sign-in; private maps do not', async ({ page }) => {
+test('a public map opens from its link with no sign-in; private maps do not', async ({ page }) => {
   const sb = new MockSupabase(page);
   const pub = createMap('Visitor map');
   const priv = createMap('Staff map');
@@ -85,11 +85,14 @@ test('a public map opens from the site link with no sign-in; private maps do not
   sb.published.set('a0000000-0000-4000-8000-000000000001', { isPublic: true });
   sb.published.set('a0000000-0000-4000-8000-000000000002', { isPublic: false });
   await sb.install();
-  await page.goto(`/#/view/${SITE_A.slug}`);
+  await page.goto(`/#/view/${SITE_A.slug}/a0000000-0000-4000-8000-000000000001`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Visitor map');
   await expect(page.getByRole('button', { name: 'All maps' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
-  await page.goto(`/#/view/${SITE_B.slug}`);
+  // The private map's id opens nothing, and neither does the public map under another site's name.
+  await page.goto(`/#/view/${SITE_A.slug}/a0000000-0000-4000-8000-000000000002`);
+  await expect(page.getByTestId('public-none')).toBeVisible();
+  await page.goto(`/#/view/${SITE_B.slug}/a0000000-0000-4000-8000-000000000001`);
   await expect(page.getByTestId('public-none')).toBeVisible();
 });
 
@@ -113,7 +116,9 @@ test('a manager makes a published map public, gets its link, and makes it privat
   await expect(page.getByTestId('make-public')).toBeDisabled();
   await page.getByTestId('public-understood').check();
   await page.getByTestId('make-public').click();
-  await expect(page.getByTestId('public-link')).toHaveValue(new RegExp(`#/view/${SITE_A.slug}$`));
+  await expect(page.getByTestId('public-link')).toHaveValue(
+    new RegExp(`#/view/${SITE_A.slug}/a0000000-0000-4000-8000-000000000003$`),
+  );
   expect(sb.published.get('a0000000-0000-4000-8000-000000000003')?.isPublic).toBe(true);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('access-Garage')).toHaveText('Public: anyone with the link');

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module run by the Cloudflare Worker
-import { contact } from '../../worker/index.js';
+import worker, { contact } from '../../worker/index.js';
 
 const form = {
   Name: 'Pat',
@@ -58,13 +58,29 @@ describe('POST /api/contact', () => {
     expect(mail.html).not.toMatch(/Not given|\(nothing\)/);
     expect(mail.text).not.toMatch(/Not given|\(nothing\)/);
   });
-  it('accepts the preview and local addresses', async () => {
-    for (const o of [
-      'https://pr-7-bergeron-maps.bergeronmaps.workers.dev',
-      'http://localhost:5173',
-      'https://www.bergeronmaps.com',
-    ])
+  it('accepts the live and local addresses, and refuses pull request previews', async () => {
+    for (const o of ['http://localhost:5173', 'https://www.bergeronmaps.com'])
       expect((await contact(post(form, o), env, ok())).status).toBe(200);
+    expect((await contact(post(form, 'https://pr-7-bergeron-maps.bergeronmaps.workers.dev'), env, ok())).status).toBe(
+      403,
+    );
+  });
+  it('keeps every route shut on a preview address, which runs with the live secrets', async () => {
+    const assets = { fetch: vi.fn(async () => new Response('page')) };
+    const send = (path: string, host: string) =>
+      worker.fetch(new Request(`https://${host}${path}`, { method: 'POST', body: '{}' }), { ...env, ASSETS: assets });
+    for (const path of ['/api/checkout', '/api/stripe-webhook', '/api/access', '/api/sketch']) {
+      const res = await send(path, 'pr-7-bergeron-maps.bergeronmaps.workers.dev');
+      expect(res.status).toBe(403);
+    }
+    // Pages still load there, so a pull request can be looked at.
+    expect(await (await send('/app/', 'pr-7-bergeron-maps.bergeronmaps.workers.dev')).text()).toBe('page');
+    // On the live address the route runs (here it refuses a request with no Origin).
+    expect((await send('/api/contact', 'bergeronmaps.com')).status).toBe(403);
+    expect(await (await send('/api/contact', 'bergeronmaps.com')).json()).toEqual({
+      success: false,
+      error: 'Not allowed',
+    });
   });
   it('refuses other sites, other methods, junk and missing details without sending', async () => {
     const send = ok();

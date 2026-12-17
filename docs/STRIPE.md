@@ -185,7 +185,8 @@ subscription there, now or at the end of the paid month, and refund anything tha
 ## Safety rules in the code
 
 - Live keys (`sk_live_`/`rk_live_`) refuse to sell until the `CHECKOUT_LIVE` secret is `true`.
-- Only bergeronmaps.com, its workers.dev test and preview addresses and localhost may start a Checkout.
+- Only bergeronmaps.com and localhost may start a Checkout. On the workers.dev test and preview addresses, which
+  run with the live secrets, every `/api/` route answers 403 (`API_HOST` in `worker/shared.js`).
 - Webhooks with a wrong or missing signature, or older than five minutes, are refused.
 - If the order email fails the Worker answers 500, so Stripe sends the event again (up to three days).
 - No card details ever touch our servers; Stripe's page collects them.
