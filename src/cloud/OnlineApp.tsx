@@ -33,6 +33,7 @@ import { QuickSwitcher } from './QuickSwitcher';
 import { canEdit, canManageCompany, useSession } from './session';
 import { useRememberLanguage } from './rememberLanguage';
 import { SignInPage, takeReturnRoute } from './SignInPage';
+import { forgetSentEmail } from './sentEmail';
 import { useHandoffState } from './linkHandoff';
 import { useTrainingProgress } from './trainingStore';
 import { usePeopleCount } from './usePeopleCount';
@@ -79,6 +80,8 @@ export function OnlineApp() {
       url.searchParams.delete('code');
       window.history.replaceState(null, '', url.toString());
     }
+    // Signed in: a reload no longer needs to come back on "Check your email".
+    forgetSentEmail();
     const back = takeReturnRoute();
     if (back && back !== '/') navigate(back);
   }, [!!s.session, handingOver]);

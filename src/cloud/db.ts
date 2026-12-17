@@ -37,6 +37,30 @@ export interface Storage {
   signedUrls(bucket: string, paths: string[], expiresInSeconds: number): Promise<Map<string, string>>;
 }
 
+const headers = { 'X-Client-Info': 'bergeron-maps' };
+const baseUrl = (url: string) => new URL(url.trim().endsWith('/') ? url.trim() : url.trim() + '/');
+const authSettings = (base: URL, key: string) => ({
+  url: new URL('auth/v1', base).href,
+  headers: { Authorization: `Bearer ${key}`, apikey: key, ...headers },
+  // Server errors and the sign-in email limit are reported (docs/MONITORING.md); nothing else changes.
+  fetch: observedFetch('sign-in'),
+});
+
+/**
+ * A sign-in client whose session lives only in memory: nothing is saved and no other tab hears
+ * about it. Used to look at a sign-in link's account before this browser is signed in with it
+ * (client.ts, signInWithEmailLink).
+ */
+export function createScratchAuth(url: string, key: string): AuthClient {
+  return new AuthClient({
+    ...authSettings(baseUrl(url), key),
+    storageKey: 'bm-scratch-auth',
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  });
+}
+
 export function createDb(
   url: string,
   key: string,
@@ -47,15 +71,11 @@ export function createDb(
     detectSessionInUrl: boolean;
   },
 ): Db {
-  const base = new URL(url.trim().endsWith('/') ? url.trim() : url.trim() + '/');
-  const headers = { 'X-Client-Info': 'bergeron-maps' };
+  const base = baseUrl(url);
   const authClient = new AuthClient({
-    url: new URL('auth/v1', base).href,
-    headers: { Authorization: `Bearer ${key}`, apikey: key, ...headers },
+    ...authSettings(base, key),
     // supabase-js's default key: sessions saved before this client existed still load.
     storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
-    // Server errors and the sign-in email limit are reported (docs/MONITORING.md); nothing else changes.
-    fetch: observedFetch('sign-in'),
     ...auth,
   });
   const dbFetch = observedFetch('database');

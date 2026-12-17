@@ -16,6 +16,7 @@ import {
 import { handLinkToWaitingTab, setHandoffState, useHandoffState, waitForEmailLink } from './linkHandoff';
 import { sendProblem, type SignInProblem } from './signInProblem';
 import { useBotCheck } from './botCheck';
+import { forgetSentEmail, rememberSentEmail, sentEmail } from './sentEmail';
 
 const RETURN_KEY = 'bm.returnTo';
 
@@ -39,10 +40,16 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   // The purchase page sends new buyers here with ?email=, so the address they paid with is filled in.
   const t = useT();
   const lang = useLanguageInfo();
-  const [email, setEmail] = useState(
-    () => new URLSearchParams(window.location.search).get('email')?.slice(0, 200) ?? '',
-  );
-  const [sent, setSent] = useState(false);
+  // After a reload (common on phones when the person leaves to copy the code), it comes back on
+  // "Check your email" for the address the email went to (sentEmail.ts).
+  const [start] = useState(() => {
+    const fromPurchase = new URLSearchParams(window.location.search).get('email')?.slice(0, 200) ?? '';
+    const waiting = sentEmail();
+    const sameAddress = !fromPurchase || fromPurchase.trim().toLowerCase() === waiting;
+    return waiting && sameAddress ? { email: waiting, sent: true } : { email: fromPurchase, sent: false };
+  });
+  const [email, setEmail] = useState(start.email);
+  const [sent, setSent] = useState(start.sent);
   const [busy, setBusy] = useState(false);
   const [problem, setError] = useState<SignInProblem | null>(takeSignInProblem);
   const error = problem && t.signInProblem(problem);
@@ -59,7 +66,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   const botCheck = useBotCheck(!link && handoff !== 'done');
 
   const send = async () => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     const address = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return setError({ kind: 'enterEmail' });
     setBusy(true);
@@ -80,6 +87,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
     setBusy(false);
     if (e) setError(sendProblem(e));
     else {
+      rememberSentEmail(address);
       setCode('');
       setSent(true);
     }
@@ -125,21 +133,25 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
   }, []);
 
   // The tab that asked for the email: a tab opened from the email's Sign in button signs in here.
+  // Only once this tab has sent an email, and only for that address (signInWithEmailLink).
+  const waitingFor = sent ? email.trim().toLowerCase() : '';
   useEffect(() => {
-    if (link) return;
+    if (link || !waitingFor) return;
     return waitForEmailLink(async (l) => {
       setBusy(true);
       setError(null);
-      const failed = await signInWithEmailLink(l);
+      const failed = await signInWithEmailLink(l, waitingFor);
       setBusy(false);
       if (failed) setError(failed);
       else window.focus();
       return failed;
     });
-  }, [!!link]);
+  }, [!!link, waitingFor]);
 
   const submitCode = async () => {
-    const digits = code.replace(/\s+/g, '');
+    if (busy) return;
+    // Spaces, dashes or a full stop copied along with the code don't count.
+    const digits = code.replace(/\D+/g, '');
     if (!/^\d{6,10}$/.test(digits)) return setError({ kind: 'enterCode' });
     setBusy(true);
     setError(null);
@@ -257,6 +269,7 @@ export function SignInPage({ siteLink }: { siteLink: boolean }) {
                   type="button"
                   className="btn"
                   onClick={() => {
+                    forgetSentEmail();
                     setSent(false);
                     setError(null);
                   }}
