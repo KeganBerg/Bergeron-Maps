@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createQuickLot } from '../../src/model/quickLot';
 import { COMPANY, MockSupabase, SITE_A } from './mock-supabase';
 
-/** The public site link (#/view/<site-link>), as a visitor with no account sees it. */
+/** The public map link (#/view/<site-link>/<map id>), as a visitor with no account sees it. */
 
 const MAP_ID = 'a0000000-0000-4000-8000-0000000000aa';
 
@@ -25,7 +25,7 @@ test('Refresh on a public link fetches the latest published map', async ({ page 
   const sb = new MockSupabase(page);
   publicLot(sb);
   await sb.install();
-  await page.goto(`/#/view/${SITE_A.slug}`);
+  await page.goto(`/#/view/${SITE_A.slug}/${MAP_ID}`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Visitor lot');
   // Full downloads only: the cheap "was it published again?" checks ask for ?select=map_id,published_at.
   const calls = () => sb.log.filter((l) => l.includes('get_public_site') && !l.includes('select=')).length;
@@ -52,7 +52,7 @@ test('a public link that fails to load can be tried again', async ({ page }) => 
         })
       : route.fallback(),
   );
-  await page.goto(`/#/view/${SITE_A.slug}`);
+  await page.goto(`/#/view/${SITE_A.slug}/${MAP_ID}`);
   await expect(page.getByTestId('public-none')).toContainText('couldn’t be loaded');
   fail = false;
   await page.getByTestId('public-retry').click();
@@ -64,10 +64,10 @@ test('a shared space link and a QR link work on a public site link', async ({ pa
   const doc = publicLot(sb);
   await sb.install();
   const sp = doc.floors[0].objects.find((o) => o.kind === 'space' && o.label === 'B3')!;
-  await page.goto(`/#/view/${SITE_A.slug}?at=${sp.id}`);
+  await page.goto(`/#/view/${SITE_A.slug}/${MAP_ID}?at=${sp.id}`);
   await expect(page.getByTestId('info-card')).toContainText('Space B3');
   const ent = doc.floors[0].objects.find((o) => o.kind === 'asset' && o.name === 'Entrance')!;
-  await page.goto(`/#/view/${SITE_A.slug}?from=${ent.id}`);
+  await page.goto(`/#/view/${SITE_A.slug}/${MAP_ID}?from=${ent.id}`);
   await page.reload();
   await expect(page.getByTestId('info-card')).toContainText('You are here');
 });
@@ -77,7 +77,7 @@ test('a public link left open checks for a new version without downloading the m
   publicLot(sb);
   await page.clock.install();
   await sb.install();
-  await page.goto(`/#/view/${SITE_A.slug}`);
+  await page.goto(`/#/view/${SITE_A.slug}/${MAP_ID}`);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Visitor lot');
   const full = () => sb.log.filter((l) => l.includes('get_public_site') && !l.includes('select=')).length;
   const checks = () => sb.log.filter((l) => l.includes('get_public_site') && l.includes('select=')).length;
@@ -96,4 +96,13 @@ test('a public link left open checks for a new version without downloading the m
   await page.clock.runFor(61_000);
   await expect(page.getByTestId('viewer-facility')).toHaveText('Visitor lot (new)');
   expect(full()).toBe(downloads + 1);
+});
+
+test('the site name alone, without the map, opens nothing', async ({ page }) => {
+  const sb = new MockSupabase(page);
+  publicLot(sb);
+  await sb.install();
+  await page.goto(`/#/view/${SITE_A.slug}`);
+  await expect(page.getByTestId('public-none')).toBeVisible();
+  await expect(page.getByTestId('viewer-facility')).toHaveCount(0);
 });

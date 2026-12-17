@@ -27,6 +27,8 @@ import {
   siteLink,
   inviteText,
   type Site,
+  publicMapBySite,
+  type PublicMapRow,
 } from './teamAccess';
 import {
   AddSiteForm,
@@ -46,7 +48,8 @@ interface TeamData {
   members: Member[] | null;
   maxSites: number | null;
   requests: ManagerRequest[];
-  publicSites: Set<string>;
+  /** Each site with a public live map, to the map's id: the public link names the map. */
+  publicSites: Map<string, string>;
 }
 const lastSeen = new Map<string, TeamData>();
 
@@ -98,7 +101,7 @@ export function TeamPage({
   const [moving, setMoving] = useState<{ member: Member; from: string; to: string } | null>(null);
   const [replacing, setReplacing] = useState<{ member: Member; role: Role; ids: string[] | null } | null>(null);
   /** Sites with at least one public, live map: only those have a public link worth sending. */
-  const [publicSites, setPublicSites] = useState<Set<string>>(seen?.publicSites ?? new Set());
+  const [publicSites, setPublicSites] = useState<Map<string, string>>(seen?.publicSites ?? new Map());
   const { query } = useRoute();
   const motion = useMotion();
   const listMotion = useMotion();
@@ -162,7 +165,7 @@ export function TeamPage({
       ),
       db
         .from('maps')
-        .select('facility_id, is_public, published_maps(map_id)')
+        .select('id, facility_id, is_public, published_maps(map_id)')
         .eq('company_id', company)
         .eq('is_public', true)
         .is('deleted_at', null),
@@ -177,15 +180,10 @@ export function TeamPage({
         : null,
       db.rpc('list_members', { p_company: company }),
     ]);
-    const pubRows = (pub.data ?? []) as unknown as {
-      facility_id: string;
-      is_public: boolean;
-      published_maps: unknown;
-    }[];
     const next: TeamData = {
       sites: mine,
       codes: Object.fromEntries(codeList.filter((c): c is readonly [string, string] => c[1] !== null)),
-      publicSites: new Set(pubRows.filter((r) => r.is_public && r.published_maps).map((r) => r.facility_id)),
+      publicSites: publicMapBySite((pub.data ?? []) as unknown as PublicMapRow[]),
       maxSites: (contract?.data as { max_sites: number | null } | null | undefined)?.max_sites ?? null,
       requests: (pending?.data ?? []) as ManagerRequest[],
       members: m.error ? members : (m.data as Member[]),
@@ -463,7 +461,8 @@ export function TeamPage({
                             ? [
                                 {
                                   label: t('Copy public link'),
-                                  onClick: () => copy(publicSiteLink(s.slug), t('Public link copied.')),
+                                  onClick: () =>
+                                    copy(publicSiteLink(s.slug, publicSites.get(s.id)!), t('Public link copied.')),
                                   title: t('Opens this site’s public maps without signing in.'),
                                   testId: `public-link-${s.name}`,
                                 },

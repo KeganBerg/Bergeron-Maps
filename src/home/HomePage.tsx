@@ -519,7 +519,7 @@ export function HomePage({
       {sharing && (
         <PublicLinkDialog
           map={sharing}
-          link={`${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}`}
+          link={`${window.location.origin}${window.location.pathname}#/view/${sharing.siteSlug}/${sharing.id}`}
           onClose={() => setSharing(null)}
           onChange={async (on) => {
             let saved = true;

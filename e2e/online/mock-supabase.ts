@@ -514,8 +514,12 @@ export class MockSupabase {
 
     // ---- the one thing visitors who aren't signed in can call
     if (path === '/rest/v1/rpc/get_public_site') {
-      const site = this.sites.find((s) => s.slug === String((req.postDataJSON() ?? {}).p_slug));
-      const list = site ? this.maps.filter((m) => m.facility_id === site.id && this.published.get(m.id)?.isPublic) : [];
+      const ask = req.postDataJSON() ?? {};
+      const site = this.sites.find((s) => s.slug === String(ask.p_slug));
+      // The link must name the map as well as the site (migration 20261217010000).
+      const list = site
+        ? this.maps.filter((m) => m.id === ask.p_map && m.facility_id === site.id && this.published.get(m.id)?.isPublic)
+        : [];
       const rows = list.map((m) => ({
         site_name: site!.name,
         map_id: m.id,

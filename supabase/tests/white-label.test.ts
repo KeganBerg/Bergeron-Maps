@@ -416,20 +416,20 @@ describe('My Locations and public site links', () => {
     await expect(as(w.siteManager, 'update maps set is_public = true where id = $1', [priv])).rejects.toThrow(
       /Publish this map before making it public/,
     );
-    expect(await as(null, 'select * from public.get_public_site($1)', [w.slugA])).toEqual([]);
+    expect(await as(null, 'select * from public.get_public_site($1, $2)', [w.slugA, pub])).toEqual([]);
     await as(w.siteManager, 'update maps set is_public = true, draft = $1 where id = $2', [
       doc('unpublished draft'),
       pub,
     ]);
     const rows = await as<{ map_id: string; site_name: string; doc: { name: string } }>(
       null,
-      'select * from public.get_public_site($1)',
-      [w.slugA.toUpperCase()],
+      'select * from public.get_public_site($1, $2)',
+      [w.slugA.toUpperCase(), pub],
     );
     expect(rows.map((r) => [r.map_id, r.site_name, r.doc.name])).toEqual([[pub, 'Site A', 'v1']]);
     await as(w.siteManager, 'update maps set deleted_at = now() where id = $1', [pub]);
-    expect(await as(null, 'select * from public.get_public_site($1)', [w.slugA])).toEqual([]);
-    expect(await as(null, 'select * from public.get_public_site($1)', ['no-such-site'])).toEqual([]);
+    expect(await as(null, 'select * from public.get_public_site($1, $2)', [w.slugA, pub])).toEqual([]);
+    expect(await as(null, 'select * from public.get_public_site($1, $2)', ['no-such-site', pub])).toEqual([]);
   });
 
   it('visitors who are not signed in can call nothing new except the public site link', async () => {

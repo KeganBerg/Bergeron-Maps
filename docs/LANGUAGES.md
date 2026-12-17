@@ -18,7 +18,7 @@ attendants, security) read another language first.
   Taiwan, Hong Kong or Macau (or to Traditional script) gets Traditional Chinese; any other Chinese
   phone gets Simplified. A pick is kept on
   the device (`localStorage`, key `bm.language`).
-- A link can ask for a language: `…/app/#/view/<site-link>?lang=es` (codes: `en`, `es`, `zh`,
+- A link can ask for a language: `…/app/#/view/<site-link>/<map id>?lang=es` (codes: `en`, `es`, `zh`,
   `zh-Hant`, `tl`, `vi`, `fr`, `ht`, `pt`). Useful for signs printed in
   one language. It isn't saved; the picker is.
 - Names typed on the map (map, floor, space numbers, "Entrance", "North stairs") are never

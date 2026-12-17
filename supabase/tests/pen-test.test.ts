@@ -128,3 +128,39 @@ describe('map_picture_unused', () => {
     expect((await ask(owner))[0].unused).toBe(true);
   });
 });
+
+describe('public links', () => {
+  it('open a public map only with its random id, never with the site name alone', async () => {
+    const owner = await user('owner-public@company.test');
+    const co = await company(owner, 5);
+    const other = await company(await user('owner-other@company.test'), 5);
+    const [site] = (await db.query('select id, slug from public.facilities where company_id = $1', [co])).rows;
+    const [otherSite] = (await db.query('select slug from public.facilities where company_id = $1', [other])).rows;
+    const [{ id: map }] = await as<{ id: string }>(
+      db,
+      owner,
+      `insert into public.maps (facility_id, name, draft) values ($1, 'Visitor map', '{}'::jsonb) returning id`,
+      [site.id],
+    );
+    await as(db, owner, 'select public.publish_map($1)', [map]);
+    await as(db, owner, 'update public.maps set is_public = true where id = $1', [map]);
+
+    const anon = async (sql: string, params: unknown[]) => {
+      await db.query('begin');
+      try {
+        await db.query('set local role anon');
+        return (await db.query(sql, params)).rows;
+      } finally {
+        await db.query('rollback');
+      }
+    };
+    expect(await anon('select name from public.get_public_site($1, $2)', [site.slug, map])).toEqual([
+      { name: 'Visitor map' },
+    ]);
+    // The old site-only link no longer exists.
+    await expect(anon('select name from public.get_public_site($1)', [site.slug])).rejects.toThrow(/does not exist/);
+    // A wrong id, or the right id with another site's name, finds nothing.
+    expect(await anon('select name from public.get_public_site($1, gen_random_uuid())', [site.slug])).toEqual([]);
+    expect(await anon('select name from public.get_public_site($1, $2)', [otherSite.slug, map])).toEqual([]);
+  });
+});

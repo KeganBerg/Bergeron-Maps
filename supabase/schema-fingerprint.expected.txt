@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-337 objects, fingerprint f38648136344
+337 objects, fingerprint 9eec86c7636f
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_business_type_check bb0e8062 
@@ -165,7 +165,7 @@ function floor_count(m maps) 8dcd2ed4 authenticated
 function floor_count(p published_maps) 3da37e6a authenticated
 function get_join_code(p_facility uuid) 121ce9bd authenticated
 function get_public_map(p_map uuid) 8c00e004 anon,authenticated
-function get_public_site(p_slug text) 802f3e0b anon,authenticated
+function get_public_site(p_slug text, p_map uuid) 48f22852 anon,authenticated
 function has_picture_room(p_folder text) dce2a4dd authenticated
 function inline_map_images(p_doc jsonb) 800debb4 
 function is_member(p_company uuid) 1e208447 authenticated
