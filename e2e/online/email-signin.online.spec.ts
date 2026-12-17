@@ -126,4 +126,72 @@ test.describe('sign-in email', () => {
     await page.getByTestId('signin-code-send').click();
     await expect(page.getByRole('alert')).toContainText('Ese código no funcionó');
   });
+
+  test('“Check your email” survives the page reloading, so the code can still be typed', async ({ page }) => {
+    // Phones often reload the page when the person comes back from the mail app with the code.
+    const sb = new MockSupabase(page);
+    await sb.install();
+    await page.goto('/');
+    await page.getByTestId('signin-email').fill('Manager@Example.com ');
+    await page.getByTestId('signin-send').click();
+    await expect(page.getByTestId('signin-sent')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('signin-sent')).toContainText('manager@example.com');
+    await page.getByTestId('signin-code').fill('123-456.');
+    await page.getByTestId('signin-code-send').click();
+    await expect(page.getByTestId('signin-sent')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+    // Signed in: the next visit after signing out starts on the email box again.
+    expect(await page.evaluate(() => localStorage.getItem('bm.signinSent'))).toBeNull();
+  });
+
+  test('“Use a different email” is remembered across a reload too', async ({ page }) => {
+    const sb = new MockSupabase(page);
+    await sb.install();
+    await page.goto('/');
+    await page.getByTestId('signin-email').fill('manager@example.com');
+    await page.getByTestId('signin-send').click();
+    await page.getByRole('button', { name: 'Use a different email' }).click();
+    await page.reload();
+    await expect(page.getByTestId('signin-email')).toBeVisible();
+    await expect(page.getByTestId('signin-sent')).toHaveCount(0);
+  });
+
+  test('a sign-in page that sent no email ignores a link opened in another tab', async ({ context, page }) => {
+    const sb = new MockSupabase(page);
+    await sb.install();
+    await page.goto('/');
+    await expect(page.getByTestId('signin-email')).toBeVisible();
+    const opened = await context.newPage();
+    await new MockSupabase(opened).install();
+    await opened.goto(`/?token_hash=hash-${USERS.siteManager.id}&type=email`);
+    // Nobody answered, so the link waits for a press in its own tab and the first tab stays signed out.
+    await expect(opened.getByTestId('signin-finish')).toBeVisible();
+    await expect(page.getByTestId('signin-email')).toBeVisible();
+    expect(sb.log.some((l) => l.startsWith('POST /auth/v1/verify'))).toBe(false);
+  });
+
+  test('a link for another account is refused by the tab waiting for a different address', async ({
+    context,
+    page,
+  }) => {
+    const sb = new MockSupabase(page);
+    await sb.install();
+    await page.goto('/');
+    await page.getByTestId('signin-email').fill('manager@example.com');
+    await page.getByTestId('signin-send').click();
+    await expect(page.getByTestId('signin-sent')).toBeVisible();
+    // Someone else's sign-in link, opened in this browser while the person waits for their own email.
+    const opened = await context.newPage();
+    await new MockSupabase(opened).install();
+    await opened.goto(`/?token_hash=hash-${USERS.employee.id}&type=email`);
+    await expect(page.getByTestId('signin-sent')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('didn’t work');
+    await expect.poll(() => sb.log.some((l) => l.startsWith('POST /auth/v1/logout'))).toBe(true);
+    // Still signed out, and their own code still works.
+    await page.getByTestId('signin-code').fill('123456');
+    await page.getByTestId('signin-code-send').click();
+    await expect(page.getByTestId('signin-sent')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+  });
 });

@@ -1,4 +1,4 @@
-import { createDb, type Db } from './db';
+import { createDb, createScratchAuth, type Db } from './db';
 import { IMAGE_BUCKET, storedImagePath } from './mapImages';
 import { LINK_SECONDS, setPictureSigner } from '../model/pictureLinks';
 import { verifyProblem, type SignInProblem } from './signInProblem';
@@ -71,12 +71,33 @@ export async function finishEmailLink(): Promise<SignInProblem | null> {
   return problem;
 }
 
-/** Signs in with a link's token, here or for a tab the email opened (cloud/linkHandoff.ts). */
-export async function signInWithEmailLink(link: { tokenHash: string; type: string }): Promise<SignInProblem | null> {
+/**
+ * Signs in with a link's token, here or for a tab the email opened (cloud/linkHandoff.ts).
+ * `expectEmail`: the address the waiting tab asked an email for. A handed-over link for any other
+ * account is refused and that sign-in dropped, so a link someone else sends can't quietly sign this
+ * browser into their account (login CSRF: the person would then save their work into it).
+ */
+export async function signInWithEmailLink(
+  link: { tokenHash: string; type: string },
+  expectEmail?: string,
+): Promise<SignInProblem | null> {
   if (!supabase) return { kind: 'unavailable' };
   const type = EMAIL_LINK_TYPES.find((t) => t === link.type) ?? 'email';
-  const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type });
-  return error ? verifyProblem(error, 'link') : null;
+  if (!expectEmail) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type });
+    return error ? verifyProblem(error, 'link') : null;
+  }
+  // Signed in on a side client first, so the wrong account never reaches this tab or any other.
+  const scratch = createScratchAuth(url!, key!);
+  const { data, error } = await scratch.verifyOtp({ token_hash: link.tokenHash, type });
+  if (error || !data.session) return verifyProblem(error ?? {}, 'link');
+  if (data.user?.email?.toLowerCase() !== expectEmail) {
+    // Ends that sign-in on the server too, so the link's session isn't left open.
+    await scratch.signOut({ scope: 'local' }).catch(() => undefined);
+    return LINK_PROBLEM;
+  }
+  const { error: saveError } = await supabase.auth.setSession(data.session);
+  return saveError ? verifyProblem(saveError, 'link') : null;
 }
 
 /** The code printed in the sign-in email, typed on the “Check your email” screen. */

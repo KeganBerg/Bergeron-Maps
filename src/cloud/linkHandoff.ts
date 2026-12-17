@@ -7,7 +7,8 @@ import type { SignInProblem } from './signInProblem';
  * where the person asked for the email, that tab signs in, and the new tab
  * says they can close it.
  *
- * It only hands over to a sign-in page open in this same browser. A work
+ * It only hands over to a sign-in page open in this same browser that sent a sign-in email, and
+ * that page only signs in if the link is for the address it asked for (SignInPage, client.ts). A work
  * email scanner opens links in a browser of its own, where no tab answers, so
  * it still only reaches the "Finish signing in" press and can't use the link up.
  */

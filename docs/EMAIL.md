@@ -86,8 +86,13 @@ What the new emails fix:
 - When the sign-in page that asked for the email is still open in the same browser, pressing the link
   signs the person in back in that tab, with no extra press (`src/cloud/linkHandoff.ts`). The tab the
   email opened says "You're signed in, you can close this tab". A scanner opens links in its own
-  browser, where no sign-in tab answers, so it still only reaches **Finish signing in**.
+  browser, where no sign-in tab answers, so it still only reaches **Finish signing in**. Only a tab
+  that sent a sign-in email answers, and it signs in only if the link is for the address it asked for
+  (checked on a side client first, `signInWithEmailLink` in `src/cloud/client.ts`), so a link someone
+  else sends can't sign this browser into their account.
 - Each email also has a 6-digit code to type on the "Check your email" screen, for when the link won't open.
+  That screen comes back after the page reloads, for the hour the code lasts (`src/cloud/sentEmail.ts`):
+  phones often reload the page when the person returns from the mail app with the code.
 - Our logo and name instead of Supabase's plain text, and no client names.
 
 ## 4. Check it
