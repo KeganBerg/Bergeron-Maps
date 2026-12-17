@@ -9,8 +9,7 @@ import { floorVars } from '../theme';
 /**
  * Live preview of the level the manager is about to get, drawn with the same
  * renderer as the editor and the phone viewer, so it looks exactly like the
- * finished map. Levels can be flipped through with the floor buttons. A draft
- * read from a sketch photo shows the photo under it, as the editor will.
+ * finished map. Levels can be flipped through with the floor buttons.
  */
 export function LotPreview({ doc }: { doc: MapDocument }) {
   const t = useTr();
@@ -28,11 +27,10 @@ export function LotPreview({ doc }: { doc: MapDocument }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // Fit the map, not the photo under it: a photo of a whole page would leave the draft tiny.
   const view = fitViewport(floorBounds(floor, false), size, 14);
   return (
     <div className="lot-preview">
-      <div className="lot-sketch" ref={boxRef} data-testid="quick-preview">
+      <div className="lot-canvas" ref={boxRef} data-testid="quick-preview">
         {size.width > 0 && (
           <Stage
             width={size.width}

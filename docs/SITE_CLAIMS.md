@@ -11,9 +11,8 @@ isn't live (white-label subdomains, notification emails other than the access em
 self-serve sign-up, "Use my location") must not be implied. A finished section that waits
 for launch stays in an HTML comment.
 
-Reading a photo of a paper sketch (New map > From a photo of your sketch) stays in the app as a
-quiet bonus but is never promised on the site, in any wording (Alex, 2026-12-16): no "AI", no "the
-app reads your sketch". The site says the map is easy to build, with short how-to videos in
+The app has no AI and does not read sketch photos (that feature was removed on 2026-12-17), so the
+site never says or hints otherwise: no "AI", no "the app reads your sketch". The site says the map is easy to build, with short how-to videos in
 Bergeron Maps University; the four-question builder is found in those videos, not named on the site.
 The site also never says the team builds maps for customers, and has no extras for bigger orders
 (Alex, 2026-12-17): we give customers the tools and the training.
