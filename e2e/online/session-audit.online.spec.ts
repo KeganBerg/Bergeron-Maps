@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createMap } from '../../src/model/factory';
-import { COMPANY, MockSupabase, SITE_A, USERS } from './mock-supabase';
+import { COMPANY, MockSupabase, SITE_A, USERS, sessionFor } from './mock-supabase';
 
 /** Second sign-in and access audit (2026-11-16): signing out, and access taken away while the app is open. */
 
@@ -64,4 +64,38 @@ test('a manager demoted to employee while editing leaves the editor and keeps th
   await expect(page.getByTestId('save-status')).toHaveCount(0);
   const backup = await page.evaluate((id) => localStorage.getItem(`bm.unsaved.${id}`), doc.id);
   expect(JSON.parse(backup!).doc.name).toBe('Level 1 lot (edited)');
+});
+
+test('saving training progress or the language while the sign-in renews keeps the renewed sign-in', async ({
+  page,
+}) => {
+  // auth.updateUser saved back the sign-in it started with. After a renewal in between (hourly, in
+  // any tab) that put back an old renewal key, Supabase refused it next time and signed people out.
+  const sb = new MockSupabase(page);
+  await sb.install(USERS.owner);
+  let n = 0;
+  await page.route('https://mock.supabase.co/auth/v1/token**', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ ...sessionFor(USERS.owner), refresh_token: `renewed-${++n}` }),
+    }),
+  );
+  await page.route('https://mock.supabase.co/auth/v1/user', async (r) => {
+    if (r.request().method() === 'PUT') await new Promise((done) => setTimeout(done, 800));
+    await r.fallback();
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('nav-team')).toBeVisible();
+  const stored = await page.evaluate(async () => {
+    const { supabase } = await import('/src/cloud/client.ts');
+    const saving = supabase!.saveUserData({ training: { done: {}, checks: {} } });
+    await new Promise((r) => setTimeout(r, 100));
+    await supabase!.auth.refreshSession();
+    await saving;
+    return JSON.parse(localStorage.getItem('sb-mock-auth-token')!).refresh_token;
+  });
+  expect(stored).toBe(`renewed-${n}`);
+  expect(sb.metadata.get(USERS.owner.id)?.training).toEqual({ done: {}, checks: {} });
 });

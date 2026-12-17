@@ -18,6 +18,14 @@ export interface Db {
   rpc: PostgrestClient['rpc'];
   /** Map pictures in Supabase Storage (see cloud/mapImages.ts). */
   storage: Storage;
+  /**
+   * Merges `data` into the signed-in person's own metadata (language, training progress) without
+   * touching the saved sign-in. Use this, never `auth.updateUser`: updateUser saves the sign-in it
+   * read when it started, so if the sign-in was renewed meanwhile (every hour, in any tab), it puts
+   * back the old renewal key. Supabase refuses an old key and ends the sign-in on every device, so
+   * people were signed out at random, more often with several tabs open.
+   */
+  saveUserData(data: Record<string, unknown>): Promise<void>;
 }
 
 /** The few file storage calls the app makes, straight to Supabase's Storage API. */
@@ -87,6 +95,7 @@ export function createDb(
     return dbFetch(input, { ...init, headers: h });
   };
   const rest = new PostgrestClient(new URL('rest/v1', base).href, { headers, schema: 'public', fetch: fetchWithAuth });
+  const userUrl = new URL('auth/v1/user', base).href;
   return {
     auth: authClient,
     from: rest.from.bind(rest) as PostgrestClient['from'],
@@ -94,6 +103,21 @@ export function createDb(
     storage: storageClient(new URL('storage/v1/', base).href, (input, init) =>
       fetchWithAuth(input, { ...init, headers: { ...headers, ...(init?.headers as Record<string, string>) } }),
     ),
+    async saveUserData(data) {
+      const { data: s } = await authClient.getSession();
+      if (!s.session) return;
+      const res = await observedFetch('sign-in')(userUrl, {
+        method: 'PUT',
+        headers: {
+          ...headers,
+          apikey: key,
+          Authorization: `Bearer ${s.session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ data }),
+      });
+      if (!res.ok) throw new Error(`Saving your settings answered ${res.status}`);
+    },
   };
 }
 

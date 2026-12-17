@@ -62,8 +62,8 @@ async function load() {
 }
 
 async function push(p: TrainingProgress) {
-  // updateUser merges `data` into the metadata, so other keys there are left alone.
-  await supabase?.auth.updateUser({ data: { training: p } }).catch(() => undefined);
+  // Merged into the metadata, so other keys there are left alone (db.ts, saveUserData).
+  await supabase?.saveUserData({ training: p }).catch(() => undefined);
 }
 
 /** Saves new progress here and on the person's sign-in. */

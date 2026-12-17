@@ -14,6 +14,14 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // It saves back the sign-in it started with and can sign people out (cloud/db.ts, saveUserData).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='updateUser']",
+          message: 'Use supabase.saveUserData: auth.updateUser can put back an old sign-in and sign people out.',
+        },
+      ],
     },
   },
   // TypeScript already checks names; plain JS files get the globals of where they run.
