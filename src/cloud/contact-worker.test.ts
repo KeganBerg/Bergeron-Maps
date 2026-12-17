@@ -118,6 +118,8 @@ describe('POST /api/access', () => {
       calls.push({ url, init });
       const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
       if (url.endsWith('/rpc/list_members')) return members ? json(members) : json({ message: 'no' }, 403);
+      if (url.endsWith('/auth/v1/user')) return json({ id: 'bbbbbbbb-0000-4000-8000-000000000001' });
+      if (url.endsWith('/rpc/take_form_send')) return json(JSON.parse(String(init.body)).p_daily_limit > 0);
       if (url.includes('/companies?')) return json([{ name: 'Company' }]);
       if (url.includes('/facilities?')) return json([other, site]);
       if (url === 'https://api.resend.com/emails') return json({ id: 'e1' });
@@ -202,6 +204,24 @@ describe('POST /api/access', () => {
     expect((await access(req({ company, email: 'pat@example.com' }), limited, fn)).status).toBe(429);
     expect(seen[0]).toMatch(/^access:/);
     expect(calls).toEqual([]);
+  });
+  it('stops one manager after a day’s worth of access emails, counted by who they are', async () => {
+    const { fn, calls } = fake([{ email: 'pat@example.com', role: 'manager', facility_ids: [site.id] }]);
+    const counted = { ...aEnv, SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+    expect((await access(req({ company, email: 'pat@example.com' }), counted, fn)).status).toBe(200);
+    const take = calls.find((c) => c.url.endsWith('/rpc/take_form_send'))!;
+    expect(JSON.parse(String(take.init.body))).toEqual({
+      p_form: 'ac:bbbbbbbb-0000-4000-8000-000000000001',
+      p_daily_limit: 40,
+    });
+    // The counter says today's ceiling is used up: nothing goes out.
+    const full = vi.fn(async (url: string, init: RequestInit) =>
+      url.endsWith('/rpc/take_form_send') ? new Response('false') : fn(url, init),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    calls.length = 0;
+    expect((await access(req({ company, email: 'pat@example.com' }), counted, full)).status).toBe(429);
+    expect(calls.some((c) => c.url.includes('resend'))).toBe(false);
   });
   it('refuses without a sign-in, from other sites, with bad input or when not set up', async () => {
     const { fn, calls } = fake([]);

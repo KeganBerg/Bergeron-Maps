@@ -84,6 +84,20 @@ export function serviceHeaders(env) {
 export const FORM_DAILY_LIMIT = { contact: 30, quote: 20, 'checkout-expired': 20 };
 
 /**
+ * Emails one signed-in person may set off in a day (UTC), counted per person: "you've been given
+ * access" emails (/api/access) and support ticket notices (/api/support). Every email uses the same
+ * Resend allowance as the sign-in emails (about 100 a day on the free plan), so without a ceiling
+ * one manager's account, or a script using its sign-in, could stop everyone's sign-in emails for the
+ * day. The per-minute limit alone (limits.js) still allowed thousands a day. Each prefix plus the
+ * 36-character person id stays inside the counter's 40-character key.
+ */
+export const PERSON_DAILY_LIMIT = { access: { prefix: 'ac:', limit: 40 }, support: { prefix: 'su:', limit: 30 } };
+
+/** Counts one email toward this person's PERSON_DAILY_LIMIT[kind]; false once today's ceiling is used up. */
+export const takePersonSend = (env, send, kind, userId) =>
+  takeDailySend(env, send, PERSON_DAILY_LIMIT[kind].prefix + userId, PERSON_DAILY_LIMIT[kind].limit);
+
+/**
  * Bot protection for the public forms, which anyone can post without signing in. Every email
  * they send uses the same Resend allowance as the order, welcome and sign-in emails (about 100 a
  * day on the free plan), so a script posting a form over and over could stop those for a day.
@@ -112,16 +126,16 @@ export async function overFormLimit(env, request, form, send = fetch) {
 }
 
 /**
- * Counts one email toward today's FORM_DAILY_LIMIT[form] (take_form_send, migration
+ * Counts one email toward today's FORM_DAILY_LIMIT[form], or `limit` (take_form_send, migration
  * 20261130000000) and answers false once the day's ceiling is used up. When the count can't be taken
  * (local development, the tests, the database not answering) it answers true: a lost lead costs more
  * than an occasional extra email.
  */
-export async function takeDailySend(env, send, form) {
+export async function takeDailySend(env, send, form, limit = FORM_DAILY_LIMIT[form]) {
   if (!(env.SUPABASE_SERVICE_ROLE_KEY || '').trim() || !env.SUPABASE_URL) return true;
   try {
     const res = await send(`${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/take_form_send`, {
-      method: 'POST', headers: serviceHeaders(env), body: JSON.stringify({ p_form: form, p_daily_limit: FORM_DAILY_LIMIT[form] }),
+      method: 'POST', headers: serviceHeaders(env), body: JSON.stringify({ p_form: form, p_daily_limit: limit }),
     });
     if (!res.ok) {
       console.error('Daily email limit check failed', res.status);

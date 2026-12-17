@@ -1,5 +1,5 @@
 scheduled jobs: pg_cron is off
-337 objects, fingerprint d801fd15316b
+337 objects, fingerprint f38648136344
 constraint audit_log.audit_log_company_id_fkey 328812a1 
 constraint audit_log.audit_log_pkey 4c6419b3 
 constraint companies.companies_business_type_check bb0e8062 
@@ -156,7 +156,7 @@ function create_company(p_name text, p_facility_name text) 7f795f07 authenticate
 function decide_manager_request(p_request uuid, p_approve boolean) 4fa114b8 authenticated
 function end_sessions(p_user uuid) d5581d8e 
 function facilities_after_delete() ae91e4c2 
-function facilities_before_insert() d5561028 -,anon,authenticated
+function facilities_before_insert() 8f52af2b -,anon,authenticated
 function facilities_default_slug() 4944d10b -,anon,authenticated
 function facilities_protect_address() 5f824170 
 function facilities_protect_columns() 62f37e49 -,anon,authenticated
@@ -179,7 +179,7 @@ function maintenance_recipients(p_window uuid) 5c686f2f
 function map_copy_doc(p_kind text, p_id uuid, OUT doc jsonb, OUT company_id uuid) e433be09 
 function map_image_hash(p_src text) 902ad66c 
 function map_is_live(p_map uuid) 9ef6bc22 authenticated
-function map_picture_unused(p_name text, p_created timestamp with time zone) 74644414 authenticated
+function map_picture_unused(p_name text, p_created timestamp with time zone) 2caf0659 authenticated
 function maps_access_rules() b8e02c8d 
 function maps_after_move() 430a7bda 
 function maps_assign_slot() 9c7f8258 

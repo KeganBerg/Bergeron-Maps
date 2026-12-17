@@ -5,7 +5,7 @@
 // Everything in the email is read from the database with the caller's own sign-in, so the database's
 // rules decide what they may see, and only the newest message, written by the caller in the last ten
 // minutes, can be emailed: an old or someone else's message can never be sent again from here.
-import { ORIGIN, EMAIL, reply, esc, shell, button } from './shared.js';
+import { ORIGIN, EMAIL, reply, esc, shell, button, takePersonSend } from './shared.js';
 import { customerLanguage, letter, heading, para, small } from './emailParts.js';
 import { overVisitorLimit } from './limits.js';
 import { APP_URL } from './accounts.js';
@@ -65,6 +65,10 @@ export async function support(request, env, send = fetch, now = Date.now()) {
     (kind === 'new' && (last.from_support || stale(row.created_at)))
   )
     return reply(409, { success: false, error: 'Nothing new to send' });
+  // A daily ceiling per customer (PERSON_DAILY_LIMIT): the message itself is saved and shows in the app
+  // either way, only its email notice stops. Our own team's answers always go out.
+  if (!last.from_support && !(await takePersonSend(env, send, 'support', me.id)))
+    return reply(429, { success: false, error: 'Too many ticket emails today. Your message is saved in the app.' });
 
   // Files sent with the message are named in the email; they open in the app, never as attachments.
   const files = await send(
