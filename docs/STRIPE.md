@@ -43,9 +43,8 @@ tests in `src/cloud/stripe-worker.test.ts` and `src/cloud/accounts-worker.test.t
    Monthly renewals, retries of failed cards and receipts are Stripe Billing's job; nothing in our code
    runs them. Stripe's Customer portal lets customers change their card or cancel.
 
-Each order records `term_months` (6 or 12) and `assisted_setup` (`yes` for 5 or more locations: the
-team helps build the first maps) in the Checkout and subscription metadata, and the order email shows
-both. Stripe bills monthly either way; the term is for the agreement.
+Each order records `term_months` (6 or 12) in the Checkout and subscription metadata, and the order
+email shows it. Every order gets the same setup, whatever its size (Alex, 2026-12-17). Stripe bills monthly either way; the term is for the agreement.
 
 Each order also records the business type picked on the page (`business_type`) and where the buyer
 came from (`lead_source`: ad campaign tags such as `utm_source`, the site that sent them and the first

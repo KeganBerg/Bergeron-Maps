@@ -23,7 +23,6 @@ export const INVOICE_SOURCE = 'admin-invoice';
 // Invoices may be bigger than self-serve orders: the admin has spoken with the customer.
 export const MAX_INVOICE_LOCATIONS = 200;
 export const DUE_DAYS = [7, 14, 30];
-const ASSISTED_FROM_LOCATIONS = 5;
 // Stripe Dashboard setting (docs/STRIPE.md): cancel the subscription when an invoice is still unpaid
 // this many days after its due date.
 export const UNPAID_CANCEL_DAYS = 30;
@@ -77,8 +76,7 @@ export function invoiceSubscriptionForm({ customer, setupPrice, monthlyPrice, or
   });
   const facts = {
     company: order.company, contact_name: order.name, locations: String(order.locations),
-    term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
-    source: INVOICE_SOURCE, order_kind: existing ? 'more_locations' : 'new', business_type: order.businessType,
+    term_months: String(order.term), source: INVOICE_SOURCE, order_kind: existing ? 'more_locations' : 'new', business_type: order.businessType,
     contact_email: order.email, terms_version: TERMS_VERSION, terms_accepted: 'by paying the invoice',
   };
   for (const [k, v] of Object.entries(facts)) if (v) form.set(`metadata[${k}]`, v);

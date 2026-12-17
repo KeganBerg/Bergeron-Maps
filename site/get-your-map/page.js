@@ -2,10 +2,10 @@
 // Step 1 picks the plan and shows the price live; step 2 takes the buyer's details and posts them to
 // POST /api/checkout (worker/stripe.js), which answers a Stripe Checkout link; Stripe sends the buyer
 // back here with ?checkout=done or ?checkout=canceled. Prices here are for display only: Stripe
-// charges the prices stored in Stripe. Talk to Alex goes through POST /api/contact like the home page form.
+// charges the prices stored in Stripe. Talk to us goes through POST /api/contact like the home page form.
 (function () {
   'use strict';
-  var SETUP = 2500, MONTHLY = 500, MAX = 20, ASSISTED_FROM = 5, TERMS = ['6', '12'];
+  var SETUP = 2500, MONTHLY = 500, MAX = 20, TERMS = ['6', '12'];
   var KINDS = { valet: 'Valet', dealership: 'Dealership', school: 'School', warehouse: 'Warehouse', office: 'Other' };
   var KEY = 'gymn-order';
 
@@ -57,9 +57,6 @@
     $('locs').textContent = state.n;
     $('minus').disabled = state.n <= 1;
     $('plus').disabled = state.n >= MAX;
-    var assisted = state.n >= ASSISTED_FROM;
-    $('assisted').hidden = !assisted;
-    all('.o-assist').forEach(function (el) { el.hidden = !assisted; });
     setText('.o-n', label());
     setText('.o-setup', money(SETUP * state.n));
     setText('.o-today', money(SETUP * state.n));
@@ -155,7 +152,7 @@
     };
     $('q-again').onclick = function () { $('q-em').value = ''; $('quote-form').hidden = false; $('quote-done').hidden = true; $('q-em').focus(); };
 
-    // Talk to Alex: the same lead email as the home page form.
+    // Talk to us: the same lead email as the home page form.
     $('talk').onclick = function (e) {
       e.preventDefault();
       $('talk-box').hidden = false; $('talk-form').hidden = false; $('talk-done').hidden = true;
@@ -166,14 +163,14 @@
     $('talk-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var name = $('t-nm').value.trim(), email = $('t-em').value.trim();
-      if (!name || !EMAIL.test(email)) return fail($('t-err'), 'Add your name and a work email so Alex can reply.');
+      if (!name || !EMAIL.test(email)) return fail($('t-err'), 'Add your name and a work email so we can reply.');
       $('t-err').hidden = true; $('t-send').disabled = true;
       fetch('/api/contact', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           Name: name, 'Work email': email, Company: $('t-co').value.trim(), Industry: KINDS[state.kind],
           'Number of sites': $('t-n').value.trim(),
-          'Anything else': 'Asked to talk to Alex from the Get Your Map Now page (' + state.term + '-month term selected).',
+          'Anything else': 'Asked to talk to us from the Get Your Map Now page (' + state.term + '-month term selected).',
           Page: location.href,
         }),
       }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (out) {
@@ -222,7 +219,6 @@
     // Back from Stripe.
     var back = q.get('checkout');
     if (back === 'done') {
-      $('s4-assisted').hidden = state.n < ASSISTED_FROM;
       // Straight into the app, with the address they paid with already filled in on sign-in.
       if (saved && EMAIL.test(saved.email || '')) {
         $('s4-email').textContent = saved.email;

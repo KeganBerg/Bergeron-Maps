@@ -14,7 +14,9 @@ for launch stays in an HTML comment.
 Reading a photo of a paper sketch (New map > From a photo of your sketch) stays in the app as a
 quiet bonus but is never promised on the site, in any wording (Alex, 2026-12-16): no "AI", no "the
 app reads your sketch". The site says the map is easy to build, with short how-to videos in
-Bergeron Maps University and the four-question builder.
+Bergeron Maps University; the four-question builder is found in those videos, not named on the site.
+The site also never says the team builds maps for customers, and has no extras for bigger orders
+(Alex, 2026-12-17): we give customers the tools and the training.
 
 `src/siteClaims.test.ts` fails the build on the most common slips. It doesn't replace
 reading the copy.
@@ -58,7 +60,6 @@ Where each claim is backed in the app. Update this when the site or the app chan
 | Site claim | Where it lives in the app |
 | --- | --- |
 | Short how-to videos show each step (Bergeron Maps University, training inside the app) | Training in the side bar and the Watch how links on each Getting started step (`src/model/lessons.ts` + `lessons.json`, `src/home/WatchHow.tsx`) |
-| Answer four questions and the builder lays out rows, lanes and ramps | New map > Build it for me (`src/model/quickLot.ts`: floors, rows, spaces per row, accessible spaces) |
 | Add people by email and they get an email telling them how to sign in, or a six-character site code | Team page > Give access (`add_member`), then the access email (`sendAccessEmail` in `src/cloud/TeamPage.tsx`, Worker `/api/access`, PR #109); site join code (`get_join_code`, Join site needs 6 characters) |
 | Edits stay in draft until you publish | Editor Publish and Preview, viewer shows the published version |
 | Employees see the update within a minute, without reloading | Viewer checks the publish time every minute and when the page is shown again, and loads the new version (`src/viewer/ViewerPage.tsx`); the public link reloads when someone comes back after 5 minutes |
@@ -74,5 +75,4 @@ Where each claim is backed in the app. Update this when the site or the app chan
 | Regional managers see and edit every site in the company; site managers their own sites; employees view only | Team page access levels (`src/cloud/TeamPage.tsx`) and RLS |
 | Reserved and accessible spaces are marked | Reserved, accessible and other space variants |
 | List view, keyboard use, contrast, 44 px targets (accessibility page) | Viewer list of spaces and places, docs/ACCESSIBILITY.md |
-| "We'll build the first map with you" | A service the team provides, not an app feature |
 | Bergeron Maps University, included (purchase page) | Training in the app's side bar: the videos, common questions and help. Help is a person answering bergeronmaps@gmail.com or the support line (802) 635-5329. Re-check the answers in `src/model/questions.ts` when a button they name changes |

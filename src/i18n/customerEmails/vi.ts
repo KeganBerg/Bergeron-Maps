@@ -39,10 +39,7 @@ export const vi: CustomerWords = {
     stepsHeading: 'Các bước đầu tiên',
     steps: () => [
       ['Đặt tên cho công ty và cơ sở của bạn', 'Thêm tên và địa chỉ của từng cơ sở.'],
-      [
-        'Dựng bản đồ đầu tiên',
-        'Trả lời bốn câu hỏi và chúng tôi sẽ xếp các hàng, hoặc bắt đầu từ ảnh chụp bản phác thảo vẽ tay của bạn.',
-      ],
+      ['Dựng bản đồ đầu tiên', 'Các video ngắn hướng dẫn bạn từng bước.'],
       ['Đăng bản đồ', 'Các thay đổi của bạn là bản nháp cho đến khi bạn đăng.'],
       ['In bảng QR', 'In một bảng cho mỗi tầng. Khách quét mã để mở bản đồ của bạn.'],
       ['Cấp quyền truy cập cho nhóm của bạn', 'Chia sẻ mã cơ sở, hoặc thêm quản lý bằng email.'],
@@ -140,8 +137,6 @@ export const vi: CustomerWords = {
     monthlyValue: (perMonth) => `${perMonth}, bắt đầu 30 ngày sau khi thanh toán phí thiết lập`,
     term: 'Kỳ hạn',
     termValue: (m) => `${m} tháng`,
-    assisted: 'Hỗ trợ thiết lập',
-    assistedValue: 'Đã bao gồm: chúng tôi giúp dựng các bản đồ đầu tiên',
     due: 'Thanh toán khi đặt hàng',
     button: 'Mở đơn hàng này',
     note: 'Nút này mở đơn hàng với các lựa chọn này, sẵn sàng để thanh toán.',

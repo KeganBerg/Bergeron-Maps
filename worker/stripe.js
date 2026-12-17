@@ -31,8 +31,6 @@ export { STRIPE_VERSION, MAX_LOCATIONS, MONTHLY_STARTS_AFTER_DAYS };
 // Contract terms (Alex, 2026-11-24): 6 or 12 months at the same monthly price. Recorded on the
 // order for the agreement; Stripe bills monthly either way.
 export const TERMS = [6, 12];
-// First-time orders this size get assisted setup: the team helps build the first maps.
-export const ASSISTED_FROM_LOCATIONS = 5;
 // How old a signed webhook may be before it's refused as a replay (Stripe's own default).
 const SIGNATURE_TOLERANCE_SECONDS = 300;
 /** What a buyer whose email already has an account is told (POST /api/checkout answers 409). */
@@ -96,8 +94,7 @@ export async function checkout(request, env, send = fetch) {
     cancelUrl: `${back}?checkout=canceled`,
     facts: {
       company: order.company, contact_name: order.name, locations: String(order.locations),
-      term_months: String(order.term), assisted_setup: !existing && order.locations >= ASSISTED_FROM_LOCATIONS ? 'yes' : 'no',
-      source: 'get-your-map-now', order_kind: existing ? 'more_locations' : 'new',
+      term_months: String(order.term), source: 'get-your-map-now', order_kind: existing ? 'more_locations' : 'new',
       business_type: order.businessType, lead_source: order.leadSource, lang: order.lang,
       // The buyer ticked "I agree" on the purchase page (readOrder refuses an order without it).
       terms_version: TERMS_VERSION, terms_accepted: 'checkbox on the purchase page',
@@ -273,7 +270,6 @@ export function describeEvent(event) {
         ['Phone', o.customer_details?.phone],
         ['Locations', m.locations],
         ['Term', m.term_months && `${m.term_months} months`],
-        ['Assisted setup', m.assisted_setup === 'yes' && 'Yes, help build their first maps'],
         ['Paid today', o.amount_total != null && money(o.amount_total, o.currency)],
         ['Referred with code', m.referral_code],
         ['Business type', BUSINESS_TYPES[m.business_type]],
@@ -316,7 +312,6 @@ export function describeEvent(event) {
         rows: [
           ['Company', m.company], ['Contact', who({ name: m.contact_name, email: m.contact_email || o.customer_email })],
           ['Locations', m.locations], ['Term', m.term_months && `${m.term_months} months`],
-          ['Assisted setup', m.assisted_setup === 'yes' && 'Yes, help build their first maps'],
           ['Paid', money(o.amount_paid, o.currency)], ['Invoice', o.number],
           ['Business type', BUSINESS_TYPES[m.business_type]],
           ['Order', m.order_kind === 'more_locations' && 'More locations for an existing account'],

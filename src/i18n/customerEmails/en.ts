@@ -41,10 +41,7 @@ export const en: CustomerWords = {
     stepsHeading: 'Your first steps',
     steps: (n) => [
       [`Name your company and your ${s(n, 'location', 'locations')}`, 'Add each site’s name and address.'],
-      [
-        'Build your first map',
-        'Answer four questions and we lay out the rows, or start from a photo of your hand-drawn sketch.',
-      ],
+      ['Build your first map', 'Short how-to videos show you each step.'],
       ['Publish it', 'Your changes stay in draft until you publish.'],
       ['Print QR signs', 'Print one for each floor. Visitors scan it to open your map.'],
       ['Give your team access', 'Share your site code, or add managers by email.'],
@@ -143,8 +140,6 @@ export const en: CustomerWords = {
     monthlyValue: (perMonth) => `${perMonth}, starting 30 days after setup is paid`,
     term: 'Term',
     termValue: (m) => `${m} months`,
-    assisted: 'Assisted setup',
-    assistedValue: 'Included: we help build your first maps',
     due: 'Due when you order',
     button: 'Open this order',
     note: 'The button opens the order with these choices, ready to pay.',

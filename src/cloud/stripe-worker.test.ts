@@ -59,7 +59,6 @@ describe('POST /api/checkout', () => {
     expect(form.get('metadata[company]')).toBe('Company');
     expect(form.get('subscription_data[metadata][locations]')).toBe('3');
     expect(form.get('metadata[term_months]')).toBe('12');
-    expect(form.get('metadata[assisted_setup]')).toBe('no');
     expect(form.get('custom_text[submit][message]')).toMatch(
       /^12-month term, paid monthly, that renews automatically.*non-refundable/,
     );
@@ -207,7 +206,6 @@ describe('POST /api/checkout', () => {
     expect(form.get('customer')).toBe('cus_known');
     expect(form.has('customer_email')).toBe(false);
     expect(form.get('metadata[order_kind]')).toBe('more_locations');
-    expect(form.get('metadata[assisted_setup]')).toBe('no');
   });
   it('only sends buyers back to a page on this site', () => {
     expect(readOrder({ ...buyer, returnPath: '/get-your-map/' }).returnPath).toBe('/get-your-map/');

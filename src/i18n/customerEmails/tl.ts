@@ -41,10 +41,7 @@ export const tl: CustomerWords = {
     stepsHeading: 'Ang mga unang hakbang mo',
     steps: () => [
       ['Pangalanan ang kumpanya at mga lokasyon mo', 'Idagdag ang pangalan at address ng bawat site.'],
-      [
-        'Gawin ang una mong mapa',
-        'Sagutin ang apat na tanong at kami ang maglalatag ng mga hilera, o magsimula sa litrato ng iginuhit mong sketch.',
-      ],
+      ['Gawin ang una mong mapa', 'Ipinapakita ng maiikling video ang bawat hakbang.'],
       ['I-publish ito', 'Draft lang ang mga pagbabago mo hanggang i-publish mo.'],
       [
         'Mag-print ng mga QR sign',
@@ -149,8 +146,6 @@ export const tl: CustomerWords = {
     monthlyValue: (perMonth) => `${perMonth}, simula 30 araw pagkatapos mabayaran ang setup`,
     term: 'Term',
     termValue: (m) => `${m} buwan`,
-    assisted: 'Tulong sa setup',
-    assistedValue: 'Kasama: tutulungan ka naming gawin ang mga unang mapa mo',
     due: 'Babayaran sa pag-order',
     button: 'Buksan ang order na ito',
     note: 'Bubuksan ng button ang order na may mga piniling ito, handa nang bayaran.',

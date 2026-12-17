@@ -8,7 +8,7 @@ What the app and site send, and the one-time setup that makes those emails arriv
 | --- | --- | --- | --- |
 | Sign-in link and code (existing person), in the person's language | Supabase Auth, **Magic Link** template (`supabase/email-templates/`, pasted into the Supabase dashboard) | Bergeron Maps &lt;noreply@bergeronmaps.com&gt;, through Resend (Supabase custom SMTP, set up 2026-11-24 with section 1) | Reaches any address. |
 | Sign-in link and code (first sign-in for an email) | Supabase Auth, **Confirm signup** template | same | Same flow; Supabase picks this template the first time an email signs in. |
-| Talk to Alex lead (purchase page) | The site's Worker (`worker/index.js`, `POST /api/contact`) through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com; press Reply to answer the visitor. Needs the `RESEND_API_KEY` secret in Cloudflare (section 5). Limited against bots (section 6). |
+| Talk to us lead (purchase page) | The site's Worker (`worker/index.js`, `POST /api/contact`) through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | Goes to bergeronmaps@gmail.com; press Reply to answer the visitor. Needs the `RESEND_API_KEY` secret in Cloudflare (section 5). Limited against bots (section 6). |
 | Quote ("Request a quote" on the purchase page) | `worker/quote.js`, `POST /api/quote`, through Resend | Bergeron Maps website &lt;noreply@bergeronmaps.com&gt; | The quote goes to the customer (replies come to bergeronmaps@gmail.com) and a copy to bergeronmaps@gmail.com with the customer as reply-to. Only numbers the Worker checked go in the customer's email. Limited against bots (section 6). |
 | Access given ("You now have access to Site Name") | The site's Worker (`worker/index.js`, `POST /api/access`) through Resend, right after **Give access** on Sites and people | Bergeron Maps &lt;noreply@bergeronmaps.com&gt; | In the language the manager picks under **Email language** (`src/i18n/emails.ts`); its link opens the app in that language (`?lang=`). Says where to go (the site link for one site) and how to sign in. The Worker checks the manager's own sign-in and that the person is on their team, and writes the email itself. Replies go to support@bergeronmaps.com. Uses the same `RESEND_API_KEY` as the form. At most 10 a minute per visitor (`worker/limits.js`). |
 | Support ticket ("[Urgent] Ticket #482193: title (Company)") | The site's Worker (`worker/support.js`, `POST /api/support`) through Resend, when a manager sends **Open a support ticket** in Help and support | Bergeron Maps support &lt;noreply@bergeronmaps.com&gt; | New tickets and the manager's replies go to support@bergeronmaps.com, reply-to the manager. Our team's replies (written in the app) go to the manager, reply-to support@bergeronmaps.com. The Worker checks the manager's own sign-in (employees are refused). Files sent with a message are named in the email ("2 files: ..."), never attached; they open in the app. Same `RESEND_API_KEY`. At most 10 a minute per visitor (`worker/limits.js`). |
@@ -98,9 +98,9 @@ What the new emails fix:
 3. In Gmail open the email → **⋮ → Show original**: SPF, DKIM and DMARC should all say **PASS**.
 4. Press **Sign in** in one email, and type the code from the other. Both should sign you in.
 
-## 5. Website emails (quote and Talk to Alex)
+## 5. Website emails (quote and Talk to us)
 
-The purchase page posts quotes to `/api/quote` and Talk to Alex to `/api/contact` on our own Worker, which emails them through Resend.
+The purchase page posts quotes to `/api/quote` and Talk to us to `/api/contact` on our own Worker, which emails them through Resend.
 The Resend key is kept only in Cloudflare, once:
 
 1. Resend → **API Keys → Create API key**: name `Website form`, **Sending access**, domain `bergeronmaps.com`.
@@ -122,7 +122,7 @@ before sending (`overFormLimit` in `worker/shared.js`):
 - **Per minute** (Cloudflare rate limits in `wrangler.jsonc`, free, nothing to set up): 3 sends a minute from one
   visitor, 10 a minute from everyone together.
 - **Per day** (the database counter in `supabase/migrations/20261130000000_form_daily_limit.sql`): at most 30
-  Talk to Alex emails and 20 quotes a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
+  Talk to us emails and 20 quotes a day (UTC). The Worker counts with `SUPABASE_SERVICE_ROLE_KEY`; without it, or if the
   database doesn't answer, the form still sends.
 - **Unfinished checkouts**: anyone can open a Stripe Checkout page for any email, and each one Stripe closes
   unpaid would send the inbox lead and the buyer's reminder. Only 20 closed pages a day get those emails

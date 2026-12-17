@@ -41,7 +41,7 @@ export const ht: CustomerWords = {
     stepsHeading: 'Premye etap ou yo',
     steps: () => [
       ['Bay konpayi ou ak kote ou yo yon non', 'Ajoute non ak adrès chak sit.'],
-      ['Fè premye kat ou', 'Reponn kat kesyon epi n ap mete ranje yo, oswa kòmanse ak yon foto desen ou fè alamen.'],
+      ['Fè premye kat ou', 'Ti videyo kout montre w chak etap.'],
       ['Pibliye l', 'Chanjman ou yo rete kòm bouyon jiskaske ou pibliye.'],
       ['Enprime afich QR', 'Enprime youn pou chak etaj. Vizitè yo eskane l pou yo louvri kat ou.'],
       ['Bay ekip ou aksè', 'Pataje kòd sit la, oswa ajoute manadjè pa imèl.'],
@@ -138,8 +138,6 @@ export const ht: CustomerWords = {
     monthlyValue: (perMonth) => `${perMonth}, apati 30 jou apre enstalasyon an fin peye`,
     term: 'Peryòd',
     termValue: (m) => `${m} mwa`,
-    assisted: 'Èd pou enstalasyon',
-    assistedValue: 'Enkli: n ap ede w fè premye kat ou yo',
     due: 'Pou peye lè w kòmande',
     button: 'Louvri kòmand sa a',
     note: 'Bouton an louvri kòmand lan ak chwa sa yo, pare pou peye.',
