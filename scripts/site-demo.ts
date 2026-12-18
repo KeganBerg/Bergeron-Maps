@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { ASSETS, ASSET_BY_KEY, assetPreviewUrl, renderAssetSvg, searchAssets, svgDataUrl } from '../src/assets/library';
 import { spaceMarks, spaceOutline } from '../src/assets/catalog/spaces';
 import { createQuickLot } from '../src/model/quickLot';
+import { findRoute } from '../src/model/route';
 import type { AssetDef } from '../src/assets/defs';
 import type { MapObject } from '../src/model/types';
 import { createElement } from 'react';
@@ -20,6 +21,10 @@ import { SideViewDrawing } from '../src/viewer/SideView';
 const NAVY = '#0b2545';
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/** The walking line to each findable hero object (by id), as SVG path data. Filled before the hero is drawn. */
+const heroRoutes = new Map<string, string>();
+const routeAttr = (o: MapObject) => (heroRoutes.has(o.id) ? ` data-route="${heroRoutes.get(o.id)}"` : '');
 
 const doc = createQuickLot('Site Name', { floors: 2, rows: 4, spacesPerRow: 12, accessible: 2 });
 const floor = doc.floors[0];
@@ -49,7 +54,7 @@ function objectSvg(o: MapObject, ids: Record<string, string> = DEMO_IDS, findabl
     const row = o.label.replace(/^\d*([A-Z]+).*$/, '$1');
     const size = Math.max(9, Math.min(24, Math.min(o.width, o.height) * 0.34));
     const find = findable
-      ? ` data-find="${esc(o.label)}" data-kind="Parking space" data-x="${r2(o.x)}" data-y="${r2(o.y)}" data-w="${o.width}" data-h="${o.height}"`
+      ? ` data-find="${esc(o.label)}" data-kind="Parking space" data-x="${r2(o.x)}" data-y="${r2(o.y)}" data-w="${o.width}" data-h="${o.height}"${routeAttr(o)}`
       : '';
     return (
       `<g class="sp" data-row="${row}" data-label="${esc(o.label)}"${find} transform="${t}">` +
@@ -63,7 +68,7 @@ function objectSvg(o: MapObject, ids: Record<string, string> = DEMO_IDS, findabl
     const id = ids[o.assetKey];
     const find =
       findable && o.assetKey !== 'road'
-        ? ` data-find="${esc(o.name ?? def.name)}" data-kind="${esc(def.name)}" data-x="${r2(o.x)}" data-y="${r2(o.y)}" data-w="${o.width}" data-h="${o.height}"`
+        ? ` data-find="${esc(o.name ?? def.name)}" data-kind="${esc(def.name)}" data-x="${r2(o.x)}" data-y="${r2(o.y)}" data-w="${o.width}" data-h="${o.height}"${routeAttr(o)}`
         : '';
     return `<g${id ? ` id="${id}"` : ''}${find} class="as as-${o.assetKey}" transform="${t}"><svg width="${o.width}" height="${o.height}" viewBox="${viewBox}" overflow="visible">${uniq(body)}</svg></g>`;
   }
@@ -163,6 +168,33 @@ for (const n of [15, 16]) {
     add('ev-charger', sp.x, sp.y + 62, `EV charger ${n - 14}`);
   }
 }
+// The line the phone draws to each find is the app's own route from the entrance (findRoute), so it
+// goes through doors and around rooms the way the viewer's directions do, not a straight guess.
+const entrance = hf.objects.find((o) => o.kind === 'asset' && o.assetKey === 'entrance')!;
+const at = (o: MapObject) => ({ floorId: hf.id, objectId: o.id, x: o.x, y: o.y });
+for (const o of hf.objects) {
+  if (o === entrance || (o.kind === 'asset' && o.assetKey === 'road')) continue;
+  const r = findRoute(heroDoc, at(entrance), at(o));
+  const legs = r.ok ? r.route.legs.filter((l) => l.floorId === hf.id) : [];
+  if (!legs.length) throw new Error(`no route to ${o.kind === 'space' ? o.label : o.name} in the hero map`);
+  heroRoutes.set(o.id, legs.map((l) => pathData(l.points)).join(''));
+}
+
+/** Points as short path data: whole map units, each step relative to the last, repeats dropped. */
+function pathData(points: number[]): string {
+  let out = '';
+  let px = 0,
+    py = 0;
+  for (let i = 0; i < points.length; i += 2) {
+    const x = Math.round(points[i]),
+      y = Math.round(points[i + 1]);
+    if (!out) out = `M${x} ${y}`;
+    else if (x !== px || y !== py) out += `l${x - px} ${y - py}`;
+    px = x;
+    py = y;
+  }
+  return out;
+}
 const hb = (() => {
   const xs: number[] = [],
     ys: number[] = [];
@@ -212,14 +244,11 @@ const extras =
   `<g transform="translate(${r2(hb.x + hb.w + 10)} ${r2(hb.y + hb.h + 40)})"><circle r="14" stroke-width=".8"/><path d="M0 -10 5 7 0 3-5 7z" fill="currentColor" stroke="none"/><text class="bp-note" y="-19">N</text></g>` +
   `<g transform="translate(${r2(hb.x)} ${r2(hb.y + hb.h + 40)})"><path d="M0 0h180M0-5v10M45-3v6M90-5v10M180-5v10" stroke-width=".8"/><text class="bp-note" x="0" y="18" text-anchor="start">0</text><text class="bp-note" x="90" y="18">25</text><text class="bp-note" x="180" y="18">50 ft</text></g>`;
 const blueprint = `<svg id="plan" viewBox="${vb}" class="drawing hero-svg" fill="none" stroke="currentColor" aria-hidden="true"><g>${hByLayer.map(lineSvg).join('')}${extras}</g></svg>`;
-const roads = hf.objects.filter((o) => o.kind === 'asset' && o.assetKey === 'road');
-const lanesY = roads.filter((o) => o.rotation === 0).map((o) => r2(o.y));
-const mainX = r2(roads.find((o) => o.rotation === 90)!.x);
 const heroIds: Record<string, string> = { entrance: 'hr-entrance' };
 const real =
   `<svg id="hr-real" viewBox="${vb}" class="hero-svg hero-real" role="img" aria-label="Floor 1 of a sample site as the app draws it. Click a space or a landmark to find it.">` +
   `<rect x="${r2(hb.x - pad)}" y="${r2(hb.y - pad - 40)}" width="${r2(hb.w + pad * 2)}" height="${r2(hb.h + pad * 2 + 70)}" fill="#e7e4dd"/>` +
-  `<g id="hr-world" data-box="${r2(hb.x)} ${r2(hb.y)} ${r2(hb.w)} ${r2(hb.h)}" data-lanes="${lanesY.join(',')}" data-main="${mainX}">${hByLayer.map((o) => objectSvg(o, heroIds, true)).join('')}</g>` +
+  `<g id="hr-world" data-box="${r2(hb.x)} ${r2(hb.y)} ${r2(hb.w)} ${r2(hb.h)}">${hByLayer.map((o) => objectSvg(o, heroIds, true)).join('')}</g>` +
   `<path id="hr-route" d="M0 0" fill="none"/><rect id="hr-ring" fill="none" rx="5"/></svg>`;
 
 const total = ASSETS.length;

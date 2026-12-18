@@ -227,8 +227,6 @@
     var said = document.getElementById('hp-live');
     var route = document.getElementById('hr-route'), it = document.getElementById('hp-it'), idt = document.getElementById('hp-id');
     var box = world.getAttribute('data-box').split(' ').map(Number);
-    var lanes = world.getAttribute('data-lanes').split(',').map(Number);
-    var entry = items.filter(function (e) { return e.getAttribute('data-find') === tr('Entrance'); })[0];
     var whole = [box[0] - 20, box[1] - 20, box[2] + 40, box[3] + 40];
     pmap.setAttribute('viewBox', whole.join(' '));
     var current = null, auto = !reduced, timer = null;
@@ -237,12 +235,6 @@
     function setView(v, animate) {
       if (animate && g) g.to(pmap, { attr: { viewBox: v.join(' ') }, duration: 0.9, ease: 'power2.inOut' });
       else pmap.setAttribute('viewBox', v.join(' '));
-    }
-    function pathTo(el) {
-      var tx = num(el, 'x'), ty = num(el, 'y');
-      var ex = num(entry, 'x'), ey = num(entry, 'y');
-      var lane = lanes.reduce(function (a, b) { return Math.abs(b - ty) < Math.abs(a - ty) ? b : a; });
-      return 'M' + ex + ' ' + (ey - 10) + 'V' + lane + 'H' + tx + 'V' + (ty + (ty < lane ? num(el, 'h') / 2 : -num(el, 'h') / 2));
     }
     function select(el, how) {
       if (current) current.classList.remove('hit');
@@ -254,7 +246,8 @@
       var kind = el.getAttribute('data-kind');
       var where = kind && kind !== el.getAttribute('data-find') ? tr('Floor 1, {kind}', { kind: kind }) : tr('Floor 1');
       idt.textContent = where;
-      route.setAttribute('d', el === entry ? 'M0 0' : pathTo(el));
+      // The app's own route from the entrance, worked out when the page is built (scripts/site-demo.ts).
+      route.setAttribute('d', el.getAttribute('data-route') || 'M0 0');
       var vw = 260, vh = 340;
       setView([x - vw / 2, y - vh / 2, vw, vh], true);
       if (g) {
