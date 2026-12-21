@@ -73,6 +73,11 @@ describe('map files', () => {
     const [oa, ob] = fa.objects;
     expect(oa.id).not.toBe(ob.id);
     expect(oa.cuts).toBeUndefined();
+    // An oversized cut would freeze every phone that opens the map; it is thinned to fit (model/cutLimits).
+    ob.cuts = [Array.from({ length: 100_000 }, (_, i) => (i % 2 ? 0.2 : 0.8))];
+    expect(
+      parseMapFile(JSON.stringify({ ...out, floors: [{ ...fa, objects: [ob] }] })).floors[0].objects[0].cuts?.[0],
+    ).toHaveLength(1000);
     expect(oa.width).toBe(100_000);
     expect(oa.x).toBe(-1_000_000);
     expect(oa.fillOpacity).toBe(1);

@@ -1,4 +1,5 @@
 import { tr } from '../i18n/appText';
+import { limitDocumentCuts } from './cutLimits';
 import { repairInteriors } from './interiors';
 import { SCHEMA_VERSION, type MapDocument } from './types';
 
@@ -35,6 +36,8 @@ export function migrateDocument(raw: unknown): MapDocument {
   }
   liftFixtures(doc);
   repairInteriors(doc);
+  // Every map opened, from the cloud, a public link or a file, so an oversized cut can't freeze the page.
+  limitDocumentCuts(doc);
   doc.schemaVersion = SCHEMA_VERSION;
   return doc;
 }

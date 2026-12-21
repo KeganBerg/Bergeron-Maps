@@ -1,6 +1,7 @@
 import { tr } from '../i18n/appText';
 import { ASSET_BY_KEY } from '../assets/library';
 import { newId } from '../model/ids';
+import { limitCuts } from '../model/cutLimits';
 import { migrateDocument } from '../model/migrate';
 import type { BackgroundImage, Floor, MapDocument, MapObject } from '../model/types';
 
@@ -65,10 +66,8 @@ function repairObject(o: MapObject & Record<string, unknown>) {
   for (const k of ['name', 'label', 'imageSrc'] as const)
     if (k in o && o.kind !== 'space' && typeof o[k] !== 'string') delete o[k];
   if ('cuts' in o) {
-    const cuts = Array.isArray(o.cuts)
-      ? o.cuts.filter((c) => Array.isArray(c) && c.length >= 6 && c.length % 2 === 0 && c.every(finite))
-      : [];
-    if (cuts.length) o.cuts = cuts;
+    const cuts = limitCuts(o.cuts);
+    if (cuts) o.cuts = cuts;
     else delete o.cuts;
   }
   if (
