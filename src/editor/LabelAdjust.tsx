@@ -6,7 +6,7 @@ import { svgDataUrl } from '../assets/style';
 import { cleanLabelLayout, LABEL_SCALE_MAX, LABEL_SCALE_MIN, patchLabelLayout } from '../model/labelLayout';
 import type { AssetObject, LabelLayout, MapObject } from '../model/types';
 import { LABEL_FONT } from '../render/MapObjects';
-import { labelSpot } from '../render/labelSpot';
+import { doorOf, labelSpot } from '../render/labelSpot';
 import { useEditor } from './store';
 
 /** Assets whose name (and symbol) are drawn inside them: zones, rooms, buildings. */
@@ -58,10 +58,14 @@ export function LabelAdjust({ a, def }: { a: AssetObject; def: AssetDef }) {
       a.symbolHidden,
       a.labelHidden,
       a.labelLayout,
+      a.label,
     ],
   );
   const spot = label ? labelSpot(def, a) : null;
-  const b = badgeLayout(a.width, a.height);
+  const b = badgeLayout(a.width, a.height, {
+    door: doorOf(def, a),
+    name: lay?.text || a.labelHidden ? undefined : { text: a.label?.trim() ?? '', scale: lay?.textScale ?? 1 },
+  });
   const sym = lay?.symbol ?? (a.labelHidden ? { x: 0.5, y: 0.5 } : { x: b.cx / a.width, y: b.cy / a.height });
   const symR = b.r * (lay?.symbolScale ?? 1) * k;
 

@@ -5,7 +5,7 @@
  * SCHOOL_SHARED below, so the library keeps one of each.
  */
 import { category, walking, type AssetCategory } from '../defs';
-import { along, badge, badgeFor, badgeLayout, building, hLine, lane, laneArrow, raisedShadow, room, roomDoorway, signRect, zone } from '../draw';
+import { along, badge, badgeFor, badgeLayout, badgeLayoutFor, building, hLine, lane, laneArrow, raisedShadow, room, roomDoorway, signRect, zone } from '../draw';
 import { glyph } from '../glyphs';
 import { boxRect, F, FS, fitText, icon, P, r2, S, shade, text, type DrawFn } from '../style';
 
@@ -390,7 +390,7 @@ const pd = category('Pedestrian areas');
 
 /** Pavers in a running bond, sized in feet so the joints stay even at any size. */
 const pavers: DrawFn = (c) => {
-  const b = badgeLayout(c.w, c.h);
+  const b = badgeLayoutFor(c);
   let d = '';
   for (let y = 10, row = 0; y < c.h; y += 10, row++) d += `M0 ${y}H${r2(c.w)}`;
   for (let y = 0, row = 0; y < c.h; y += 10, row++) for (let x = row % 2 ? 10 : 0; x < c.w; x += 20) d += `M${x} ${y}v10`;

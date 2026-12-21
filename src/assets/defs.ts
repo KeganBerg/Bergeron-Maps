@@ -112,6 +112,8 @@ export interface AssetDef {
   label?: string;
   /** Where the on-map label sits. 'inside' = the drawing prints it itself. */
   labelPos?: 'below' | 'center' | 'badge' | 'inside';
+  /** For a 'center' name: its middle, from the top, when the drawing leaves open floor off-centre (below elevator cars). */
+  labelCenterY?: (w: number, h: number) => number;
   labelColor?: string;
   variant?: SpaceVariant;
   text?: TextPreset;

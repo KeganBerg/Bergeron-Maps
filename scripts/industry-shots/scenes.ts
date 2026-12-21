@@ -256,13 +256,11 @@ export function office(): MapDocument {
     width: 160,
     height: 120,
     label: "Men's",
-    labelLayout: { symbol: { x: 0.5, y: 0.28 }, text: { x: 0.5, y: 0.58 } },
   });
   put(f, 'restroom-women', 1130, 540, "Women's restroom", {
     width: 160,
     height: 120,
     label: "Women's",
-    labelLayout: { symbol: { x: 0.5, y: 0.28 }, text: { x: 0.5, y: 0.58 } },
   });
   put(f, 'reception-desk', 900, 660, 'Reception', { label: 'Reception' });
   put(f, 'elevator', 1130, 660, 'Elevator', { label: 'Elevator' });

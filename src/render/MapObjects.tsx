@@ -7,8 +7,8 @@ import { isShaped, localOutline, maxCorner, traceRings, type Ring } from '../mod
 import { svgDoc, withAlpha } from '../assets/style';
 import type { AssetObject, BackgroundImage, MapObject, SpaceObject, SpaceVariant, TextObject } from '../model/types';
 import { useImage } from './useImage';
-import { fitLabel, LABEL_LINE_HEIGHT } from './fitLabel';
-import { MAP_PALETTE } from '../theme';
+import { fitLabel, LABEL_LINE_HEIGHT, type FittedLabel } from './fitLabel';
+import { MAP_PALETTE, labelHalo } from '../theme';
 import { SPACE_FILL } from '../model/rows';
 import { labelSpot } from './labelSpot';
 import { type MergedMode, mergePlan, mergeSourceFor } from './mergePlan';
@@ -40,6 +40,8 @@ function UprightLabel({
   fitW,
   fitH,
   growDown,
+  fitted: given,
+  halo,
 }: {
   text: string;
   x: number;
@@ -52,8 +54,12 @@ function UprightLabel({
   fitH?: number;
   /** `y` is the middle of the first line and extra lines go below it (a name under a badge). */
   growDown?: boolean;
+  /** Lines and size already worked out (the name under a badge), instead of fitting here. */
+  fitted?: FittedLabel;
+  /** An outline behind the letters in the colour they sit on (names of rooms and areas sit on busy drawings). */
+  halo?: string;
 }) {
-  const fitted = fitW ? fitLabel(text, size, fitW, fitH ?? size * 3) : { lines: [text], size };
+  const fitted = given ?? (fitW ? fitLabel(text, size, fitW, fitH ?? size * 3) : { lines: [text], size });
   const fs = fitted.size;
   const body = fitted.lines.join('\n');
   const h = fs * LABEL_LINE_HEIGHT * fitted.lines.length;
@@ -79,6 +85,9 @@ function UprightLabel({
       fontStyle="bold"
       fontFamily={LABEL_FONT}
       fill={color}
+      {...(halo
+        ? { stroke: halo, strokeWidth: Math.max(2, fs * 0.3), fillAfterStrokeEnabled: true, lineJoin: 'round' as const }
+        : {})}
       listening={false}
       perfectDrawEnabled={false}
     />
@@ -280,6 +289,7 @@ export const AssetShape = memo(function AssetShape({
       obj.symbolHidden,
       obj.labelHidden,
       obj.labelLayout,
+      obj.label,
       upsideDown,
     ],
   );
@@ -371,7 +381,11 @@ export const AssetShape = memo(function AssetShape({
           // A name drawn inside the object shrinks or wraps to stay inside it
           // ("Customer waiting room" used to spill past the walls of its room).
           {...(spot.moved ? movedRoom(obj) : spot.y < obj.height ? insideRoom(obj, spot.y, spot.badge) : {})}
+          fitted={spot.fitted}
           color={spot.y < obj.height && def?.labelColor ? def.labelColor : MAP_PALETTE.label}
+          halo={
+            spot.y < obj.height ? labelHalo(obj.fill ?? def?.fill, obj.fillOpacity ?? def?.fillOpacity ?? 1) : undefined
+          }
         />
       )}
     </Group>

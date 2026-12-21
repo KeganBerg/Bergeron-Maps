@@ -4,6 +4,7 @@
  * like one family.
  */
 import type { Doorway } from './defs';
+import { emWidth, fitLabel, LABEL_LINE_HEIGHT, type FittedLabel } from '../render/fitLabel';
 import { glyph } from './glyphs';
 import { symbolSvg } from './symbols';
 import { boxRect, F, FS, fitText, icon, P, r2, S, shade, text, type DrawCtx, type DrawFn } from './style';
@@ -11,11 +12,103 @@ import { boxRect, F, FS, fitText, icon, P, r2, S, shade, text, type DrawCtx, typ
 // ---------------------------------------------------------------- badges
 
 /** Where the round badge and the name sit inside a room, zone or building. */
-export function badgeLayout(w: number, h: number) {
-  const r = Math.max(7, Math.min(20, Math.min(w, h) * 0.17));
-  const fitsBoth = h >= r * 4.2;
-  return { r, cx: w / 2, cy: fitsBoth ? h / 2 - r * 0.75 : h / 2, labelY: fitsBoth ? h / 2 + r * 0.95 : h / 2 };
+export interface BadgeLayout {
+  r: number;
+  cx: number;
+  cy: number;
+  /** Middle of the name's first line (more lines go below it). */
+  labelY: number;
+  /** The name as it is drawn: its lines and font size. */
+  name?: FittedLabel;
 }
+
+export interface BadgeLayoutOpts {
+  /** A door gap in the bottom wall: the name and badge keep out of its swing. */
+  door?: Doorway | null;
+  name?: { text: string; scale: number };
+}
+
+/** Font size of a name inside a room, zone or building. */
+export const insideNameSize = (w: number, h: number, scale = 1) =>
+  Math.max(10, Math.min(20, Math.min(w, h) * 0.16, (w / 8) * 1.6)) * scale;
+
+/**
+ * The badge and the name under it are one group, centred in the room with an even gap between
+ * them. When the name would run into the door swing, the group rises just enough to clear it;
+ * in a small room the badge also gets a little smaller so the group keeps a margin at the top.
+ */
+export function badgeLayout(w: number, h: number, opts: BadgeLayoutOpts = {}): BadgeLayout {
+  const full = Math.max(7, Math.min(20, Math.min(w, h) * 0.17));
+  const door = opts.door ?? null;
+  if (opts.name?.text) {
+    const smallest = Math.max(7, full * 0.75);
+    let best: BadgeLayout | null = null;
+    for (let r = full; r >= smallest; r -= 0.5) {
+      const spot = groupAt(w, h, r, door, opts.name);
+      if (!spot) break;
+      best = spot.layout;
+      if (spot.clear) break;
+    }
+    if (best) return best;
+  }
+  const r = full;
+  const fitsBoth = h >= r * 4.2;
+  const cy = fitsBoth ? h / 2 - r * 0.75 : h / 2;
+  const labelY = fitsBoth ? h / 2 + r * 0.95 : h / 2;
+  // A door swing in the bottom wall would run into the name: lift the badge and
+  // name together until the name clears it, but never so far that the badge meets the top wall.
+  const doorTop = door ? h - door.width - 2 : h;
+  const lift = Math.max(0, Math.min(labelY + r * 0.6 - doorTop, cy - r - 3));
+  return { r, cx: w / 2, cy: cy - lift, labelY: labelY - lift };
+}
+
+/** The badge (radius r) and name as a group, and whether it clears the door with a margin at the top. */
+function groupAt(w: number, h: number, r: number, door: Doorway | null, name: { text: string; scale: number }) {
+  const pad = Math.max(6, r * 0.5);
+  const gap = Math.max(3, r * 0.3);
+  const size = insideNameSize(w, h, name.scale);
+  const textRoom = h - 2 * pad - 2 * r - gap;
+  if (textRoom < size * 0.6) return null;
+  const fit = fitLabel(name.text, size, w * 0.92, textRoom / 0.8);
+  const lineH = fit.size * LABEL_LINE_HEIGHT;
+  const textW = Math.max(...fit.lines.map(emWidth)) * fit.size;
+  const textH = lineH * fit.lines.length;
+  let top = (h - (2 * r + gap + textH)) / 2;
+  // Rise only as far as it takes to clear the swing (a quarter circle in the corner).
+  while (door && top > pad && hitsSwing(door, h, w / 2, top, r, gap, textW, textH)) top -= 1;
+  const clear = !door || !hitsSwing(door, h, w / 2, top, r, gap, textW, textH);
+  top = Math.max(pad, top);
+  return { clear, layout: { r, cx: w / 2, cy: top + r, labelY: top + 2 * r + gap + lineH / 2, name: fit } };
+}
+
+/** Whether a badge (top at `top`) and name block would touch a door's swing, with a few pixels to spare. */
+function hitsSwing(
+  door: Doorway,
+  h: number,
+  cx: number,
+  top: number,
+  r: number,
+  gap: number,
+  textW: number,
+  textH: number,
+) {
+  const spare = 4;
+  const swing = door.width + spare;
+  const hx = door.x;
+  // Badge: circle against circle.
+  if (Math.hypot(cx - hx, top + r - h) < swing + r) return true;
+  // Name: the swing's centre against the nearest point of the text box.
+  const x1 = cx - textW / 2;
+  const x2 = cx + textW / 2;
+  const y1 = top + 2 * r + gap;
+  const y2 = y1 + textH;
+  const nx = Math.max(x1, Math.min(hx, x2));
+  const ny = Math.max(y1, Math.min(h, y2));
+  return nx >= hx && Math.hypot(nx - hx, ny - h) < swing;
+}
+
+/** `badgeLayout` for a drawing, with the name and door it knows about. */
+export const badgeLayoutFor = (c: DrawCtx, door?: Doorway | null) => badgeLayout(c.w, c.h, { door, name: c.name });
 
 /** White disc with a colored ring and symbol: the library's one "what is this place" marker. */
 export function badge(name: string, cx: number, cy: number, r: number, color: string): string {
@@ -78,21 +171,21 @@ export const zone =
       ? `<defs><pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="14" fill="${o.hatch}" fill-opacity="${Math.min(1, c.fo + 0.25)}"/></pattern></defs><rect x="${r2(i)}" y="${r2(i)}" width="${r2(c.w - c.sw)}" height="${r2(c.h - c.sw)}" fill="url(#${id})"/>`
       : '';
     const dash = o.dash === false || c.sw <= 0 ? '' : `stroke-dasharray="${r2(c.sw * 4)} ${r2(c.sw * 2.5)}"`;
-    const b = badgeLayout(c.w, c.h);
+    const b = badgeLayoutFor(c);
     return `${boxRect(c, 4, dash)}${hatch}${badgeFor(c, o.glyph, b.cx, b.cy, b.r, shade(c.stroke, 0))}`;
   };
 
 /** Where a room's drawing (room below) leaves its door gap: in the bottom wall, near the left corner. */
 export const roomDoorway = (w: number, h: number, sw: number): Doorway | null =>
-  sw > 0 && h > 40 ? { x: Math.max(sw + 4, w * 0.14), width: Math.min(36, w * 0.3) } : null;
+  sw > 0 && h > 40 ? { x: Math.max(sw + 4, w * 0.14), width: Math.min(36, w * 0.3, h * 0.3) } : null;
 
 /** An interior room: floor tint, solid walls, a door swing, and a badge. Give its asset `doorway: roomDoorway`. */
 export const room =
   (g?: string, badgeColor: string = P.inkSoft): DrawFn =>
   (c) => {
-    const b = badgeLayout(c.w, c.h);
     const gap = roomDoorway(c.w, c.h, c.sw);
     const dw = gap?.width ?? 0;
+    const b = badgeLayoutFor(c, gap);
     const dx = gap?.x ?? 0;
     const y = c.h - c.sw / 2;
     const door = gap
@@ -110,7 +203,7 @@ export const building =
     const x1 = Math.min(inset, c.w / 2);
     const x2 = Math.max(c.w - inset, c.w / 2);
     const ridge = `<path d="M${r2(i)} ${r2(i)} L${r2(x1)} ${r2(c.h / 2)} L${r2(i)} ${r2(c.h - i)} M${r2(c.w - i)} ${r2(i)} L${r2(x2)} ${r2(c.h / 2)} L${r2(c.w - i)} ${r2(c.h - i)} M${r2(x1)} ${r2(c.h / 2)} H${r2(x2)}" fill="none" stroke="${shade(c.fill, 0.18)}" stroke-width="1.2"/>`;
-    const b = badgeLayout(c.w, c.h);
+    const b = badgeLayoutFor(c);
     return `${raisedShadow(0, 0, c.w, c.h, 2, 3)}${boxRect(c, 2)}${ridge}${badgeFor(c, g, b.cx, b.cy, b.r, badgeColor)}`;
   };
 
@@ -118,7 +211,7 @@ export const building =
 export const bay =
   (g: string, extra: (c: DrawCtx) => string = () => ''): DrawFn =>
   (c) => {
-    const b = badgeLayout(c.w, c.h);
+    const b = badgeLayoutFor(c);
     const door = `<rect x="${r2(c.w * 0.12)}" y="${r2(c.h - 4)}" width="${r2(c.w * 0.76)}" height="4" fill="${P.steel}" stroke="${P.steelDark}" stroke-width="0.8"/>`;
     return `${boxRect(c)}<path d="M${r2(c.w * 0.1)} ${r2(c.h * 0.06)} V${r2(c.h * 0.9)} M${r2(c.w * 0.9)} ${r2(c.h * 0.06)} V${r2(c.h * 0.9)}" stroke="${P.paintYellow}" stroke-width="2.5"/>${extra(c)}${door}${badgeFor(c, g, b.cx, b.cy, b.r, P.inkSoft)}`;
   };

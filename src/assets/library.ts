@@ -160,6 +160,10 @@ export function renderAssetSvg(def: AssetDef, o: PaintSource): string {
     badgeAt: lay?.symbol,
     badgeScale: lay?.symbolScale,
     nameHidden: !!o.labelHidden,
+    name:
+      !o.labelHidden && o.label?.trim() && !lay?.text
+        ? { text: o.label.trim(), scale: lay?.textScale ?? 1 }
+        : undefined,
   };
   return svgDoc(o.width, o.height, def.draw(ctx));
 }
