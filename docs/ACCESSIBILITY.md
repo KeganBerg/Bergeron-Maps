@@ -15,6 +15,7 @@ Audit of 2026-11-17. Covered: the map viewer, search, walking directions, the ed
 | Viewer search | Result count wasn't read out; no keyboard way into the results; picking a result dropped focus to the page | 4.1.3, 2.1.1, 2.4.3 | Results count, the selected place, the start question and the route summary are read out by screen readers; Down arrow enters the list, Escape goes back; focus moves to the place's card |
 | Directions | Pressing Directions, picking a start or closing dropped focus to the page | 2.4.3 | Focus moves into the directions panel, and back to the Directions button on close |
 | Phones | Back, Refresh, Share and Close buttons in the viewer were 32px | 2.5.5 (AAA, best practice) | 44px on touch screens; floor buttons and panel buttons at least 44px tall |
+| Phones | Map card buttons, filter rows and other buttons on the app pages were 26 to 37px tall; filter rows swiped with no sign of more | 2.5.5 (AAA, best practice) | 44px tall on touch screens; text links and the logo get a clear tap pad around them; a filter row fades at the edge where more filters are out of view |
 | Home | Empty slot buttons were named differently from what they show | 2.5.3 | The name now starts with the visible text |
 
 The marketing site and sign-in page passed the automated scan and the keyboard pass with no changes needed (page landmarks, visible focus, reduced motion respected, form errors announced).

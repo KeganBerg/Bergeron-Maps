@@ -1684,3 +1684,29 @@ a.message-file:hover { border-color: var(--border-strong); }
 .floor-signs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
 .floor-signs li + li { border-top: 1px solid var(--border); }
 .callout .btn { margin-top: 8px; }
+
+/* Touch screens: every control on the app pages is at least 44px tall, about the size of a fingertip
+   (Apple's and Google's guidance), so a thumb hits the button it aims for. The editor and viewer have
+   their own touch rules above. */
+@media (pointer: coarse) {
+  :is(.home-main, .dialog) :is(.btn, select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color'])) { min-height: 44px; }
+  :is(.home-main, .dialog) .btn.small { padding: 6px 12px; font-size: var(--fs-base); }
+  :is(.home-main, .dialog) .more-btn { min-width: 44px; }
+  :is(.home-main, .dialog) input:is([type='checkbox'], [type='radio']) { width: 20px; height: 20px; }
+  /* Map card buttons wrap into even rows that fill the card, instead of a ragged edge. */
+  .card-actions { flex-wrap: wrap; gap: 8px; }
+  .card-actions .btn:not(.card-delete) { flex: 1 1 auto; }
+  .admin-filters button { min-height: 44px; }
+  .question summary { padding: 12px 0; }
+  .home-header .nav-menu-btn { width: 44px; height: 44px; margin-left: -10px; }
+  .home-header .lang-picker.compact { width: 44px; height: 44px; }
+  .training .course-tabs a { padding: 11px 0; }
+  /* Text buttons and the logo keep their size on screen; a clear pad around them takes the tap. */
+  :is(.home-main, .dialog) :is(button.link, .watch-how), .home-header .brand, .home-header .account-btn { position: relative; }
+  :is(.home-main, .dialog) :is(button.link, .watch-how)::after, .home-header .brand::after, .home-header .account-btn::after { content: ''; position: absolute; inset: -12px -6px; }
+}
+/* A filter row that swipes sideways fades at the edge where more filters are out of view
+   (data-more from ui/useScrollFade.ts): phones hide the scroll bar, so this is the cue to swipe. */
+.admin-filters[data-more='end'] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.admin-filters[data-more='start'] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.admin-filters[data-more='both'] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
