@@ -37,6 +37,7 @@ import { backupCompany, backupFileName, saveFile, serializeBackup } from './back
 import { removeCompanyImages, runPictureMoveOnce, tidyPicturesDaily } from './mapImages';
 import { removeCompanyTicketFiles, tidyTicketFilesDaily } from './ticketFiles';
 import { friendly, supabase } from './client';
+import { useScrollFade } from '../ui/useScrollFade';
 
 const MAX_HITS = 50;
 const TOOL_LABEL: Record<AdminTool, string> = {
@@ -78,6 +79,7 @@ export function AdminPage({
   const [filter, setFilter] = useState('');
   const [order, setOrder] = useState<CompanyOrder>(readOrder);
   const [companyFilter, setCompanyFilter] = useState<CompanyFilter>('all');
+  const filterRow = useScrollFade<HTMLDivElement>();
   const changeOrder = (o: CompanyOrder) => {
     setOrder(o);
     saveOrder(o);
@@ -232,7 +234,7 @@ export function AdminPage({
                 </button>
               </div>
               {!q && (
-                <div className="admin-filters" role="group" aria-label={t('Show')}>
+                <div className="admin-filters" ref={filterRow} role="group" aria-label={t('Show')}>
                   {COMPANY_FILTERS.map((f) => (
                     <button
                       key={f.key}

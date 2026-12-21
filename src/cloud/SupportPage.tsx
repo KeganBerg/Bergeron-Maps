@@ -5,6 +5,7 @@ import type { TicketStatus } from '../model/supportTicket';
 import { navigate } from '../router';
 import { allTickets, type TicketWithCompany } from './supportInbox';
 import { TicketRow, TicketThread } from './SupportThreads';
+import { useScrollFade } from '../ui/useScrollFade';
 
 /** The lists on the page: the ones waiting on us first, since that is the work. */
 const FILTERS: { key: 'waiting' | 'all' | TicketStatus; label: string }[] = [
@@ -29,6 +30,7 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
   const [tickets, setTickets] = useState<TicketWithCompany[] | null>(null);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<Filter>('waiting');
+  const filterRow = useScrollFade<HTMLDivElement>();
   const load = () =>
     allTickets()
       .then((t) => {
@@ -53,7 +55,7 @@ export function SupportPage({ nav, account, ticket }: { nav?: ReactNode; account
         </div>
         <div className="support-layout">
           <section className="support-list" aria-label={t('Tickets')}>
-            <div className="admin-filters" role="group" aria-label={t('Show')}>
+            <div className="admin-filters" ref={filterRow} role="group" aria-label={t('Show')}>
               {FILTERS.map((f) => (
                 <button
                   key={f.key}
