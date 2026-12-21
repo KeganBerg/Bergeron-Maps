@@ -185,13 +185,10 @@ test.describe('pro editing', () => {
     });
     expect(Math.max(size.w, size.h)).toBeGreaterThanOrEqual(3000);
     expect(size.ink, 'the picture has the objects in it').toBeGreaterThan(50);
-    // Print: pick light or dark (light first), then a window opens with the floor in it (the
-    // print dialog itself is the browser's).
+    // Print: a window opens with the floor in it (the print dialog itself is the browser's).
     const c = (await page.getByTestId('canvas').boundingBox())!;
     await rightClick(page, { x: c.x + 10, y: c.y + c.height - 10 });
-    await page.getByTestId('menu-print').click();
-    await expect(page.getByTestId('print-shade-light')).toBeChecked();
-    const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('print-floor').click()]);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('menu-print').click()]);
     await popup.evaluate(() => (window.print = () => undefined));
     await expect(popup.getByTestId('print-image')).toBeVisible();
     await expect(popup.locator('h1')).toHaveText('Pro, Floor 1');

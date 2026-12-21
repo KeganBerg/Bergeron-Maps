@@ -35,7 +35,7 @@ export function useFloorPrint({
       // A white page, not the screen's ground, so printing spends no ink on it. The night
       // theme's light lines need its dark ground: the browser's own Print can't wait for a
       // redrawn light copy, so that theme prints as it looks.
-      const light = printPalette('light');
+      const light = printPalette();
       const bg = sameColorsAsScreen(light)
         ? light.ground
         : getComputedStyle(boxRef.current ?? document.body).backgroundColor || '#ffffff';

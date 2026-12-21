@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { seedGarage } from './directions-shared';
 
 /**
- * Choices made before the print preview opens: the language a QR sign is written in, and
- * whether a printed floor is light (the default, a white page) or dark.
+ * Printing: the language picked for a QR sign, and every printed floor on a white page in
+ * light colours, whatever the screen's theme.
  */
 
 /** The colour of a picture's top-left corner (the ground) and how much of it differs from that. */
@@ -44,28 +44,17 @@ test('QR signs print in the language picked for them', async ({ page }) => {
 });
 
 for (const theme of ['night', 'signage'] as const)
-  test(`a floor prints light on white paper by default, or dark when picked (${theme} theme)`, async ({ page }) => {
+  test(`a floor always prints light on a white page (${theme} theme)`, async ({ page }) => {
     const { id } = await seedGarage(page, 'Paper Garage');
+    await page.context().addInitScript(() => (window.print = () => undefined));
     await page.goto(`/?theme=${theme}#/edit/${id}`);
     await expect(page.getByTestId('canvas')).toBeVisible();
-    const print = async (shade: 'light' | 'dark') => {
-      await page.getByTestId('download-map').click();
-      await page.getByTestId('download-print').click();
-      await expect(page.getByTestId('print-shade-light')).toBeChecked();
-      await page.getByTestId(`print-shade-${shade}`).check();
-      const [w] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('print-floor').click()]);
-      await w.evaluate(() => (window.print = () => undefined));
-      await expect(w.getByTestId('print-image')).toBeVisible();
-      const paper = await paperOf(w, '[data-testid="print-image"]');
-      await w.close();
-      return paper;
-    };
-    const light = await print('light');
-    expect(light.ground).toEqual([255, 255, 255]);
-    expect(light.ink, 'the spaces and their numbers are on it').toBeGreaterThan(200);
-    const dark = await print('dark');
-    expect(dark.ground).toEqual([0x2e, 0x30, 0x35]);
-    expect(dark.ink).toBeGreaterThan(200);
+    await page.getByTestId('download-map').click();
+    const [w] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('download-print').click()]);
+    await expect(w.getByTestId('print-image')).toBeVisible({ timeout: 10_000 });
+    const paper = await paperOf(w, '[data-testid="print-image"]');
+    expect(paper.ground).toEqual([255, 255, 255]);
+    expect(paper.ink, 'the spaces and their numbers are on it').toBeGreaterThan(200);
   });
 
 test('the viewer’s own Print puts the floor on a white page', async ({ page }) => {

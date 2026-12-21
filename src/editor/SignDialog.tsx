@@ -119,7 +119,7 @@ export function SignDialog({
     setBusy(true);
     try {
       // Signs are black on white: the floor prints light whatever the screen's theme.
-      const img = mapOn ? await floorImage(printPalette('light')) : null;
+      const img = mapOn ? await floorImage(printPalette()) : null;
       const mapPicture = img ? await pinnedPicture(img, { x: obj.x, y: obj.y }, await textIn(lang)) : undefined;
       await printSigns(
         w,

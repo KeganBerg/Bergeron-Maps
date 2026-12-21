@@ -7,7 +7,7 @@ import type { MapObject } from '../model/types';
 import { spaceAssetKey, typeKey, typePlural } from '../model/objectTypes';
 import { currentFloor, editableIds, useEditor } from './store';
 import { modLabel } from './useKeyboard';
-import { downloadFloorImage, fitFloor, openPrintFloor, zoomTo100, zoomToSelection } from './view';
+import { downloadFloorImage, fitFloor, printFloor, zoomTo100, zoomToSelection } from './view';
 
 type Item =
   | { label: string; keys?: string; run: () => void; disabled?: boolean; danger?: boolean; testId?: string }
@@ -188,7 +188,7 @@ export function CanvasMenu({
       },
       {
         label: t('Print or save as PDF'),
-        run: openPrintFloor,
+        run: () => void printFloor(),
         disabled: !floor.objects.length,
         testId: 'menu-print',
       },

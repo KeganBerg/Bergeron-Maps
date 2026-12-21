@@ -146,17 +146,11 @@ export function applyTheme() {
 }
 
 /**
- * Colours for a printed floor. Light is a white page in the light map colours, so a printed
- * map never spends ink on the ground (the night theme's dark page, the signage theme's beige).
- * Dark is the night theme's look, for a screen or a lit display. The ground of the night
- * theme matches its --canvas in styles.css (theme.test.ts checks it).
+ * Colours for a printed floor: always a white page in the light map colours, so printing never
+ * spends ink on the ground (the night theme's dark page, the signage theme's beige). The night
+ * theme's light lines would vanish on white, so it borrows the default light colours.
  */
-export type PrintShade = 'light' | 'dark';
-export const PRINT_SHADES: PrintShade[] = ['light', 'dark'];
-export const NIGHT_GROUND = '#2e3035';
-
-export function printPalette(shade: PrintShade, theme: ThemeName = THEME): MapPalette & { ground: string } {
-  if (shade === 'dark') return { ...PALETTES.night, ground: NIGHT_GROUND };
+export function printPalette(theme: ThemeName = THEME): MapPalette & { ground: string } {
   return { ...PALETTES[theme === 'night' ? 'signage' : theme], ground: '#ffffff' };
 }
 

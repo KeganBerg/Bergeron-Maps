@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons';
 import { useDismiss } from '../ui/useDismiss';
 import { useMenuPlacement } from '../ui/useMenuPlacement';
 import { useEditor } from './store';
-import { downloadFloorImage, openPrintFloor } from './view';
+import { downloadFloorImage, printFloor } from './view';
 
 /** Saves the map as a file people can open anywhere, with its pictures inside it. */
 async function downloadMapFile() {
@@ -35,7 +35,7 @@ async function downloadMapFile() {
 const CHOICES = [
   { label: msg('Map file (backup)'), testId: 'download-file', run: downloadMapFile },
   { label: msg('This floor as an image (PNG)'), testId: 'download-image', run: downloadFloorImage },
-  { label: msg('Print or save as PDF'), testId: 'download-print', run: openPrintFloor },
+  { label: msg('Print or save as PDF'), testId: 'download-print', run: printFloor },
 ];
 
 /**

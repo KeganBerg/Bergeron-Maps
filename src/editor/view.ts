@@ -2,7 +2,7 @@ import { tr } from '../i18n/appText';
 import type Konva from 'konva';
 import { fitViewport, floorBounds, zoomAt } from '../render/viewport';
 import { currentFloor, selectionBox, useEditor } from './store';
-import { MAP_FONT, sameColorsAsScreen, type MapPalette } from '../theme';
+import { MAP_FONT, printPalette, sameColorsAsScreen, type MapPalette } from '../theme';
 import { floorInColors } from '../render/floorPicture';
 
 /** Zoom controls shared by the top bar buttons, the keyboard shortcuts and the right-click menu. */
@@ -118,14 +118,12 @@ export async function downloadFloorImage() {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-/** Asks how the floor should print (light or dark) before the print preview: EditorPage shows the choice. */
-export const openPrintFloor = () => window.dispatchEvent(new CustomEvent('bm:print-floor'));
-
 /**
  * Opens the floor in a print window, where the browser's print dialog can also save it as a
- * PDF, in the colours picked before printing (light on white paper unless someone picks dark).
+ * PDF. Always on a white page in light colours, whatever the screen's theme, to save ink.
  */
-export async function printFloor(paper: MapPalette & { ground: string }) {
+export async function printFloor() {
+  const paper = printPalette();
   const s = useEditor.getState();
   // Opened before the picture is drawn, while the click still counts, so pop-up blockers allow it.
   const w = window.open('', '_blank');
@@ -149,8 +147,7 @@ export async function printFloor(paper: MapPalette & { ground: string }) {
   w.document.body.innerHTML = '';
   const style = w.document.createElement('style');
   style.textContent = `@page { size: ${landscape ? 'landscape' : 'portrait'}; margin: 12mm; }
-    html, body { margin: 0; font-family: ${MAP_FONT}; background: ${paper.ground}; color: ${paper.label}; }
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { margin: 0; font-family: ${MAP_FONT}; }
     h1 { font-size: 14pt; margin: 0 0 8px; }
     img { display: block; max-width: 100%; max-height: calc(100vh - 40px); margin: 0 auto; object-fit: contain; }`;
   w.document.head.appendChild(style);
