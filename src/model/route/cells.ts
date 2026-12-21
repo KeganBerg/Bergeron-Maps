@@ -29,6 +29,8 @@ export interface Grid {
   closed: WeakSet<MapObject>;
   /** Map px from each square to the nearest wall, parked car or other blocked square. */
   room: Float32Array;
+  /** The outlines of what routes keep clear of, as flat [x1, y1, x2, y2] edges: lines are centered between them (route/center.ts). */
+  edges: Float64Array;
   /** Cost per cell before the keep-off-walls extra: what the ground is. */
   base: Uint8Array;
   /**

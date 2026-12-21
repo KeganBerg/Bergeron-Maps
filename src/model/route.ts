@@ -16,6 +16,7 @@ import {
   trace,
   openLine,
 } from './route/search';
+import { centerRuns } from './route/center';
 import { BEND, roundCorners } from './route/smooth';
 import { type End, type Place, approachOf, placeCells, spotOn } from './route/places';
 import { type Portal, type PortalKind, nameOf, portals } from './route/portals';
@@ -146,7 +147,7 @@ export function walk(from: End, to: End, pass: Pass): LegResult | null {
 
 /** The line along a path of squares from one place to another. */
 function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from: End, to: End): LegResult {
-  const pts = square(g, cost, simplify(g, cost, cells));
+  const pts = centerRuns(g, cost, square(g, cost, simplify(g, cost, cells)));
   // Start and finish on the places themselves; buildings and big areas at their edge.
   // Not to the middle of something drawn on a wall (a sign, say): that's in the wall. Stop at its face.
   const inWall = (e: End) => !!g.wall[clampedCell(g, e.x, e.y)];
@@ -155,16 +156,17 @@ function finish(g: Grid, cost: Uint8Array, cells: number[], total: number, from:
   const solidTo = (e: End, x: number, y: number) => n < 2 || !openLine(g, e.x, e.y, x, y);
   let head = (from.obj && isBig(from.obj)) || inWall(from) || solidTo(from, pts[0], pts[1]) ? [] : [from.x, from.y];
   let tail = (to.obj && isBig(to.obj)) || inWall(to) || solidTo(to, pts[n - 2], pts[n - 1]) ? [] : [to.x, to.y];
-  // Parking spaces: from the middle of the lane, straight along the stall.
+  // Parking spaces: from the middle of the lane, straight to the stall's open end. The line stops
+  // at the edge of the space, the way a GPS line stops at the curb: the space itself is highlighted.
   const inA = from.obj ? approachOf(g, from.obj)?.get(cells[0]) : undefined;
   if (inA) {
     pts.splice(0, 2, inA[0], inA[1]);
-    head = [inA[4], inA[5], inA[2], inA[3]];
+    head = [inA[2], inA[3]];
   }
   const inB = to.obj ? approachOf(g, to.obj)?.get(cells[cells.length - 1]) : undefined;
   if (inB) {
     pts.splice(pts.length - 2, 2, inB[0], inB[1]);
-    tail = inB.slice(2);
+    tail = [inB[2], inB[3]];
   }
   // The squares at either end are only roughly where the places are: no tiny hook to the exact spot.
   const near = (x: number, y: number, i: number) => Math.hypot(pts[i] - x, pts[i + 1] - y) < g.cell * 1.5;
