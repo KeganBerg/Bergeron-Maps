@@ -90,6 +90,12 @@ export interface DrawCtx {
   badgeScale?: number;
   /** The name is hidden, so a badge that isn't moved sits in the middle. */
   nameHidden?: boolean;
+  /**
+   * The name drawn under the badge on the map (by the label layer, not this drawing), and its
+   * size multiplier, so the badge and name can be centred together. Unset when the name is
+   * hidden or moved by the user.
+   */
+  name?: { text: string; scale: number };
 }
 
 export type DrawFn = (c: DrawCtx) => string;

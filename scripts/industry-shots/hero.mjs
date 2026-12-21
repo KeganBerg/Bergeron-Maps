@@ -34,7 +34,7 @@ for (const name of names) {
   // The map starts below the search bar; size the window so the map area has the hero's shape.
   const top = Math.ceil((await search.boundingBox()).y + (await search.boundingBox()).height + 8);
   await page.setViewportSize({ width: W, height: top + MAP_H });
-  await page.addStyleTag({ content: '[data-testid="reset-view"]{visibility:hidden}' });
+  await page.addStyleTag({ content: '[data-testid="reset-view"],[data-testid="notes-button"]{visibility:hidden}' });
   await page.waitForTimeout(1500);
   const png = `${OUT}/${name}-map.png`;
   await page.screenshot({ path: png, clip: { x: 0, y: top, width: W, height: MAP_H } });

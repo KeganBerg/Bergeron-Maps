@@ -2,15 +2,15 @@
 // What happens in each clip. The phone searches for the page's own example (sample.find in
 // scripts/site-pages.mjs), so the caption and the clip agree. from: where directions start;
 // lib/tile/drop: the library search, the tile picked, and where it is dragged to (map units).
-// step: a direction step to tap at the end, to show the next floor.
+// lastStep: tap the last direction step at the end, to show the space's floor.
 // The dropped item is left out of the sample map in scenes.ts (see CLIP_ITEM there), so the clip adds it.
 export const PLAN = {
   dealership: {
     from: 'Entrance',
     lib: 'inventory',
     tile: 'used-inventory-sign',
-    drop: [730, 420],
-    focus: [620, 400],
+    drop: [730, 450],
+    focus: [620, 430],
     zoom: 1.3,
   },
   warehouse: { from: 'Entrance', lib: 'first aid', tile: 'first-aid', drop: [70, 300], focus: [520, 420], zoom: 1.1 },
@@ -22,7 +22,7 @@ export const PLAN = {
     drop: [260, 770],
     focus: [420, 430],
     zoom: 1.1,
-    step: 'Walk to Space',
+    lastStep: true,
   },
   office: {
     from: 'Elevator',

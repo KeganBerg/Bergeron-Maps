@@ -71,8 +71,14 @@ const road = (f: Floor, x0: number, y0: number, x1: number, y1: number, name: st
     : put(f, 'road', (x0 + x1) / 2, y0, name, { width: Math.abs(x1 - x0), height: w });
 
 /** A zone: (x, y, w, h) as a box from its top-left corner. */
+// A zone whose name is drawn as a separate text label shows no symbol either, so nothing sits under its spaces.
 const zone = (f: Floor, key: string, x: number, y: number, w: number, h: number, label: string, shown = true) =>
-  put(f, key, x + w / 2, y + h / 2, label, { width: w, height: h, label: shown ? label : '' });
+  put(f, key, x + w / 2, y + h / 2, label, {
+    width: w,
+    height: h,
+    label: shown ? label : '',
+    ...(shown ? {} : { symbolHidden: true }),
+  });
 
 function text(f: Floor, x: number, y: number, t: string, size = 26, color = '#0b2545') {
   const o: TextObject = {
@@ -108,31 +114,32 @@ export function dealership(): MapDocument {
   road(f, 40, 300, 1000, 300, 'Inventory lane');
   road(f, 40, 690, 1640, 690, 'Back lane');
   // New and used inventory, back to back, each in its own section.
-  zone(f, 'inventory-section', 20, 30, 670, 210, 'New inventory', false);
+  // Each section's name sits in a band inside the top of its zone, clear of lane edges and borders.
+  zone(f, 'inventory-section', 20, 0, 670, 240, 'New inventory', false);
   row(f, 'N', 14, 40 + W / 2, 40 + D / 2);
   row(f, 'N', 14, 40 + W / 2, 40 + D + D / 2, { start: 15 });
-  zone(f, 'inventory-section', 20, 370, 670, 210, 'Used inventory', false);
-  row(f, 'U', 14, 40 + W / 2, 380 + D / 2);
-  row(f, 'U', 14, 40 + W / 2, 380 + D + D / 2, { start: 15 });
-  text(f, 355, 15, 'New inventory', 20);
-  text(f, 355, 355, 'Used inventory', 20);
-  text(f, 1300, 316, 'Customer parking', 18);
-  text(f, 1250, 458, 'Service', 18);
-  text(f, 560, 745, 'Overflow', 18);
+  zone(f, 'inventory-section', 20, 370, 670, 240, 'Used inventory', false);
+  row(f, 'U', 14, 40 + W / 2, 410 + D / 2);
+  row(f, 'U', 14, 40 + W / 2, 410 + D + D / 2, { start: 15 });
+  text(f, 355, 20, 'New inventory', 18);
+  text(f, 355, 390, 'Used inventory', 18);
+  text(f, 1300, 318, 'Customer parking', 18);
+  text(f, 1300, 488, 'Service', 18);
+  text(f, 560, 780, 'Overflow', 18);
   put(f, 'new-inventory-sign', 730, 70, 'New inventory sign');
-  // The used inventory sign (730, 420) is added in the clip (clips.mjs).
+  // The used inventory sign (730, 450) is added in the clip (clips.mjs).
   // Showroom, customer parking and the service drive.
   put(f, 'dealership-building', 1290, 150, 'Showroom', { width: 440, height: 250, label: 'Showroom' });
-  zone(f, 'customer-service-zone', 1050, 330, 500, 120, 'Customer parking', false);
+  zone(f, 'customer-service-zone', 1050, 300, 500, 150, 'Customer parking', false);
   row(f, 'C', 10, 1080 + W / 2, 340 + D / 2);
-  zone(f, 'service-zone', 1050, 470, 500, 140, 'Service', false);
-  row(f, 'S', 8, 1080 + W / 2, 490 + D / 2);
-  put(f, 'service-reception-lane', 1500, 550, 'Service drive', { rotation: 90 });
+  zone(f, 'service-zone', 1050, 470, 500, 150, 'Service', false);
+  row(f, 'S', 8, 1080 + W / 2, 510 + D / 2);
+  put(f, 'service-reception-lane', 1500, 560, 'Service drive', { rotation: 90 });
   put(f, 'key-box', 1100, 60, 'Key box');
   put(f, 'monument-sign', 900, -150, 'Monument sign', { label: 'SAMPLE MOTORS' });
   // Overflow along the back lane.
-  zone(f, 'overflow-zone', 20, 760, 1080, 120, 'Overflow', false);
-  row(f, 'O', 22, 40 + W / 2, 770 + D / 2);
+  zone(f, 'overflow-zone', 20, 760, 1080, 150, 'Overflow', false);
+  row(f, 'O', 22, 40 + W / 2, 800 + D / 2);
   put(f, 'entrance', -60, -190, 'Entrance');
   return d;
 }
@@ -196,9 +203,10 @@ export function school(): MapDocument {
   row(f, 'S', 11, 580 + W / 2, 715 + D + D / 2, { start: 12 });
   put(f, 'student-dropoff', 160, 900, 'Student drop-off', { width: 300, height: 90, label: 'Drop-off' });
   put(f, 'bus-loading', 160, 1080, 'Bus loading', { width: 300, height: 90, label: 'Bus loading' });
-  text(f, 50, 25, 'Visitor', 18);
-  text(f, 50, 345, 'Faculty', 18);
-  text(f, 820, 685, 'Student parking', 18);
+  // Toward the zones' right side, so the phone view (zoomed on the faculty rows) doesn't cut them off.
+  text(f, 90, 18, 'Visitor', 18);
+  text(f, 90, 338, 'Faculty', 18);
+  text(f, 820, 678, 'Student parking', 18);
   put(f, 'school-bus', 520, 1080, 'Bus 1', { rotation: 90 });
   // The AED (960, 300) is added in the clip (clips.mjs).
   put(f, 'emergency-access-point', 1450, 520, 'Emergency access');
@@ -244,8 +252,16 @@ export function office(): MapDocument {
   put(f, 'copy-room', 1130, 100, 'Copy room', { width: 200, height: 190, label: 'Copy room' });
   put(f, 'open-office', 360, 460, 'Sales', { width: 640, height: 300, label: 'Sales' });
   put(f, 'training-room', 880, 460, 'Training room', { width: 280, height: 220, label: 'Training room' });
-  put(f, 'restroom-men', 1130, 400, "Men's restroom", { width: 160, height: 120, label: "Men's" });
-  put(f, 'restroom-women', 1130, 540, "Women's restroom", { width: 160, height: 120, label: "Women's" });
+  put(f, 'restroom-men', 1130, 400, "Men's restroom", {
+    width: 160,
+    height: 120,
+    label: "Men's",
+  });
+  put(f, 'restroom-women', 1130, 540, "Women's restroom", {
+    width: 160,
+    height: 120,
+    label: "Women's",
+  });
   put(f, 'reception-desk', 900, 660, 'Reception', { label: 'Reception' });
   put(f, 'elevator', 1130, 660, 'Elevator', { label: 'Elevator' });
   return d;

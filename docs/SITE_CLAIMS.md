@@ -37,7 +37,8 @@ Before merging a PR that touches `site/`, `scripts/site-pages.mjs`, `scripts/sit
       database, quick-lot questions from `QUICK_LOT_LIMITS`. No invented statistics; the
       calculators use the visitor's own numbers.
 - [ ] Screenshots and clips come from the running app (`scripts/industry-shots/clips.mjs` and `tablet.mjs`,
-      `scripts/og-shots.mjs`), and drawings are generated from app code
+      `scripts/og-shots.mjs`; phone clips are recorded in every site language with `clips.mjs --lang=<code>`
+      after any viewer change), and drawings are generated from app code
       (`scripts/site-demo.ts`). A hand-made picture must say it is an illustration. The home link
       preview (`scripts/og-card.mjs`) lays the viewer's search box, found space and route over a real
       map render; keep its words the same as the viewer's ("To Space U19", "270 ft, about 1 min from Entrance").

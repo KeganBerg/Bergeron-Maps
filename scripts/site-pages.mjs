@@ -13,6 +13,9 @@ const home = readFileSync('site/index.html', 'utf8');
 // The wordmark beside it hides below 480px, so the divider does too.
 const MARK = home.match(/<svg class="h-\[18px\][\s\S]*?<\/svg>/)[0].replace(/max-\[359px\]/g, 'max-[479px]');
 
+// The footer shows the same mark and wordmark as the header, at every width.
+const FOOT_MARK = MARK.replace(/ max-\[479px\]:[^\s"]+/g, '');
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const INDUSTRIES = [
@@ -66,7 +69,7 @@ export const INDUSTRIES = [
       ],
     ],
     note: 'Bergeron Maps is a facility map. It shows where things are; it is not an emergency notification or security system.',
-    incTitle: 'What your campus gets.',
+    incTitle: 'What your campus gets',
     included: [
       ['Search by room or building', 'Type "library" or "room 214" and the map jumps there.'],
       ['Numbered parking', 'Draw a row of spaces and the numbers fill in.'],
@@ -125,14 +128,14 @@ export const INDUSTRIES = [
       ],
     ],
     calc: {
-      title: 'A few minutes per vehicle adds up.',
+      title: 'A few minutes per vehicle adds up',
       lead: 'Shave a few minutes off every vehicle pull and it turns into real labor hours by the end of the month. Try it with your own numbers.',
       unit: 'vehicle lookups',
       perDay: 60,
       minutes: 3,
       wage: 18,
     },
-    incTitle: 'What your lot gets.',
+    incTitle: 'What your lot gets',
     included: [
       ['Search by spot', 'Type a space like U19 and the map highlights it.'],
       ['Automatic numbering', 'Lay out a row and every space is numbered for you.'],
@@ -200,14 +203,14 @@ export const INDUSTRIES = [
       ['Easy to build', 'Short how-to videos walk you through building the map.'],
     ],
     calc: {
-      title: 'Minutes per retrieval become hours every month.',
+      title: 'Minutes per retrieval become hours every month',
       lead: "Retrievals are where the minutes pile up. Plug in your site's numbers to see what a couple of minutes each is worth.",
       unit: 'retrievals',
       perDay: 150,
       minutes: 2,
       wage: 16,
     },
-    incTitle: 'What your sites get.',
+    incTitle: 'What your sites get',
     included: [
       ['Search by space', 'Attendants type a space number and go.'],
       ['Walking directions', 'Step by step from the entrance, stairs or elevator.'],
@@ -263,7 +266,7 @@ export const INDUSTRIES = [
       ],
       ['Leads and the floor in sync', 'When a lead says "aisle 2, rack D", everyone is looking at the same drawing.'],
     ],
-    incTitle: 'What your warehouse gets.',
+    incTitle: 'What your warehouse gets',
     included: [
       ['Search by location', 'Type a bay like C-07 and it lights up.'],
       ['Automatic bay numbering', 'Draw a row of bays and every one is numbered: A-01, A-02 and on.'],
@@ -307,11 +310,11 @@ export const INDUSTRIES = [
       ['Sports facilities', 'Fields, courts, locker rooms, gates and game-day parking.'],
     ],
     unique: true,
-    incTitle: 'The same platform, for your space.',
+    incTitle: 'The same platform, for your space',
     included: [
       ['Search anything', 'Rooms, spaces, desks, doors, equipment.'],
       ['Floors and interiors', 'Buildings open up to their own floor plans.'],
-      ['Hundreds of symbols', 'Use the ready-made ones, or put any of thousands of icons on a zone.'],
+      ['Hundreds of icons', 'Use the ready-made ones, or mark any area with one of thousands more.'],
       ['Publish when ready', 'Your team always sees the latest published map.'],
       ['You choose who edits', 'Everyone else just looks things up.'],
     ],
@@ -375,7 +378,7 @@ function footer(p, path) {
       </nav>`;
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
-      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
+      <div class="col-span-2 md:col-span-4"><div class="flex items-center gap-3" role="img" aria-label="Bergeron Maps">${FOOT_MARK}<img src="${p}wordmark.svg" alt="" width="738" height="52" class="h-[13px] w-auto" /></div><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
       ${col('Product', [link(`${p}#how`, 'How it works'), link(`${p}#platform`, 'Platform'), link(`${p}app/`, 'Sign in')])}
       ${col(
         'Industries',
@@ -515,8 +518,7 @@ function industryPage(ind) {
             <div class="hidden sm:block"><span>Phone</span>Directions to ${esc(s.find)}</div>
           </figcaption>
         </figure>
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p class="text-sm text-white/60">Recorded in the real app with a sample site. Not a real client.</p>
+        <div class="mt-3 flex justify-end">
           <button type="button" class="btn btn-line clip-toggle" hidden>Pause</button>
         </div>
       </div>
@@ -541,7 +543,7 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${
     <section class="border-t border-ink/15 bg-paper text-ink">
       <div class="wrap grid gap-12 py-20 lg:grid-cols-12 lg:py-28">
         <div class="lg:col-span-5">
-          <h2 class="h2">Your site managers keep the map current.</h2>
+          <h2 class="h2">Your site managers keep the map current</h2>
           <p class="mt-6 text-lg text-ink/70">No more redrawing the site every time operations change. Access is set by role, and maps stay with the site, not the person who made them.</p>
         </div>
         <dl class="divide-y divide-ink/15 border-y border-ink/15 lg:col-span-6 lg:col-start-7">
@@ -554,9 +556,9 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${
 
     <section class="bg-ink text-white">
       <div class="wrap py-20 lg:py-24">
-        <div class="grid gap-6 lg:grid-cols-12">
-          <h2 class="h2 lg:col-span-6">${esc(ind.incTitle)}</h2>
-          <p class="text-lg text-white/70 lg:col-span-5 lg:col-start-8 lg:self-end"><a class="underline decoration-sign decoration-2 underline-offset-4 hover:text-white" href="${p}#platform">See the full feature list</a></p>
+        <div class="sec-head">
+          <h2 class="h2">${esc(ind.incTitle)}</h2>
+          <p class="text-lg text-white/70"><a class="underline decoration-sign decoration-2 underline-offset-4 hover:text-white" href="${p}#platform">See the full feature list</a></p>
         </div>
         <ul class="inc mt-12 grid border-t border-white/25 sm:grid-cols-2 lg:grid-cols-5">
           ${ind.included.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('\n          ')}
@@ -567,7 +569,7 @@ ${ind.calc ? calcBlock(ind.calc) : ''}${
     <section class="bg-sign text-ink">
       <div class="wrap grid gap-10 py-20 lg:grid-cols-12 lg:py-24">
         <div class="lg:col-span-7">
-          <h2 class="h2">Get your map now.</h2>
+          <h2 class="h2">Get your map now</h2>
           <p class="mt-6 max-w-xl text-lg">${esc(ind.cta)}</p>
         </div>
         <div class="flex flex-col justify-end gap-4 lg:col-span-4 lg:col-start-9">

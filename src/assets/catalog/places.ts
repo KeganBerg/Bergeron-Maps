@@ -1,5 +1,5 @@
 import { category } from '../defs';
-import { along, badge, bay, building, hLine, raisedShadow, room, roomDoorway, zone } from '../draw';
+import { along, badge, badgeLayoutFor, bay, building, hLine, raisedShadow, room, roomDoorway, zone } from '../draw';
 import { glyph } from '../glyphs';
 import { boxRect, F, FS, fitText, icon, P, r2, S, text, type DrawCtx } from '../style';
 
@@ -109,6 +109,8 @@ export const GARAGE = [
   }),
   ga('elevator-lobby', 'Elevator lobby', { signSpot: 1,
     layer: 'structure', width: 170, height: 110, fill: P.room, stroke: P.wall, strokeWidth: 3, keywords: ['lift lobby', 'core'], label: 'Elevator lobby', labelPos: 'center', connector: true,
+    // The cars fill the top 46 px: the name goes in the open floor below them.
+    labelCenterY: (_w, h) => Math.min(h / 2 + 23, (52 + h) / 2),
     draw: (c) => `${boxRect(c)}${[0, 1].map((i) => elevatorCar(c.w / 2 - 50 + i * 54, c.sw, 46, { ...c, fill: '#dfe3ea', fo: 1, stroke: P.ink, sw: 1.2 })).join('')}`,
   }),
   ga('vehicle-ramp', 'Vehicle ramp', {
@@ -208,7 +210,7 @@ export const SERVICE = [
   sv('photo-area', 'Vehicle photography area', {
     width: 200, height: 160, layer: 'structure', fill: '#eef0f3', stroke: P.inkSoft, strokeWidth: 1.5, keywords: ['photo booth', 'photo', 'listing pictures', 'studio'], label: 'Photography', labelPos: 'badge',
     draw: (c) => {
-      const bl = badgeLayoutLocal(c);
+      const bl = badgeLayoutFor(c);
       return `${boxRect(c, 6)}<path d="M${r2(c.w * 0.08)} ${r2(c.h * 0.85)} V${r2(c.h * 0.25)} Q${r2(c.w * 0.08)} ${r2(c.h * 0.08)} ${r2(c.w * 0.25)} ${r2(c.h * 0.08)} H${r2(c.w * 0.75)} Q${r2(c.w * 0.92)} ${r2(c.h * 0.08)} ${r2(c.w * 0.92)} ${r2(c.h * 0.25)} V${r2(c.h * 0.85)}" fill="none" stroke="${P.steel}" stroke-width="3"/>${badge('camera', bl.cx, bl.cy, bl.r, P.inkSoft)}`;
     },
   }),
@@ -229,9 +231,4 @@ export const SERVICE = [
   svZone('service-parking', 'Customer service parking', 'car', P.info, ['service customer', 'drop off']),
   svZone('parts-storage', 'Parts storage area', 'box', '#8a5a2b', ['parts', 'shelving', 'bins']),
 ];
-
-function badgeLayoutLocal(c: DrawCtx) {
-  const rr = Math.max(7, Math.min(20, Math.min(c.w, c.h) * 0.17));
-  return { cx: c.w / 2, cy: c.h / 2 - rr * 0.75, r: rr };
-}
 

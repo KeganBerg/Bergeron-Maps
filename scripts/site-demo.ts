@@ -268,7 +268,7 @@ put('DM-SEARCH', found);
 put('DM-COUNT', String(total));
 put('HERO-PLAN', blueprint + real);
 
-// "Every floor. One search.": the app's own side view (All floors in the viewer), drawn from a sample garage.
+// "Every floor, one search": the app's own side view (All floors in the viewer), drawn from a sample garage.
 const garage = createQuickLot('Site Name', { floors: 4, rows: 4, spacesPerRow: 12, accessible: 0 });
 garage.floors.forEach((f, i) => {
   f.name = `Level ${i + 1}`;
