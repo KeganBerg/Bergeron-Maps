@@ -13,6 +13,9 @@ const home = readFileSync('site/index.html', 'utf8');
 // The wordmark beside it hides below 480px, so the divider does too.
 const MARK = home.match(/<svg class="h-\[18px\][\s\S]*?<\/svg>/)[0].replace(/max-\[359px\]/g, 'max-[479px]');
 
+// The footer shows the same mark and wordmark as the header, at every width.
+const FOOT_MARK = MARK.replace(/ max-\[479px\]:[^\s"]+/g, '');
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const INDUSTRIES = [
@@ -311,7 +314,7 @@ export const INDUSTRIES = [
     included: [
       ['Search anything', 'Rooms, spaces, desks, doors, equipment.'],
       ['Floors and interiors', 'Buildings open up to their own floor plans.'],
-      ['Hundreds of symbols', 'Use the ready-made ones, or put any of thousands of icons on a zone.'],
+      ['Hundreds of icons', 'Use the ready-made ones, or mark any area with one of thousands more.'],
       ['Publish when ready', 'Your team always sees the latest published map.'],
       ['You choose who edits', 'Everyone else just looks things up.'],
     ],
@@ -375,7 +378,7 @@ function footer(p, path) {
       </nav>`;
   return `<footer class="border-t border-white/15 bg-ink text-white/60">
     <div class="wrap grid grid-cols-2 gap-10 py-14 text-sm md:grid-cols-12">
-      <div class="col-span-2 md:col-span-4"><img src="${p}wordmark.svg" alt="Bergeron Maps" width="738" height="52" class="h-[13px] w-auto" /><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
+      <div class="col-span-2 md:col-span-4"><div class="flex items-center gap-3" role="img" aria-label="Bergeron Maps">${FOOT_MARK}<img src="${p}wordmark.svg" alt="" width="738" height="52" class="h-[13px] w-auto" /></div><p class="mt-4 max-w-xs">Interactive facility maps for schools, dealerships, valet operations and warehouses.</p><p class="mt-4"><a class="hover:text-white" href="tel:+18026355329">(802) 635-5329</a></p></div>
       ${col('Product', [link(`${p}#how`, 'How it works'), link(`${p}#platform`, 'Platform'), link(`${p}app/`, 'Sign in')])}
       ${col(
         'Industries',
