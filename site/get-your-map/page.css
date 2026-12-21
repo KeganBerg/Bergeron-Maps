@@ -63,18 +63,19 @@ a { color: inherit; }
 
 /* step bar */
 .stepbar { background: var(--card); border-bottom: 1px solid var(--line); }
-.stepbar ol { list-style: none; margin: 0; padding: 14px 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.stepbar li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); padding-right: 14px; }
-.stepbar .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); font-weight: 700; font-size: 12px; }
+.stepbar ol { list-style: none; margin: 0; padding: 14px 0; display: flex; align-items: center; gap: 16px; }
+.stepbar li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); }
+/* The line between two steps: 8px gap + 8px margin on its left matches the 16px gap on its right. */
+.stepbar li:not(:last-child)::after { content: ""; width: 32px; height: 1.5px; background: var(--line); margin-left: 8px; }
+.stepbar .dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); font-weight: 700; font-size: 12px; }
 .stepbar li.on { color: var(--fg); font-weight: 600; }
 .stepbar li.on .dot { background: var(--sign); border-color: var(--sign); color: var(--ink); }
 .stepbar li.past .dot { background: var(--fg); border-color: var(--fg); color: var(--paper); }
 /* Phones: four steps fit on one line when only the current step shows its name. */
 @media (max-width: 559px) {
-  .stepbar ol { flex-wrap: nowrap; gap: 6px; }
-  .stepbar li { padding-right: 6px; }
-  .stepbar li:not(.on) { font-size: 0; }
-  .stepbar li:not(:last-child)::after { content: ""; width: 16px; height: 1.5px; background: var(--line); margin-left: 6px; }
+  .stepbar ol { gap: 12px; }
+  .stepbar li:not(.on) .name { display: none; }
+  .stepbar li:not(:last-child)::after { width: 20px; margin-left: 4px; }
 }
 
 main .wrap { padding-top: 32px; padding-bottom: 72px; }
