@@ -1,7 +1,28 @@
 import { describe, expect, it } from 'vitest';
+import { spaceOutline, spaceSkew } from '../assets/catalog/spaces';
 import { createQuickLot } from './quickLot';
 import { feet, findRoute, floorGrid, startPlaces, cellAt } from './route';
+import { toWorld } from './shape';
 import type { MapDocument, MapObject } from './types';
+
+/**
+ * Is (x, y) the middle of one of a parking space's open ends? Routes stop
+ * there, at the edge of the space, not in the middle of it.
+ */
+function atOpenEnd(o: MapObject, x: number, y: number): boolean {
+  if (o.kind !== 'space') return false;
+  const variant = o.variant ?? (o.accessible ? 'accessible' : 'standard');
+  const ring = spaceOutline(variant, o.width, o.height, variant === 'angled' ? spaceSkew(o) : 0);
+  const ends = variant === 'parallel' ? [1, 3] : [0, 2];
+  return ends.some((e) => {
+    const [mx, my] = toWorld(
+      o,
+      (ring[2 * e] + ring[(2 * e + 2) % 8]) / 2,
+      (ring[2 * e + 1] + ring[(2 * e + 3) % 8]) / 2,
+    );
+    return Math.hypot(mx - x, my - y) < 0.5;
+  });
+}
 
 const space = (doc: MapDocument, floor: number, label: string) => {
   const f = doc.floors[floor];
@@ -42,10 +63,15 @@ describe('walking directions', () => {
     expect(r.route.squeezed).toBe(false);
     const pts = r.route.legs[0].points;
     expect(pts.slice(0, 2)).toEqual([from.x, from.y]);
-    expect(pts.slice(-2)).toEqual([to.x, to.y]);
+    expect(atOpenEnd(to.o, pts[pts.length - 2], pts[pts.length - 1])).toBe(true);
     expect(crossesSpaces(pts, doc.floors[0].objects, [to.objectId])).toBeNull();
     expect(r.route.steps.map((s) => s.text)).toEqual(['Walk to Space D7']);
     expect(feet(r.route.length)).toBeGreaterThan(50);
+    // Leaving a space, the line starts at its edge too.
+    const back = findRoute(doc, to, from);
+    if (!back.ok) throw new Error('no route back');
+    const b = back.route.legs[0].points;
+    expect(atOpenEnd(to.o, b[0], b[1])).toBe(true);
   });
 
   it('takes the elevator or stairs between floors, with a step per floor', () => {
@@ -294,7 +320,7 @@ describe('clean, smooth routes', () => {
     return { doc, f };
   }
 
-  it('runs down the middle of the drive aisle and goes into the stall along it, ending on the space', async () => {
+  it('runs down the middle of the drive aisle and turns to the stall along it, ending at its edge', async () => {
     const { doc, f } = await schoolLot();
     const gate = f.objects.find((o) => o.name === 'Gate')!;
     const b45 = f.objects.find((o) => o.kind === 'space' && o.label === 'B45')!;
@@ -306,7 +332,7 @@ describe('clean, smooth routes', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const p = r.route.legs[0].points;
-    expect(p.slice(-2)).toEqual([b45.x, b45.y]);
+    expect(atOpenEnd(b45, p[p.length - 2], p[p.length - 1])).toBe(true);
     const at = sampled(p);
     // Along the aisle (until the bend into the stall), the line keeps to the center line.
     const along: number[] = [];
@@ -619,9 +645,11 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
     for (const label of ['B12', 'A10']) {
       const { to, p } = await route(label);
       const n = p.length;
-      // Last stretch: straight along the stall from the aisle on its west end (rows face the aisle).
+      // Last stretch: straight along the stall from the aisle on its west end (rows face the aisle),
+      // stopping at the stall's edge.
       expect(p[n - 1]).toBeCloseTo(to.y, 0);
-      expect(p[n - 2]).toBeCloseTo(to.x, 0);
+      expect(atOpenEnd(to.o, p[n - 2], p[n - 1])).toBe(true);
+      expect(p[n - 2]).toBeLessThan(to.x);
       expect(Math.abs(p[n - 3] - to.y)).toBeLessThan(1);
       expect(p[n - 4]).toBeLessThan(to.x);
       // The road is left once, at a right angle: the first long stretch off the road is straight up.
@@ -639,6 +667,8 @@ describe('lots with no aisles drawn (a site drawn over a satellite photo)', () =
     const g = floorGrid(f);
     const without = floorGrid({ ...f, objects: f.objects.filter((o) => o !== zone) });
     const i = cellAt(g, zone.x, zone.y + zone.height / 2 - 10);
-    expect(g.cost[i]).toBe(without.cost[i]);
+    // The same ground; only kept off near its edge, so lines pass beside it down the middle.
+    expect(g.base[i]).toBe(without.base[i]);
+    expect(g.cost[i]).toBeGreaterThanOrEqual(without.cost[i]);
   });
 });

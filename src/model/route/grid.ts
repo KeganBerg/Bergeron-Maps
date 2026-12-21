@@ -4,6 +4,7 @@ import { objectBox } from '../geometry';
 import { toLocal, toWorld } from '../shape';
 import type { Floor, MapObject } from '../types';
 import { type Grid, cellAt, eachCell } from './cells';
+import { outlineEdges } from './center';
 import { hasWayIn, openDoorway, paintRoomWalls } from './walls';
 
 export { type Grid, cellAt, cellX, cellY, clampedCell, eachCell } from './cells';
@@ -44,7 +45,22 @@ const LOT_EDGE = 16;
 /** No aisle where there's less than this much room either side (map px): 8 ft across. */
 const LOT_SLOT = 20;
 
-type Role = 'ignore' | 'walk' | 'road' | 'area' | 'land' | 'thing' | 'block' | 'space' | 'opener' | 'room' | 'shell';
+type Role =
+  | 'ignore'
+  | 'zone'
+  | 'walk'
+  | 'road'
+  | 'area'
+  | 'land'
+  | 'thing'
+  | 'block'
+  | 'space'
+  | 'opener'
+  | 'room'
+  | 'shell';
+
+/** What a route passes between: it is centered in the gap between their outlines (route/center.ts). */
+const KEEP_OFF = new Set<Role>(['zone', 'thing', 'block', 'space', 'room', 'shell']);
 
 function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Role {
   if (o.kind === 'space') return 'space';
@@ -53,8 +69,11 @@ function roleOf(o: MapObject, def: AssetDef | undefined, interior: boolean): Rol
   if (def.connector) return 'opener';
   if (k === 'outer-walls') return 'shell';
   if (def.walk) return def.walk;
-  // Dashed zones (a delivery area, a service zone) mark ground, they don't pave it.
-  if (def.dashed && def.category !== 'Pedestrian areas') return 'ignore';
+  // Dashed zones (a delivery area, a service zone) mark ground, they don't pave it. An area that is a
+  // place of its own (an open office, a loading area) is walked through, but passed down the middle
+  // of the gap beside it like a room (see keepCentered); one marking parking (a VIP zone) is only a label.
+  if (def.dashed && def.category !== 'Pedestrian areas')
+    return def.category === 'Zones and boundaries' ? 'ignore' : 'zone';
   if (def.creates === 'space' || k === 'custom-row') return 'space';
   // A room or department drawn with its own door is walked into by that door, even on a site map;
   // a building there (drawn with no door) is solid, gone into by an entrance placed on it.
@@ -180,6 +199,7 @@ function buildGrid(floor: Floor): Grid {
     closed: new WeakSet(),
     room: new Float32Array(cols * rows),
     base: new Uint8Array(0),
+    edges: outlineEdges(items.filter((p) => KEEP_OFF.has(p.role))),
     axis: interiorFloor(floor) ? null : layoutAxis(items),
   };
 
@@ -260,9 +280,10 @@ function buildGrid(floor: Floor): Grid {
   // Keep off walls and parked cars, most of all right next to them, so routes run down the middle of an aisle.
   distanceToBlocked(g);
   g.base = g.cost.slice();
+  const edge = zoneEdges(g, items);
   for (let i = 0; i < g.cost.length; i++) {
     if (g.cost[i] === 0) continue;
-    const near = Math.max(0, 1 - g.room[i] / CLEAR_REACH);
+    const near = Math.max(0, 1 - Math.min(g.room[i], edge ? edge[i] : Infinity) / CLEAR_REACH);
     let extra = CLEAR_COST * near * near;
     if (lot?.[i] && g.cost[i] === COST.lot) extra += LOT_EDGE * Math.max(0, 1 - g.room[i] / LOT_MID);
     if (extra > 0) g.cost[i] = Math.min(250, g.cost[i] + Math.round(extra));
@@ -271,6 +292,35 @@ function buildGrid(floor: Floor): Grid {
 }
 
 const interiorFloor = (f: Floor) => !!f.interiorOf;
+
+/**
+ * Map px from every square to the nearest edge of an open area drawn as a
+ * place (an open office, a loading area), or null when there are none. The
+ * keep-off cost counts these edges like walls, so a route passing between an
+ * open office and a room runs down the middle of the gap, not wherever the
+ * room's keep-off ends. The area itself stays walkable: crossing its edge
+ * costs only the same small bump as passing close to a wall.
+ */
+function zoneEdges(g: Grid, items: Painted[]): Float32Array | null {
+  const zones = items.filter((p) => p.role === 'zone');
+  if (!zones.length) return null;
+  const inside = new Uint8Array(g.cols * g.rows);
+  const edge = new Uint8Array(g.cols * g.rows);
+  for (const { o, def } of zones) {
+    inside.fill(0);
+    eachCell(g, o, def, 0, (i) => (inside[i] = 1));
+    // The squares on both sides of the drawn edge, as a wall's are both sides of its line.
+    eachCell(g, o, def, g.cell, (i) => {
+      const c = i % g.cols;
+      const out = (j: number) => !inside[j];
+      if (!inside[i] || (c > 0 && out(i - 1)) || (c < g.cols - 1 && out(i + 1)) || out(i - g.cols) || out(i + g.cols))
+        edge[i] = 1;
+    });
+  }
+  const d = new Float32Array(g.cols * g.rows);
+  chamfer(g, d, (i) => edge[i] === 1);
+  return d;
+}
 
 /** The most common angle (mod 90°) of the floor's parking spaces and roads, weighted by size. */
 function layoutAxis(items: Painted[]): number | null {
