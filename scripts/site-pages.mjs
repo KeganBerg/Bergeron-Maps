@@ -135,7 +135,7 @@ export const INDUSTRIES = [
       minutes: 3,
       wage: 18,
     },
-    incTitle: 'What your lot gets',
+    incTitle: 'What your site gets',
     included: [
       ['Search by spot', 'Type a space like U19 and the map highlights it.'],
       ['Automatic numbering', 'Lay out a row and every space is numbered for you.'],
