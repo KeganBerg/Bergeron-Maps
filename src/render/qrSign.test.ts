@@ -39,3 +39,12 @@ describe('printed QR sign', () => {
     expect(css).not.toMatch(/uppercase|letter-spacing/);
   });
 });
+
+describe('sign language', () => {
+  it('writes the sign in the language picked for it', async () => {
+    const { textIn } = await import('../i18n/appText');
+    const html = signBody(sign, await textIn('es'));
+    expect(html).toContain('Escanee');
+    expect(html).not.toContain('Scan for directions');
+  });
+});

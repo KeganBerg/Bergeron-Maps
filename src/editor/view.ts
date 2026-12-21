@@ -2,7 +2,8 @@ import { tr } from '../i18n/appText';
 import type Konva from 'konva';
 import { fitViewport, floorBounds, zoomAt } from '../render/viewport';
 import { currentFloor, selectionBox, useEditor } from './store';
-import { MAP_FONT } from '../theme';
+import { MAP_FONT, sameColorsAsScreen, type MapPalette } from '../theme';
+import { floorInColors } from '../render/floorPicture';
 
 /** Zoom controls shared by the top bar buttons, the keyboard shortcuts and the right-click menu. */
 export function zoomBy(f: number) {
@@ -48,7 +49,7 @@ export interface FloorImage {
   toPixel: (x: number, y: number) => { x: number; y: number };
 }
 
-export async function floorImage(): Promise<FloorImage | null> {
+export async function floorImage(paper?: MapPalette & { ground: string }): Promise<FloorImage | null> {
   const s = useEditor.getState();
   const floor = currentFloor(s);
   const box = floor && floorBounds(floor);
@@ -61,20 +62,26 @@ export async function floorImage(): Promise<FloorImage | null> {
   const rect = { x: b.x * v.scale + v.x, y: b.y * v.scale + v.y, width: b.width * v.scale, height: b.height * v.scale };
   const longest = Math.max(rect.width, rect.height);
   const ratio = Math.min(EXPORT_SIDE / longest, MAX_CANVAS / longest);
-  const grid = layer.find('.grid-lines');
-  grid.forEach((n) => n.hide());
-  let drawn: HTMLCanvasElement;
-  try {
-    drawn = layer.toCanvas({ ...rect, pixelRatio: ratio });
-  } finally {
-    grid.forEach((n) => n.show());
+  let drawn: HTMLCanvasElement | null;
+  if (paper && !sameColorsAsScreen(paper)) {
+    // Other colours than the screen's: drawn from a hidden copy of the floor.
+    drawn = await floorInColors(floor, paper, b, v.scale * ratio);
+    if (!drawn) return null;
+  } else {
+    const grid = layer.find('.grid-lines');
+    grid.forEach((n) => n.hide());
+    try {
+      drawn = layer.toCanvas({ ...rect, pixelRatio: ratio });
+    } finally {
+      grid.forEach((n) => n.show());
+    }
   }
   const out = document.createElement('canvas');
   out.width = drawn.width;
   out.height = drawn.height;
   const ctx = out.getContext('2d')!;
   const host = layer.getStage()?.container().closest('.canvas') as HTMLElement | null;
-  ctx.fillStyle = (host && getComputedStyle(host).backgroundColor) || '#ffffff';
+  ctx.fillStyle = paper?.ground ?? ((host && getComputedStyle(host).backgroundColor) || '#ffffff');
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.drawImage(drawn, 0, 0);
   const blob = await new Promise<Blob | null>((res) => out.toBlob(res, 'image/png'));
@@ -111,8 +118,14 @@ export async function downloadFloorImage() {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-/** Opens the floor in a print window, where the browser's print dialog can also save it as a PDF. */
-export async function printFloor() {
+/** Asks how the floor should print (light or dark) before the print preview: EditorPage shows the choice. */
+export const openPrintFloor = () => window.dispatchEvent(new CustomEvent('bm:print-floor'));
+
+/**
+ * Opens the floor in a print window, where the browser's print dialog can also save it as a
+ * PDF, in the colours picked before printing (light on white paper unless someone picks dark).
+ */
+export async function printFloor(paper: MapPalette & { ground: string }) {
   const s = useEditor.getState();
   // Opened before the picture is drawn, while the click still counts, so pop-up blockers allow it.
   const w = window.open('', '_blank');
@@ -123,7 +136,7 @@ export async function printFloor() {
     });
     return;
   }
-  const img = await floorImage();
+  const img = await floorImage(paper);
   if (!img) {
     w.close();
     s.notify({ tone: 'info', message: tr('This floor is empty, so there is nothing to print yet.') });
@@ -136,7 +149,8 @@ export async function printFloor() {
   w.document.body.innerHTML = '';
   const style = w.document.createElement('style');
   style.textContent = `@page { size: ${landscape ? 'landscape' : 'portrait'}; margin: 12mm; }
-    html, body { margin: 0; font-family: ${MAP_FONT}; }
+    html, body { margin: 0; font-family: ${MAP_FONT}; background: ${paper.ground}; color: ${paper.label}; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     h1 { font-size: 14pt; margin: 0 0 8px; }
     img { display: block; max-width: 100%; max-height: calc(100vh - 40px); margin: 0 auto; object-fit: contain; }`;
   w.document.head.appendChild(style);

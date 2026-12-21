@@ -10,7 +10,12 @@ import { pinnedPicture, printSigns, qrInches, scanFeet, SIGN_SIZES, type SignSiz
 import { signNeedsSignIn, signUrl } from '../model/signSpots';
 import { currentFloor, useEditor } from './store';
 import { floorImage } from './view';
+import { printPalette } from '../theme';
 import { copyText } from '../ui/copyText';
+import { SignLanguageField } from '../ui/SignLanguageField';
+import { useLanguage } from '../i18n/useLanguage';
+import { textIn } from '../i18n/appText';
+import type { LanguageCode } from '../i18n/languages';
 
 export interface SignLink {
   url: string;
@@ -81,6 +86,7 @@ export function SignDialog({
   const [link, setLink] = useState<SignLink | null>(null);
   const [size, setSize] = useState<SignSize>('letter');
   const [withMap, setWithMap] = useState(true);
+  const [lang, setLang] = useState<LanguageCode>(() => useLanguage.getState().code);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -112,11 +118,24 @@ export function SignDialog({
     }
     setBusy(true);
     try {
-      const img = mapOn ? await floorImage() : null;
-      const mapPicture = img ? await pinnedPicture(img, { x: obj.x, y: obj.y }) : undefined;
-      await printSigns(w, [
-        { url: link.url, place, floor: floor.name, site: link.site || doc.name, size, mapPicture, signIn: link.signIn },
-      ]);
+      // Signs are black on white: the floor prints light whatever the screen's theme.
+      const img = mapOn ? await floorImage(printPalette('light')) : null;
+      const mapPicture = img ? await pinnedPicture(img, { x: obj.x, y: obj.y }, await textIn(lang)) : undefined;
+      await printSigns(
+        w,
+        [
+          {
+            url: link.url,
+            place,
+            floor: floor.name,
+            site: link.site || doc.name,
+            size,
+            mapPicture,
+            signIn: link.signIn,
+          },
+        ],
+        lang,
+      );
       markSignPrinted();
     } finally {
       setBusy(false);
@@ -199,6 +218,7 @@ export function SignDialog({
           </label>
         </fieldset>
       </div>
+      <SignLanguageField value={lang} onChange={setLang} />
       <div className="share-link">
         <input
           readOnly

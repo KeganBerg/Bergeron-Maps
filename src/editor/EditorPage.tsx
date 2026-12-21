@@ -14,6 +14,7 @@ import { TopBar } from './TopBar';
 import { VersionsDialog } from './VersionsDialog';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { SignDialog } from './SignDialog';
+import { PrintFloorDialog } from './PrintFloorDialog';
 import { useEditor } from './store';
 import { useAutosave } from './useAutosave';
 import { clearBackup, readBackup, sameMapContent, type UnsavedBackup } from '../storage/unsavedBackup';
@@ -40,6 +41,12 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
     const open = () => setShowShortcuts(true);
     window.addEventListener('bm:shortcuts', open);
     return () => window.removeEventListener('bm:shortcuts', open);
+  }, []);
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const open = () => setPrinting(true);
+    window.addEventListener('bm:print-floor', open);
+    return () => window.removeEventListener('bm:print-floor', open);
   }, []);
   // "You are here" QR sign for one object, asked for from its panel or the right-click menu.
   const [signFor, setSignFor] = useState<string | null>(null);
@@ -257,6 +264,7 @@ export function EditorPage({ mapId, repo, sections }: { mapId: string; repo: Map
       <Notices />
       {rowDialog && <RowDialog />}
       {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
+      {printing && <PrintFloorDialog onClose={() => setPrinting(false)} />}
       {signFor && <SignDialog repo={repo} mapId={mapId} objectId={signFor} onClose={() => setSignFor(null)} />}
       {showHistory && (
         <VersionsDialog

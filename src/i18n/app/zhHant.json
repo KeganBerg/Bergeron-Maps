@@ -1896,5 +1896,14 @@
   "Up to 3 files on each message": "每則訊息最多 3 個檔案",
   "That file isn't one you just added": "該檔案不是您剛剛新增的",
   "That file is already on a ticket": "該檔案已在某個工單中",
-  "Only Bergeron Maps admins can clear old ticket files.": "只有 Bergeron Maps 管理員可以清除舊的工單檔案。"
+  "Only Bergeron Maps admins can clear old ticket files.": "只有 Bergeron Maps 管理員可以清除舊的工單檔案。",
+  "Light": "淺色",
+  "Dark": "深色",
+  "A white page that uses the least ink.": "白色頁面，最省墨。",
+  "Dark colors, for viewing on a screen.": "深色，適合在螢幕上檢視。",
+  "Print this floor": "列印此樓層",
+  "Print": "列印",
+  "Colors": "顏色",
+  "Language": "語言",
+  "Language on the sign": "標示語言"
 }

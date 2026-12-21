@@ -1896,5 +1896,14 @@
   "Up to 3 files on each message": "Hasta 3 archivos en cada mensaje",
   "That file isn't one you just added": "Ese archivo no es uno que usted acaba de agregar",
   "That file is already on a ticket": "Ese archivo ya está en un ticket",
-  "Only Bergeron Maps admins can clear old ticket files.": "Solo los administradores de Bergeron Maps pueden borrar archivos de tickets antiguos."
+  "Only Bergeron Maps admins can clear old ticket files.": "Solo los administradores de Bergeron Maps pueden borrar archivos de tickets antiguos.",
+  "Light": "Claro",
+  "Dark": "Oscuro",
+  "A white page that uses the least ink.": "Una página blanca que usa menos tinta.",
+  "Dark colors, for viewing on a screen.": "Colores oscuros, para ver en una pantalla.",
+  "Print this floor": "Imprimir este piso",
+  "Print": "Imprimir",
+  "Colors": "Colores",
+  "Language": "Idioma",
+  "Language on the sign": "Idioma del letrero"
 }

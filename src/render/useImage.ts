@@ -54,3 +54,6 @@ export function primeImage(url: string, dataUrl: string) {
   img.src = dataUrl;
   cache.set(url, img);
 }
+
+/** True while a picture asked for is still downloading (a printed copy of the map waits for them). */
+export const imagesLoading = () => [...cache.values()].some((img) => !img.complete);

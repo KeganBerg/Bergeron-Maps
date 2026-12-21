@@ -1148,10 +1148,12 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .sign-setup { display: flex; gap: 16px; align-items: flex-start; margin: 12px 0; }
 .sign-qr-preview { flex: none; width: 132px; height: 132px; border: 1px solid var(--border, #d1d5db); border-radius: 6px; overflow: hidden; background: #fff; }
 .sign-qr-preview svg { display: block; width: 100%; height: 100%; }
-.sign-sizes { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
-.sign-sizes legend { font-weight: var(--fw-semibold); margin-bottom: 4px; }
-.sign-sizes .check { align-items: flex-start; }
+.sign-sizes, .print-choices { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+:is(.sign-sizes, .print-choices) legend { font-weight: var(--fw-semibold); margin-bottom: 4px; }
+:is(.sign-sizes, .print-choices) .check { align-items: flex-start; }
 @media (max-width: 520px) { .sign-setup { flex-direction: column; } }
+.sign-language { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.sign-language > span { font-weight: var(--fw-semibold); }
 
 /* The viewer printed with the browser's Print: the title and the whole floor, nothing else. */
 .print-only { display: none; }
