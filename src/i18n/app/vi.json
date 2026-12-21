@@ -1896,5 +1896,7 @@
   "Up to 3 files on each message": "Tối đa 3 tệp cho mỗi tin nhắn",
   "That file isn't one you just added": "Tệp đó không phải tệp bạn vừa thêm",
   "That file is already on a ticket": "Tệp đó đã có trong một phiếu hỗ trợ",
-  "Only Bergeron Maps admins can clear old ticket files.": "Chỉ quản trị viên Bergeron Maps mới có thể xóa tệp phiếu hỗ trợ cũ."
+  "Only Bergeron Maps admins can clear old ticket files.": "Chỉ quản trị viên Bergeron Maps mới có thể xóa tệp phiếu hỗ trợ cũ.",
+  "Language": "Ngôn ngữ",
+  "Language on the sign": "Ngôn ngữ trên bảng"
 }

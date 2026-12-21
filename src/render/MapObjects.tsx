@@ -8,7 +8,8 @@ import { svgDoc, withAlpha } from '../assets/style';
 import type { AssetObject, BackgroundImage, MapObject, SpaceObject, SpaceVariant, TextObject } from '../model/types';
 import { useImage } from './useImage';
 import { fitLabel, LABEL_LINE_HEIGHT, type FittedLabel } from './fitLabel';
-import { MAP_PALETTE, labelHalo } from '../theme';
+import { MAP_PALETTE, labelHalo, type MapPalette } from '../theme';
+import { usePalette } from './palette';
 import { SPACE_FILL } from '../model/rows';
 import { labelSpot } from './labelSpot';
 import { type MergedMode, mergePlan, mergeSourceFor } from './mergePlan';
@@ -35,7 +36,7 @@ function UprightLabel({
   y,
   rotation,
   size,
-  color = MAP_PALETTE.label,
+  color,
   maxWidth,
   fitW,
   fitH,
@@ -59,6 +60,7 @@ function UprightLabel({
   /** An outline behind the letters in the colour they sit on (names of rooms and areas sit on busy drawings). */
   halo?: string;
 }) {
+  const P = usePalette();
   const fitted = given ?? (fitW ? fitLabel(text, size, fitW, fitH ?? size * 3) : { lines: [text], size });
   const fs = fitted.size;
   const body = fitted.lines.join('\n');
@@ -84,7 +86,7 @@ function UprightLabel({
       fontSize={fs}
       fontStyle="bold"
       fontFamily={LABEL_FONT}
-      fill={color}
+      fill={color ?? P.label}
       {...(halo
         ? { stroke: halo, strokeWidth: Math.max(2, fs * 0.3), fillAfterStrokeEnabled: true, lineJoin: 'round' as const }
         : {})}
@@ -116,11 +118,11 @@ export const spaceVariant = (s: Pick<SpaceObject, 'variant' | 'accessible'>): Sp
   s.variant ?? (s.accessible ? 'accessible' : 'standard');
 
 /** Space paint: the object's own settings over the theme defaults. */
-export function spacePaint(obj: SpaceObject) {
+export function spacePaint(obj: SpaceObject, P: MapPalette = MAP_PALETTE) {
   return {
-    fill: obj.fill === SPACE_FILL || !obj.fill ? MAP_PALETTE.spaceFill : obj.fill,
+    fill: obj.fill === SPACE_FILL || !obj.fill ? P.spaceFill : obj.fill,
     fo: obj.fillOpacity ?? 1,
-    stroke: obj.stroke || MAP_PALETTE.spaceStroke,
+    stroke: obj.stroke || P.spaceStroke,
     sw: obj.strokeWidth ?? 1.5,
   };
 }
@@ -134,7 +136,8 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
   const scale = labelScaleOf(obj);
   const size = spaceFontSize(obj) * scale;
   const variant = spaceVariant(obj);
-  const p = spacePaint(obj);
+  const P = usePalette();
+  const p = spacePaint(obj, P);
   const angled = variant === 'angled';
   const skew = angled ? spaceSkew(obj) : 0;
   const marks = useMemo(() => {
@@ -154,7 +157,7 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
   const sideways = rot > 45 && rot < 135;
   // An angled stall's middle shifts sideways with the height of the number.
   const lx = aisle ? (obj.width * 0.62) / 2 : obj.width / 2 + skew * (0.5 - ly / obj.height);
-  const fill = highlighted ? MAP_PALETTE.highlightFill : withAlpha(p.fill, p.fo);
+  const fill = highlighted ? P.highlightFill : withAlpha(p.fill, p.fo);
   const stroke = duplicate ? '#dc2626' : p.stroke;
   const sw = duplicate ? 3 : p.sw;
   const bodyProps = {
@@ -211,7 +214,7 @@ const SpaceShape = memo(function SpaceShape({ obj, duplicate, highlighted }: Obj
         maxWidth={stallWidth(obj)}
         fitW={sideways ? labelRoomH : labelRoomW}
         fitH={sideways ? labelRoomW : labelRoomH}
-        color={highlighted ? MAP_PALETTE.highlightLabel : MAP_PALETTE.label}
+        color={highlighted ? P.highlightLabel : P.label}
       />
     </Group>
   );
@@ -253,6 +256,7 @@ export const AssetShape = memo(function AssetShape({
   markShift,
   highlighted,
 }: ObjProps & { obj: AssetObject; merged?: MergedMode; markClip?: Ring[]; markShift?: number }) {
+  const P = usePalette();
   const def = ASSET_BY_KEY[obj.assetKey];
   const src = mergeSourceFor(def, obj);
   const merged = mode === 'ghost';
@@ -365,7 +369,7 @@ export const AssetShape = memo(function AssetShape({
             traceRings(ctx, rings);
             ctx.strokeShape(shape);
           }}
-          stroke={MAP_PALETTE.ring}
+          stroke={P.ring}
           strokeWidth={4}
           listening={false}
         />
@@ -382,9 +386,11 @@ export const AssetShape = memo(function AssetShape({
           // ("Customer waiting room" used to spill past the walls of its room).
           {...(spot.moved ? movedRoom(obj) : spot.y < obj.height ? insideRoom(obj, spot.y, spot.badge) : {})}
           fitted={spot.fitted}
-          color={spot.y < obj.height && def?.labelColor ? def.labelColor : MAP_PALETTE.label}
+          color={spot.y < obj.height && def?.labelColor ? def.labelColor : P.label}
           halo={
-            spot.y < obj.height ? labelHalo(obj.fill ?? def?.fill, obj.fillOpacity ?? def?.fillOpacity ?? 1) : undefined
+            spot.y < obj.height
+              ? labelHalo(obj.fill ?? def?.fill, obj.fillOpacity ?? def?.fillOpacity ?? 1, P.ground)
+              : undefined
           }
         />
       )}
@@ -473,6 +479,7 @@ export function LayerObjects({
 }
 
 const TextShape = memo(function TextShape({ obj }: ObjProps & { obj: TextObject }) {
+  const P = usePalette();
   const sw = obj.strokeWidth ?? 0;
   const hasBox = !!obj.fill || sw > 0;
   return (
@@ -505,7 +512,7 @@ const TextShape = memo(function TextShape({ obj }: ObjProps & { obj: TextObject 
         fontStyle="bold"
         fontFamily={LABEL_FONT}
         lineHeight={1.15}
-        fill={obj.color === '#111827' ? MAP_PALETTE.label : obj.color}
+        fill={obj.color === '#111827' ? P.label : obj.color}
         listening={false}
       />
     </Group>

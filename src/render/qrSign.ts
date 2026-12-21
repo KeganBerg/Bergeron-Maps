@@ -1,4 +1,6 @@
-import { appLang, msg, tr } from '../i18n/appText';
+import { msg, textIn, tr } from '../i18n/appText';
+import { languageOf, type LanguageCode } from '../i18n/languages';
+import { useLanguage } from '../i18n/useLanguage';
 import { qrSvg } from '../model/qr';
 import { MAP_FONT } from '../theme';
 import monogram from '../assets/brand/monogram.svg?raw';
@@ -113,28 +115,31 @@ export function signStyles(size: SignSize): string {
     .logo .word { display: block; height: ${pt(8)}; }`;
 }
 
-export function signBody(c: SignContent): string {
+/** Words on a sign, in the language picked for it. */
+type SignWords = (english: string, values?: Record<string, string | number>) => string;
+
+export function signBody(c: SignContent, t: SignWords = tr): string {
   const qrIn = qrInches(c.size, !!c.mapPicture);
-  const qr = qrSvg(c.url, { label: tr('QR code: opens the map at {place}', { place: c.place }) }).replace(
+  const qr = qrSvg(c.url, { label: t('QR code: opens the map at {place}', { place: c.place }) }).replace(
     '<svg ',
     `<svg class="qr" width="${qrIn * 96}" height="${qrIn * 96}" style="width:${qrIn}in;height:${qrIn}in" data-testid="sign-qr" data-link="${esc(c.url)}" `,
   );
   const map =
     c.mapPicture && c.size !== 'card'
-      ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(tr('{floor} map with {place} marked', { floor: c.floor, place: c.place }))}" data-testid="sign-map"></div>`
+      ? `<div class="map"><img src="${c.mapPicture}" alt="${esc(t('{floor} map with {place} marked', { floor: c.floor, place: c.place }))}" data-testid="sign-map"></div>`
       : '';
   const brand = c.brand ?? BERGERON_SIGN_BRAND;
   const how = c.signIn
-    ? tr(
+    ? t(
         'Point your phone’s camera at the code and sign in. The map opens on this floor, ready to find any space or place.',
       )
-    : tr('Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.');
+    : t('Point your phone’s camera at the code. The map opens on this floor, ready to find any space or place.');
   return `<div class="sign ${map ? 'with-map' : 'alone'} ${c.size}" data-testid="sign">
     <p class="where">${esc(c.site)}${c.company ? `<span>, ${esc(c.company)}</span>` : ''}</p>
     <div class="here"><h1>${esc(c.floor)}</h1><p>${esc(c.place)}</p></div>
     ${map}
     <div class="scan">${qr}<div>
-      <h2>${tr('Scan for directions')}</h2>
+      <h2>${t('Scan for directions')}</h2>
       <p>${how}</p>
     </div></div>
     <div class="foot"><span class="logo" role="img" aria-label="${esc(brand.name)}">${brand.logo}</span></div>
@@ -142,7 +147,7 @@ export function signBody(c: SignContent): string {
 }
 
 /** Marks the spot on the floor picture: a pin and a "You are here" tag, sized to the picture. */
-export async function pinnedPicture(img: FloorImage, at: { x: number; y: number }): Promise<string> {
+export async function pinnedPicture(img: FloorImage, at: { x: number; y: number }, t: SignWords = tr): Promise<string> {
   const bmp = await createImageBitmap(img.blob);
   const cv = document.createElement('canvas');
   cv.width = img.width;
@@ -166,7 +171,7 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
   // The tag above the pin, kept inside the picture.
   const font = Math.round(r * 1.5);
   ctx.font = `700 ${font}px ${MAP_FONT}`;
-  const text = tr('You are here');
+  const text = t('You are here');
   const tw = ctx.measureText(text).width;
   const pad = font * 0.45;
   const w = tw + pad * 2,
@@ -185,22 +190,23 @@ export async function pinnedPicture(img: FloorImage, at: { x: number; y: number 
 /**
  * Fills a print window (opened by the caller while the click still counts) with the signs,
  * one to a page, and opens the print dialog once their pictures are ready. All signs in one
- * print share a size.
+ * print share a size and a language (the reader's unless another is picked).
  */
-export async function printSigns(w: Window, signs: SignContent[]) {
+export async function printSigns(w: Window, signs: SignContent[], lang: LanguageCode = useLanguage.getState().code) {
   if (signs.length === 0) return;
+  const t = await textIn(lang);
   const d = w.document;
   const first = signs[0];
   d.title =
     signs.length === 1
-      ? tr('QR sign: {place}, {floor}', { place: first.place, floor: first.floor })
-      : tr('QR signs: {site}', { site: first.site });
-  d.documentElement.lang = appLang();
+      ? t('QR sign: {place}, {floor}', { place: first.place, floor: first.floor })
+      : t('QR signs: {site}', { site: first.site });
+  d.documentElement.lang = languageOf(lang).htmlLang;
   d.head.innerHTML = '';
   const style = d.createElement('style');
   style.textContent = signStyles(first.size);
   d.head.appendChild(style);
-  d.body.innerHTML = signs.map(signBody).join('');
+  d.body.innerHTML = signs.map((c) => signBody(c, t)).join('');
   await d.fonts?.ready;
   await Promise.all([...d.images].map((im) => im.decode().catch(() => undefined)));
   w.focus();

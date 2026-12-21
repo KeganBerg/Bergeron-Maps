@@ -1152,6 +1152,8 @@ h1, h2, h3, h4, .trash-list strong, .site-meta { overflow-wrap: anywhere; }
 .sign-sizes legend { font-weight: var(--fw-semibold); margin-bottom: 4px; }
 .sign-sizes .check { align-items: flex-start; }
 @media (max-width: 520px) { .sign-setup { flex-direction: column; } }
+.sign-language { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.sign-language > span { font-weight: var(--fw-semibold); }
 
 /* The viewer printed with the browser's Print: the title and the whole floor, nothing else. */
 .print-only { display: none; }

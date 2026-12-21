@@ -1896,5 +1896,7 @@
   "Up to 3 files on each message": "Hanggang 3 file sa bawat mensahe",
   "That file isn't one you just added": "Hindi iyan ang file na kadadagdag mo lang",
   "That file is already on a ticket": "Nasa isang ticket na ang file na iyan",
-  "Only Bergeron Maps admins can clear old ticket files.": "Ang mga admin lang ng Bergeron Maps ang puwedeng magbura ng mga lumang file ng ticket."
+  "Only Bergeron Maps admins can clear old ticket files.": "Ang mga admin lang ng Bergeron Maps ang puwedeng magbura ng mga lumang file ng ticket.",
+  "Language": "Wika",
+  "Language on the sign": "Wika sa sign"
 }

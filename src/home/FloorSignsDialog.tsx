@@ -7,6 +7,9 @@ import { printSigns, qrInches, scanFeet, SIGN_SIZES, type SignSize } from '../re
 import type { MapRepository, MapSummary } from '../storage/repository';
 import { Dialog } from '../ui/Dialog';
 import { DropdownSelect } from '../ui/DropdownSelect';
+import { SignLanguageField } from '../ui/SignLanguageField';
+import { useLanguage } from '../i18n/useLanguage';
+import type { LanguageCode } from '../i18n/languages';
 
 interface FloorRow {
   floorId: string;
@@ -49,6 +52,7 @@ export function FloorSignsDialog({
   const [rows, setRows] = useState<FloorRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState<SignSize>('letter');
+  const [lang, setLang] = useState<LanguageCode>(() => useLanguage.getState().code);
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
@@ -86,6 +90,7 @@ export function FloorSignsDialog({
         size,
         signIn,
       })),
+      lang,
     );
   };
 
@@ -165,6 +170,7 @@ export function FloorSignsDialog({
           ))}
         </ul>
       )}
+      <SignLanguageField value={lang} onChange={setLang} />
       <fieldset className="sign-sizes">
         <legend>{t('Size')}</legend>
         {SIGN_SIZES.map((s) => (

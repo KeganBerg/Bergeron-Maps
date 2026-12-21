@@ -1896,5 +1896,7 @@
   "Up to 3 files on each message": "每則訊息最多 3 個檔案",
   "That file isn't one you just added": "該檔案不是您剛剛新增的",
   "That file is already on a ticket": "該檔案已在某個工單中",
-  "Only Bergeron Maps admins can clear old ticket files.": "只有 Bergeron Maps 管理員可以清除舊的工單檔案。"
+  "Only Bergeron Maps admins can clear old ticket files.": "只有 Bergeron Maps 管理員可以清除舊的工單檔案。",
+  "Language": "語言",
+  "Language on the sign": "標示語言"
 }

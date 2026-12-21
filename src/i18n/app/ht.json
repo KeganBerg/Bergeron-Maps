@@ -1896,5 +1896,7 @@
   "Up to 3 files on each message": "Jiska 3 fichye nan chak mesaj",
   "That file isn't one you just added": "Fichye sa a se pa youn ou fèk mete",
   "That file is already on a ticket": "Fichye sa a deja sou yon tikè",
-  "Only Bergeron Maps admins can clear old ticket files.": "Se sèlman administratè Bergeron Maps ki ka efase ansyen fichye tikè yo."
+  "Only Bergeron Maps admins can clear old ticket files.": "Se sèlman administratè Bergeron Maps ki ka efase ansyen fichye tikè yo.",
+  "Language": "Lang",
+  "Language on the sign": "Lang sou afich la"
 }

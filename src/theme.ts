@@ -20,12 +20,17 @@ export interface MapPalette {
   route: string;
   routeEdge: string;
   font: string;
+  /**
+   * The ground under the map, for a printed page drawn in other colours than the screen's.
+   * Left out on screen, where it is the --canvas CSS variable of the theme.
+   */
+  ground?: string;
 }
 
 /** Map labels use the interface font in every theme: the device's own UI font (docs/TYPOGRAPHY.md). */
 export const MAP_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
 
-const PALETTES: Record<ThemeName, MapPalette> = {
+export const PALETTES: Record<ThemeName, MapPalette> = {
   classic: {
     spaceFill: '#ffffff',
     spaceStroke: '#1f2937',
@@ -110,8 +115,8 @@ export function paintedOver(fill: string, opacity: number, under: string): strin
  * letters instead of striking through them. Being the same colour as the area,
  * it shows only where it hides a line.
  */
-export const labelHalo = (fill: string | undefined, opacity: number) =>
-  fill ? paintedOver(fill, opacity, mapGround()) : mapGround();
+export const labelHalo = (fill: string | undefined, opacity: number, ground = mapGround()) =>
+  fill ? paintedOver(fill, opacity, ground) : ground;
 /** The CSS variables a floor button or tab needs: its color and readable text on it. */
 export const floorVars = (index: number) => ({
   ['--floor-color' as string]: floorColor(index),
@@ -139,3 +144,16 @@ export const MAP_PALETTE: MapPalette = PALETTES[THEME];
 export function applyTheme() {
   document.documentElement.dataset.theme = THEME;
 }
+
+/**
+ * Colours for a printed floor: always a white page in the light map colours, so printing never
+ * spends ink on the ground (the night theme's dark page, the signage theme's beige). The night
+ * theme's light lines would vanish on white, so it borrows the default light colours.
+ */
+export function printPalette(theme: ThemeName = THEME): MapPalette & { ground: string } {
+  return { ...PALETTES[theme === 'night' ? 'signage' : theme], ground: '#ffffff' };
+}
+
+/** True when the screen's map can be copied as it is: only its ground changes on paper. */
+export const sameColorsAsScreen = (p: MapPalette, theme: ThemeName = THEME) =>
+  (Object.keys(PALETTES[theme]) as (keyof MapPalette)[]).every((k) => p[k] === PALETTES[theme][k]);

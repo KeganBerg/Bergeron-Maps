@@ -87,6 +87,20 @@ export function useTr(): Tr {
   }, [code, dict]);
 }
 
+/**
+ * Sentences in a language picked for something printed (a QR sign in Spanish), which may
+ * not be the reader's. Waits for that language's dictionary; English where it can't load.
+ */
+export async function textIn(code: LanguageCode): Promise<(english: string, values?: Values) => string> {
+  let dict = useDictionaries.getState()[code];
+  if (code !== 'en' && !dict) {
+    dict = await LOADERS[code]()
+      .then((m) => m.default)
+      .catch(() => undefined);
+  }
+  return (english, values) => translate(code, dict ?? {}, english, values);
+}
+
 /** The reader's lang attribute, for pages the app writes itself (printed signs and maps). */
 export const appLang = () => languageOf(useLanguage.getState().code).htmlLang;
 
