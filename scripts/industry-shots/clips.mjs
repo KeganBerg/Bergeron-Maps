@@ -2,12 +2,14 @@
 // the editor (find a library item for that industry, place it, publish) and the
 // phone viewer (search, the space lights up, walking directions).
 // Run: npx vite --port 5190 & node scripts/industry-shots/clips.mjs [scene ...]
+// With --lang=<code> (es, zh, zh-Hant, tl, vi, fr, ht, pt) only the phone clips are recorded, with the
+// viewer in that language, into site/img/industries/<code>/; the translated site pages use them.
 // Output: site/img/industries/<scene>-editor.mp4 and <scene>-phone.mp4, plus a
 // WebP still of each clip's last frame (<scene>-editor.webp, <scene>-phone.webp)
 // that shows before the clip plays and for visitors who ask for reduced motion.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { centre, film, withPointer } from './recorder.mjs';
 import { INDUSTRIES } from '../site-pages.mjs';
 import { PLAN } from './plan.mjs';
@@ -15,7 +17,8 @@ import { PLAN } from './plan.mjs';
 const BASE = process.env.BASE || 'http://localhost:5190';
 const OUT = process.env.OUT || 'site/img/industries';
 
-const only = process.argv.slice(2);
+const LANG = process.argv.find((a) => a.startsWith('--lang='))?.slice(7);
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const names = only.length ? only : Object.keys(PLAN);
 
 const browser = await chromium.launch();
@@ -63,7 +66,7 @@ async function phoneClip(name) {
   const page = await ctx.newPage();
   await page.clock.install();
   const id = await seed(page, name);
-  await page.goto(`${BASE}/#/view/${id}`);
+  await page.goto(LANG ? `${BASE}/?lang=${LANG}#/view/${id}` : `${BASE}/#/view/${id}`);
   await page.getByTestId('viewer-search').waitFor();
   await pause(page, 1500);
   const cam = await film(page);
@@ -78,12 +81,18 @@ async function phoneClip(name) {
   await cam.hold(900);
   await tap(page, `[data-testid="dir-start"]:has-text("${plan.from}")`);
   await cam.hold(3800);
-  if (plan.step) {
-    await tap(page, `[data-testid="directions-sheet"] button:has-text("${plan.step}")`);
+  if (plan.lastStep) {
+    // The last direction step (walking to the space) opens its floor; picked by place, so it works in any language.
+    const last = '[data-testid="directions-sheet"] li:last-child [data-testid="route-step"]';
+    // Long step names (Tagalog) wrap and push the last step below the sheet's fold.
+    await page.locator(last).scrollIntoViewIfNeeded();
+    await tap(page, last);
     await cam.hold(3000);
   }
-  await cam.save(`${OUT}/${name}-phone.mp4`, { width: 624, height: 1248 });
-  still(`${OUT}/${name}-phone.mp4`, 780);
+  const dir = LANG ? `${OUT}/${LANG}` : OUT;
+  mkdirSync(dir, { recursive: true });
+  await cam.save(`${dir}/${name}-phone.mp4`, { width: 624, height: 1248 });
+  still(`${dir}/${name}-phone.mp4`, 780);
   await ctx.close();
 }
 
@@ -160,7 +169,7 @@ async function editorClip(name) {
 }
 
 for (const name of names) {
-  await editorClip(name);
+  if (!LANG) await editorClip(name);
   await phoneClip(name);
   console.log('clip', name);
 }
