@@ -83,6 +83,35 @@ export const floorTextColor = (index: number) => {
   const l = luminance(floorColor(index));
   return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance('#17181a') + 0.05) ? '#ffffff' : '#17181a';
 };
+/** The map's ground colour for this theme (the --canvas CSS variable), read once. */
+let ground: string | undefined;
+const mapGround = () => {
+  if (ground) return ground;
+  const css =
+    typeof document === 'undefined'
+      ? ''
+      : getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
+  ground = /^#[0-9a-f]{6}$/i.test(css) ? css : '#ffffff';
+  return ground;
+};
+
+/** `fill` painted at `opacity` over `under`, as one solid colour. */
+export function paintedOver(fill: string, opacity: number, under: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(fill)) return under;
+  const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  const a = Math.max(0, Math.min(1, opacity));
+  const mix = [1, 3, 5].map((i) => Math.round(ch(fill, i) * a + ch(under, i) * (1 - a)));
+  return `#${mix.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The outline drawn behind a map name, in the colour of the area it sits on, so
+ * lines of the drawing (walls, door swings, canopy posts) stop short of the
+ * letters instead of striking through them. Being the same colour as the area,
+ * it shows only where it hides a line.
+ */
+export const labelHalo = (fill: string | undefined, opacity: number) =>
+  fill ? paintedOver(fill, opacity, mapGround()) : mapGround();
 /** The CSS variables a floor button or tab needs: its color and readable text on it. */
 export const floorVars = (index: number) => ({
   ['--floor-color' as string]: floorColor(index),

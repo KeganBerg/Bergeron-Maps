@@ -39,8 +39,9 @@ test('a map that fails to draw shows a way back instead of a white page', async 
     const { createQuickLot, QUICK_LOT_DEFAULTS } = await import('/src/model/quickLot.ts');
     const { repository } = await import('/src/storage/indexedDbRepository.ts');
     const doc = createQuickLot('Broken', QUICK_LOT_DEFAULTS);
-    // Stored data the app can't draw (written by something other than the editor).
-    (doc.floors[0].objects[0] as unknown as { cuts: unknown }).cuts = 'bad';
+    // Stored data the app can't draw (written by something other than the editor). Broken cut-outs
+    // no longer count: opening a map repairs them (model/cutLimits.ts).
+    (doc.floors[0].objects[0] as unknown as { label: unknown }).label = { bad: true };
     return (await repository.createMap(doc, 'Broken site')).id;
   });
   await page.goto(`/#/edit/${id}`);

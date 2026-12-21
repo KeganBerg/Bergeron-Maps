@@ -55,7 +55,7 @@ Objects are `space` (parking space: identifier, row membership), `asset` (librar
 
 A generated row is a set of ordinary space objects plus a `RowSpec` (count, numbering, size, gap, direction). Editing row settings rebuilds the row from its first space, reusing space ids, so a row can be moved/rotated freely and still be edited later.
 
-`schemaVersion` plus `model/migrate.ts` keeps older saved maps opening after the format changes.
+`schemaVersion` plus `model/migrate.ts` keeps older saved maps opening after the format changes. It also runs `model/cutLimits.ts` on every map opened (cloud, public link or file): the shape engine slows with the square of a cut-out's corners, so oversized cut-outs are thinned to fit instead of freezing the page.
 
 Every space has a stable id that survives renumbering, so vehicle-location records (Part 17) can reference spaces later without changing this model.
 

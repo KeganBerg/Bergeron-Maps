@@ -53,6 +53,16 @@ function relPath(fromDir, target) {
   return '../'.repeat(from.length - i) + rest || './';
 }
 
+/**
+ * The phone demos are recorded in every site language (scripts/industry-shots/clips.mjs --lang=<code>)
+ * into img/industries/<code>/; a page uses its own language's recording when there is one.
+ */
+function phoneClipIn(lang, target) {
+  const m = target.match(/^img\/industries\/([\w-]+-phone\.(?:mp4|webp))$/);
+  const own = m && `img/industries/${lang.code}/${m[1]}`;
+  return own && existsSync(`site/${own}`) ? own : target;
+}
+
 /** Where a link on `path` should point on the same page in `lang`. */
 function moveLink(value, path, lang) {
   if (!value || /^(#|mailto:|tel:|data:|javascript:|[a-z][a-z0-9+.-]*:)/i.test(value)) return value;
@@ -64,7 +74,7 @@ function moveLink(value, path, lang) {
     const q = new URLSearchParams(search);
     q.set('lang', lang.app);
     search = `?${q}`;
-  }
+  } else target = phoneClipIn(lang, target);
   return relPath(pathIn(lang, path), target) + search + u.hash;
 }
 

@@ -8,6 +8,7 @@ import { interiorsOfObjects } from '../model/interiors';
 import { boxesIntersect, objectBox } from '../model/geometry';
 import { reorderObjects } from '../model/order';
 import { cutForObject } from '../model/shape';
+import { limitCuts, MAX_CUT_POINTS, thinRing } from '../model/cutLimits';
 import { newId } from '../model/ids';
 import { placeObjects as placeObjectsOn, resolveTargetLayer } from '../model/layers';
 import { highestNumber } from '../model/numbering';
@@ -249,9 +250,10 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
         });
     },
 
-    cutWith(ring) {
+    cutWith(drawn) {
       const floor = currentFloor(get());
-      if (!floor || ring.length < 6) return;
+      if (!floor || drawn.length < 6) return;
+      const ring = thinRing(drawn, MAX_CUT_POINTS);
       const blocked = new Set(floor.layers.filter((l) => l.locked || !l.visible).map((l) => l.id));
       const sel = new Set(get().selection);
       const xs = ring.filter((_, i) => i % 2 === 0);
@@ -281,7 +283,7 @@ export const objectActions = ({ set, get, commit, notify, remember, nextName, pa
       commit((_d, f) => {
         for (const o of f.objects) {
           const c = cuts.get(o.id);
-          if (c && o.kind === 'asset') o.cuts = [...(o.cuts ?? []), c];
+          if (c && o.kind === 'asset') o.cuts = limitCuts([...(o.cuts ?? []), c]);
         }
       });
       notify({

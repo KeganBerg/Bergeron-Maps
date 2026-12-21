@@ -238,7 +238,7 @@ describe('doorways', () => {
       if (!def.draw) continue;
       const svg = def.draw({ w: 200, h: 100, fill: '#fff', fo: 1, stroke: '#000', sw: 3, label: '' });
       // The door swing room() and the outer walls draw (dashed arcs over the gap).
-      const swings = /a36 36 0 0 1 36 36|a15 15 0 0 0 15 15/.test(svg);
+      const swings = /v-([\d.]+) a\1 \1 0 0 1 \1 \1|a15 15 0 0 0 15 15/.test(svg);
       expect(!!def.doorway, def.key).toBe(swings);
     }
   });
