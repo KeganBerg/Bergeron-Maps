@@ -100,7 +100,7 @@ export const INDUSTRIES = [
       find: 'U19',
     },
     why: 'Where the time comes back',
-    whySub: 'Most dealerships don\'t have a lot problem. They have a "where did that car go" problem.',
+    whySub: 'Most of the lost time goes to finding one particular car on a busy lot.',
     points: [
       [
         'Faster customer-to-key',
@@ -129,7 +129,7 @@ export const INDUSTRIES = [
     ],
     calc: {
       title: 'A few minutes per vehicle adds up',
-      lead: 'Shave a few minutes off every vehicle pull and it turns into real labor hours by the end of the month. Try it with your own numbers.',
+      lead: 'Shave a few minutes off every vehicle pull and it adds up to hours of paid labor by the end of the month. Try it with your own numbers.',
       unit: 'vehicle lookups',
       perDay: 60,
       minutes: 3,
@@ -529,7 +529,7 @@ function industryPage(ind) {
         <div class="lg:col-span-5">
           <h2 class="h2">${esc(ind.why)}</h2>
           <p class="mt-6 text-lg text-ink/70">${esc(ind.whySub)}</p>
-          ${ind.note ? `<p class="mt-6 border-l-2 border-sign pl-4 text-ink/70">${esc(ind.note)}</p>` : ''}
+          ${ind.note ? `<p class="mt-6 text-sm text-ink/70">${esc(ind.note)}</p>` : ''}
           ${ind.unique ? `<div class="mt-10 flex flex-wrap gap-3"><a href="${ask}" class="btn btn-ink">Get your map now</a><a href="${quote}" class="btn border border-ink/40 hover:border-ink">Request a quote</a></div>` : ''}
         </div>
         <dl class="divide-y divide-ink/15 border-y border-ink/15 lg:col-span-6 lg:col-start-7">

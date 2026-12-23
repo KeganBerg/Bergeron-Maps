@@ -1482,7 +1482,7 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .billing-add { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .billing-add input { width: 96px; }
 .billing-add p { margin: 0; }
-.billing-added { max-width: 640px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--ok); background: var(--panel); }
+.billing-added { max-width: 640px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
 @media (max-width: 520px) { .billing-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 /* Branding (white-label account leads, cloud/BrandingPage.tsx): the window's form beside a live
    preview. The preview sets the same CSS variables the branded app uses (model/branding.ts). */
@@ -1603,7 +1603,8 @@ button.nav-tab { background: none; border-left: 0; border-right: 0; font: inheri
 .thread-head p { margin: 0; }
 .thread-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .thread-message { padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
-.thread-message.from-support { border-left: 3px solid var(--primary); }
+/* Support's replies are tinted (the name already says who wrote them), not marked with a coloured edge. */
+.thread-message.from-support { background: var(--primary-soft); }
 .thread-from { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
 .thread-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lh-body); }
 .thread-reply { display: grid; gap: 10px; }
@@ -1680,7 +1681,7 @@ a.message-file:hover { border-color: var(--border-strong); }
   .admin-danger .site-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .admin-danger .btn { justify-content: center; }
 }
-.stripe-cancel-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--danger); border-radius: 6px; }
+.stripe-cancel-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--danger); border-radius: 6px; }
 .stripe-cancel-step p { margin: 0; }
 .floor-signs { list-style: none; margin: 12px 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
 .floor-signs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; flex-wrap: wrap; }
